@@ -55,7 +55,7 @@ input[type=text] { font: inherit; color: var(--ink); background: rgba(6, 10, 8, 
 .on-pad, .use-pad .on-kb { display: none; } .use-pad .on-pad { display: inline; } #stage.use-pad, .use-pad button { cursor: none; }
 .use-pad button.pad:hover:not(.sel, :active) { background: rgba(16, 22, 18, .82); }
 .kana { display: grid; grid-template-columns: repeat(17, 1fr); gap: 5px; } .kana button.pad { min-height: 54px; } .kana button.pad.sel { border-color: #fbe7b4; background: var(--lit); }
-.tag { font-size: 16px; line-height: 1.35; padding: 1px 9px; background: rgba(6, 10, 8, .72); box-shadow: inset 0 0 0 1px rgba(217, 181, 110, .26); color: var(--sub); white-space: nowrap; } .tag.ail { background: #54245f; color: #f3d6ff; }
+.tag { font-size: 16px; line-height: 1.35; padding: 1px 9px; background: rgba(6, 10, 8, .72); box-shadow: inset 0 0 0 1px rgba(217, 181, 110, .26); color: var(--sub); white-space: nowrap; } .tag.ail { background: #54245f; color: #f3d6ff; } .tag.slim { padding: 1px 2px; }
 table { border-collapse: collapse; width: 100%; font-size: 20px; } td { padding: 2px 6px; white-space: nowrap; } td:not(:first-child) { text-align: right; } .stats tr + tr td { border-top: 1px solid rgba(217, 181, 110, .13); }
 
 /* 画面の下側の情報欄 */

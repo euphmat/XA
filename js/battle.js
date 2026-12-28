@@ -1,6 +1,6 @@
 // 戦闘の計算。画面には依存せず、1人分の行動の結果を、出来事の列として返す。
 // 1ターンは、参加者全員が1度ずつ行動するまでの区切り。行動順は「速」を基に決め、次のターンの分も先に決めておく。
-import { ENEMIES, ENEMY_ACTS, SKILLS, ITEMS, MODS, UNIQUES, isGood } from './data.js';
+import { ENEMIES, ENEMY_ACTS, SKILLS, ITEMS, MODS, UNIQUES, ELEMENT, INFUSE, AILS, isGood } from './data.js';
 import { derive, skillLevel, healPower, costOf } from './chars.js';
 import { skillOf } from './powers.js';
 
@@ -29,6 +29,17 @@ const inOrder = (l) => l.map((u) => [u, agiOf(u) * u.roll]).sort((x, y) => y[1] 
 const hpOf = (u) => (u.side === 'a' ? u.ref.hp : u.hp);
 const setHp = (u, v) => { if (u.side === 'a') u.ref.hp = v; else u.hp = v; };
 const ailOf = (u) => (u.side === 'a' ? u.ref.ail : u.ail);
+/** 状態異常により、属性 el の損害が増加する倍率（濡れている場合の雷と氷など） */
+const soaked = (ail, el) => { let n = 1; for (const k in ail) n *= AILS[k]?.takes?.[el] ?? 1; return n; };
+/** 状態異常により、物理攻撃が外れる確率 */
+const blur = (u) => { let n = 0; for (const k in ailOf(u)) n = Math.max(n, AILS[k]?.miss || 0); return n; };
+/** 味方が与えた状態異常の強さ。使用した者の能力と、付加性能（〜mul）を反映する */
+const DOSE = {
+  poison: ({ d }) => ({ cap: Math.max(40, d.mat + 20), mul: 1 + (d.fx.toxin || 0) / 100 }),
+  burn: ({ d }) => Math.max(d.mat, d.atk) * .45 * (1 + (d.fx.burnmul || 0) / 100),
+  bleed: ({ d }) => Math.max(d.mat, d.atk) * .4 * (1 + (d.fx.bleedmul || 0) / 100),
+  curse: ({ d }) => Math.max(d.mat, d.atk) * .35 * (1 + (d.fx.cursemul || 0) / 100),
+};
 export const alive = (u) => hpOf(u) > 0;
 export const skillCost = (s, lv) => Math.round(s.cost(lv));
 
@@ -56,6 +67,7 @@ export const takeTurn = (B, cmd, rng, bag = {}) => perform(B, B.queue[0], cmd, r
 function perform(B, actor, cmd, rng, bag) {
   const ev = [], push = (t, o) => ev.push({ t, ...o });
   const foes = () => B.foes.filter(alive), allies = () => B.allies.filter(alive);
+  let dealt = 0; // 行動した者が、この番に相手へ与えた損害。呪いの損害の計算に使用する
   const at = (u) => ({ side: u.side, i: u.i }), fallen = []; // fallen は、この行動で倒れた敵と、その時点の状態異常
 
   const kill = (u) => {
@@ -64,7 +76,7 @@ function perform(B, actor, cmd, rng, bag) {
   };
   const hurt = (u, val, o = {}) => {
     val = Math.max(1, Math.round(val));
-    let hp = Math.max(0, hpOf(u) - val);
+    let hp = Math.max(0, hpOf(u) - val); if (u.side !== actor.side) dealt += val;
     if (!hp && u.side === 'a' && !u.endured) {
       const lv = skillLevel(u.ref, 'endure', u.d);
       if (lv && rng.chance(SKILLS.endure.value(lv))) { hp = Math.max(1, Math.round(u.d.hp * (u.d.fx.rise || 0))); u.endured = true; o.endure = true; }
@@ -93,28 +105,30 @@ function perform(B, actor, cmd, rng, bag) {
     }
     push('mod', { ...at(u), mods: got }); if (mods.haste) B.next = inOrder(B.next); // 次のターンの行動順にも、直ちに反映する
   };
-  /** 状態異常。a を渡すと、毒と火傷の損害に、使用した者の能力を反映する */
+  /** 状態異常。a を渡すと、継続する損害に、使用した者の能力を反映する */
   const inflict = (u, kind, p, a) => {
     if (!alive(u) || ailOf(u)[kind]) return;
     if (u.side === 'a') { if (B.allies.some((x) => x.safe) || u.d.fx.immune) return; p *= 1 - Math.min(90, u.d.fx.ward || 0) / 100; }
-    if (u.side === 'f' && u.e.boss) p *= kind === 'stun' ? u.e.stun : .7;
+    const ail = ailOf(u), { turns, boss, clears = [] } = AILS[kind]; for (const k in ail) p *= AILS[k]?.aids?.[kind] ?? 1;
+    if (u.side === 'f' && u.e.boss) p *= kind === 'stun' ? u.e.stun : boss;
     if (!rng.chance(p)) return;
-    ailOf(u)[kind] = { stun: 2, poison: 4, burn: 3, freeze: 3 }[kind]; if (a) (u.dot ||= {})[kind] = kind === 'burn' ? Math.max(a.d.mat, a.d.atk) * .45 * (1 + (a.d.fx.burnmul || 0) / 100) : { cap: Math.max(40, a.d.mat + 20), mul: 1 + (a.d.fx.toxin || 0) / 100 };
-    push('ail', { ...at(u), kind }); if (kind === 'freeze') B.next = inOrder(B.next);
+    ail[kind] = turns; if (a && DOSE[kind]) (u.dot ||= {})[kind] = DOSE[kind](a); const wash = clears.filter((k) => ail[k]); for (const k of wash) delete ail[k];
+    push('ail', { ...at(u), kind, ...(wash.length ? { wash } : {}) }); if (kind === 'freeze') B.next = inOrder(B.next);
   };
   /** 味方から敵への損害。s はスキルの定義、lv は習得レベル、hit は、多段攻撃の何段目かを表す（0 から）。与えた損害を返す */
   const strike = (a, f, { power, elem, magic, s, lv, hit = 0, spent = 0 }) => {
+    if (!magic && blur(a) && rng.chance(blur(a))) { push('miss', { ...at(f), hit, blind: true }); return 0; }
     if (!magic && f.buff.evade && rng.chance(f.buff.evade.v)) { push('miss', { ...at(f), hit }); return 0; }
     const d = a.d, { fx } = d, ail = f.ail, def = (magic ? f.e.mdf : f.e.def) * modOf(f, 'def', 1) * (1 - (s?.pierce || 0));
     let mul = power * modOf(a, 'might', 1) * modOf(f, 'aegis', 1) * (1 + ((fx[`p${elem}`] || 0) + (f.hp <= f.max * .5 ? fx.finish || 0 : 0) + (ail.stun ? fx.vstun || 0 : 0) + (ail.poison ? fx.vpoison || 0 : 0) + (B.turn === 1 ? fx.first || 0 : 0) + (f.e.boss ? fx.boss || 0 : 0) + ((f.e.mod[elem] ?? 1) > 1 ? fx.weakp || 0 : 0)) / 100);
-    if (s?.versus && ail[s.versus.ail]) mul *= s.versus.mul; if (s?.vengeance) mul *= 1 + s.vengeance(lv) * (1 - a.ref.hp / d.hp);
+    mul *= soaked(ail, elem); if (s?.versus && ail[s.versus.ail]) mul *= s.versus.mul; if (s?.vengeance) mul *= 1 + s.vengeance(lv) * (1 - a.ref.hp / d.hp);
     if (magic) mul *= 1 + passive(a, 'lore'); else { mul *= (1 + passive(a, 'blade')) * modOf(a, 'charge', 1); if (a.row) mul *= .75; }
     let val = Math.max(3, (magic ? d.mat : d.atk) * .95 - def * .5) * mul * rng.range(.93, 1.07);
     const m = f.e.mod[elem] ?? 1, crit = rng.chance((d.crit + modOf(a, 'crit', 0) + (s?.crit || 0)) / 100), base = val;
     if (crit) val *= 1.5 + (fx.critd || 0) / 100;
     val = hurt(f, val * m, { crit, weak: m > 1, resist: m < 1, elem, magic, hit });
-    const more = (el, n) => { const w = f.e.mod[el] ?? 1; val += hurt(f, n * w, { elem: el, extra: true, weak: w > 1, resist: w < 1, hit }); };
-    if (!s || s.plain) for (const [k, el] of [['efire', 'fire'], ['eice', 'ice'], ['evolt', 'volt']]) if (fx[k] && alive(f)) more(el, fx[k]);
+    const more = (el, n) => { const w = f.e.mod[el] ?? 1; val += hurt(f, n * w * soaked(ail, el), { elem: el, extra: true, weak: w > 1, resist: w < 1, hit }); };
+    if (!s || s.plain) for (const el of INFUSE) if (fx[`e${el}`] && alive(f)) more(el, fx[`e${el}`]);
     if (!magic && a.buff.enchant && alive(f)) more('fire', base * a.buff.enchant.v);
     if (fx.leech && alive(a) && a.ref.hp < d.hp) heal(a, Math.max(1, val * fx.leech / 100));
     if (crit && s?.refund && spent && !a.refunded) { a.refunded = true; gainTp(a, spent * s.refund); }
@@ -122,7 +136,7 @@ function perform(B, actor, cmd, rng, bag) {
   };
   /** 攻撃を伴うスキル。enemies は対象、k は威力の倍率 */
   const barrage = (a, s, lv, enemies, k = 1, spent = 0) => {
-    const magic = s.type === 'magic', own = { fire: ['burn', 'burn'], ice: ['freeze', 'freeze'], volt: ['stun', 'shock'] }[s.elem]; let sum = 0; a.refunded = false;
+    const magic = s.type === 'magic', own = ELEMENT[s.elem].ail; let sum = 0; a.refunded = false;
     const land = (f, hit, m = 1) => { const got = strike(a, f, { power: s.power(lv) * k * m, elem: s.elem, magic, s, lv, hit, spent }); if (!got) return; sum += got; for (const x in s.ail) inflict(f, x, s.ail[x](lv), a); if (own && a.d.fx[own[1]]) inflict(f, own[0], a.d.fx[own[1]] / 100, a); };
     if (s.scatter) { for (let hit = 0; hit < s.hits && foes().length; hit++) land(rng.pick(foes()), hit); } else if (s.chain) { for (let hit = 0, f = enemies[0]; hit < s.chain && f; hit++) { land(f, hit, .85 ** hit); const l = foes().filter((x) => x !== f); f = l.length ? rng.pick(l) : null; } } else for (let hit = 0; hit < (s.hits || 1); hit++) for (const f of enemies) if (alive(f)) land(f, hit);
     if (s.weaken) for (const f of enemies) bless(f, s.weaken, lv, s.turns);
@@ -221,9 +235,10 @@ function perform(B, actor, cmd, rng, bag) {
     for (let n = 0; n < (s.hits || 1); n++) for (const a of one ? [one] : allies()) {
       if (!alive(a)) continue;
       if (a.buff.veil) { if (--a.buff.veil.v <= 0) delete a.buff.veil; push('miss', { ...at(a), hit: n, veil: true }); continue; }
+      if (!magic && blur(f) && rng.chance(blur(f))) { push('miss', { ...at(a), hit: n, blind: true }); continue; }
       if (a.buff.evade && rng.chance(a.buff.evade.v)) { push('miss', { ...at(a), hit: n }); continue; }
       let val = Math.max(2, (magic ? f.e.mat : f.e.atk) * 1.5 - (magic ? a.d.mdf : a.d.def) * .85 * (1 - (s.pierce || 0))) * s.power * rng.range(.9, 1.1);
-      if (!magic && a.row) val *= .75;
+      if (!magic && a.row) val *= .75; val *= soaked(a.ref.ail, s.elem);
       if (a.guard) val *= .5;
       val *= 1 - Math.min(.5, passive(a, 'armor'));
       if (cover) val *= 1 - Math.min(.7, cover);
@@ -240,12 +255,19 @@ function perform(B, actor, cmd, rng, bag) {
 
   if (cmd?.type === 'stun') { push('act', { ...at(actor), kind: 'stun', name: '麻痺' }); push('msg', { text: actor.plan ? `${actor.name}は麻痺し、溜めていた力を失いました。` : `${actor.name}は麻痺して動けません。` }); if (actor.plan) relax(actor); } else if (actor.side === 'f') foeAct(actor); else if (cmd) allyAct(actor, cmd);
   if (B.over === 'flee') { push('end', { result: 'flee' }); return ev; }
+  if (cmd?.type !== 'stun' && cmd?.type !== 'flee') suffer(actor);
   const down = fallen.length; ripple(); const more = actor.side === 'a' && alive(actor) && down && actor.d.fx.again && !actor.again && foes().length;
   if (more) { actor.again = true; push('again', { ...at(actor), gear: gearOf(actor, 'again') }); } else if (B.queue[0] === actor) B.queue.shift();
   if (!B.queue.length && foes().length && allies().length) nextRound();
   if (!foes().length) { B.over = 'win'; push('end', { result: 'win' }); } else if (!allies().length) { B.over = 'lose'; push('end', { result: 'lose' }); }
   return ev;
 
+  /** 裂傷と呪い。行動を終えた者が、自分の状態異常から損害を受ける */
+  function suffer(u) {
+    const ail = ailOf(u), own = u.side === 'a', dose = u.dot || {}, back = dealt; if (!alive(u)) return;
+    if (ail.bleed) hurt(u, own ? u.d.hp * .05 + 2 : dose.bleed || 12, { dot: 'bleed' });
+    if (ail.curse && back && alive(u)) hurt(u, own ? Math.min(back * .3, u.d.hp * .12) : Math.max(back * .5, dose.curse || 0), { dot: 'curse' });
+  }
   /** 敵が倒れた後の固有効果。倒れた敵の状態異常に応じて、ほかの敵へ広がる。連鎖する場合がある */
   function ripple() {
     for (let n = 0; n < fallen.length; n++) {
@@ -261,8 +283,8 @@ function perform(B, actor, cmd, rng, bag) {
     for (const u of [...B.allies, ...B.foes]) {
       if (!alive(u) || !foes().length) continue;
       const ail = ailOf(u);
-      if (ail.poison) { const max = u.side === 'a' ? u.d.hp : u.max, { cap = 40, mul = 1 } = u.dot?.poison || {}; hurt(u, Math.min(max * .06 + 2, cap) * mul, { poison: true }); }
-      if (ail.burn && alive(u)) { const m = u.e?.mod.fire ?? 1; hurt(u, (u.dot?.burn || (u.side === 'a' ? u.d.hp * .05 + 2 : 12)) * m, { burn: true, elem: 'fire', weak: m > 1, resist: m < 1 }); }
+      if (ail.poison) { const max = u.side === 'a' ? u.d.hp : u.max, { cap = 40, mul = 1 } = u.dot?.poison || {}; hurt(u, Math.min(max * .06 + 2, cap) * mul, { dot: 'poison' }); }
+      if (ail.burn && alive(u)) { const m = u.e?.mod.fire ?? 1; hurt(u, (u.dot?.burn || (u.side === 'a' ? u.d.hp * .05 + 2 : 12)) * m, { dot: 'burn', elem: 'fire', weak: m > 1, resist: m < 1 }); }
       const grow = u.side === 'a' ? modOf(u, 'regen', 0) + (u.d.fx.regen || 0) / 100 : 0; if (grow && alive(u) && u.ref.hp < u.d.hp) heal(u, u.d.hp * grow, { tick: true });
       for (const k in ail) if (--ail[k] <= 0) { delete ail[k]; push('recover', { ...at(u), kind: k }); }
       for (const k in u.buff) if (--u.buff[k].turns <= 0) delete u.buff[k];

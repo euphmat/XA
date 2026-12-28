@@ -1,5 +1,5 @@
 // 装備の生成と表示
-import { GEAR, AFFIXES, RARITY, UNIQUES, SKILLS, JOBS, PATHS, ELEMENTS, TIER_MAX, skillsOf } from './data.js';
+import { GEAR, AFFIXES, RARITY, UNIQUES, SKILLS, JOBS, PATHS, ELEMENT, ELEMENTS, TIER_MAX, skillsOf } from './data.js';
 
 const BASE_STATS = ['atk', 'mat', 'def', 'mdf', 'hp', 'tp'];
 export const BASE_LABEL = { atk: '攻撃力', mat: '術攻撃力', def: '防御力', mdf: '術防御力', hp: '最大HP', tp: '最大TP' };
@@ -78,10 +78,9 @@ export function rollGear(rng, uid, opts = {}) {
   return it;
 }
 
-const ELEM_PREFIX = { cut: '斬鉄の', bash: '破岩の', fire: '焔の', ice: '氷雪の', volt: '雷光の' };
 export function gearName(it) {
   if (it.unique) return `${UNIQUES[it.unique].name}（${GEAR[it.base].name}）`;
-  const a = it.affixes[0], p = !a ? '' : a.id === 'elem' ? ELEM_PREFIX[a.el] : AFFIXES[a.id].prefix;
+  const a = it.affixes[0], p = !a ? '' : a.id === 'elem' ? ELEMENT[a.el].prefix : AFFIXES[a.id].prefix;
   return p + GEAR[it.base].name;
 }
 export const gearColor = (it) => (it.unique ? '#ff8f7a' : RARITY[it.rarity].color);

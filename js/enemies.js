@@ -5,6 +5,8 @@
 // boss は強敵とボス、lord は階層の主、hold は逃走できない敵
 // phases は、HPの割合が at 以下になった際の変化。{ at, say（表示する文）, acts（以後の行動）, mods（永続の強化） }
 
+import { FOE_MOD } from './elements.js';
+
 export const ENEMIES = {
   /* ---- 地下1階　翠の回廊 ---- */
   wolf: { name: '苔狼', sprite: [0, 32], hp: 66, atk: 22, def: 8, mat: 5, mdf: 6, agi: 13, exp: 15, gold: 9, mod: { fire: 1.5 }, acts: [['bite', 3], ['twin', 1]], mats: [['fang', .5], ['mossfur', .3]] },
@@ -47,6 +49,7 @@ export const ENEMIES = {
     mats: [['amberheart', 1]], drop: { level: 7, rarity: 3, unique: .7 },
   },
 };
+for (const id in FOE_MOD) Object.assign(ENEMIES[id].mod, FOE_MOD[id]);
 
 /**
  * 敵の行動。type:

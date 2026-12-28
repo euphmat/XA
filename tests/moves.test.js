@@ -24,7 +24,7 @@ const team = (lv = 8) => {
 const dmg = (ev) => ev.filter((e) => e.t === 'dmg');
 
 test('多段攻撃は、1段ごとに命中が分かれる', () => {
-  const act = { t: 'act', side: 'f', i: 0, kind: 'attack' }, b = group([act, { t: 'dmg', side: 'a', i: 1, val: 5, hit: 0 }, { t: 'ail', side: 'a', i: 1, kind: 'poison' }, { t: 'dmg', side: 'a', i: 1, val: 6, hit: 1 }, { t: 'die', side: 'a', i: 1 }, { t: 'dmg', side: 'f', i: 0, val: 3, poison: true }, { t: 'end' }]);
+  const act = { t: 'act', side: 'f', i: 0, kind: 'attack' }, b = group([act, { t: 'dmg', side: 'a', i: 1, val: 5, hit: 0 }, { t: 'ail', side: 'a', i: 1, kind: 'poison' }, { t: 'dmg', side: 'a', i: 1, val: 6, hit: 1 }, { t: 'die', side: 'a', i: 1 }, { t: 'dmg', side: 'f', i: 0, val: 3, dot: 'poison' }, { t: 'end' }]);
   assert.equal(b.length, 2); assert.deepEqual(b[0].beats.map((x) => x.events.map((e) => e.t)), [['dmg', 'ail'], ['dmg', 'die']]); assert.ok(b[1].tick && !b[1].act, '毒の損害は、行動とは別に扱う');
 });
 
