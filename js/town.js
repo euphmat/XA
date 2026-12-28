@@ -17,7 +17,7 @@ const queue = (g, x, y, t) => S.party(app.g).forEach((c, i) => { const X = x + i
 /* ---- 町 ---- */
 export function town(sel = 0) {
   const g = app.g; store();
-  app.draw = (x, t) => { x.drawImage(img.bg_town, 0, 0); queue(x, 128, 133, t); };
+  app.draw = (x, t) => { x.drawImage(img.bg_town, 0, 0); queue(x, 128, 126, t); };
   const pin = h('div', { class: 'pin' }), hero = h('div', { class: 'win hero', style: 'left:398px;right:24px;top:20px;height:124px' });
   const show = (id, name, desc) => hero.replaceChildren(slot(`m_${id}`, { z: 3, color: THEME[id] }), h('div', { class: 'grow' }, h('div', { class: 'big', text: name }), h('p', { class: 'sub', style: 'color:var(--ink)', text: desc })), h('div', { class: 'gold', style: 'text-align:right;font-size:21px;line-height:1.5;white-space:nowrap' }, news(id).map((x) => h('div', { text: x }))));
   const all = [...FACILITIES, { id: 'gate', name: '樹海へ', mark: [160, 80], desc: g.run ? '' : '地下1階「翠の回廊」の探索に出発します。' }];
@@ -28,7 +28,7 @@ export function town(sel = 0) {
     all.map((f, i) => h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-hidden': 'true', style: `left:${f.mark[0] * 4 - 80}px;top:${f.mark[1] * 4}px;width:160px;height:190px`, onpointerenter: hover(() => box.querySelectorAll('button')[i].focus()), onclick: () => go(i) })),
     pin,
   ].flat().reduce((w, e) => { w.append(e); return w; }, h('div')), { back: menu, keys: (e) => { if (e.code !== 'PadX') return false; menu(); return true; } });
-  const box = h('div', { class: 'win places', style: 'left:24px;right:24px;bottom:20px' }, all.map((f, i) => plate(f.short || f.name, () => go(i), { kind: 'tile', icon: `m_${f.id}`, c: THEME[f.id], badge: alertOf(f.id), k: f.id, onsee: () => see(f), first: i === sel })), plate('記録・設定', menu, { kind: 'tile', icon: 'm_record', c: THEME.record, k: 'menu', onsee: () => show('record', '記録・設定', '所持品の確認、操作説明の表示、題名画面への移動を行います。') }));
+  const box = h('div', { class: 'win places', style: 'left:24px;right:24px;bottom:8px' }, all.map((f, i) => plate(f.short || f.name, () => go(i), { kind: 'tile', icon: `m_${f.id}`, c: THEME[f.id], badge: alertOf(f.id), k: f.id, onsee: () => see(f), first: i === sel })), plate('記録・設定', menu, { kind: 'tile', icon: 'm_record', c: THEME.record, k: 'menu', onsee: () => show('record', '記録・設定', '所持品の確認、操作説明の表示、題名画面への移動を行います。') }));
   document.querySelector('#ui .layer > div').append(enter(box)); see(all[sel]); box.querySelectorAll('button')[sel].focus();
 }
 /* 施設ごとの基調色、現在の状況、注意を促す印 */
@@ -63,10 +63,10 @@ async function depart() {
 function facility(f, index) {
   const g = app.g, bg = img[`bg_${f.id}`]; store();
   app.draw = (x, t) => { x.drawImage(bg, 0, 0); x.save(); x.beginPath(); x.rect(0, 0, 320, 112); x.clip(); x.drawImage(img.npcs, f.npc * 16, 0, 16, 24, f.stand, 98 - (Math.floor(t / 420) % 3 === 2 ? 1 : 0), 16, 24); x.restore(); queue(x, 128, 134, t); };
-  const say = h('p', { text: f.hello, style: 'font-size:25px' }), cmds = h('div', { class: 'list', style: 'gap:8px' }), money = h('span');
+  const say = h('p', { text: f.hello, style: 'font-size:25px' }), cmds = h('div', { class: 'list', style: 'gap:6px' }), money = h('span');
   const leave = () => fade(() => town(index));
   const redraw = () => { money.replaceChildren(coins(g.gold)); paint(cmds, [...MENU[f.id](redraw, (t) => { say.textContent = t; }), plate('町へ戻る', leave, { k: 'leave', icon: 'm_leave', c: '#6c84a8' })]); store(); };
-  scene(h('div', null, h('div', { class: 'win hero', style: 'left:24px;top:20px;padding:10px 26px 10px 16px' }, slot(`m_${f.id}`, { z: 3, color: THEME[f.id] }), h('div', null, h('div', { class: 'big', text: f.name }), money)), h('div', { class: 'win', style: 'left:836px;right:24px;top:44px;padding:16px' }, cmds), h('div', { class: 'win hero', style: 'left:24px;right:24px;bottom:20px;height:122px' }, slot(npcFace(f.npc), { color: THEME[f.id] }), h('div', { class: 'grow' }, h('p', { class: 'gold', text: { guild: '組合長', shop: '店主', inn: '女将', clinic: '施療師', tavern: '酒場の主人' }[f.id] }), say))), { back: leave });
+  scene(h('div', null, h('div', { class: 'win hero', style: 'left:24px;top:20px;padding:10px 26px 10px 16px' }, slot(`m_${f.id}`, { z: 3, color: THEME[f.id] }), h('div', null, h('div', { class: 'big', text: f.name }), money)), h('div', { class: 'win', style: 'left:836px;right:24px;top:20px;padding:12px 16px' }, cmds), h('div', { class: 'win hero', style: 'left:24px;right:24px;bottom:10px;height:122px' }, slot(npcFace(f.npc), { color: THEME[f.id] }), h('div', { class: 'grow' }, h('p', { class: 'gold', text: { guild: '組合長', shop: '店主', inn: '女将', clinic: '施療師', tavern: '酒場の主人' }[f.id] }), say))), { back: leave });
   redraw(); enter(cmds);
 }
 const roster = () => app.g.roster;
@@ -154,6 +154,6 @@ function questSheet(done) {
     const show = (id) => { const q = QUESTS[id]; paint(info, [h('div', { class: 'row', style: 'gap:16px;margin-bottom:10px' }, questSlot(id), h('div', null, h('h2', { text: q.name }), h('p', { class: 'sub', text: `依頼主：${q.from}` }))), h('p', { text: q.text }), h('p', { class: 'gold', style: 'margin-top:12px', text: '報酬' }), prizes(q), h('p', { class: 'sub', style: 'margin-top:8px', text: `状況：${st(id)}` }), g.quests[id]?.state === 'active' && bar(S.questProgress(g, id), q.need, 'exp')]); };
     const act = (id) => { const q = g.quests[id]; if (!q) { S.acceptQuest(g, id); toast(`「${QUESTS[id].name}」を受注しました。`); } else if (q.state === 'active') { const r = S.reportQuest(g, id, app.rng); if (!r) return toast('まだ条件を満たしていません。'); notice([h('p', { text: `報酬として、${reward(QUESTS[id])}を受け取りました。` }), r.gear && gearCard(r.gear)], { title: '依頼の達成' }); } store(); redraw(); show(id); };
     const ids = Object.keys(QUESTS); show(ids[0]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 480px;grid-column:1/-1' }, h('div', { class: 'list', style: 'gap:7px' }, ids.map((id) => plate(QUESTS[id].name, () => act(id), { icon: questSlot(id), c: st(id) === '報告可' ? '#d8a03c' : g.quests[id] ? '#5a8a5c' : '#8a6a44', badge: st(id) === '報告可', sub: `依頼主：${QUESTS[id].from}`, k: id, onsee: () => show(id), right: h('span', { class: st(id) === '報告可' ? 'hot' : st(id) === '達成済み' ? 'good' : 'sub', text: st(id) }), off: g.quests[id]?.state === 'done' ? '達成済みの依頼です。' : false })), h('p', { class: 'sub', style: 'margin-top:10px', text: '選択すると受注します。条件を満たした依頼は、もう一度選択すると報告します。' })), info);
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 480px;grid-column:1/-1' }, h('div', { class: 'list', style: 'gap:5px' }, ids.map((id) => plate(QUESTS[id].name, () => act(id), { kind: 'slim', icon: questSlot(id), c: st(id) === '報告可' ? '#d8a03c' : g.quests[id] ? '#5a8a5c' : '#8a6a44', badge: st(id) === '報告可', sub: `依頼主：${QUESTS[id].from}`, k: id, onsee: () => show(id), right: h('span', { class: st(id) === '報告可' ? 'hot' : st(id) === '達成済み' ? 'good' : 'sub', text: st(id) }), off: g.quests[id]?.state === 'done' ? '達成済みの依頼です。' : false })), h('p', { class: 'sub', style: 'margin-top:6px', text: '選択すると受注し、達成後にもう一度選択すると報告します。' })), info);
   }, { back: done, pic: 'm_quest' });
 }

@@ -45,7 +45,8 @@ export function partyStrip(list = party(app.g), on = -1, over = null) {
 /** 仲間を選ぶための札 */
 export function allyPlate(c, onpick, o = {}) {
   const d = derive(c), row = (id, v, m, cls) => h('span', { class: 'row', style: 'gap:6px;font-size:19px;line-height:1.2' }, icon(id), h('span', { class: 'grow' }, bar(v, m, cls)), h('span', { style: 'width:86px;text-align:right', text: `${v}/${m}` }));
-  return plate([c.name, c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko'), '戦闘不能') : ails(c)], onpick, { icon: slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down')), c: '#4c78c0', sub: [row('s_hp', c.hp, d.hp, ''), row('s_tp', c.tp, d.tp, 'tp')], ...o });
+  const short = c.name.length > 4;
+  return plate([h('span', { text: c.name }), c.hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : ails(c, short)], onpick, { class: 'ally', icon: slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down')), c: '#4c78c0', sub: [row('s_hp', c.hp, d.hp, ''), row('s_tp', c.tp, d.tp, 'tp')], ...o });
 }
 
 const diff = (a, b) => (a === b ? '' : h('span', { class: a > b ? 'good' : 'bad', text: `${a > b ? '▲' : '▼'}${Math.abs(a - b)}` }));
