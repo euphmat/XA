@@ -95,7 +95,7 @@ function bigMap() {
 function camp() {
   if (busy) return; const g = app.g, end = () => { close(); hud(); }, P = S.party(g), act = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), l = g.run.loot, mats = Object.values(l.mats).reduce((a, b) => a + b, 0), sp = P.filter((c) => c.sp > 0).length;
   const big = (t, icon, c, fn, o = {}) => plate(t, fn, { kind: 'tile', icon, c, ...o }), got = (id, t, c) => h('div', { class: 'row', style: 'gap:10px' }, slot(id, { color: c }), t);
-  open(h('div', { class: 'win', style: 'left:190px;width:900px;top:34px;gap:14px;padding:14px 24px 20px' }, h('h2', { class: 'cap', style: 'font-size:32px' }, icon('m_walk'), '探索メニュー'),
+  open(h('div', { class: 'win', style: 'left:190px;width:900px;top:20px;gap:14px;padding:14px 24px 20px' }, h('h2', { class: 'cap', style: 'font-size:32px' }, icon('m_walk'), '探索メニュー'),
     enter(h('div', { class: 'camp' }, big('道具・回復', 'm_bag', '#d0963c', () => itemSheet(() => { g.bag.bell--; close(); home(); }), { first: true }), big('装備', 'm_equip', '#5f9a4c', () => equipSheet(P)), big('スキル', 'm_skill', '#4c78d0', () => skillSheet(P, true), { badge: sp || null }), big('地図', 'm_map', '#a8804c', bigMap))),
     enter(h('div', { class: 'camp three' }, plate('操作説明', help, { icon: 'm_help', c: '#6c7cb0' }), plate('中断する', () => { store(); fade(() => app.go.title()); }, { icon: 'm_suspend', c: '#8a6ab0' }), plate('探索に戻る', end, { icon: 'm_walk', c: '#4fa060' }))),
     h('div', { class: 'cols', style: 'grid-template-columns:330px 1fr' }, h('div', { class: 'box list', style: 'gap:6px' }, h('p', { style: 'color:#fff3cf', text: '今回の獲得品' }), got('m_gold', coins(l.gold), '#d0963c'), got('m_equip', `装備 ${l.gear.length}点`, '#5f9a4c'), got('m_deliver', `素材 ${mats}個`, '#a08850')),

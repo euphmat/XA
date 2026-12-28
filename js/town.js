@@ -28,7 +28,7 @@ export function town(sel = 0) {
     all.map((f, i) => h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-hidden': 'true', style: `left:${f.mark[0] * 4 - 80}px;top:${f.mark[1] * 4}px;width:160px;height:190px`, onpointerenter: hover(() => box.querySelectorAll('button')[i].focus()), onclick: () => go(i) })),
     pin,
   ].flat().reduce((w, e) => { w.append(e); return w; }, h('div')), { back: menu, keys: (e) => { if (e.code !== 'PadX') return false; menu(); return true; } });
-  const box = h('div', { class: 'win places', style: 'left:24px;right:24px;bottom:8px' }, all.map((f, i) => plate(f.short || f.name, () => go(i), { kind: 'tile', icon: `m_${f.id}`, c: THEME[f.id], badge: alertOf(f.id), k: f.id, onsee: () => see(f), first: i === sel })), plate('記録・設定', menu, { kind: 'tile', icon: 'm_record', c: THEME.record, k: 'menu', onsee: () => show('record', '記録・設定', '所持品の確認、操作説明の表示、題名画面への移動を行います。') }));
+  const box = h('div', { class: 'win places', style: 'left:24px;right:24px;bottom:20px' }, all.map((f, i) => plate(f.short || f.name, () => go(i), { kind: 'tile', icon: `m_${f.id}`, c: THEME[f.id], badge: alertOf(f.id), k: f.id, onsee: () => see(f), first: i === sel })), plate('記録・設定', menu, { kind: 'tile', icon: 'm_record', c: THEME.record, k: 'menu', onsee: () => show('record', '記録・設定', '所持品の確認、操作説明の表示、題名画面への移動を行います。') }));
   document.querySelector('#ui .layer > div').append(enter(box)); see(all[sel]); box.querySelectorAll('button')[sel].focus();
 }
 /* 施設ごとの基調色、現在の状況、注意を促す印 */
@@ -63,10 +63,10 @@ async function depart() {
 function facility(f, index) {
   const g = app.g, bg = img[`bg_${f.id}`]; store();
   app.draw = (x, t) => { x.drawImage(bg, 0, 0); x.save(); x.beginPath(); x.rect(0, 0, 320, 112); x.clip(); x.drawImage(img.npcs, f.npc * 16, 0, 16, 24, f.stand, 98 - (Math.floor(t / 420) % 3 === 2 ? 1 : 0), 16, 24); x.restore(); queue(x, 128, 134, t); };
-  const say = h('p', { text: f.hello, style: 'font-size:25px' }), cmds = h('div', { class: 'list', style: 'gap:6px' }), money = h('span');
+  const say = h('p', { text: f.hello, style: 'font-size:25px' }), cmds = h('div', { class: 'list', style: 'gap:5px' }), money = h('span');
   const leave = () => fade(() => town(index));
   const redraw = () => { money.replaceChildren(coins(g.gold)); paint(cmds, [...MENU[f.id](redraw, (t) => { say.textContent = t; }), plate('町へ戻る', leave, { k: 'leave', icon: 'm_leave', c: '#6c84a8' })]); store(); };
-  scene(h('div', null, h('div', { class: 'win hero', style: 'left:24px;top:20px;padding:10px 26px 10px 16px' }, slot(`m_${f.id}`, { z: 3, color: THEME[f.id] }), h('div', null, h('div', { class: 'big', text: f.name }), money)), h('div', { class: 'win', style: 'left:836px;right:24px;top:20px;padding:12px 16px' }, cmds), h('div', { class: 'win hero', style: 'left:24px;right:24px;bottom:10px;height:122px' }, slot(npcFace(f.npc), { color: THEME[f.id] }), h('div', { class: 'grow' }, h('p', { class: 'gold', text: { guild: '組合長', shop: '店主', inn: '女将', clinic: '施療師', tavern: '酒場の主人' }[f.id] }), say))), { back: leave });
+  scene(h('div', null, h('div', { class: 'win hero', style: 'left:24px;top:20px;padding:10px 26px 10px 16px' }, slot(`m_${f.id}`, { z: 3, color: THEME[f.id] }), h('div', null, h('div', { class: 'big', text: f.name }), money)), h('div', { class: 'win', style: 'left:836px;right:24px;top:20px;padding:12px 16px' }, cmds), h('div', { class: 'win hero', style: 'left:24px;right:24px;bottom:20px;height:116px' }, slot(npcFace(f.npc), { color: THEME[f.id] }), h('div', { class: 'grow' }, h('p', { class: 'gold', text: { guild: '組合長', shop: '店主', inn: '女将', clinic: '施療師', tavern: '酒場の主人' }[f.id] }), say))), { back: leave });
   redraw(); enter(cmds);
 }
 const roster = () => app.g.roster;
