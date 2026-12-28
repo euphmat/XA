@@ -10,16 +10,18 @@ export const RAMP = {
   guard: ['#ffffff', '#dbe8ff', '#8fb0f0', '#4f6cc0'], poison: ['#f6dcff', '#d08cf0', '#9a4fc4', '#5a2a80'],
   holy: ['#ffffff', '#fffbe0', '#ffe39a', '#e0a955'], dust: ['#d9d3b4', '#a8a583', '#6f7a62', '#46543f'],
   stone: ['#e6efe0', '#a4b2a8', '#747f8a', '#4b5166'], scale: ['#fff3c0', '#e6b8ff', '#a86cd0', '#5a2a80'], jade: ['#ffffff', '#c8ffe0', '#5fe0a8', '#1f8a6a'],
+  gold: ['#ffffff', '#fff3b0', '#ffc850', '#b8701c'], pink: ['#ffffff', '#ffe0ec', '#ff9cc0', '#c04878'], blood: ['#ffe0d0', '#ff8a6a', '#d8302c', '#6a1428'], acid: ['#fbffd0', '#d8f860', '#8cc82c', '#3c6a1c'],
+  storm: ['#8a80b0', '#5c5484', '#3a3460', '#221e40'], sky: ['#ffffff', '#cfe8ff', '#7ca8ff', '#3c58b8'], nether: ['#f8d0ff', '#c050d8', '#6a2098', '#280c48'],
 };
-const TAU = Math.PI * 2, RAD = Math.PI / 180;
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * clamp(t);
+export const TAU = Math.PI * 2, RAD = Math.PI / 180;
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * clamp(t);
 export const quarter = (v) => Math.round(v * 4) / 4;
 export const ease = { in: (t) => t * t, in3: (t) => t * t * t, out: (t) => 1 - (1 - t) ** 2, out3: (t) => 1 - (1 - t) ** 3, both: (t) => (t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2), line: (t) => t, back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 };
 
 export function dot(g, x, y, s, k) { g.fillStyle = k; g.fillRect(quarter(x - s / 2), quarter(y - s / 2), s, s); }
-function disc(g, x, y, r, k) { g.fillStyle = k; for (let j = Math.ceil(-r); j <= r; j++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); if (w) g.fillRect(quarter(x) - w, quarter(y) + j, w * 2, 1); } }
+export function disc(g, x, y, r, k) { g.fillStyle = k; for (let j = Math.ceil(-r); j <= r; j++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); if (w) g.fillRect(quarter(x) - w, quarter(y) + j, w * 2, 1); } }
 /** 線を、等間隔の点で描く */
-function line(g, x0, y0, x1, y1, w, k) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, w * .5))); g.fillStyle = k; for (let i = 0; i <= n; i++) g.fillRect(quarter(x0 + (x1 - x0) * i / n - w / 2), quarter(y0 + (y1 - y0) * i / n - w / 2), w, w); }
+export function line(g, x0, y0, x1, y1, w, k) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, w * .5))); g.fillStyle = k; for (let i = 0; i <= n; i++) g.fillRect(quarter(x0 + (x1 - x0) * i / n - w / 2), quarter(y0 + (y1 - y0) * i / n - w / 2), w, w); }
 
 /* ---- 光。段階のある円を、加算で重ねる ---- */
 const glows = {};
@@ -80,15 +82,15 @@ export function circle(g, x, y, t, { ramp = RAMP.guard, r = 16 }, s) {
 /** 手元に育つ光の玉 */
 export function orb(g, x, y, t, { ramp = RAMP.fire, r = 5 }, s) { const R = r * ease.back(clamp(t)) + Math.sin(s / 45) * .5; glow(g, x, y, R * 3.4, ramp[2], .8); disc(g, x, y, R + 1, ramp[ramp.length - 2]); disc(g, x, y, R, ramp[1]); disc(g, x - .5, y - .5, R * .55, ramp[0]); }
 /** 火柱 */
-export function flame(g, x, y, t, { h = 40, w = 12, ramp = RAMP.fire }, s) {
-  const k = ease.out(clamp(t * 4)) * (1 - ease.in(clamp(t * 1.9 - .9))), H = h * k; glow(g, x, y - H * .45, H * .9 + 6, ramp[3], .75 * k);
+export function flame(g, x, y, t, { h = 40, w = 12, ramp = RAMP.fire, lit = .75 }, s) {
+  const k = ease.out(clamp(t * 4)) * (1 - ease.in(clamp(t * 1.9 - .9))), H = h * k; glow(g, x, y - H * .45, H * .9 + 6, ramp[3], lit * k);
   for (const [q, c] of [[1, 3], [.78, 2], [.52, 1], [.26, 0]]) for (let j = 0; j < H * (.5 + q * .5); j++) { const p = j / (H * (.5 + q * .5)), sway = Math.sin(j * .28 - s / 48) * 2.6 * p + Math.sin(j * .61 - s / 31) * 1.2 * p, W = w * q * k * (1 - p) ** .7 * (1 + .28 * Math.sin(j * .5 - s / 40)); if (W < .4) continue; g.fillStyle = ramp[c]; g.fillRect(quarter(x + sway - W), quarter(y - j), quarter(W * 2) || .5, 1); }
 }
 /** 地面から突き出す氷柱。終わり際に砕ける */
-export function spikes(g, x, y, t, { h = 30, n = 6, w = 15, ramp = RAMP.ice }) {
-  if (t > .74) return; glow(g, x, y - h * .4, h, ramp[3], .5);
+export function spikes(g, x, y, t, { h = 30, n = 6, w = 15, ramp = RAMP.ice, thick = 1 }) {
+  if (t > .74) return; glow(g, x, y - h * .4, h, ramp[3], .5 / thick);
   for (let i = 0; i < n; i++) {
-    const u = ease.back(clamp(t * 6.5 - i * .22)); if (u <= 0) continue; const X = x + ((i + .5) / n - .5) * 2 * w, off = 1 - Math.abs((i + .5) / n - .5) * 1.1, H = h * off * (.75 + noise(i, 7) * .4) * u, tilt = ((i + .5) / n - .5) * .42, W = 3.6 * (.7 + off * .5), base = y + 2 + (i % 2) * 2;
+    const u = ease.back(clamp(t * 6.5 - i * .22)); if (u <= 0) continue; const X = x + ((i + .5) / n - .5) * 2 * w, off = 1 - Math.abs((i + .5) / n - .5) * 1.1, H = h * off * (.75 + noise(i, 7) * .4) * u, tilt = ((i + .5) / n - .5) * .42, W = 3.6 * thick * (.7 + off * .5), base = y + 2 + (i % 2) * 2;
     for (let k = 0; k < H; k++) { const p = k / H, v = W * (1 - p) ** .75; if (v < .3) continue; const l = quarter(X + k * tilt - v), Y = quarter(base - k); g.fillStyle = ramp[3]; g.fillRect(l - .5, Y, v * 2 + 1, 1); g.fillStyle = ramp[2]; g.fillRect(l, Y, v * 2, 1); g.fillStyle = ramp[(k + i * 3) % 11 < 3 ? 0 : 1]; g.fillRect(l, Y, Math.max(.5, v * .9), 1); }
   }
 }
@@ -121,7 +123,7 @@ export function barrier(g, x, y, t, { ramp = RAMP.guard, r = 15 }, s) {
   const f = clamp(s / 260 - .25); if (f > 0 && f < 1) for (let j = -r * .7; j < r * .7; j++) { const X = x + mix(-r, r, f) - j * .5; if (Math.abs(X - x) < r * .66) { g.fillStyle = ramp[0]; g.fillRect(quarter(X), quarter(y + j), 2.5, 1); } } g.globalAlpha = a;
 }
 /** 光線。(x, y) から (o.x1, o.y1) まで */
-export function beam(g, x, y, t, { x1, y1, w = 5, ramp = RAMP.jade }, s) { const k = ease.out(clamp(t * 6)) * (t > .75 ? (1 - t) / .25 : 1), W = w * k * (1 + .18 * Math.sin(s / 22)); if (W < .4) return; for (const [q, c] of [[1.7, 3], [1.15, 2], [.7, 1], [.34, 0]]) line(g, x, y, x1, y1, Math.max(.5, W * q), ramp[c]); glow(g, x, y, W * 3, ramp[2], .9); glow(g, x1, y1, W * 4, ramp[2], .9); }
+export function beam(g, x, y, t, { x1, y1, w = 5, ramp = RAMP.jade, lit = .9 }, s) { const k = ease.out(clamp(t * 6)) * (t > .75 ? (1 - t) / .25 : 1), W = w * k * (1 + .18 * Math.sin(s / 22)); if (W < .4) return; for (const [q, c] of [[1.7, 3], [1.15, 2], [.7, 1], [.34, 0]]) line(g, x, y, x1, y1, Math.max(.5, W * q), ramp[c]); glow(g, x, y, W * 3, ramp[2], lit); glow(g, x1, y1, W * 4, ramp[2], lit); }
 /** 回転斬りを包む風 */
 export function whirl(g, x, y, t, { ramp = RAMP.cut, r = 24 }, s) { const k = ease.out(clamp(t * 5)) * (t > .85 ? (1 - t) / .15 : 1); for (let n = 0; n < 4; n++) { const Y = y + 9 - n * 7, R = r * k * (1 - Math.abs(n - 1) * .17); for (let i = 0; i < 54; i++) { const p = i / 54, a = -s / 46 - p * 4.2 + n * 1.3; dot(g, x + Math.cos(a) * R, Y + Math.sin(a) * R * .3, 3 * (1 - p) + .5, ramp[p < .2 ? 0 : p < .5 ? 1 : p < .8 ? 2 : 3]); } } }
 /** 風の刃 */
@@ -135,8 +137,23 @@ const K = '#17121f', PICS = {
   rock: [['..kkkk..', '.kwaabk.', 'kwaaabbk', 'kaaabbbk', 'kaabbbbk', '.kbbbbk.', '..kkkk..'], { k: K, w: '#d6dcc0', a: '#a4b2a8', b: '#5f6a78' }],
   notice: [['.kkkk.', 'kwwrrk', 'kwrrrk', 'kwrrrk', '.krrk.', '.krrk.', '..kk..', '.krrk.', '.krrk.', '..kk..'], { k: K, w: '#ffd0b8', r: '#ff5a3c' }],
   poison: [['....k....', '...kwk...', '...kak...', '..kaaak..', '.kwaaabk.', '.kwaaabk.', '.kaaabbk.', '..kbbbk..', '...kkk...'], { k: K, w: '#ffffff', a: '#c878f0', b: '#8038ac' }],
+  burn: [['....k....', '...kwk...', '..kwak.k.', '..kaakkak', '.kaaaaaak', 'kaawaaabk', 'kawwwaabk', '.kbwwbbk.', '..kkkkk..'], { k: K, w: '#fff0a0', a: '#ff9a3c', b: '#d83c24' }],
+  freeze: [['....k....', '.k.kwk.k.', 'kakwakkak', '.kaawaak.', 'kwwaaawwk', '.kaawaak.', 'kakwakkak', '.k.kwk.k.', '....k....'], { k: K, w: '#ffffff', a: '#8ad8ff' }],
+  swallow: [['kk.........', 'kakk.....kk', '.kaakk.kkak', '..kaaakaak.', '...kaaaak..', 'kkkkaaak...', 'waaaaabk...', '.kkwwkaakk.', '...kk.kkaak', '........kkk'], { k: K, w: '#ffffff', a: '#4c78c0', b: '#ff8468' }],
+  ether: [['..kkk..', '..kyk..', '..kwk..', '.kwaak.', 'kwaabbk', 'kaabbbk', 'kabbbbk', '.kkkkk.'], { k: K, y: '#c98f5a', w: '#ffffff', a: '#8fd8ff', b: '#3878d8' }],
+  elixir: [['..kkk..', '..kyk..', '..kwk..', '.kwaak.', 'kwaabbk', 'kaabbbk', 'kabbbbk', '.kkkkk.'], { k: K, y: '#c98f5a', w: '#ffffff', a: '#fff3b0', b: '#ffb040' }],
+  acid: [['..kkk..', '..kyk..', '..kwk..', '.kwaak.', 'kwaabbk', 'kaabbbk', 'kabbbbk', '.kkkkk.'], { k: K, y: '#c98f5a', w: '#ffffff', a: '#e8ff70', b: '#8cc82c' }],
+  censer: [['.....k.....', '....kyk....', '...kkkkk...', '..kyaaayk..', '..kakakak..', '.kyaaaaayk.', '.kbaaaaabk.', '..kbaaabk..', '...kkkkk...', '..kb.k.bk..', '..kk.k.kk..'], { k: K, y: '#fff3b0', a: '#f2b84c', b: '#9a5a24' }],
   stun: [['...kkkkk.', '..kwaak..', '..kwak...', '.kwaakkk.', '.kaaaaak.', '..kkwak..', '...kwk...', '..kak....', '..kk.....'], { k: K, w: '#ffffff', a: '#ffd84a' }],
 };
+// 強化と弱体の印（7×7）。上向きと下向きの矢印は、色だけを変える
+const UP = ['...k...', '..kwk..', '.kwaak.', 'kwaaaak', 'kkkakkk', '..kak..', '..kkk..'], TINTS = { might: '#ff6a5c', aegis: '#6aa8ff', haste: '#7fe06a', crit: '#ffe04a', evade: '#6fe0c0' };
+for (const k in TINTS) { PICS[`up_${k}`] = [UP, { k: K, w: '#ffffff', a: TINTS[k] }]; PICS[`down_${k}`] = [[...UP].reverse(), { k: K, w: '#c0b8d8', a: TINTS[k] }]; }
+Object.assign(PICS, {
+  up_regen: [['..kkk..', '..kak..', 'kkkakkk', 'kawwaak', 'kkkakkk', '..kak..', '..kkk..'], { k: K, w: '#ffffff', a: '#8fe06a' }], up_charge: [['...k...', '..kak..', 'kkkakkk', 'kaawaak', '.kaaak.', 'kaakaak', 'kkk.kkk'], { k: K, w: '#ffffff', a: '#ffc850' }],
+  up_enchant: [['...k...', '..kak..', '.kaak.k', 'kawaakk', 'kawwaak', '.kwwak.', '..kkk..'], { k: K, w: '#fff0a0', a: '#ff7a3c' }], up_counter: [['..kkk..', '.kaaakk', 'kakkkak', 'kak.kkk', 'kakkk..', '.kaaak.', '..kkk..'], { k: K, a: '#ffb648' }],
+  up_veil: [['kkkkkkk', 'kawwwak', 'kwaaawk', 'kwaaawk', '.kwawk.', '..kwk..', '...k...'], { k: K, w: '#ffffff', a: '#ffd873' }],
+});
 const pics = {};
 export function drawPic(g, name, x, y, turn = 0, scale = 1) {
   const c = pics[name] ||= pic(...PICS[name]); g.save(); g.translate(quarter(x), quarter(y)); if (turn) g.rotate(turn); if (scale !== 1) g.scale(scale, scale); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore();
@@ -155,7 +172,7 @@ const DIGITS = [
   '######|##....|##....|#####.|....##|....##|....##|##..##|.####.', '.####.|##..##|##....|#####.|##..##|##..##|##..##|##..##|.####.', '######|##..##|....##|...##.|...##.|..##..|..##..|..##..|..##..', '.####.|##..##|##..##|##..##|.####.|##..##|##..##|##..##|.####.', '.####.|##..##|##..##|##..##|.#####|....##|....##|##..##|.####.',
 ].map((s) => s.split('|'));
 /** 数字と文字の色。[明, 主, 暗]。弱点=赤、耐性=青、会心=黄 */
-export const INK = { normal: ['#ffffff', '#f4f8f2', '#c3d2d0'], weak: ['#ffb09a', '#ff4a38', '#d81e24'], resist: ['#bfe6ff', '#4fa0ff', '#2a68e0'], crit: ['#fffde0', '#ffee4a', '#ffd21e'], heal: ['#eaffd8', '#a4f58c', '#4fc464'], poison: ['#f6dcff', '#cf80f4', '#9440cc'], volt: ['#fffbd0', '#ffe04a', '#e09a20'] };
+export const INK = { normal: ['#ffffff', '#f4f8f2', '#c3d2d0'], weak: ['#ffb09a', '#ff4a38', '#d81e24'], resist: ['#bfe6ff', '#4fa0ff', '#2a68e0'], crit: ['#fffde0', '#ffee4a', '#ffd21e'], heal: ['#eaffd8', '#a4f58c', '#4fc464'], poison: ['#f6dcff', '#cf80f4', '#9440cc'], volt: ['#fffbd0', '#ffe04a', '#e09a20'], burn: ['#ffe8b0', '#ff9a3c', '#e2502c'], freeze: ['#ffffff', '#9ce0ff', '#4c98e0'], up: ['#ffffff', '#ffe08a', '#f0a83c'], down: ['#e8d8ff', '#a890e8', '#6c50b8'] };
 /** 1画素ずつの配置（on）に、縁取りと濃淡を付けた画像を作成する。rim を渡すと、暗い縁の内側に色の縁を加える */
 function ink(w, h, on, tone, rim, dark = 1) {
   const m = (rim ? 1 : 0) + dark, c = document.createElement('canvas'); c.width = w + m * 2; c.height = h + m * 2; const x = c.getContext('2d');
