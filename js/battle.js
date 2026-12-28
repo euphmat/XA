@@ -1,37 +1,62 @@
-// 戦闘の計算。画面には依存せず、1ターン分の結果を出来事の列として返す。
+// 戦闘の計算。画面には依存せず、1人分の行動の結果を、出来事の列として返す。
+// 1ターンは、参加者全員が1度ずつ行動するまでの区切り。行動順は「速」を基に決め、次のターンの分も先に決めておく。
 import { ENEMIES, ENEMY_ACTS, SKILLS, ITEMS } from './data.js';
 import { derive, skillLevel } from './chars.js';
 
-export function makeBattle(party, enemyIds, { canFlee = true } = {}) {
+/** queue は現在のターンで行動を終えていない者（先頭が、行動中の者）、next は次のターンの行動順（戦闘不能の者を含む） */
+export function makeBattle(party, enemyIds, rng, { canFlee = true } = {}) {
   const count = {}, total = {};
   enemyIds.forEach((id) => { total[id] = (total[id] || 0) + 1; });
-  return {
+  const B = {
     turn: 1, canFlee, over: null,
-    allies: party.map((c, i) => ({ side: 'a', i, ref: c, name: c.name, d: derive(c), row: i < 2 ? 0 : 1, taunt: 0, guard: 0, endured: false })),
+    allies: party.map((c, i) => ({ side: 'a', i, ref: c, name: c.name, d: derive(c), row: i < 2 ? 0 : 1, taunt: 0, guard: 0, cover: 0, endured: false })),
     foes: enemyIds.map((id, i) => {
       const e = ENEMIES[id], n = count[id] = (count[id] || 0) + 1;
       return { side: 'f', i, id, e, name: e.name + (total[id] > 1 ? 'ABCD'[n - 1] : ''), hp: e.hp, max: e.hp, ail: {}, buff: {} };
     }),
   };
+  B.queue = rollOrder(B, rng).filter(alive); B.next = rollOrder(B, rng);
+  return B;
 }
+const agiOf = (u) => (u.side === 'a' ? u.d.agi : u.e.agi);
+/** 1ターン分の行動順を決める */
+const rollOrder = (B, rng) => [...B.allies, ...B.foes].map((u) => [u, agiOf(u) * rng.range(.85, 1.15)]).sort((x, y) => y[1] - x[1]).map(([u]) => u);
 const hpOf = (u) => (u.side === 'a' ? u.ref.hp : u.hp);
 const setHp = (u, v) => { if (u.side === 'a') u.ref.hp = v; else u.hp = v; };
 const ailOf = (u) => (u.side === 'a' ? u.ref.ail : u.ail);
 export const alive = (u) => hpOf(u) > 0;
 export const skillCost = (s, lv) => Math.round(s.cost(lv));
 
+/** 逃走の成功率。1人の行動ごとに判定する */
+export function fleeRate(B) {
+  if (!B.canFlee) return 0; const avg = (l) => l.reduce((n, u) => n + agiOf(u), 0) / l.length;
+  return Math.min(.8, Math.max(.2, .35 + (avg(B.allies.filter(alive)) - avg(B.foes.filter(alive))) * .02));
+}
+
 /**
- * 1ターンを処理する。cmds は味方の並び順の配列：
+ * 先頭の者の番を始める。前回の行動による防御などの効果は、ここで終了する。
+ * 麻痺で動けない場合は、番を終えて出来事の列を返す。行動できる場合は null を返すため、続けて takeTurn を呼ぶ。
+ */
+export function startTurn(B, rng) {
+  const u = B.queue[0]; if (u.side === 'a') { u.guard = 0; u.cover = 0; if (u.taunt) u.taunt--; }
+  return ailOf(u).stun && rng.chance(.6) ? perform(B, u, { type: 'stun' }, rng) : null;
+}
+/**
+ * 先頭の者の行動を処理し、番を終える。敵の行動は自動で決まる。cmd は味方の行動：
  * {type:'attack',target} / {type:'skill',id,target} / {type:'guard'} / {type:'item',id,target} / {type:'flee'}
  * bag は道具の所持数（使用した分を減らす）。
  */
-export function resolveTurn(B, cmds, rng, bag = {}) {
+export const takeTurn = (B, cmd, rng, bag = {}) => perform(B, B.queue[0], cmd, rng, bag);
+
+function perform(B, actor, cmd, rng, bag) {
   const ev = [], push = (t, o) => ev.push({ t, ...o });
   const foes = () => B.foes.filter(alive), allies = () => B.allies.filter(alive);
   const at = (u) => ({ side: u.side, i: u.i });
-  for (const a of B.allies) { a.guard = 0; a.cover = 0; }
 
-  const kill = (u) => { const ail = ailOf(u); for (const k in ail) delete ail[k]; push('die', at(u)); };
+  const kill = (u) => {
+    const ail = ailOf(u); for (const k in ail) delete ail[k]; if (u.side === 'a') u.guard = u.cover = u.taunt = 0;
+    B.queue = B.queue.filter((x) => x !== u); push('die', at(u)); // 復帰した場合は、次のターンから行動する
+  };
   const hurt = (u, val, o = {}) => {
     val = Math.max(1, Math.round(val));
     let hp = Math.max(0, hpOf(u) - val);
@@ -103,7 +128,7 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
         }
         if (s.type === 'revive') { setHp(need, Math.max(1, Math.round(need.d.hp * s.value(lv)))); push('revive', { ...at(need), hp: need.ref.hp }); }
         if (s.type === 'taunt') { a.taunt = Math.round(s.turns(lv)); push('buff', { ...at(a), text: '敵の注意を引き付けました。' }); }
-        if (s.type === 'guard') { for (const u of allies()) u.cover = Math.max(u.cover || 0, s.value(lv)); push('buff', { ...at(a), all: true, text: '味方全員の守りを固めました。' }); if (d.effects.has('coverheal')) for (const u of allies()) heal(u, u.d.hp * .08); }
+        if (s.type === 'guard') { a.cover = s.value(lv); push('buff', { ...at(a), all: true, text: '味方全員の守りを固めました。' }); if (d.effects.has('coverheal')) for (const u of allies()) heal(u, u.d.hp * .08); }
       }
     } else if (c.type === 'item') {
       const it = ITEMS[c.id], u = B.allies[c.target];
@@ -115,7 +140,9 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
       if (it.tp) { u.ref.tp = Math.min(u.d.tp, u.ref.tp + it.tp); push('tp', { ...at(u), val: it.tp, tp: u.ref.tp }); }
       if (it.cure) { u.ref.ail = {}; push('cure', at(u)); }
       if (it.revive) { setHp(u, Math.max(1, Math.round(u.d.hp * it.revive))); push('revive', { ...at(u), hp: u.ref.hp }); }
-    } else if (c.type === 'guard') { push('act', { ...at(a), kind: 'guard', name: '防御' }); }
+    } else if (c.type === 'guard') { a.guard = 1; push('act', { ...at(a), kind: 'guard', name: '防御' }); } else if (c.type === 'flee') {
+      const ok = rng.chance(fleeRate(B)); push('flee', { ok }); if (ok) B.over = 'flee';
+    }
   };
 
   const foeAct = (f) => {
@@ -123,7 +150,7 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
     if (s.type === 'buff') { push('act', { ...at(f), kind: 'buff', name: s.name, move: id }); f.buff[s.stat] = { v: s.value, turns: s.turns }; push('buff', { ...at(f), text: '守りを固めました。' }); return; }
     if (s.type === 'selfheal') { push('act', { ...at(f), kind: 'buff', name: s.name, move: id }); heal(f, f.max * s.value); return; }
     const pickOne = () => rng.weighted(allies().map((a) => [a, (a.row ? 1 : 1.9) * (a.taunt ? 7 : 1)]));
-    const one = s.target === 'one' ? pickOne() : null, magic = s.type === 'magic';
+    const one = s.target === 'one' ? pickOne() : null, magic = s.type === 'magic', cover = Math.max(...B.allies.map((a) => a.cover));
     push('act', { ...at(f), kind: magic ? 'magic' : 'attack', name: s.name, move: id, all: !one, target: one ? at(one) : null, elem: s.elem });
     for (let n = 0; n < (s.hits || 1); n++) for (const a of one ? [one] : allies()) {
       if (!alive(a)) continue;
@@ -132,44 +159,28 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
       if (a.guard) val *= .5;
       const lv = skillLevel(a.ref, 'armor', a.d);
       if (lv) val *= 1 - Math.min(.5, SKILLS.armor.value(lv));
-      if (a.cover) val *= 1 - Math.min(.7, a.cover);
-      hurt(a, val, { elem: s.elem, magic, hit: n });
+      if (cover) val *= 1 - Math.min(.7, cover);
+      hurt(a, val, { elem: s.elem, magic, hit: n, shield: !!(a.guard || cover) });
       if (s.ail) inflict(a, s.ail[0], s.ail[1]);
     }
   };
 
-  // 逃走は全員分の判断として、ターンの最初に1度だけ判定する
-  if (cmds.some((c) => c?.type === 'flee')) {
-    const avg = (l, f) => l.reduce((s, u) => s + f(u), 0) / l.length, p = B.canFlee ? .55 + (avg(allies(), (a) => a.d.agi) - avg(foes(), (f) => f.e.agi)) * .025 : 0;
-    const ok = rng.chance(Math.min(.95, Math.max(B.canFlee ? .3 : 0, p)));
-    push('flee', { ok });
-    if (ok) { B.over = 'flee'; push('end', { result: 'flee' }); return ev; }
-    cmds = cmds.map(() => null);
-  }
-  const order = [];
-  B.allies.forEach((a, i) => {
-    const c = cmds[i]; if (!alive(a) || !c) return;
-    if (c.type === 'guard') a.guard = 1;
-    order.push([a, c, a.d.agi * rng.range(.85, 1.15) + 1000 * (c.type === 'skill' ? SKILLS[c.id].prio || 0 : c.type === 'guard' ? 4 : 0)]);
-  });
-  B.foes.forEach((f) => { if (alive(f)) order.push([f, null, f.e.agi * rng.range(.85, 1.15)]); });
-  order.sort((x, y) => y[2] - x[2]);
-  for (const [u, c] of order) {
-    if (!alive(u)) continue;
-    if (!foes().length || !allies().length) break;
-    if (ailOf(u).stun && rng.chance(.6)) { push('act', { ...at(u), kind: 'stun', name: '麻痺' }); push('msg', { text: `${u.name}は麻痺して動けません。` }); continue; }
-    if (u.side === 'a') allyAct(u, c); else foeAct(u);
-  }
-  // ターン終了時の処理
-  for (const u of [...B.allies, ...B.foes]) {
-    if (!alive(u) || !foes().length) continue;
-    const ail = ailOf(u);
-    if (ail.poison) { const max = u.side === 'a' ? u.d.hp : u.max; hurt(u, Math.min(max * .06 + 2, 40), { poison: true }); }
-    for (const k in ail) if (--ail[k] <= 0) { delete ail[k]; push('recover', { ...at(u), kind: k }); }
-    if (u.side === 'a' && u.taunt) u.taunt--;
-    if (u.side === 'f') for (const k in u.buff) if (--u.buff[k].turns <= 0) delete u.buff[k];
-  }
-  B.turn++;
+  if (cmd?.type === 'stun') { push('act', { ...at(actor), kind: 'stun', name: '麻痺' }); push('msg', { text: `${actor.name}は麻痺して動けません。` }); } else if (actor.side === 'f') foeAct(actor); else if (cmd) allyAct(actor, cmd);
+  if (B.over === 'flee') { push('end', { result: 'flee' }); return ev; }
+  if (B.queue[0] === actor) B.queue.shift();
+  if (!B.queue.length && foes().length && allies().length) nextRound();
   if (!foes().length) { B.over = 'win'; push('end', { result: 'win' }); } else if (!allies().length) { B.over = 'lose'; push('end', { result: 'lose' }); }
   return ev;
+
+  /** 全員が行動を終えた後の処理。毒の損害と、効果の残り期間を反映し、次のターンへ進む */
+  function nextRound() {
+    for (const u of [...B.allies, ...B.foes]) {
+      if (!alive(u) || !foes().length) continue;
+      const ail = ailOf(u);
+      if (ail.poison) { const max = u.side === 'a' ? u.d.hp : u.max; hurt(u, Math.min(max * .06 + 2, 40), { poison: true }); }
+      for (const k in ail) if (--ail[k] <= 0) { delete ail[k]; push('recover', { ...at(u), kind: k }); }
+      if (u.side === 'f') for (const k in u.buff) if (--u.buff[k].turns <= 0) delete u.buff[k];
+    }
+    B.turn++; B.queue = B.next.filter(alive); B.next = rollOrder(B, rng);
+  }
 }
