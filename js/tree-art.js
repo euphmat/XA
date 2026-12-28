@@ -1,38 +1,43 @@
-// スキルツリーの背景の描画。根元から3つの系統の枝が伸び、習得した分だけ葉が茂る。座標は 640×360（画面の2分の1）
+// スキルツリーの背景の描画。世界樹の幹から3つの系統の根が地の底へ伸び、習得した分だけ、根に葉と花が茂る。
+// 上から下へ進むほど階級が上がる。座標は、画面の2分の1（幅 640、高さは画面に応じて 640〜800）
 import { SKILLS, PATHS, COMMON, TIERS } from './data.js';
 import { noise } from './gfx.js';
 import { clamp, mix } from './effects.js';
 
-export const TW = 640, TH = 360, TAU = Math.PI * 2;
-const PX = [115, 245, 375], SIDE = [0, -32.5, 32.5, -32.5, 32.5, 0, 0], ROW = [277, 226, 226, 173, 173, 118, 57];
-/** 階級の境目の高さと、霧で覆う範囲（上端、下端） */
-export const BANDS = { 2: [154, 206], 3: [97, 154], 4: [0, 97] };
+export const TW = 640, TAU = Math.PI * 2, view = { h: 640 };
+const AX = 245, PX = [115, 245, 375], SIDE = [0, -32.5, 32.5, -32.5, 32.5, 0, 0], STEP = [0, 1, 1, 2, 2, 3, 4], TOP = 152, FOOT = 90;
+/** 段の高さ。0=根元、4=奥義。画面の高さに合わせて、段の間隔を伸縮する */
+const row = (n) => Math.round(TOP + n * (view.h - TOP - FOOT) / 4);
+/** 階級が占める範囲（上端、下端）。階級の境目は、段の中間に置く */
+export function bands() { const cut = (n) => Math.round((row(n) + row(n + 1)) / 2 + 10); return { 1: [0, cut(1)], 2: [cut(1), cut(2)], 3: [cut(2), cut(3)], 4: [cut(3), view.h] }; }
+/** 系統の名札の位置 */
+export const signs = () => PX.map((x) => [x, 84]);
 /** スキルの位置。{ id: [x, y] } */
 export function places(job) {
-  const o = {}; PATHS[job].forEach((p, n) => p.ids.forEach((id, i) => { o[id] = [PX[n] + SIDE[i], ROW[i]]; }));
-  COMMON[job].forEach((id, i) => { o[id] = [i ? 310 : 180, 320]; }); return o;
+  const o = {}; PATHS[job].forEach((p, n) => p.ids.forEach((id, i) => { o[id] = [PX[n] + SIDE[i], row(STEP[i])]; }));
+  COMMON[job].forEach((id, i) => { o[id] = [i ? 310 : 180, 88]; }); return o;
 }
-/** 枝の一覧。from は根元側のスキル（幹から直接伸びる場合は null）、c は曲線の制御点、w は両端の太さ */
+/** 根の一覧。from は根元側のスキル（幹から直接伸びる場合は null）、c は曲線の制御点、w は両端の太さ */
 export function limbs(job) {
   const at = places(job), o = [];
   PATHS[job].forEach((p, n) => {
     const [root] = p.ids, [x, y] = at[root], d = n - 1;
-    o.push({ from: null, to: root, path: n, w: [d ? 19 : 25, 11], c: d ? [245 + d * 6, 338, 245 + d * 52, 322, x - d * 14, 322, x, y] : [245, 352, 241, 326, 250, 300, x, y] });
+    o.push({ from: null, to: root, path: n, w: [d ? 24 : 34, 12], c: d ? [AX + d * 10, 26, AX + d * 62, 48, x + d * 8, 44, x, y] : [AX, 30, AX - 5, 70, AX + 6, 110, x, y] });
     for (const id of p.ids) for (const f of Object.keys(SKILLS[id].req || {})) {
-      const [x0, y0] = at[f], [x1, y1] = at[id], t = SKILLS[id].tier, dy = y0 - y1, bend = (noise(x0, y1) - .5) * 14;
-      o.push({ from: f, to: id, path: n, w: t === 4 ? [6.5, 4] : t === 3 ? [5, 4] : t === 2 ? [6, 5] : [9, 6], c: [x0, y0, x0 + (x1 - x0) * .15 + bend, y0 - dy * .45, x1 - (x1 - x0) * .1 - bend, y1 + dy * .5, x1, y1] });
+      const [x0, y0] = at[f], [x1, y1] = at[id], t = SKILLS[id].tier, dy = y1 - y0, bend = (noise(x0, y1) - .5) * 22;
+      o.push({ from: f, to: id, path: n, w: t === 4 ? [8, 5] : t === 3 ? [6, 5] : t === 2 ? [7, 6] : [10, 7], c: [x0, y0, x0 + (x1 - x0) * .15 + bend, y0 + dy * .45, x1 - (x1 - x0) * .1 - bend, y1 - dy * .5, x1, y1] });
     }
   });
-  COMMON[job].forEach((id, i) => { const [x, y] = at[id]; o.push({ from: null, to: id, path: -1, w: [9, 5], c: [245 + (i ? 10 : -10), 350, 245 + (i ? 30 : -30), 348, x - (i ? 22 : -22), 338, x, y] }); });
+  COMMON[job].forEach((id, i) => { const [x, y] = at[id], d = i ? 1 : -1; o.push({ from: null, to: id, path: -1, w: [9, 5], c: [AX + d * 12, 52, AX + d * 34, 50, x - d * 4, 58, x, y] }); });
   return o;
 }
 export const along = (c, t) => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t; return [a * c[0] + b * c[2] + d * c[4] + e * c[6], a * c[1] + b * c[3] + d * c[5] + e * c[7]]; };
-/** 枝の状態。0=条件が不足, 1=習得可能な状態, 2=習得済み */
+/** 根の状態。0=条件が不足, 1=習得可能な状態, 2=習得済み */
 export function flowOf(c, l) {
   const have = c.skills[l.to] || 0; if (have) return 2;
   return l.from ? (c.skills[l.from] || 0) >= SKILLS[l.to].req[l.from] && c.lv >= TIERS[SKILLS[l.to].tier].lv ? 1 : 0 : 1;
 }
-/** 幹から id までの枝を、根元から順に返す */
+/** 幹から id までの根を、幹の側から順に返す */
 export function route(job, id) {
   const all = limbs(job), o = []; let k = id;
   while (k) { const l = all.find((x) => x.to === k); o.unshift(l); k = l.from; } return o;
@@ -51,27 +56,42 @@ const SHAPE = {
 };
 export function leafAt(g, kind, x, y, tone, flip = 1) { const R = LEAF[kind]; for (const [i, j, d = 0] of SHAPE[kind]) { g.fillStyle = R[Math.max(0, Math.min(4, tone + d))]; g.fillRect(Math.round(x) + i * flip, Math.round(y) + j, 1, 1); } }
 
-/* ---- 背景 ---- */
-const SKY = [[0, [30, 20, 74]], [70, [28, 38, 98]], [130, [22, 58, 100]], [196, [14, 60, 78]], [270, [10, 46, 50]], [330, [8, 34, 32]], [360, [6, 24, 22]]], BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/* ---- 背景。地表の光が差し込む浅い層から、結晶、遺跡、星の泉へと深くなる ---- */
+const DEEP = [[0, [70, 96, 58]], [.07, [44, 88, 66]], [.2, [18, 66, 64]], [.42, [12, 48, 70]], [.62, [18, 34, 78]], [.8, [32, 26, 86]], [.93, [46, 34, 104]], [1, [30, 22, 72]]], BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const toneAt = (u) => { const i = Math.max(1, DEEP.findIndex(([v]) => v >= u)), [u0, a] = DEEP[i - 1], [u1, b] = DEEP[i], t = clamp((u - u0) / (u1 - u0)); return a.map((v, k) => mix(v, b[k], t)); };
+const wave = (y, n) => Math.sin(y * .021 + n * 2.1) * 9 + Math.sin(y * .057 + n) * 5 + Math.sin(y * .13 + n * 5) * 2;
+/** 結晶。根元 (x, y) から、傾き lean で伸びる */
+function crystal(g, x, y, len, w, lean, R) { for (let i = 0; i <= len; i++) { const t = i / len, r = w * (t < .72 ? 1 : (1 - t) / .28) * .5, X = Math.round(x + lean * i), Y = Math.round(y - i), n = Math.max(1, Math.round(r)); g.fillStyle = R[0]; g.fillRect(X - n - 1, Y, n * 2 + 2, 1); g.fillStyle = R[2]; g.fillRect(X - n, Y, n, 1); g.fillStyle = R[1]; g.fillRect(X, Y, n, 1); if (i % 9 < 6) { g.fillStyle = R[3]; g.fillRect(X - n, Y, 1, 1); } } }
+/** 崩れた石柱 */
+function column(g, x, y0, y1, w, R) { for (let y = y0; y < y1; y++) { const cap = y - y0 < 8 || y1 - y < 9 ? 3 : 0, cut = y - y0 < 5 ? Math.floor(noise(y, x) * 5) : 0; g.fillStyle = R[0]; g.fillRect(x - cap + cut, y, w + cap * 2 - cut, 1); g.fillStyle = R[1]; for (let i = 2; i < w - 2; i += 4) if (noise(i + x, y >> 2) > .16) g.fillRect(x + i, y, 2, 1); g.fillStyle = R[2]; g.fillRect(x - cap + cut, y, 1, 1); } g.fillStyle = R[2]; g.fillRect(x - 3, y0 + 8, w + 6, 1); }
 let sky = null;
-function paintSky() {
-  if (sky) return sky; sky = document.createElement('canvas'); sky.width = TW; sky.height = TH; const g = sky.getContext('2d'), d = g.createImageData(TW, TH);
-  for (let y = 0; y < TH; y++) {
-    const i = SKY.findIndex(([v]) => v > y), [y0, a] = SKY[Math.max(0, i - 1)], [y1, b] = SKY[i], t = (y - y0) / (y1 - y0);
-    for (let x = 0; x < TW; x++) {
-      const veil = Math.max(0, Math.sin(x * .017 + Math.sin(y * .03) * 1.4) * Math.sin(x * .041 + 1)) * clamp(1 - Math.abs(y - 58) / 58) * .55, halo = clamp(1 - Math.hypot((x - 245) * .8, y - 96) / 190) * .3 + clamp(1 - Math.hypot((x - 245) * .7, y - 300) / 150) * .22, q = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - .5) * 9, p = (y * TW + x) * 4;
-      for (let k = 0; k < 3; k++) d.data[p + k] = Math.round((mix(a[k], b[k], t) + veil * [30, 130, 120][k] + halo * [90, 120, 90][k] + q) / 7) * 7; d.data[p + 3] = 255;
+function paintDeep() {
+  const H = view.h; if (sky?.height === H) return sky; sky = document.createElement('canvas'); sky.width = TW; sky.height = H; const g = sky.getContext('2d'), d = g.createImageData(TW, H), B = bands();
+  for (let y = 0; y < H; y++) {
+    const tone = toneAt(y / H); for (let x = 0; x < TW; x++) {
+      const dx = x - AX, sun = clamp(1 - Math.hypot(dx * .8, y * 1.1) / 260) * .55, ray = clamp(Math.sin(dx / (y + 60) * 13 + 1) * 1.4 - .5) * clamp(1 - y / 300) * .3, pool = clamp(1 - Math.hypot(dx * .55, y - H + 24) / 170) * .5, q = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - .5) * 10, p = (y * TW + x) * 4;
+      for (let k = 0; k < 3; k++) d.data[p + k] = Math.round((tone[k] + sun * [170, 180, 90][k] + ray * [150, 170, 110][k] + pool * [70, 110, 190][k] + q) / 8) * 8; d.data[p + 3] = 255;
     }
   }
   g.putImageData(d, 0, 0);
-  for (let i = 0; i < 230; i++) { const x = Math.floor(noise(i, 1) * TW), y = Math.floor(noise(i, 2) ** 1.6 * 190), b = noise(i, 3); g.fillStyle = b > .85 ? '#fff6d8' : b > .5 ? '#a8c8f0' : '#6888c0'; g.fillRect(x, y, 1, 1); if (b > .94) { g.fillStyle = '#8ca8e0'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
-  // 遠くの樹々と地面
-  for (let n = 0; n < 3; n++) { g.fillStyle = ['#0d3c42', '#0a2e32', '#072224'][n]; for (let x = 0; x < TW; x++) { const t = Math.abs(((x + n * 37) % (46 - n * 6)) / (46 - n * 6) - .5) * 2, k = Math.floor((x + n * 37) / (46 - n * 6)), y = 268 + n * 24 - noise(k, n + 5) * 34 + t * (34 + n * 6) - Math.floor(noise(x >> 1, n) * 4); g.fillRect(x, Math.round(y), 1, TH); } }
-  g.fillStyle = '#0c2c22'; for (let x = 0; x < TW; x++) { const y = Math.round(347 + Math.abs(x - 245) * .022 + Math.sin(x * .05) * 1.5 - noise(x, 9) * 2.5); g.fillRect(x, y, 1, TH); } for (let i = 0; i < 260; i++) { g.fillStyle = noise(i, 7) > .6 ? '#2c6a48' : '#184a36'; g.fillRect(Math.floor(noise(i, 8) * TW), 349 + Math.floor(noise(i, 9) * 11), 1 + (i % 2), 1); }
+  // 奥の遺跡と、星の瞬く深部
+  const [r0, r1] = B[3]; for (const [x, w, a, b] of [[34, 15, 12, 40], [76, 12, 44, 30], [168, 13, 26, 34], [306, 13, 34, 30], [408, 15, 8, 38], [440, 12, 50, 26]]) column(g, x, r0 + a, r1 + b, w, ['#1a2b5c', '#22376e', '#3a5490']);
+  for (let i = 0; i < 260; i++) { const x = Math.floor(noise(i, 1) * TW), y = Math.floor(H - noise(i, 2) ** 1.7 * H * .62), b = noise(i, 3); g.fillStyle = b > .85 ? '#fff0ff' : b > .5 ? '#b8a8f8' : '#6a68c8'; g.fillRect(x, y, 1, 1); if (b > .93) { g.fillStyle = '#a090f0'; g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); } }
+  // 底の泉。水面の光を、横線で表す
+  for (let y = H - 40; y < H; y++) { const t = (y - H + 40) / 40, n = 2 + Math.round(t * 9); for (let i = 0; i < n; i++) { const a = noise(i, y), w = (6 + noise(y, i) * 34) * (.4 + t), x = AX + (a - .5) * (150 + t * 420); g.fillStyle = ['#4a50c0', '#6478e0', '#98b8ff', '#5a48b0'][Math.floor(noise(i + 9, y) * 4)]; g.globalAlpha = .25 + t * .4; g.fillRect(Math.round(x - w / 2), y, Math.round(w), 1); } } g.globalAlpha = 1;
+  // 洞窟の壁。手前ほど濃い
+  for (let n = 0; n < 3; n++) for (let y = 0; y < H; y++) {
+    const u = y / H, k = toneAt(u).map((v) => v * [.66, .46, .28][n]), jag = noise(y >> 2, n) * 7 + noise(y, n + 3) * 2, l = [34, 21, 9][n] + wave(y, n) * .8 + jag + Math.max(0, 26 - y) * .8, r = [30, 18, 6][n] + wave(y + 90, n + 4) * .8 + jag; g.fillStyle = `rgb(${k.map((v) => Math.round(v / 6) * 6).join()})`; g.fillRect(0, y, Math.max(0, Math.round(l)), 1); g.fillRect(Math.round(458 - r), y, TW, 1);
+  }
+  // 壁の苔と、光るきのこ。中級の層には結晶
+  for (let i = 0; i < 520; i++) { const y = Math.floor(noise(i, 21) * B[1][1]), left = i % 2, x = left ? noise(i, 22) * 36 : 424 + noise(i, 22) * 34; g.fillStyle = ['#1f6a48', '#2f8a54', '#57b060', '#16503e'][i % 4]; g.globalAlpha = .75 * (1 - y / B[1][1] * .6); g.fillRect(Math.round(x), y, 1 + (i % 3), 1); } g.globalAlpha = 1;
+  for (let i = 0; i < 12; i++) { const x = Math.round(i % 2 ? 6 + noise(i, 31) * 22 : 430 + noise(i, 31) * 18), y = Math.round(B[1][1] * (.42 + noise(i, 32) * .56)), k = i % 3 ? ['#2a7a80', '#58d0c0', '#c8fff0'] : ['#7a5a28', '#e8b050', '#fff0b8']; g.fillStyle = '#c8d8c0'; g.fillRect(x, y, 1, 4); g.fillStyle = k[0]; g.fillRect(x - 3, y - 1, 7, 1); g.fillStyle = k[1]; g.fillRect(x - 2, y - 2, 5, 1); g.fillStyle = k[2]; g.fillRect(x - 1, y - 3, 3, 1); }
+  const ICE = ['#123a5c', '#2f7cae', '#6cc4e4', '#d8fbff'], VIO = ['#2a1c5c', '#5a42a8', '#9a7ce4', '#ecdcff'];
+  for (const [f, x, len, w, lean, R] of [[.94, 10, 40, 9, .3, ICE], [.98, 24, 26, 7, .55, ICE], [.92, 2, 22, 6, .1, ICE], [.9, 446, 44, 10, -.35, ICE], [.97, 436, 24, 7, -.6, ICE], [1.9, 8, 34, 9, .35, VIO], [1.96, 22, 22, 6, .6, VIO], [1.94, 448, 36, 9, -.3, VIO], [1.98, 434, 20, 6, -.6, VIO]]) { const [a, b] = B[f > 1.5 ? 4 : 2], u = f > 1.5 ? f - 1 : f; crystal(g, x, a + (b - a) * u, len, w, lean, R); }
   return sky;
 }
 
-/* ---- 幹と枝 ---- */
+/* ---- 幹と根 ---- */
 const BARK = [['#060f10', '#1c2c2c', '#2c4240', '#48625a'], ['#0a0f0e', '#38302a', '#5c4a3a', '#947a5c']];
 const blob = (g, x, y, r, k) => { g.fillStyle = k; const X = Math.round(x), Y = Math.round(y); for (let j = -Math.floor(r); j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); if (w) g.fillRect(X - w, Y + j, w * 2, 1); } };
 function wood(g, l, live) {
@@ -79,8 +99,19 @@ function wood(g, l, live) {
   step((x, y, r) => blob(g, x, y, r + 1, R[0])); step((x, y, r) => blob(g, x, y, r, R[1])); step((x, y, r) => blob(g, x - r * .22, y - r * .12, r * .66, R[2])); step((x, y, r, i) => { if (i % 3 !== 1) blob(g, x - r * .5, y - r * .2, Math.max(1, r * .22), R[3]); });
   if (l.w[0] > 8) step((x, y, r, i) => { if (noise(i, l.c[7]) > .45) { g.fillStyle = R[0]; g.fillRect(Math.round(x + (noise(i, 3) - .3) * r), Math.round(y), 1, 2 + (i % 3)); } });
 }
-/** 根。幹の根元から、左右へ広がる */
-function roots(g) { for (const [x, w, dx] of [[-1, 15, 74], [1, 15, 78], [-1, 11, 44], [1, 11, 40]]) wood(g, { w: [w, 3], c: [245 + x * 7, 336, 245 + x * dx * .3, 340, 245 + x * dx * .7, 350, 245 + x * dx, 356 + (dx % 5)] }, true); }
+/** 世界樹の幹。画面の上端から降り、根へ分かれる */
+function trunk(g) {
+  for (const [x, w, dx] of [[-1, 17, 150], [1, 17, 146], [-1, 12, 84], [1, 12, 92]]) wood(g, { w: [w, 2.5], c: [AX + x * 20, -6, AX + x * 40, 16, AX + x * dx * .7, 14, AX + x * dx, 34 + (dx % 9)] }, true);
+  for (let y = 0; y < 78; y++) { const r = 26 + 34 * Math.exp(-y / 13) - y * .13; for (let x = -Math.round(r); x <= r; x++) { const u = x / r, v = noise((x + 60) >> 1, 5) * .5 + noise(x + 60, y >> 4) * .5, edge = Math.abs(u) > .94; g.fillStyle = BARK[1][edge ? 0 : u + v * .5 < -.2 ? 3 : u + v * .7 < .52 ? 2 : 1]; if (v > .82 && !edge) g.fillStyle = BARK[1][0]; g.fillRect(AX + x, y, 1, 1); } }
+  for (let i = 0; i < 90; i++) { const x = AX + (noise(i, 41) - .5) * 104, y = noise(i, 42) ** 2 * 46; g.fillStyle = ['#2f7a44', '#58a850', '#98d468'][i % 3]; g.fillRect(Math.round(x), Math.round(y), 2, 1); }
+}
+/** 根から垂れる細い根。習得済みの根では、淡く光る */
+function hairs(g, l, live, col) {
+  const len = Math.hypot(l.c[6] - l.c[0], l.c[7] - l.c[1]), n = Math.round(len / 15); for (let i = 1; i < n; i++) {
+    const t = i / n, [x, y] = along(l.c, t), s = noise(i, l.c[7]) > .5 ? 1 : -1, m = 9 + noise(l.c[6], i) * 17; let X = x + s * mix(l.w[0], l.w[1], t) * .4, Y = y;
+    for (let k = 0; k < m; k++) { X += s * (.75 - k / m * .6) + Math.sin(k * .5 + i) * .25; Y += .35 + k / m * .7; g.fillStyle = k > m - 3 && live ? col : BARK[live ? 1 : 0][k < m * .5 ? 2 : 1]; g.fillRect(Math.round(X), Math.round(Y), 1, 1); }
+  }
+}
 
 /** 葉の茂み。k（0〜1）の割合だけ、系統の色に染まる */
 function crown(g, [x, y], kind, k, seed, size, front) {
@@ -92,13 +123,13 @@ function crown(g, [x, y], kind, k, seed, size, front) {
 }
 /** 動かない部分を描く。習得の状況が変化した際だけ、描き直す */
 export function paintTree(g, c) {
-  const at = places(c.job), all = limbs(c.job); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(paintSky(), 0, 0);
-  const each = (front) => PATHS[c.job].forEach((p, n) => p.ids.forEach((id, i) => { const have = (c.skills[id] || 0) / SKILLS[id].max; if (!front || have) crown(g, at[id], p.leaf, have ? .35 + have * .65 : 0, n * 40 + i * 7, i === 0 ? 20 : i === 6 ? 40 : i === 5 ? 34 : 30, front); }));
-  each(false); roots(g); const rank = (l) => (l.from ? 0 : l.path < 0 ? 1 : l.path === 1 ? 3 : 2); [...all].sort((a, b) => rank(a) - rank(b)).forEach((l) => wood(g, l, flowOf(c, l) === 2 || !l.from));
-  for (const l of all) { const f = flowOf(c, l), col = l.path < 0 ? '#ffe9a0' : PATHS[c.job][l.path].color; if (f) vein(g, l, col, f === 2); }
-  each(true); COMMON[c.job].forEach((id, i) => { const k = (c.skills[id] || 0) / SKILLS[id].max; crown(g, at[id], 'gold', k ? .35 + k * .65 : 0, 200 + i * 9, 21, false); });
+  const at = places(c.job), all = limbs(c.job); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(paintDeep(), 0, 0);
+  const each = (front) => PATHS[c.job].forEach((p, n) => p.ids.forEach((id, i) => { const have = (c.skills[id] || 0) / SKILLS[id].max; if (!front || have) crown(g, at[id], p.leaf, have ? .35 + have * .65 : 0, n * 40 + i * 7, i === 0 ? 30 : i === 6 ? 54 : i === 5 ? 46 : 38, front); }));
+  each(false); trunk(g); const lit = (l) => (l.path < 0 ? '#ffe9a0' : PATHS[c.job][l.path].color); for (const l of all) if (l.from || l.path !== 1) hairs(g, l, flowOf(c, l) === 2, lit(l)); const rank = (l) => (l.from ? 0 : l.path < 0 ? 1 : l.path === 1 ? 3 : 2); [...all].sort((a, b) => rank(a) - rank(b)).forEach((l) => wood(g, l, flowOf(c, l) === 2 || !l.from));
+  for (const l of all) { const f = flowOf(c, l); if (f) vein(g, l, lit(l), f === 2); }
+  each(true); COMMON[c.job].forEach((id, i) => { const k = (c.skills[id] || 0) / SKILLS[id].max; crown(g, at[id], 'gold', k ? .35 + k * .65 : 0, 200 + i * 9, 28, false); });
 }
-/** 枝の中を通る光の筋。習得可能な段階では、点線とする */
+/** 根の中を通る光の筋。習得可能な段階では、点線とする */
 function vein(g, l, col, solid) { const len = Math.hypot(l.c[6] - l.c[0], l.c[7] - l.c[1]), n = Math.ceil(len * 1.2); for (let i = 0; i <= n; i++) { if (!solid && i % 7 > 3) continue; const [x, y] = along(l.c, i / n); if (solid) { g.globalAlpha = .55; g.fillStyle = col; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); g.globalAlpha = 1; g.fillStyle = '#fff8dc'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } else { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); } } }
 
 /* ---- 霧。レベルが不足している階級を覆い、到達すると晴れる ---- */
@@ -109,10 +140,10 @@ function mistStrip() {
   return mist;
 }
 export function paintMist(g, c, now) {
-  const m = mistStrip();
-  for (const t of [4, 3, 2]) {
-    const [y0, y1] = BANDS[t], shut = c.lv < TIERS[t].lv; g.globalAlpha = shut ? .5 : .16;
-    for (let y = shut ? y1 - 60 : y1 - 34, n = 0; shut ? y > y0 - 50 : n < 1; y -= 34, n++) { const x = -((now / (90 + t * 14 + n * 9) + n * 97 + t * 40) % 256), h = Math.min(72, y1 + 8 - y); for (let k = 0; k < 4; k++) g.drawImage(m, 0, 0, 256, h, Math.round(x + k * 256), Math.round(y), 256, h); }
+  const m = mistStrip(), B = bands();
+  for (const t of [2, 3, 4]) {
+    const [y0, y1] = B[t], shut = c.lv < TIERS[t].lv; g.globalAlpha = shut ? .5 : .14;
+    for (let y = y0 - (shut ? 16 : 34), n = 0; shut ? y < y1 - 20 : n < 1; y += 34, n++) { const x = -((now / (90 + t * 14 + n * 9) + n * 97 + t * 40) % 256), h = Math.min(72, view.h - y); for (let k = 0; k < 4; k++) g.drawImage(m, 0, 0, 256, h, Math.round(x + k * 256), Math.round(y), 256, h); }
   }
   g.globalAlpha = 1;
 }
