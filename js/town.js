@@ -1,11 +1,12 @@
 // 町と施設
 import { app, store } from './app.js';
-import { h, btn, scene, open, close, paint, tabs, toast, notice, ask, fade } from './ui.js';
+import { h, btn, hover, scene, open, close, paint, tabs, toast, notice, ask, fade } from './ui.js';
 import { img, shade, drawChar, portrait, LOOKS } from './gfx.js';
 import { FACILITIES, JOBS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
 import * as S from './state.js';
 import { gearName, gearColor, gearPrice, rarityName, sellPrice, plainGear } from './items.js';
 import { sheet, equipSheet, skillSheet, itemSheet, gearCard, statTable } from './panels.js';
+import { swapped, toggleSwap } from './pad.js';
 
 const NAMES = ['アオイ', 'レン', 'ナギ', 'ソラ', 'ミオ', 'カイ', 'ユズ', 'トウヤ', 'シオン', 'リク', 'ハル', 'イツキ', 'サクヤ', 'アキ', 'ルイ', 'コハク'];
 const freeName = () => { const used = app.g.roster.map((c) => c.name); return app.rng.pick(NAMES.filter((n) => !used.includes(n))) || '開拓者'; };
@@ -21,18 +22,21 @@ export function town(sel = 0) {
   const go = (i) => (all[i].id === 'gate' ? depart() : fade(() => facility(all[i], i)));
   scene([
     h('div', { class: 'win', style: 'left:20px;top:16px;padding:8px 20px' }, h('div', { class: 'row' }, h('span', { text: '根方の町' }), h('span', { class: 'sub', text: `${g.day}日目` }), h('span', { class: 'gold', text: `${g.gold}G` }), desc)),
-    all.map((f, i) => h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-hidden': 'true', style: `left:${f.mark[0] * 4 - 80}px;top:${f.mark[1] * 4}px;width:160px;height:190px`, onpointerenter: () => box.querySelectorAll('button')[i].focus(), onclick: () => go(i) })),
+    all.map((f, i) => h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-hidden': 'true', style: `left:${f.mark[0] * 4 - 80}px;top:${f.mark[1] * 4}px;width:160px;height:190px`, onpointerenter: hover(() => box.querySelectorAll('button')[i].focus()), onclick: () => go(i) })),
     pin,
-  ].flat().reduce((w, e) => { w.append(e); return w; }, h('div')), { back: menu });
+  ].flat().reduce((w, e) => { w.append(e); return w; }, h('div')), { back: menu, keys: (e) => { if (e.code !== 'PadX') return false; menu(); return true; } });
   const box = h('div', { class: 'win places', style: 'left:20px;right:20px;bottom:14px' }, all.map((f, i) => btn(f.name, () => go(i), { k: f.id, onsee: () => see(f), first: i === sel })), btn('記録・設定', menu, { k: 'menu', onsee: () => { desc.textContent = '進行状況の確認や、題名画面への移動を行います。'; } }));
   document.querySelector('#ui .layer > div').append(box); see(all[sel]); box.querySelectorAll('button')[sel].focus();
 }
 function menu() {
-  open(h('div', { class: 'win', style: 'left:400px;width:480px;top:220px;gap:4px' }, h('h2', { text: '記録・設定' }), h('p', { class: 'sub', text: '進行状況は、行動のたびに自動で保存されます。' }), btn('道具と所持品', () => { close(); itemSheet(); }), btn('操作説明', help), btn('題名画面へ戻る', () => { store(); fade(() => app.go.title()); }), btn('閉じる', () => close())), { back: () => close() });
+  open(h('div', { class: 'win', style: 'left:400px;width:480px;top:220px;gap:4px' }, h('h2', { text: '記録・設定' }), h('p', { class: 'sub', text: '進行状況は、行動のたびに自動で保存されます。' }), btn('道具と所持品', () => { close(); itemSheet(); }), btn('操作説明', help), btn('題名画面へ戻る', () => { store(); fade(() => app.go.title()); }), btn('閉じる', () => close())), { back: () => close(), keys: (e) => { if (e.code !== 'PadX') return false; close(); return true; } });
 }
 export function help() {
-  const K = (k, t) => h('tr', null, h('td', null, k.split(' ').map((s) => [h('span', { class: 'key', text: s }), ' '])), h('td', { text: t, style: 'text-align:left' }));
-  notice([h('table', null, K('↑ ↓ ← → WASD', '選択、探索中の移動と方向転換'), K('Enter Z Space', '決定、正面を調べる'), K('Esc X', '取消、探索中のメニュー'), K('Q E', '探索中の左右への平行移動'), K('M', '探索中の地図の表示'), K('R', '戦闘で前回と同じ行動を繰り返す'), K('F', '戦闘の速度の切り替え')), h('p', { class: 'sub', text: 'すべての操作は、マウスでも行えます。' })], { title: '操作説明', width: 760 });
+  const keys = (s) => h('td', { style: 'text-align:left' }, s.split(' ').map((k) => [h('span', { class: 'key', text: k }), ' '])), K = (t, kb, pad) => h('tr', null, h('td', { text: t }), keys(kb), keys(pad));
+  const state = () => `AとBの入れ替え：${swapped() ? 'あり' : 'なし'}`, swap = btn(state(), () => { toggleSwap(); swap.textContent = state(); }, { class: 'tab' });
+  notice([h('table', null, h('tr', { class: 'sub' }, ['操作', 'キーボード', 'コントローラー'].map((t) => h('td', { text: t, style: 'text-align:left' }))),
+    K('選択、探索中の移動と方向転換', '↑ ↓ ← → WASD', '十字ボタン Lスティック'), K('決定、正面を調べる', 'Enter Z Space', 'A'), K('取消', 'Esc X', 'B'), K('町と探索中のメニュー', 'Esc X', 'X ＋'), K('探索中の地図', 'M', 'Y －'), K('探索中の左右への平行移動', 'Q E', 'L R'), K('仲間と分類の切り替え', 'Q E', 'L R'), K('戦闘で前回と同じ行動', 'R', 'Y'), K('戦闘の速度の切り替え', 'F', 'X'), K('説明欄のスクロール', 'ホイール', 'Rスティック')),
+  h('p', { class: 'sub', style: 'margin:6px 0', text: 'すべての操作は、マウスでも行えます。コントローラーのAとBの働きが逆の場合は、次の設定を切り替えてください。' }), swap], { title: '操作説明', width: 960 });
 }
 async function depart() {
   const g = app.g, P = S.party(g);

@@ -40,6 +40,9 @@ input[type=text] { font: inherit; color: var(--ink); background: #0a211b; border
 .bar { height: 10px; background: #2b5a4b; border-radius: 2px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--good); } .bar.tp i { background: var(--tp); } .bar.low i { background: var(--hot); } .bar.exp i { background: var(--gold); }
 .pips { letter-spacing: 1px; color: var(--gold); font-size: 20px; white-space: nowrap; } .pips s { color: #47786a; text-decoration: none; }
 .key { display: inline-block; font-size: 18px; line-height: 1.3; border: 2px solid var(--sub); border-radius: 5px; padding: 0 7px; color: var(--sub); }
+.on-pad, .use-pad .on-kb { display: none; } .use-pad .on-pad { display: inline; } #stage.use-pad, .use-pad button { cursor: none; }
+.use-pad button.pad:hover:not(:focus, :active) { background: rgba(15, 45, 39, .82); }
+.kana { display: grid; grid-template-columns: repeat(17, 1fr); gap: 4px; } .kana button.pad { border-color: #47786a; min-height: 52px; } .kana button.pad:focus { border-color: var(--hot); background: var(--sel); }
 .tag { font-size: 18px; line-height: 1.3; padding: 1px 8px; border-radius: 5px; background: #0a211b; color: var(--sub); white-space: nowrap; } .tag.ail { background: #5a2468; color: #f3d6ff; }
 table { border-collapse: collapse; width: 100%; font-size: 22px; } td { padding: 1px 6px; white-space: nowrap; } td:not(:first-child) { text-align: right; }
 

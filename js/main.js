@@ -6,6 +6,7 @@ import { MATERIALS } from './data.js';
 import * as S from './state.js';
 import { town, help } from './town.js';
 import { explore } from './explore.js';
+import { initPad, pollPad } from './pad.js';
 
 const stage = document.getElementById('stage');
 /** 画素が均等になるよう、画面の実画素に対する整数倍で拡大する。小さな画面では、全体が収まる倍率とする */
@@ -28,13 +29,13 @@ function intro() {
 }
 
 async function boot() {
-  fit(); addEventListener('resize', fit); initKeys();
+  fit(); addEventListener('resize', fit); initKeys(); initPad();
   const g = screen(document.getElementById('view'));
   try { await loadImages((p) => { g.fillStyle = '#0a1a1c'; g.fillRect(0, 0, W, H); g.fillStyle = '#e9f3e6'; g.fillRect(100, 88, 120, 4); g.fillStyle = '#ff8468'; g.fillRect(101, 89, Math.round(118 * p), 2); }); } catch (e) { document.getElementById('ui').textContent = e.message; return; }
   app.view = g; app.names = { mats: Object.fromEntries(Object.entries(MATERIALS).map(([k, m]) => [k, m.name])) };
   app.go = { town, explore, title };
   if (location.hash === '#debug') globalThis.xa = { app, S, explore, town };
   title();
-  const tick = (t) => { requestAnimationFrame(tick); app.draw?.(g, t); }; requestAnimationFrame(tick);
+  const tick = (t) => { requestAnimationFrame(tick); pollPad(t); app.draw?.(g, t); }; requestAnimationFrame(tick);
 }
 boot();
