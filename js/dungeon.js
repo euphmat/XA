@@ -175,7 +175,7 @@ export function interact(g, rng) {
   const names = (l) => [...Object.entries(l.mats || {}).map(([k, n]) => `${MATERIALS[k].name}×${n}`), ...Object.entries(l.bag || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(l.gold ? [`${l.gold}G`] : [])].join('、');
   if (f.kind === 'chest') {
     r.opened[f.k] = 1; const l = { gear: [], bag: {}, gold: 0 };
-    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .02 + level * .01, from: 'chest' }));
+    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .05, from: 'chest' }));
     else l.bag[rng.weighted([['potion', level > 2 ? 1 : 5], ['potion2', 2 + level], ['tonic', 1 + level], ['salts', 1 + level * .3]])] = rng.int(1, 2);
     l.gold = Math.round(rng.int(20, 60) * (.5 + level * .5)); gainLoot(g, l); return { text: `宝箱を開け、${names(l)}を獲得しました。`, gear: l.gear };
   }

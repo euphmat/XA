@@ -1,5 +1,6 @@
 // 画像の読み込みと、人物・敵の描画
-import { JOBS, ENEMIES, GEAR, UNIQUES } from './data.js';
+import { JOBS, ENEMIES } from './data.js';
+import { WEAPON_ROW } from './weapon-map.js';
 
 export const W = 320, H = 180;
 const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_clinic', 'bg_tavern', 'icons', 'ui_win', 'ui_plate', 'ui_plate_on'];
@@ -48,7 +49,7 @@ export function toned(src, color) {
 }
 
 const POSES = ['idle', 'ready', 'strike', 'cast', 'hurt', 'kneel', 'down', 'win', 'run1', 'run2'];
-const WEAPONS = ['sword', 'mace', 'staff', 'knife'], LOOK = ['iron', 'fang', 'jade', 'relic'], DIR = { ready: 0, strike: 1, win: 2 };
+const DIR = { ready: 0, strike: 1, win: 2 };
 const READY = [[14, 7], [14, 6], [14, 7], [14, 7]];
 const HAND = { ready: READY, run1: READY, run2: READY, strike: [[1, 14], [1, 15], [1, 16], [1, 15]], win: [[14, 3], [14, 3], [1, 5], [1, 4]], cast: [[2, 9], [1, 9], [1, 9], [2, 9]] };
 /** 武器を持つ手の位置（人物の左上が原点） */
@@ -66,7 +67,7 @@ export function drawChar(g, c, pose, x, y, breath = 0, o = {}) {
   let s = sheet(c.job, c.look || 0); if (o.tone) s = toned(s, o.tone);
   const k = POSES.indexOf(pose) * 24, h = handOf(c, pose), w = c.equip?.weapon;
   if (h && w && (o.angle !== undefined || pose !== 'cast') && !o.bare) {
-    const b = GEAR[w.base], row = WEAPONS.indexOf(b.kind) * 4 + LOOK.indexOf(w.unique ? UNIQUES[w.unique].look : b.look), src = o.tone ? toned(img.weapons, o.tone) : img.weapons;
+    const row = WEAPON_ROW[w.unique || w.base], src = o.tone ? toned(img.weapons, o.tone) : img.weapons;
     const X = x + h[0], Y = y - 24 + h[1], a = o.angle, still = a === undefined ? DIR[pose] ?? 0 : { 45: 0, [-90]: 1, 0: 2 }[a];
     if (still !== undefined) g.drawImage(src, still * 32, row * 32, 32, 32, X - 16, Y - 16, 32, 32);
     else { g.save(); g.translate(X + .5, Y + .5); g.rotate(a * Math.PI / 180); g.drawImage(src, 64, row * 32, 32, 32, -16.5, -16.5, 32, 32); g.restore(); }

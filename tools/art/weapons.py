@@ -51,7 +51,12 @@ if __name__=='__main__':
     A=Image.new('RGBA',(len(K)*24,4*24))
     for r,j in enumerate(P):
         for c,k in enumerate(K): s=pose(j,k);A.paste(s,(c*24,r*24+24-s.height))
-    A.save('../../assets/allies.png');W=Image.new('RGBA',(96,32*len(KINDS)))
-    for r,k in enumerate(KINDS):
-        for c,d in enumerate(('diag','left','up')): W.paste(weapon(k,d),(c*32,r*32))
-    W.save('../../assets/weapons.png');print(list(KINDS))
+    import json
+    from held import H,held
+    A.save('../../assets/allies.png');names=[*KINDS,*H];W=Image.new('RGBA',(96,32*len(names)))
+    for r,k in enumerate(names):
+        for c,d in enumerate(('diag','left','up')): W.paste((held if k in H else weapon)(k,d),(c*32,r*32))
+    W.save('../../assets/weapons.png')
+    # 装備の id と、画像上の行の対応。段階1〜3は素材ごとの絵、赤い武器は地下1階で最初に作成した固有装備
+    row={**{t+str(i+1):names.index(f'{t}_{l}') for t in('sword','mace','staff','knife') for i,l in enumerate(('iron','fang','jade'))},**{u:names.index(t+'_relic') for u,t in(('gale','sword'),('warden','mace'),('firefly','staff'),('dew','knife'))},**{k:names.index(k) for k in H}}
+    open('../../js/weapon-map.js','w').write('// tools/art/weapons.py が出力した、assets/weapons.png 上の行。手作業では変更しない\nexport const WEAPON_ROW = '+json.dumps(row,separators=(',',':'))+';\n');print(len(names),row)
