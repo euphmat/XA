@@ -1,4 +1,6 @@
 // 画面部品と、キーボードおよびコントローラー操作の共通処理
+import { icon, slot } from './icons.js';
+
 const $ = (id) => document.getElementById(id);
 export function h(tag, p, ...kids) {
   const e = document.createElement(tag);
@@ -51,20 +53,40 @@ export const key = (kb, pad) => h('span', { class: 'key' }, h('span', { class: '
 
 /** 選択肢。onpick は決定時、onsee は選択時に呼ばれる。skip は、方向キーによる選択の対象外とする */
 export function btn(label, onpick, o = {}) {
-  return h('button', { type: 'button', class: o.class, data: { ...(o.k ? { k: o.k } : {}), ...(o.first ? { first: 1 } : {}) }, 'aria-disabled': o.off ? 'true' : null, 'aria-pressed': o.pressed === undefined ? null : String(o.pressed), 'aria-selected': o.selected === undefined ? null : String(o.selected), 'aria-label': o.aria, tabindex: o.skip ? -1 : null, style: o.style, onclick: () => { if (o.off) { if (typeof o.off === 'string') toast(o.off); return; } onpick?.(); }, onfocus: o.onsee, onpointerenter: hover((e) => { if (e.pointerType === 'mouse') e.currentTarget.focus({ preventScroll: true }); }) }, label, o.right !== undefined ? h('span', { class: 'r' }, o.right) : null);
+  return h('button', { type: 'button', class: o.class, data: { ...(o.k ? { k: o.k } : {}), ...(o.first ? { first: 1 } : {}) }, 'aria-disabled': o.off ? 'true' : null, 'aria-pressed': o.pressed === undefined ? null : String(o.pressed), 'aria-selected': o.selected === undefined ? null : String(o.selected), 'aria-label': o.aria, tabindex: o.skip ? -1 : null, style: o.style, onclick: (e) => { if (o.off) { if (typeof o.off === 'string') toast(o.off); return; } if (o.burst) burst(e.currentTarget); onpick?.(); }, onfocus: o.onsee, onpointerenter: hover((e) => { if (e.pointerType === 'mouse') e.currentTarget.focus({ preventScroll: true }); }) }, label, o.right !== undefined ? h('span', { class: 'r' }, o.right) : null);
 }
-export const tabs = (list, cur, pick) => h('div', { class: 'row', role: 'tablist' }, list.map(([k, n]) => btn(n, () => pick(k), { class: 'tab', k: `tab-${k}`, selected: k === cur })));
-export const bar = (v, m, cls = '') => h('div', { class: `bar ${cls} ${!cls && v / m < .3 ? 'low' : ''}` }, h('i', { style: `width:${Math.max(0, Math.min(100, v / m * 100))}%` }));
+/**
+ * アイコン付きの札。o には btn の項目のほか、次を指定できる。
+ * icon（名前または要素）, sub（補足）, c（基調色）, kind（'tile' 縦長、'slim' 一覧用）, badge（注意を促す印）, z（アイコンの大きさ）
+ */
+export function plate(label, onpick, o = {}) {
+  const kind = o.kind || '', tile = kind.includes('tile'), pic = typeof o.icon === 'string' ? (tile ? icon(o.icon, o.z || 4) : slot(o.icon, { color: o.c, z: o.z })) : o.icon;
+  return btn([tile && h('span', { class: 'rays' }), pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
+}
+export const coins = (n, cls = '') => h('span', { class: `coins ${cls}` }, icon('s_gold'), h('b', { text: String(n) }), 'G');
+export const tabs = (list, cur, pick) => h('div', { class: 'row', role: 'tablist' }, list.map(([k, n, i]) => btn([i && icon(i, 1), n], () => pick(k), { class: 'tab', k: `tab-${k}`, selected: k === cur })));
+/** 残量。lag を渡すと、直前の値との差を帯で示す */
+export const bar = (v, m, cls = '', lag = v) => { const w = (x) => `width:${Math.max(0, Math.min(100, x / m * 100))}%`; return h('div', { class: `bar ${cls} ${cls ? '' : v / m <= .25 ? 'low' : v / m <= .5 ? 'mid' : ''}` }, h('s', { style: w(lag) }), h('i', { style: w(v) })); };
+/** 決定した札から、光の粒を散らす */
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function burst(e, n = 14) {
+  if (still() || !e.animate) return; const st = $('stage'), S = st.getBoundingClientRect(), k = S.width / 1280, r = e.getBoundingClientRect(), box = h('div', { class: 'motes', style: `left:${(r.left - S.left) / k}px;top:${(r.top - S.top) / k}px;width:${r.width / k}px;height:${r.height / k}px` }), c = getComputedStyle(e).getPropertyValue('--c') || '#ffd873';
+  box.append(h('u')); box.firstChild.animate([{ opacity: .85 }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = 50 + Math.cos(a) * 50, y = 50 + Math.sin(a) * 50, d = 26 + (i * 37 % 40), m = h('i', { style: `left:${x}%;top:${y}%;background:${['#fffbe0', '#ffd873', c][i % 3]}` }); box.append(m); m.animate([{ transform: 'translate(0,0) scale(1.4)' }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d - 14}px) scale(.3)`, opacity: .2 }], { duration: 380 + i % 4 * 60, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }); }
+  st.append(box); setTimeout(() => box.remove(), 640);
+}
+/** 開いた直後だけ、項目を順に登場させる */
+export function enter(e) { if (still()) return e; [...e.children].forEach((x, i) => x.style.setProperty('--i', i)); e.classList.add('enter'); setTimeout(() => e.classList.remove('enter'), 700); return e; }
 export const pips = (n, m) => h('span', { class: 'pips' }, '●'.repeat(n), h('s', null, '○'.repeat(Math.max(0, m - n))));
 
 let tt = 0;
 export function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 /** 文章を表示し、確認を待つ */
-export function notice(kids, { title, ok = '確認', width = 640, left = (1280 - width) / 2 } = {}) {
-  return new Promise((done) => { const end = () => { close(); done(); }; open(h('div', { class: 'win', style: `left:${left}px;width:${width}px;top:50%;translate:0 -50%;max-height:660px;gap:10px` }, title && h('h2', { text: title }), h('div', { class: 'scroll' }, typeof kids === 'string' ? h('p', { text: kids }) : kids), btn(ok, end)), { back: end }); });
+export function notice(kids, { title, ok = '確認', width = 640, left = (1280 - width) / 2, pic } = {}) {
+  return new Promise((done) => { const end = () => { close(); done(); }; open(h('div', { class: 'win', style: `left:${left}px;width:${width}px;top:50%;translate:0 -50%;max-height:660px;gap:10px` }, title && h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'scroll' }, typeof kids === 'string' ? h('p', { text: kids }) : kids), plate(ok, end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center' })), { back: end }); });
 }
 export function ask(text, yes = 'はい', no = 'いいえ') {
-  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), btn(no, () => end(false), { first: true }), btn(yes, () => end(true))), { back: () => end(false) }); });
+  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim' })), { back: () => end(false) }); });
 }
 export async function fade(fn, flash) { const f = $('fade'); if (flash) { f.classList.add('flash'); await new Promise((r) => setTimeout(r, 70)); f.classList.remove('flash'); } f.classList.add('on'); await new Promise((r) => setTimeout(r, 230)); await fn(); await new Promise((r) => setTimeout(r, 40)); f.classList.remove('on'); }
 

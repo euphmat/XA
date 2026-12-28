@@ -47,10 +47,12 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/data.js` | 職業、スキル、敵、装備、依頼、地図のデータ |
 | `js/battle.js`、`beats.js`、`dungeon.js`、`items.js`、`chars.js`、`state.js` | 画面に依存しない計算処理 |
 | `js/fight.js`、`explore.js`、`town.js`、`panels.js`、`main.js` | 画面 |
+| `js/command.js` | 戦闘の選択画面と、勝利後の結果の表示 |
 | `js/arena.js`、`moves.js`、`effects.js` | 戦闘の描画（毎秒60枚を想定した時間基準の再生）、行動ごとの動き、効果 |
-| `js/gfx.js`、`view3d.js`、`ui.js` | 描画と画面部品 |
+| `js/gfx.js`、`view3d.js`、`ui.js` | 描画と画面部品。`ui.js` の `plate` が、アイコン付きの選択肢です |
+| `js/icons.js`、`faces.js`、`icon-map.js` | アイコンと顔の表示。`icon-map.js` は `tools/art/icons.py` が出力します |
 | `js/pad.js` | コントローラーの入力。ブラウザーごとのボタン番号の差を吸収し、キーボードと同じ操作に変換します |
-| `tools/art/` | ドット絵の生成元（Python、NumPy、Pillow）。このフォルダーで各スクリプトを実行すると、`assets/` に出力します |
+| `tools/art/` | ドット絵の生成元（Python、NumPy、Pillow）。このフォルダーで各スクリプトを実行すると、`assets/` に出力します。品物や技を追加した場合は、`icons.py` に同じ名前の関数を追加します |
 
 ## 素材
 

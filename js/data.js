@@ -210,10 +210,10 @@ export const AFFIXES = {
 
 // 固有品。effect はスキルの挙動を変える
 export const UNIQUES = {
-  gale: { name: '翠嵐', base: 'sword2', look: 'relic', fixed: [['agi', 4], ['atkp', 12]], effect: 'whirl2', text: '旋風斬りが、続けて2回発動します。' },
-  warden: { name: '樹守', base: 'mace2', look: 'relic', fixed: [['vit', 5], ['hpp', 12]], effect: 'coverheal', text: '全体防御の使用時に、味方全員のHPが回復します。' },
-  firefly: { name: '蛍火', base: 'staff2', look: 'relic', fixed: [['int', 4], ['matp', 10]], effect: 'fireall', text: '炎の術が、敵全体に広がります（威力は7割）。' },
-  dew: { name: '朝露', base: 'knife2', look: 'relic', fixed: [['int', 4], ['tpf', 10]], effect: 'healcure', text: '手当てが、状態異常も治療します。' },
+  gale: { name: '翠嵐', base: 'sword2', look: 'relic', fixed: [['agi', 4], ['atkp', 12]], tint: '#58d0a0', effect: 'whirl2', text: '旋風斬りが、続けて2回発動します。' },
+  warden: { name: '樹守', base: 'mace2', look: 'relic', fixed: [['vit', 5], ['hpp', 12]], tint: '#e0844c', effect: 'coverheal', text: '全体防御の使用時に、味方全員のHPが回復します。' },
+  firefly: { name: '蛍火', base: 'staff2', look: 'relic', fixed: [['int', 4], ['matp', 10]], tint: '#ffb040', effect: 'fireall', text: '炎の術が、敵全体に広がります（威力は7割）。' },
+  dew: { name: '朝露', base: 'knife2', look: 'relic', fixed: [['int', 4], ['tpf', 10]], tint: '#68b8f0', effect: 'healcure', text: '手当てが、状態異常も治療します。' },
 };
 
 export const QUESTS = {
@@ -230,5 +230,5 @@ export const FACILITIES = [
   { id: 'shop', name: '樹紋商店', npc: 1, mark: [83, 91], stand: 46, desc: '道具と装備を売買します。素材を納品すると、品揃えが増えます。', hello: 'いらっしゃいませ。珍しい素材がございましたら、ぜひお見せください。' },
   { id: 'inn', name: '根宿', npc: 2, mark: [213, 90], stand: 50, desc: '宿泊すると、全員のHPとTPが回復します。', hello: 'お疲れさまでございます。温かい食事をご用意しております。' },
   { id: 'clinic', name: '施療院', npc: 3, mark: [254, 93], stand: 67, desc: '戦闘不能となった仲間を治療します。', hello: '負傷者はこちらへ。手遅れということは、まずありません。' },
-  { id: 'tavern', name: '木洩れ日の酒場', npc: 4, mark: [297, 103], stand: 48, desc: '依頼を受注し、達成後に報酬を受け取ります。', hello: 'よう、依頼なら掲示板に貼ってある。腕に見合ったものを選びな。' },
+  { id: 'tavern', name: '木洩れ日の酒場', short: '酒場', npc: 4, mark: [297, 103], stand: 48, desc: '依頼を受注し、達成後に報酬を受け取ります。', hello: 'よう、依頼なら掲示板に貼ってある。腕に見合ったものを選びな。' },
 ];
