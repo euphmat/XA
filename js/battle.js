@@ -180,7 +180,7 @@ function perform(B, actor, cmd, rng, bag) {
     } else if (c.type === 'item') {
       const it = ITEMS[c.id], u = B.allies[c.target];
       push('act', { ...at(a), kind: 'item', name: it.name });
-      if (!(bag[c.id] > 0)) { push('msg', { text: '道具が残っていません。' }); return; }
+      if (!(bag[c.id] > 0)) { push('msg', { text: 'アイテムが残っていません。' }); return; }
       if (it.revive ? alive(u) : !alive(u)) { push('msg', { text: '効果がありませんでした。' }); return; }
       bag[c.id]--;
       const more = 1 + passive(a, 'brewing'), wide = d.fx.itemall && !it.revive; if (wide) ev[ev.length - 1].gear = [gearOf(a, 'itemall')];

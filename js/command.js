@@ -1,4 +1,4 @@
-// 戦闘の選択画面（行動、スキル、道具、対象）と、勝利後の結果の表示
+// 戦闘の選択画面（行動、スキル、アイテム、対象）と、勝利後の結果の表示
 import { app } from './app.js';
 import { h, plate, key, hover, open, close, bar, enter, deny } from './ui.js';
 import { se, orElse, lootSound } from './sound.js';
@@ -63,7 +63,7 @@ export function commands({ B, box, place, onturn, onpoint }) {
   function blocked(a, x) {
     const c = a.ref, s = skill(a, x), t = B.allies[x.target], fits = (dead) => !!t && alive(t) !== dead;
     if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? '習得していないスキルです。' : c.tp < costOf(c, x.id, a.d) ? 'TPが不足しています。' : (s.target === 'ally' || s.target === 'dead') && (!fits(s.target === 'dead') || (s.other && t.ref === c)) ? '対象にできません。' : false;
-    if (x.type === 'item') return !(g.bag[x.id] > 0) ? '道具が残っていません。' : !fits(!!ITEMS[x.id].revive) ? '対象にできません。' : false;
+    if (x.type === 'item') return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : !fits(!!ITEMS[x.id].revive) ? '対象にできません。' : false;
     return false;
   }
   /** 直前の行動の説明。対象の敵が倒れている場合は、別の敵へ向ける */
@@ -84,7 +84,7 @@ export function commands({ B, box, place, onturn, onpoint }) {
     };
     const items = () => {
       const info = h('span');
-      panel('道具', icon('m_bag', 1), stock.map((id) => plate(ITEMS[id].name, () => ally(`${ITEMS[id].name}の対象`, icon(id, 1), (u) => !!ITEMS[id].revive === (u.ref.hp <= 0), (t) => set({ type: 'item', id, target: t }, 1)), { icon: itemSlot(id), c: ITEM_TINT[id], right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })), onsee: () => { info.textContent = ITEMS[id].desc; } })), info, [], true);
+      panel('アイテム', icon('m_bag', 1), stock.map((id) => plate(ITEMS[id].name, () => ally(`${ITEMS[id].name}の対象`, icon(id, 1), (u) => !!ITEMS[id].revive === (u.ref.hp <= 0), (t) => set({ type: 'item', id, target: t }, 1)), { icon: itemSlot(id), c: ITEM_TINT[id], right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })), onsee: () => { info.textContent = ITEMS[id].desc; } })), info, [], true);
     };
 
     const last = g.last.cmds?.[c.id], again = last && { ...recall(a, last), off: blocked(a, last) }, rate = Math.round(fleeRate(B) * 100), hint = h('span'), see = (t) => () => { hint.textContent = t; };
@@ -92,8 +92,8 @@ export function commands({ B, box, place, onturn, onpoint }) {
       plate('攻撃', () => target((t) => set({ type: 'attack', target: t })), { icon: weaponIcon(c), c: TINT.attack, first: true, k: 'attack', onsee: see('武器で敵1体を攻撃します。') }),
       plate('スキル', skills, { icon: 'm_spell', c: TINT.skill, k: 'skill', off: able.length ? false : '使用できるスキルを習得していません。', onsee: see('TPを消費して、習得した技を使用します。') }),
       plate('防御', () => set({ type: 'guard' }), { icon: 'm_guard', c: TINT.guard, k: 'guard', onsee: see('次に自分の番が来るまで、受ける損害を半減します。') }),
-      plate('道具', items, { icon: 'm_bag', c: TINT.item, k: 'item', off: stock.length ? false : '使用できる道具を所持していません。', onsee: see('回復などの道具を使用します。') }),
-      plate('逃走', () => finish({ type: 'flee' }), { icon: 'm_flee', c: TINT.flee, k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃走できません。', onsee: see(`隊の全員で離脱を試みます。成功率は${rate}%です。`) }),
+      plate('アイテム', items, { icon: 'm_bag', c: TINT.item, k: 'item', off: stock.length ? false : '使用できるアイテムを所持していません。', onsee: see('回復などのアイテムを使用します。') }),
+      plate('逃走', () => finish({ type: 'flee' }), { icon: 'm_flee', c: TINT.flee, k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃走できません。', onsee: see(`メンバー全員で離脱を試みます。成功率は${rate}%です。`) }),
       again && plate(['前回と同じ', key('R', 'Y')], () => set(again.cmd), { icon: 'm_again', c: TINT.again, k: 'again', off: again.off, onsee: see(`直前と同じ行動を取ります。${again.text}`) }),
     ].filter(Boolean);
     onturn(a.i); box.replaceChildren(h('div', { class: 'cw' }, h('div', { class: 'win hint' }, hint), enter(h('div', { class: 'cmd' }, arc(list))))); list[0].focus({ preventScroll: true });

@@ -19,7 +19,7 @@ const top = () => stack[stack.length - 1];
 const isFocusable = (e) => !e.disabled && e.tabIndex >= 0 && e.offsetParent !== null && !e.closest('[inert]');
 const focusables = (n) => [...n.querySelectorAll('button, input')].filter(isFocusable);
 export function focusFirst(n = top()?.node) { if (!n) return; const l = focusables(n), t = n.querySelector('[data-first]'); (t && isFocusable(t) ? t : l.find((b) => !b.classList.contains('tab') && !b.classList.contains('pad')) || l[0])?.focus({ preventScroll: true }); }
-/** 最前面へ重ねる。opts: back（取消時の処理）, keys（独自のキー処理。処理した場合は true）, hold（押し続けた場合に、間隔を空けずに繰り返す） */
+/** 最前面へ重ねる。opts: back（取消時の処理）, keys（独自のキー処理。処理した場合は true）, hold（押し続けた場合に、間隔を空けずに繰り返す）, resume（上に重ねた画面が閉じた後の処理） */
 export function open(node, opts = {}) {
   const layer = h('div', { class: 'layer' }, node), last = top();
   if (last) { last.focus = document.activeElement; last.node.inert = true; }
@@ -28,7 +28,7 @@ export function open(node, opts = {}) {
 }
 export function close(n = 1) {
   while (n-- > 0 && stack.length) stack.pop().node.remove();
-  const t = top(); if (t) { t.node.inert = false; if (t.focus?.isConnected && isFocusable(t.focus)) t.focus.focus({ preventScroll: true }); else focusFirst(t.node); }
+  const t = top(); if (t) { t.node.inert = false; if (t.focus?.isConnected && isFocusable(t.focus)) t.focus.focus({ preventScroll: true }); else focusFirst(t.node); t.resume?.(); }
 }
 /** すべて閉じて、新しい画面に切り替える */
 export function scene(node, opts) { while (stack.length) stack.pop().node.remove(); return open(node, opts); }

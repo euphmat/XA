@@ -9,7 +9,7 @@ const pc = (v) => `${Math.round(v * 100)}%`, up = (v) => `＋${pc(v)}`, off = (v
 /** value を持つスキルの、値の意味と書式 */
 const VALUE = {
   blade: ['物理の威力', up], lore: ['術の威力', up], chase: ['発生率', pc], armor: ['受ける損害', off], cover: ['受ける損害', off], spellward: ['受ける術の損害', off], oath: ['受ける損害', off], fortress: ['受ける損害', off], resolve: ['受ける損害', off],
-  counter: ['発生率', pc], endure: ['発生率', pc], calm: ['TP回復', String], care: ['HP回復', pc], revive: ['復帰時のHP', pc], miracle: ['復帰時のHP', pc], brewing: ['道具の回復量', up], lasting: ['期間の延長', (v) => `${v}ターン`],
+  counter: ['発生率', pc], endure: ['発生率', pc], calm: ['TP回復', String], care: ['HP回復', pc], revive: ['復帰時のHP', pc], miracle: ['復帰時のHP', pc], brewing: ['アイテムの回復量', up], lasting: ['期間の延長', (v) => `${v}ターン`],
 };
 const FX = {
   agip: '「速」', crit: '会心率', finish: '与える損害', burn: ['火傷の発生率'], pfire: '炎の損害', hpp: '最大HP', pbash: '打の損害', vstun: '与える損害', freeze: ['凍結の発生率'], pice: '氷の損害', shock: ['麻痺の発生率'], pvolt: '雷の損害',

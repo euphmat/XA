@@ -1,4 +1,4 @@
-// 起動、題名画面、描画の繰り返し
+// 起動、タイトル画面、描画の繰り返し
 import { app, store } from './app.js';
 import { h, plate, enter, scene, initKeys, ask, fade, notice, close, open } from './ui.js';
 import { loadImages, screen, img, W, H } from './gfx.js';
@@ -31,9 +31,9 @@ function title() {
     !S.canSave() && h('p', { class: 'win', style: 'left:240px;right:240px;bottom:20px;text-align:center', text: 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。' })));
 }
 function intro() {
-  const auto = () => { se('start'); for (const [n, j] of [['アオイ', 'swordsman'], ['レン', 'guard'], ['ナギ', 'mage'], ['ソラ', 'healer']]) S.addChar(app.g, n, j, 0); store(); close(); fade(() => { town(0); notice([h('p', { text: '剣士、盾兵、術師、薬師の4人を登録しました。' }), h('p', { text: '出発の前に、組合の「スキルの習得」で、1人につき3つのスキルを習得できます。' })], { title: '隊の結成' }); }); };
-  const own = () => { se('start'); store(); close(); fade(() => { town(0); notice('組合の「開拓者の登録」で、仲間を登録してください。隊は4人まで編成できます。', { title: '隊の結成' }); }); };
-  open(h('div', { class: 'win', style: 'left:250px;width:780px;top:130px;gap:12px' }, h('h2', { text: '根方の町へようこそ' }), h('p', { text: '大樹の根元に、太古の遺跡へ続く樹海が見つかりました。あなたは開拓者の隊を率いて、樹海の踏破を目指します。' }), h('p', { class: 'sub', text: '町で準備を整え、迷宮で素材と装備を集め、町へ持ち帰る。この繰り返しで、隊を強化します。' }), plate('推奨の4人で始める', auto, { icon: 'm_form', c: '#4c78c0', sub: '剣士、盾兵、術師、薬師の隊をすぐに結成します。' }), plate('自分で仲間を登録する', own, { icon: 'm_reg', c: '#d0963c', sub: '組合で、名前、職業、外見を決めて登録します。' })), { back: () => close() });
+  const auto = () => { se('start'); for (const [n, j] of [['アオイ', 'swordsman'], ['レン', 'guard'], ['ナギ', 'mage'], ['ソラ', 'healer']]) S.addChar(app.g, n, j, 0); store(); close(); fade(() => { town('guild'); notice([h('p', { text: '剣士、盾兵、術師、薬師の4人を登録しました。' }), h('p', { text: '出発の前に、メニューの「スキル」で、1人につき3つのスキルを習得できます。' })], { title: 'メンバーの編成' }); }); };
+  const own = () => { se('start'); store(); close(); fade(() => { town('guild'); notice('ギルドの「冒険者の登録」で、仲間を登録してください。メンバーは4人まで編成できます。', { title: 'メンバーの編成' }); }); };
+  open(h('div', { class: 'win', style: 'left:250px;width:780px;top:130px;gap:12px' }, h('h2', { text: '根方の町へようこそ' }), h('p', { text: '大樹の根元に、太古の遺跡へ続く樹海が見つかりました。あなたは冒険者たちを率いて、樹海の踏破を目指します。' }), h('p', { class: 'sub', text: '町で準備を整え、迷宮で素材と装備を集め、町へ持ち帰る。この繰り返しで、メンバーを強化します。' }), plate('推奨の4人で始める', auto, { icon: 'm_form', c: '#4c78c0', sub: '剣士、盾兵、術師、薬師の4人を、すぐに登録して編成します。' }), plate('自分で仲間を登録する', own, { icon: 'm_reg', c: '#d0963c', sub: 'ギルドで、名前、職業、外見を決めて登録します。' })), { back: () => close() });
 }
 
 async function boot() {

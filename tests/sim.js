@@ -51,7 +51,7 @@ const lvOf = (g) => S.party(g).reduce((s, c) => s + c.lv, 0) / 4;
 /** 町での準備：納品、宿、買い物、装備、スキルの習得 */
 function prepare(g, rng) {
   for (const id of S.openQuests(g)) { S.acceptQuest(g, id); S.reportQuest(g, id, rng); }
-  for (const m in g.mats) S.deliver(g, m); dress(g); for (const c of S.party(g)) if (c.hp <= 0) S.cureChar(g, c); S.stayInn(g);
+  for (const m in g.mats) S.deliver(g, m); dress(g); S.stayInn(g);
   for (const c of S.party(g)) for (const slot of ['weapon', 'body', 'head', 'acc']) { // 所持金の範囲で、店の品のうち評価の高いものを購入する
     const was = c.equip[slot], base = score(c); let best = null, top = base * 1.02; for (const id of S.shopGear(g)) { const e = GEAR[id]; if (e.slot !== slot || e.price > g.gold * .5 || !canEquip(c.job, { base: id })) continue; c.equip[slot] = plainGear(id, 0); const v = score(c); if (v > top) { top = v; best = id; } } c.equip[slot] = was; if (best && S.buyGear(g, best)) S.equip(g, c, slot, g.gear.at(-1).uid);
   }

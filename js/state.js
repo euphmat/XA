@@ -4,7 +4,7 @@ import { derive, gainExp, newChar, restore, skillLevel, clampVitals } from './ch
 import { canEquip, plainGear, rollGear, sellPrice } from './items.js';
 
 const KEY = 'xa-save-1';
-export const PARTY_MAX = 4, ROSTER_MAX = 8, STASH_MAX = 100;
+export const PARTY_MAX = 4, ROSTER_MAX = 30, STASH_MAX = 100;
 
 export function newGame() {
   return {
@@ -79,11 +79,19 @@ export function deliver(g, id, n = g.mats[id] || 0) {
   return { gold, fresh: [...before].filter((k) => !after.has(k)) };
 }
 
-/* ---- 宿と施療院 ---- */
-export const innCost = (g) => { const p = party(g); return p.length ? Math.round(6 + 4 * p.reduce((s, c) => s + c.lv, 0) / p.length) : 0; };
-export function stayInn(g) { const c = innCost(g); if (g.gold < c) return false; g.gold -= c; g.roster.forEach(restore); g.day++; return true; }
+/* ---- 宿屋。戦闘不能の仲間がいる場合は、治療費を宿泊費に上乗せする ---- */
 export const cureCost = (c) => 15 + 12 * c.lv;
-export function cureChar(g, c) { const p = cureCost(c); if (c.hp > 0 || g.gold < p) return false; g.gold -= p; c.hp = 1; restore(c); return true; }
+/**
+ * 宿泊の料金。base=宿泊費, cure=治療費, total=合計, down=戦闘不能の仲間。
+ * able は、所持金で治療できる仲間。不足する場合は、編成中の仲間から順に支払える範囲とし、pay をその場合の合計とする
+ */
+export function innBill(g) {
+  const p = party(g), base = p.length ? Math.round(6 + 4 * p.reduce((s, c) => s + c.lv, 0) / p.length) : 0, down = [...p, ...g.roster.filter((c) => !p.includes(c))].filter((c) => c.hp <= 0), able = []; let pay = base;
+  for (const c of down) if (pay + cureCost(c) <= g.gold) { pay += cureCost(c); able.push(c); }
+  const cure = down.reduce((s, c) => s + cureCost(c), 0); return { base, cure, total: base + cure, down, able, pay };
+}
+/** 宿泊する。支払える範囲で治療したうえで、全員を回復する。宿泊費が不足している場合は false */
+export function stayInn(g) { const b = innBill(g); if (g.gold < b.base) return false; g.gold -= b.pay; for (const c of b.able) c.hp = 1; g.roster.forEach(restore); g.day++; return true; }
 
 /* ---- 依頼 ---- */
 export function questProgress(g, id) {
