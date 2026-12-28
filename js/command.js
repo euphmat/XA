@@ -1,31 +1,32 @@
 // 戦闘の選択画面（行動、スキル、道具、対象）と、勝利後の結果の表示
 import { app } from './app.js';
-import { h, plate, key, hover, open, close, bar, enter } from './ui.js';
+import { h, plate, key, hover, open, close, bar, enter, deny } from './ui.js';
 import { se, orElse, lootSound } from './sound.js';
 import { icon, slot, elem, itemSlot, skillSlot, skillTint, gearSlot, weaponIcon, ITEM_TINT } from './icons.js';
 import { foeFace, charFace } from './faces.js';
-import { alive, skillCost } from './battle.js';
-import { SKILLS, ITEMS, MATERIALS, JOBS } from './data.js';
+import { alive, skillCost, fleeRate } from './battle.js';
+import { SKILLS, ITEMS, MATERIALS } from './data.js';
 import { usableSkills, expToNext } from './chars.js';
 import { allyPlate, gearCard } from './panels.js';
 import { gearName, gearColor, rarityName } from './items.js';
 
-const TINT = { attack: '#c84c3c', skill: '#4c78d0', guard: '#3f9c94', item: '#d0963c', flee: '#6f8a78', back: '#6c84a8', again: '#a87c2c' };
+const TINT = { attack: '#c84c3c', skill: '#4c78d0', guard: '#3f9c94', item: '#d0963c', flee: '#6f8a78', again: '#a87c2c' };
 /** 札を弓なりに並べる */
 const arc = (l) => { const m = l.length - 1; l.forEach((e, i) => { const t = m ? i / m * 2 - 1 : 0; e.style.setProperty('--a', `${Math.round(26 * t * t)}px`); }); return l; };
 const cost = (n) => h('span', { class: 'row', style: 'gap:5px;font-size:27px' }, icon('s_tp'), String(n));
 
 /**
- * 行動の入力。全員分がそろうと done(行動の一覧) を呼ぶ。
- * place(u) は、味方または敵の表示位置（320×180 の座標。x, y は足元の左端、w, t は幅と高さ）を返す。onturn(i) は、入力中の仲間が替わった際に呼ばれる。
+ * 行動の入力。ask(味方1人) は、決定した行動を返す。
+ * place(u) は、味方または敵の表示位置（320×180 の座標。x, y は足元の左端、w, t は幅と高さ）を返す。
+ * onturn(i) は、入力の開始時に味方の番号、終了時に -1 を渡して呼ばれる。onpoint(u) は、対象の選択位置が替わった際に呼ばれる（選択の終了時は null）。
  */
-export function commands({ P, B, box, place, onturn, done }) {
+export function commands({ B, box, place, onturn, onpoint }) {
   const g = app.g, aim = h('div', { class: 'aim', style: 'display:none' });
-  let cmds = [], input = {};
-  const live = () => B.allies.filter(alive), foes = () => B.foes.filter(alive);
+  let repeat = null;
+  const foes = () => B.foes.filter(alive);
 
   function point(u) {
-    aim.style.display = u ? '' : 'none'; if (!u) return; const p = place(u);
+    onpoint(u); aim.style.display = u ? '' : 'none'; if (!u) return; const p = place(u);
     aim.style.cssText = `left:${p.x * 4 - 10}px;top:${(p.y - p.t) * 4 - 6}px;width:${p.w * 4 + 20}px;height:${p.t * 4 + 14}px`;
   }
   /** 討伐したことのある敵だけ、属性の相性を表示する */
@@ -53,12 +54,23 @@ export function commands({ P, B, box, place, onturn, done }) {
     panel(name, pic, B.allies.map((a) => allyPlate(a.ref, () => { point(null); close(); pick(a.i); }, { first: a === first, off: ok(a) ? false : '対象にできません。', onsee: () => point(a) })), null, [], true);
   }
 
-  function ask(k = 0) {
-    const order = live(); if (k >= order.length) return finish();
-    const a = order[k], c = a.ref, prev = () => { if (!k) return false; ask(k - 1); return true; };
-    const set = (x, layers = 0) => { if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || SKILLS[x.id]?.target === 'foe')) g.last.aim = x.target; cmds[a.i] = x; ask(k + 1); };
-    const used = {}; cmds.forEach((x, i) => { if (x?.type === 'item' && i !== a.i) used[x.id] = (used[x.id] || 0) + 1; });
-    const left = (id) => g.bag[id] - (used[id] || 0), stock = Object.keys(g.bag).filter((id) => !ITEMS[id].field && left(id) > 0), able = usableSkills(c);
+  /** 直前の行動 x を、c が現在も取れない場合は、その理由を返す */
+  function blocked(c, x) {
+    const s = SKILLS[x.id], t = B.allies[x.target], fits = (dead) => !!t && alive(t) !== dead;
+    if (x.type === 'skill') return !usableSkills(c).includes(x.id) ? '習得していないスキルです。' : c.tp < skillCost(s, c.skills[x.id]) ? 'TPが不足しています。' : (s.target === 'ally' || s.target === 'dead') && !fits(s.target === 'dead') ? '対象にできません。' : false;
+    if (x.type === 'item') return !(g.bag[x.id] > 0) ? '道具が残っていません。' : !fits(!!ITEMS[x.id].revive) ? '対象にできません。' : false;
+    return false;
+  }
+  /** 直前の行動の説明。対象の敵が倒れている場合は、別の敵へ向ける */
+  function recall(x) {
+    const s = SKILLS[x.id], one = x.type === 'attack' || s?.target === 'foe', foe = one && (B.foes[x.target] && alive(B.foes[x.target]) ? B.foes[x.target] : foes()[0]), u = foe || (x.target !== undefined && B.allies[x.target]);
+    return { cmd: foe ? { ...x, target: foe.i } : x, text: `${{ attack: '攻撃', guard: '防御' }[x.type] || s?.name || ITEMS[x.id].name}${u ? `（${u.name}）` : ''}` };
+  }
+
+  const ask = (a) => new Promise((done) => {
+    const c = a.ref, finish = (x) => { repeat = null; point(null); box.replaceChildren(); onturn(-1); done(x); };
+    const set = (x, layers = 0) => { if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || SKILLS[x.id]?.target === 'foe')) g.last.aim = x.target; (g.last.cmds ||= {})[c.id] = x; finish(x); };
+    const stock = Object.keys(g.bag).filter((id) => !ITEMS[id].field && g.bag[id] > 0), able = usableSkills(c);
 
     const skills = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });
@@ -67,34 +79,25 @@ export function commands({ P, B, box, place, onturn, done }) {
     };
     const items = () => {
       const info = h('span');
-      panel('道具', icon('m_bag', 1), stock.map((id) => plate(ITEMS[id].name, () => ally(`${ITEMS[id].name}の対象`, icon(id, 1), (u) => !!ITEMS[id].revive === (u.ref.hp <= 0), (t) => set({ type: 'item', id, target: t }, 1)), { icon: itemSlot(id), c: ITEM_TINT[id], right: h('b', { class: 'many' }, '×', h('span', { text: left(id) })), onsee: () => { info.textContent = ITEMS[id].desc; } })), info, [], true);
+      panel('道具', icon('m_bag', 1), stock.map((id) => plate(ITEMS[id].name, () => ally(`${ITEMS[id].name}の対象`, icon(id, 1), (u) => !!ITEMS[id].revive === (u.ref.hp <= 0), (t) => set({ type: 'item', id, target: t }, 1)), { icon: itemSlot(id), c: ITEM_TINT[id], right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })), onsee: () => { info.textContent = ITEMS[id].desc; } })), info, [], true);
     };
 
-    const again = k === 0 && g.last.cmds && order.every((u) => g.last.cmds[u.ref.id]), hint = h('span'), see = (t) => () => { hint.textContent = t; };
-    const flee = () => { cmds = P.map(() => ({ type: 'flee' })); finish(); };
+    const last = g.last.cmds?.[c.id], again = last && { ...recall(last), off: blocked(c, last) }, rate = Math.round(fleeRate(B) * 100), hint = h('span'), see = (t) => () => { hint.textContent = t; };
     const list = [
       plate('攻撃', () => target((t) => set({ type: 'attack', target: t })), { icon: weaponIcon(c), c: TINT.attack, first: true, k: 'attack', onsee: see('武器で敵1体を攻撃します。') }),
       plate('スキル', skills, { icon: 'm_spell', c: TINT.skill, k: 'skill', off: able.length ? false : '使用できるスキルを習得していません。', onsee: see('TPを消費して、習得した技を使用します。') }),
-      plate('防御', () => set({ type: 'guard' }), { icon: 'm_guard', c: TINT.guard, k: 'guard', onsee: see('このターンに受ける損害を半減します。') }),
+      plate('防御', () => set({ type: 'guard' }), { icon: 'm_guard', c: TINT.guard, k: 'guard', onsee: see('次に自分の番が来るまで、受ける損害を半減します。') }),
       plate('道具', items, { icon: 'm_bag', c: TINT.item, k: 'item', off: stock.length ? false : '使用できる道具を所持していません。', onsee: see('回復などの道具を使用します。') }),
-      k === 0 ? plate('逃走', flee, { icon: 'm_flee', c: TINT.flee, k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃走できません。', onsee: see('隊の全員で、戦闘からの離脱を試みます。') }) : plate('前の人へ戻る', prev, { icon: 'm_prev', c: TINT.back, k: 'prev', se: 'back', onsee: see('前の仲間の行動を選び直します。') }),
-      again && plate(['前回と同じ', key('R', 'Y')], repeat, { icon: 'm_again', c: TINT.again, k: 'again', onsee: see('全員が、直前のターンと同じ行動を取ります。') }),
+      plate('逃走', () => finish({ type: 'flee' }), { icon: 'm_flee', c: TINT.flee, k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃走できません。', onsee: see(`隊の全員で離脱を試みます。成功率は${rate}%です。`) }),
+      again && plate(['前回と同じ', key('R', 'Y')], () => set(again.cmd), { icon: 'm_again', c: TINT.again, k: 'again', off: again.off, onsee: see(`直前と同じ行動を取ります。${again.text}`) }),
     ].filter(Boolean);
-    const who = h('div', { class: 'who' }, slot(charFace(c, 2), { color: '#f2c65c' }), h('div', null, h('div', { text: c.name }), h('div', { class: 'sub', text: `${JOBS[c.job].name}　${order.length}人中${k + 1}人目` })));
-    onturn(a.i); box.replaceChildren(h('div', { class: 'cw' }, h('div', { class: 'win hint' }, hint), enter(h('div', { class: 'cmd' }, who, arc(list))))); list[0].focus({ preventScroll: true });
-    input = { prev, repeat: again ? repeat : null };
-  }
-  function repeat() { cmds = P.map((c) => g.last.cmds?.[c.id] || { type: 'attack', target: 0 }); finish(); }
-  function finish() {
-    input = {}; point(null); box.replaceChildren(); onturn(-1);
-    if (!cmds.some((c) => c?.type === 'flee')) { g.last.cmds ||= {}; cmds.forEach((c, i) => { if (c) g.last.cmds[P[i].id] = c; }); }
-    const l = cmds; cmds = []; done(l);
-  }
+    onturn(a.i); box.replaceChildren(h('div', { class: 'cw' }, h('div', { class: 'win hint' }, hint), enter(h('div', { class: 'cmd' }, arc(list))))); list[0].focus({ preventScroll: true });
+    repeat = again ? () => (again.off ? deny(again.off) : orElse('ok', () => set(again.cmd))) : null;
+  });
   return {
     aim, ask,
-    back: () => (input.prev ? input.prev() : false),
     /** 「前回と同じ」の操作。処理した場合は true を返す */
-    keys: (e) => { if ((e.code === 'KeyR' || e.code === 'PadY') && !e.repeat && input.repeat) { input.repeat(); se('ok'); return true; } return false; },
+    keys: (e) => { if ((e.code === 'KeyR' || e.code === 'PadY') && !e.repeat && repeat) { repeat(); return true; } return false; },
   };
 }
 

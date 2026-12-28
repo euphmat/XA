@@ -50,8 +50,8 @@ export const SKILLS = {
   chase: { job: 'swordsman', name: '追い討ち', type: 'passive', max: 5, value: lv(.12, .06), desc: '通常攻撃の後、一定の確率でもう一度攻撃します。' },
   blade: { job: 'swordsman', name: '剣の心得', type: 'passive', max: 5, value: lv(.05, .04), desc: '物理攻撃の威力が上昇します。' },
 
-  taunt: { job: 'guard', name: '挑発', type: 'taunt', target: 'self', max: 3, turns: lv(3, 1), cost: lv(3, 0), prio: 2, desc: '数ターンの間、敵の攻撃を自分に引き付けます。' },
-  cover: { job: 'guard', name: '全体防御', type: 'guard', target: 'allies', max: 5, value: lv(.28, .06), cost: lv(6, .75), prio: 3, req: { taunt: 1 }, desc: 'そのターン、味方全員が受ける損害を軽減します。' },
+  taunt: { job: 'guard', name: '挑発', type: 'taunt', target: 'self', max: 3, turns: lv(3, 1), cost: lv(3, 0), desc: '数ターンの間、敵の攻撃を自分に引き付けます。' },
+  cover: { job: 'guard', name: '全体防御', type: 'guard', target: 'allies', max: 5, value: lv(.28, .06), cost: lv(6, .75), req: { taunt: 1 }, desc: '次に自分の番が来るまで、味方全員が受ける損害を軽減します。' },
   smash: { job: 'guard', name: '盾打ち', type: 'phys', target: 'foe', elem: 'bash', max: 5, power: lv(1.4, .15), cost: lv(5, .75), ail: { stun: lv(.3, .07) }, desc: '敵1体を打撃し、一定の確率で麻痺させます。' },
   armor: { job: 'guard', name: '盾の心得', type: 'passive', max: 5, value: lv(.06, .04), desc: '受ける損害を常に軽減します。' },
   endure: { job: 'guard', name: '不屈', type: 'passive', max: 3, value: lv(.5, .25), req: { armor: 2 }, desc: '戦闘ごとに1度、倒れる攻撃を一定の確率で耐えます。' },

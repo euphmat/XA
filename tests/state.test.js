@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import * as S from '../js/state.js';
 import { makeRng } from '../js/rng.js';
 import { rollGear, sellPrice } from '../js/items.js';
-import { makeBattle, resolveTurn } from '../js/battle.js';
+import { makeBattle } from '../js/battle.js';
+import { round } from './round.js';
 import { derive, gainExp, learn, forget } from '../js/chars.js';
 import { skillsOf, QUESTS, GEAR } from '../js/data.js';
 
@@ -43,8 +44,8 @@ test('スキルの習得とやり直しで、SPの総量は変わらない', () 
 
 test('戦闘は必ず終了し、体力は範囲内に収まる', () => {
   for (let n = 0; n < 60; n++) {
-    const g = start(), P = S.party(g), r = makeRng(n), B = makeBattle(P, ['wolf', 'beetle', 'moth'].slice(0, 1 + n % 3), { canFlee: true }); let t = 0;
-    while (!B.over && t++ < 200) { const ev = resolveTurn(B, P.map(() => ({ type: 'attack', target: 0 })), r, g.bag); assert.ok(ev.length); for (const c of P) { const d = derive(c); assert.ok(c.hp >= 0 && c.hp <= d.hp && c.tp >= 0 && c.tp <= d.tp); } }
+    const g = start(), P = S.party(g), r = makeRng(n), B = makeBattle(P, ['wolf', 'beetle', 'moth'].slice(0, 1 + n % 3), r); let t = 0;
+    while (!B.over && t++ < 200) { const ev = round(B, () => ({ type: 'attack', target: 0 }), r, g.bag); assert.ok(ev.length); for (const c of P) { const d = derive(c); assert.ok(c.hp >= 0 && c.hp <= d.hp && c.tp >= 0 && c.tp <= d.tp); } }
     assert.ok(B.over, `未終了 ${n}`);
   }
 });

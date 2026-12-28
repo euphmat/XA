@@ -1,4 +1,4 @@
-// 行動ごとの動きと効果音。1ターン分の出来事の列を「行動」と「命中」に分け、命中の瞬間に数字と反応を表示し、命中音を鳴らす。
+// 行動ごとの動きと効果音。出来事の列を「行動」と「命中」に分け、命中の瞬間に数字と反応を表示し、命中音を鳴らす。
 import { group, inkOf } from './beats.js';
 import { RAMP, ease, dot, glow, arc, cut, thrust, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
 
@@ -14,7 +14,7 @@ const AIL = { poison: ['毒', 'poison'], stun: ['麻痺', 'volt'] };
 const rnd = (a, b) => a + (b - a) * Math.random();
 const pic = (g, x, y, t, o) => drawPic(g, o.name, x, y, (o.spin || 0) * t, o.pop ? ease.back(Math.min(1, t * 5)) : 1);
 
-/** 1ターン分を再生する。ui: say（上部の文字）、status（隊の状態の更新）、nameOf */
+/** 1人分の行動を再生する。ui: say（上部の文字）、status（隊の状態の更新）、nameOf、fall（誰かが倒れた際の処理。省略可） */
 export async function playTurn(S, ev, ui) {
   const list = group(ev);
   for (let n = 0; n < list.length; n++) {
@@ -45,15 +45,13 @@ function applyBeat(S, b, by, act, ui, o) {
 }
 function react(S, e, by, act, ui, o) {
   const u = e.side ? S.unit(e) : null;
-  if (e.t === 'dmg') { impact(S, u, e, by, act); damage(S, u, e, by, o); } else if (e.t === 'heal') { if (o.extra) snd('heal', u, { v: .5, rate: 1.26 }); u.hp = e.hp; S.num(u, e.val, { tone: 'heal' }); if (o.extra) S.burst(u.cx, u.my, 8, { v: [6, 24], gy: -50, ramp: RAMP.heal, ms: [300, 600] }); } else if (e.t === 'tp') { u.tp = e.tp; S.num(u, e.val, { tone: 'heal', labels: [['TP', 'heal']] }); } else if (e.t === 'revive') { u.hp = e.hp; S.num(u, '復帰', { tone: 'heal' }); } else if (e.t === 'ail') { u.ail[e.kind] = true; onset(S, u, e.kind); } else if (e.t === 'cure') { u.ail = {}; purify(S, u); } else if (e.t === 'buff' || e.t === 'msg') { ui.say(e.text); S.keep(420); } else if (e.t === 'die') perish(S, u); else if (e.t === 'recover') { snd('purge', u, { v: .6 }); delete u.ail[e.kind]; S.num(u, `${AIL[e.kind][0]}解除`, { tone: 'heal' }); S.burst(u.cx, u.my, 6, { v: [6, 20], gy: -60, ramp: RAMP.heal }); }
+  if (e.t === 'dmg') { impact(S, u, e, by, act); damage(S, u, e, by, o); } else if (e.t === 'heal') { if (o.extra) snd('heal', u, { v: .5, rate: 1.26 }); u.hp = e.hp; S.num(u, e.val, { tone: 'heal' }); if (o.extra) S.burst(u.cx, u.my, 8, { v: [6, 24], gy: -50, ramp: RAMP.heal, ms: [300, 600] }); } else if (e.t === 'tp') { u.tp = e.tp; S.num(u, e.val, { tone: 'heal', labels: [['TP', 'heal']] }); } else if (e.t === 'revive') { u.hp = e.hp; S.num(u, '復帰', { tone: 'heal' }); } else if (e.t === 'ail') { u.ail[e.kind] = true; onset(S, u, e.kind); } else if (e.t === 'cure') { u.ail = {}; purify(S, u); } else if (e.t === 'buff' || e.t === 'msg') { ui.say(e.text); S.keep(420); } else if (e.t === 'die') { ui.fall?.(e); perish(S, u); } else if (e.t === 'recover') { snd('purge', u, { v: .6 }); delete u.ail[e.kind]; S.num(u, `${AIL[e.kind][0]}解除`, { tone: 'heal' }); S.burst(u.cx, u.my, 6, { v: [6, 20], gy: -60, ramp: RAMP.heal }); }
   if (e.side === 'a') ui.status(by?.side === 'a' ? by.i : -1);
 }
-/** 防御、または全体防御で守られているか */
-const guarded = (S, u) => { const own = u.side === 'a' && S.B.allies[u.i]; return !!own && !!(own.guard || own.cover); };
 /** 命中音。弱点、耐性、会心、防御の音を重ねる */
 function impact(S, u, e, by, act) {
   if (e.poison) return snd('seep', u); if (e.extra) return snd({ fire: 'flare', ice: 'freeze', volt: 'spark' }[e.elem] || 'cut', u, { v: .8 });
-  const [name, rate = 1] = HIT[act?.skill || act?.move] || WEAPON[by?.src.job] || ['hurt'], shield = guarded(S, u); snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
+  const [name, rate = 1] = HIT[act?.skill || act?.move] || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
   if (act?.skill === 'flame') snd('flare', u); if (act?.move === 'pebble') snd('hurt', u, { v: .6 }); if (e.resist) snd('dull', u); if (e.weak) snd('weak', u, { delay: .03 }); if (e.crit) snd('crit', u); if (shield) snd('block', u); if (e.endure) snd('ward', u, { delay: .12 });
 }
 function damage(S, u, e, by, o) {
@@ -61,7 +59,7 @@ function damage(S, u, e, by, o) {
   if (e.poison) { S.show(cloud, u, 420, { r: 9, n: 5 }); S.burst(u.cx, u.my, 10, { kind: 'bubble', v: [14, 44], size: [1, 2.5], ramp: RAMP.poison, ms: [280, 520] }); u.flashTone = '#c878f0'; u.flash = .8; S.to(u, { flash: 0 }, 260); wince(S, u, 2, away); return; }
   if (e.extra) { const [x, y] = [u.cx + rnd(-4, 4), u.my]; ({ fire: () => S.show(flame, u, 380, { h: 26, w: 7, foot: true }), ice: () => S.show(spikes, u, 420, { h: 20, n: 4, w: 9, foot: true }), volt: () => S.show(bolt, u, 260, { w: 2, top: y - 50, foot: true }) })[e.elem]?.(); S.burst(x, y, 7, { ramp: RAMP[e.elem] || RAMP.cut }); u.flash = .7; S.to(u, { flash: 0 }, 140); return; }
   if (e.crit) { S.show(rays, u, 340, { r: 34 + heavy * 6 }); S.light('#fff3b0', .2, 150); } if (e.weak) S.burst(u.cx, u.my, 12, { v: [60, 150], ramp: RAMP.fire, kind: 'streak', len: 7 });
-  const shield = guarded(S, u); if (shield) S.show(barrier, u, 300, { r: 15, ox: -7 });
+  const { shield } = e; if (shield) S.show(barrier, u, 300, { r: 15, ox: -7 });
   u.flashTone = '#ffffff'; u.flash = .9; S.to(u, { flash: 0 }, 110); S.shake((e.crit ? 2.6 : e.resist ? .5 : 1.3) + heavy * 1.6); S.stop((e.crit ? 95 : e.resist ? 25 : 48) + heavy * 24); wince(S, u, (e.resist || shield ? 3 : 6) + heavy * 4, away, o.toss);
 }
 /** のけぞり */

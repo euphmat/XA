@@ -17,6 +17,7 @@ function fit() {
   stage.style.transform = `translate(${Math.round((innerWidth - w) / 2 * d) / d}px, ${Math.round((innerHeight - n * H / d) / 2 * d) / d}px) scale(${k})`;
   // アイコン1ドットの大きさ。画面の実画素の整数倍に丸め、ドットの大きさを揃える
   for (const z of [1, 2, 3, 4]) stage.style.setProperty(`--p${z}`, `${Math.max(1, Math.round(z * k * d)) / (k * d)}px`);
+  stage.style.setProperty('--p2s', `${Math.max(1, Math.floor(2 * k * d)) / (k * d)}px`); // 縦の余裕が少ない場所で --p2 の代わりに使用する、切り捨ての値
   stage.style.setProperty('--aw', ATLAS[0]);
 }
 
