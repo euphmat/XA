@@ -1,0 +1,19 @@
+// すべての品物、技、施設に、アイコンが用意されていることを確認する
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ATLAS, MAP } from '../js/icon-map.js';
+import { ITEMS, MATERIALS, GEAR, UNIQUES, SKILLS, FACILITIES, ELEMENTS } from '../js/data.js';
+
+test('品物、技、施設、属性に、対応するアイコンがある', () => {
+  const need = [...[ITEMS, MATERIALS, GEAR, UNIQUES, SKILLS].flatMap(Object.keys), ...FACILITIES.map((f) => `m_${f.id}`), ...Object.keys(ELEMENTS).map((k) => `s_${k}`)];
+  assert.deepEqual(need.filter((k) => !MAP[k]), []);
+});
+test('画面で名前を指定しているアイコンが、対応表にある', () => {
+  const files = ['ui', 'icons', 'main', 'town', 'panels', 'explore', 'command'], used = files.flatMap((f) => [...readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8').matchAll(/'([ms]_[a-z]+)'/g)].map((m) => m[1]));
+  assert.ok(used.length > 40); assert.deepEqual([...new Set(used)].filter((k) => !MAP[k]), []);
+});
+test('アイコンの位置が、画像の範囲に収まる', () => {
+  const png = readFileSync(new URL('../assets/icons.png', import.meta.url)); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], ATLAS);
+  for (const [k, [x, y]] of Object.entries(MAP)) { const n = k.startsWith('s_') ? 12 : 24; assert.ok(x + n <= ATLAS[0] && y + n <= ATLAS[1], k); }
+});

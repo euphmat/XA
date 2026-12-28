@@ -2,7 +2,7 @@
 import { JOBS, ENEMIES, GEAR, UNIQUES } from './data.js';
 
 export const W = 320, H = 180;
-const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_clinic', 'bg_tavern'];
+const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_clinic', 'bg_tavern', 'icons', 'ui_win', 'ui_plate', 'ui_plate_on'];
 export const img = {};
 export function loadImages(onProgress) {
   let done = 0;
