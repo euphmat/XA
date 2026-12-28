@@ -1,18 +1,18 @@
 // 戦闘の効果の絵。座標は画面基準（320×180）。描画先は4倍の細かさを持つため、1/4 画素の単位で滑らかに動く。
 // t は効果の進み（0〜1）、s は経過時間（ミリ秒）
 import { noise } from './gfx.js';
+import { ELEMENT } from './elements.js';
 
 /** 属性や用途ごとの色。明るい順 */
 export const RAMP = {
-  cut: ['#ffffff', '#d9fff0', '#7fe0c4', '#2f8f82'], bash: ['#ffffff', '#fff6c8', '#ffb648', '#a8581f'],
-  fire: ['#fffbe0', '#ffe07a', '#ff9a3c', '#e2502c', '#7a2030'], ice: ['#ffffff', '#d4f4ff', '#7cc4e8', '#3f78c0'],
-  volt: ['#ffffff', '#fff7a8', '#ffd84a', '#a884e8'], heal: ['#fbffe8', '#d8ffb0', '#8fe06a', '#3f9a4c'],
+  ...Object.fromEntries(Object.entries(ELEMENT).map(([k, e]) => [k, e.ramp])), // 属性の色は elements.js
+  heal: ['#fbffe8', '#d8ffb0', '#8fe06a', '#3f9a4c'],
   guard: ['#ffffff', '#dbe8ff', '#8fb0f0', '#4f6cc0'], poison: ['#f6dcff', '#d08cf0', '#9a4fc4', '#5a2a80'],
   holy: ['#ffffff', '#fffbe0', '#ffe39a', '#e0a955'], dust: ['#d9d3b4', '#a8a583', '#6f7a62', '#46543f'],
   stone: ['#e6efe0', '#a4b2a8', '#747f8a', '#4b5166'], scale: ['#fff3c0', '#e6b8ff', '#a86cd0', '#5a2a80'], jade: ['#ffffff', '#c8ffe0', '#5fe0a8', '#1f8a6a'],
   gold: ['#ffffff', '#fff3b0', '#ffc850', '#b8701c'], pink: ['#ffffff', '#ffe0ec', '#ff9cc0', '#c04878'], blood: ['#ffe0d0', '#ff8a6a', '#d8302c', '#6a1428'], acid: ['#fbffd0', '#d8f860', '#8cc82c', '#3c6a1c'],
   storm: ['#8a80b0', '#5c5484', '#3a3460', '#221e40'], sky: ['#ffffff', '#cfe8ff', '#7ca8ff', '#3c58b8'], nether: ['#f8d0ff', '#c050d8', '#6a2098', '#280c48'],
-  ghost: ['#ffffff', '#c8f0ff', '#6aa8ff', '#4a50d0', '#241a68'], moon: ['#ffffff', '#dff0ff', '#8cc4ff', '#4a5cc8'], amber: ['#fffbe0', '#ffe08a', '#ffb030', '#b85a10'], water: ['#ffffff', '#d0f8ff', '#68c8e0', '#2a7898'],
+  ghost: ['#ffffff', '#c8f0ff', '#6aa8ff', '#4a50d0', '#241a68'], moon: ['#ffffff', '#dff0ff', '#8cc4ff', '#4a5cc8'], amber: ['#fffbe0', '#ffe08a', '#ffb030', '#b85a10'],
   wood: ['#d8b078', '#9a6c40', '#6a4428', '#3a2418'], leaf: ['#f0ffc0', '#a8d860', '#5c9a3c', '#2a5a2c'], autumn: ['#ffe07a', '#ff9a3c', '#d8482c', '#7a2020'], mud: ['#c8a878', '#8a6a48', '#5e4430', '#3a2a20'],
 };
 export const TAU = Math.PI * 2, RAD = Math.PI / 180;
@@ -146,6 +146,10 @@ const K = '#17121f', PICS = {
   elixir: [['..kkk..', '..kyk..', '..kwk..', '.kwaak.', 'kwaabbk', 'kaabbbk', 'kabbbbk', '.kkkkk.'], { k: K, y: '#c98f5a', w: '#ffffff', a: '#fff3b0', b: '#ffb040' }],
   acid: [['..kkk..', '..kyk..', '..kwk..', '.kwaak.', 'kwaabbk', 'kaabbbk', 'kabbbbk', '.kkkkk.'], { k: K, y: '#c98f5a', w: '#ffffff', a: '#e8ff70', b: '#8cc82c' }],
   censer: [['.....k.....', '....kyk....', '...kkkkk...', '..kyaaayk..', '..kakakak..', '.kyaaaaayk.', '.kbaaaaabk.', '..kbaaabk..', '...kkkkk...', '..kb.k.bk..', '..kk.k.kk..'], { k: K, y: '#fff3b0', a: '#f2b84c', b: '#9a5a24' }],
+  bleed: [['....k....', '...krk...', '...krk...', '..kwrrk..', '..krrrk..', '.kwrrrRk.', '.krrrrRk.', '..krrRk..', '...kkk...'], { k: K, w: '#ffd0c8', r: '#f03848', R: '#9c1430' }],
+  wet: [['..k......', '.kwk..k..', '.kak.kwk.', 'kwaakkak.', 'kaabkwaak', 'kabbkaabk', '.kkkkabbk', '.....kkk.', '.........'], { k: K, w: '#ffffff', a: '#6cb8ff', b: '#2c64c8' }],
+  blind: [['..kkkkk..', '.kaaaaak.', 'kaawwwaak', 'kawkbkwak', 'kawbbbwak', 'kkkkkkkkk', '.kbk.kbk.', '.kbk.kbk.', '..k...k..'], { k: K, w: '#d8c8f0', a: '#7a60a8', b: '#38245c' }],
+  curse: [['..kkkkk..', '.kaaaaak.', 'kawaaaabk', 'kakkakkbk', 'kakrakrbk', 'kaaakaabk', '.kaaaabk.', '.kakakbk.', '..kkkkk..'], { k: K, w: '#ffffff', a: '#d8a8e8', b: '#8a50a8', r: '#ff4090' }],
   stun: [['...kkkkk.', '..kwaak..', '..kwak...', '.kwaakkk.', '.kaaaaak.', '..kkwak..', '...kwk...', '..kak....', '..kk.....'], { k: K, w: '#ffffff', a: '#ffd84a' }],
 };
 // 強化と弱体の印（7×7）。上向きと下向きの矢印は、色だけを変える
@@ -174,7 +178,7 @@ const DIGITS = [
   '######|##....|##....|#####.|....##|....##|....##|##..##|.####.', '.####.|##..##|##....|#####.|##..##|##..##|##..##|##..##|.####.', '######|##..##|....##|...##.|...##.|..##..|..##..|..##..|..##..', '.####.|##..##|##..##|##..##|.####.|##..##|##..##|##..##|.####.', '.####.|##..##|##..##|##..##|.#####|....##|....##|##..##|.####.',
 ].map((s) => s.split('|'));
 /** 数字と文字の色。[明, 主, 暗]。弱点=赤、耐性=青、会心=黄 */
-export const INK = { normal: ['#ffffff', '#f4f8f2', '#c3d2d0'], weak: ['#ffb09a', '#ff4a38', '#d81e24'], resist: ['#bfe6ff', '#4fa0ff', '#2a68e0'], crit: ['#fffde0', '#ffee4a', '#ffd21e'], heal: ['#eaffd8', '#a4f58c', '#4fc464'], poison: ['#f6dcff', '#cf80f4', '#9440cc'], volt: ['#fffbd0', '#ffe04a', '#e09a20'], burn: ['#ffe8b0', '#ff9a3c', '#e2502c'], freeze: ['#ffffff', '#9ce0ff', '#4c98e0'], up: ['#ffffff', '#ffe08a', '#f0a83c'], down: ['#e8d8ff', '#a890e8', '#6c50b8'] };
+export const INK = { normal: ['#ffffff', '#f4f8f2', '#c3d2d0'], weak: ['#ffb09a', '#ff4a38', '#d81e24'], resist: ['#bfe6ff', '#4fa0ff', '#2a68e0'], crit: ['#fffde0', '#ffee4a', '#ffd21e'], heal: ['#eaffd8', '#a4f58c', '#4fc464'], poison: ['#f6dcff', '#cf80f4', '#9440cc'], volt: ['#fffbd0', '#ffe04a', '#e09a20'], burn: ['#ffe8b0', '#ff9a3c', '#e2502c'], freeze: ['#ffffff', '#9ce0ff', '#4c98e0'], bleed: ['#ffd0c8', '#ff5a5a', '#c01830'], wet: ['#e8f8ff', '#6cb8ff', '#2c6cd8'], blind: ['#e0d0f8', '#9880c8', '#58448c'], curse: ['#ffd8ff', '#e060e0', '#9020a0'], up: ['#ffffff', '#ffe08a', '#f0a83c'], down: ['#e8d8ff', '#a890e8', '#6c50b8'] };
 /** 1画素ずつの配置（on）に、縁取りと濃淡を付けた画像を作成する。rim を渡すと、暗い縁の内側に色の縁を加える */
 function ink(w, h, on, tone, rim, dark = 1) {
   const m = (rim ? 1 : 0) + dark, c = document.createElement('canvas'); c.width = w + m * 2; c.height = h + m * 2; const x = c.getContext('2d');

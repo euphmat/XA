@@ -4,7 +4,8 @@ import { h } from './ui.js';
 import { img, W, CROWN, drawChar, drawFoe, handOf, shade } from './gfx.js';
 import { RAMP, ease, quarter, crackle, grain, drawPic, digit, word } from './effects.js';
 import { derive } from './chars.js';
-import { MODS, isGood } from './data.js';
+import { MODS, AILS, isGood } from './data.js';
+import { AIL_GRAIN } from './elem-fx.js';
 
 const FINE = 4, MARGIN = 8;
 const HX = [220, 236, 252, 268], HY = [82, 99, 116, 133];
@@ -101,7 +102,7 @@ export function makeArena(P, B, spots, bg = img.bg_battle, { rows = 180, foot = 
     for (const t of u.ghosts) { const a = 1 - (S.T - t.t) / 190; if (a <= 0) continue; g.globalAlpha = a * .42; place(t.x, t.y, u); body(u, t.pose, u.side === 'a' ? TRAIL[u.src.job] : u.trailTone || '#a4b2a8', 0, t.wa); g.restore(); } g.globalAlpha = 1;
     place(x, y, u, u.lean + sway); body(u, pose, null, breath, u.wa);
     const tint = (tone, a) => { if (a > 0) { g.globalAlpha = Math.min(1, a); body(u, pose, tone, breath, u.wa); g.globalAlpha = 1; } };
-    if (!u.gone) { if (u.ail.poison && live) tint('#8a2fc0', .2 + .16 * Math.sin(k * 4)); if (u.ail.freeze && live) tint('#7cc4ff', .42 + .06 * Math.sin(k * 3)); if (u.ail.burn && live) tint('#ff6a28', .16 + .14 * Math.sin(k * 11)); if (stun) tint('#ffe04a', twitch ? .42 : .08); tint(u.flashTone, u.flash); }
+    if (!u.gone) { if (live) for (const n in u.ail) { const [tone, base, amp, speed] = AILS[n].tint; tint(tone, n === 'stun' && twitch ? .42 : base + amp * Math.sin(k * speed)); } tint(u.flashTone, u.flash); }
     g.restore();
   }
   function shadow(u) { if (u.hide) return; const w = u.side === 'a' ? (poseOf(u) === 'down' ? 11 : 7) : Math.round(u.w * .42 * (1 - u.gone * .9)), s = Math.max(2, w * (1 - Math.min(.55, u.alt / 90))); if (u.gone < 1) shade(g, u.cx - (poseOf(u) === 'down' ? 6 : 0), u.fy + (u.float ? 4 : -1), s); }
@@ -110,18 +111,15 @@ export function makeArena(P, B, spots, bg = img.bg_battle, { rows = 180, foot = 
   const every = (u, key, ms, fn) => { if (S.R >= (u.next[key] || 0)) { u.next[key] = S.R + ms * rnd(.7, 1.3); fn(); } };
   function ailing(u) {
     if (u.hp <= 0 || u.hide || u.gone) return; const wide = u.side === 'a' ? 7 : u.w * .34, low = u.fy - u.alt;
-    if (u.ail.poison) every(u, 'poison', u.w > 40 ? 110 : 210, () => S.grain({ kind: 'bubble', x: u.cx + rnd(-wide, wide), y: low - rnd(2, u.tall * .55), vx: rnd(-3, 3), vy: rnd(-20, -11), size: rnd(1, 2.6), ms: rnd(620, 1000), ramp: RAMP.poison, wave: 5 }));
-    if (u.ail.burn) every(u, 'burn', u.w > 40 ? 60 : 95, () => S.grain({ x: u.cx + rnd(-wide, wide), y: low - rnd(0, u.tall * .6), vx: rnd(-5, 5), vy: rnd(-46, -22), size: rnd(1.5, 3.5), end: .5, ms: rnd(260, 520), ramp: RAMP.fire, wave: 7 }));
-    if (u.ail.freeze) every(u, 'freeze', 170, () => S.grain({ kind: Math.random() < .3 ? 'puff' : 'plus', x: u.cx + rnd(-wide, wide), y: low - rnd(3, u.tall * .85), vx: rnd(-6, 6), vy: rnd(4, 16), size: rnd(1.5, 3), ms: rnd(420, 800), ramp: RAMP.ice }));
+    for (const k in u.ail) { const [big, small, make] = AIL_GRAIN[k] || []; if (make) every(u, k, u.w > 40 ? big : small, () => S.grain(make(u, wide, low))); }
     if (u.mods.charge) every(u, 'charge', 80, () => S.grain({ x: u.cx + rnd(-9, 9), y: u.fy + rnd(-2, 3), vy: rnd(-60, -30), size: rnd(1, 2.5), ms: rnd(260, 480), ramp: RAMP.gold }));
     if (u.mods.enchant) every(u, 'enchant', 90, () => { const [x, y] = S.hand(u, rnd(3, 14)); S.grain({ x, y, vy: rnd(-34, -14), size: rnd(1.5, 3), end: .5, ms: rnd(180, 340), ramp: RAMP.fire }); });
     if (u.mods.haste || u.mods.evade) every(u, 'haste', 150, () => S.grain({ kind: 'streak', len: 6, x: u.cx + rnd(4, 11), y: low - rnd(2, 20), vx: rnd(30, 60), vy: rnd(-4, 4), size: .75, ms: rnd(160, 300), ramp: RAMP.jade }));
-    if (u.ail.stun) every(u, 'stun', 130, () => S.grain({ kind: 'streak', len: 4, x: u.cx + rnd(-wide, wide), y: low - rnd(3, u.tall * .8), vx: rnd(-46, 46), vy: rnd(-46, 20), size: 1, ms: rnd(110, 200), ramp: RAMP.volt }));
   }
   /** 強化と弱体の印。味方は頭の右側、敵は頭上の状態異常の上に並べる */
   function drawMods(u, now) { const l = Object.keys(u.mods); if (!l.length || u.hp <= 0 || u.hide || u.gone) return; const foe = u.side === 'f', x = foe ? u.cx - (l.length - 1) * 4 : u.cx + 12, y = foe ? u.top - (Object.keys(u.ail).length ? 17 : 7) : u.top + 3; l.forEach((k, i) => drawPic(g, `${u.mods[k] ? 'up' : 'down'}_${k}`, x + i * 8, y + Math.sin(now / 300 + i * .8) * (u.mods[k] ? -.75 : .75))); }
   function drawAil(u, now) {
-    if (u.hp <= 0 || u.hide || u.gone) return; const l = ['poison', 'burn', 'freeze', 'stun'].filter((a) => u.ail[a]); if (!l.length) return; const wide = u.side === 'a' ? 17 : u.w * .8;
+    if (u.hp <= 0 || u.hide || u.gone) return; const l = Object.keys(AILS).filter((a) => u.ail[a]); if (!l.length) return; const wide = u.side === 'a' ? 17 : u.w * .8;
     if (u.ail.stun) { const seed = Math.floor(now / 75) + u.i * 13; if ((now + u.i * 330) % 900 < 420) crackle(g, u.cx, u.my, wide, u.tall * .75, seed, RAMP.volt, u.w > 40 ? 4 : 2); }
     l.forEach((a, i) => { const x = u.cx + (i - (l.length - 1) / 2) * 11, y = u.top - 7 + Math.sin(now / 260 + i) * 1.5 + (u.side === 'f' ? u.w * .06 : 0); drawPic(g, a, x, y, a === 'stun' && now % 900 < 150 ? Math.sin(now / 20) * .22 : 0); });
   }
@@ -152,6 +150,6 @@ export function makeArena(P, B, spots, bg = img.bg_battle, { rows = 180, foot = 
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['毒', 'poison'], ['麻痺', 'volt'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['毒解除', 'heal'], ['麻痺解除', 'heal'], ['火傷', 'burn'], ['凍結', 'freeze'], ['火傷解除', 'heal'], ['凍結解除', 'heal'], ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
   S.modify(); return S;
 }

@@ -1,8 +1,8 @@
 // 固有装備によるスキルの変化。画面と戦闘の計算の両方で、変化後の定義（skillOf）を使用する。
-import { SKILLS } from './skills.js';
+import { SKILLS, JOBS } from './data.js';
 
 /** 通常攻撃。固有装備による変化を、スキルと同じ方法で扱うための定義 */
-const strike = (job) => ({ job, name: '攻撃', type: 'phys', target: 'foe', elem: job === 'swordsman' || job === 'healer' ? 'cut' : 'bash', power: () => 1, plain: true });
+const strike = (job) => ({ job, name: '攻撃', type: 'phys', target: 'foe', elem: JOBS[job].elem, power: () => 1, plain: true });
 const at = (f, n) => (typeof f === 'function' ? f(n) : f ?? 0);
 const add = (f, v) => (n) => +(at(f, n) + v).toFixed(3), times = (f, k) => (n) => +(at(f, n) * k).toFixed(3);
 /** 強化または弱体を合わせる。同じ種類がある場合は、固有装備の値を優先する */

@@ -1,19 +1,19 @@
 // スキルの性能と習得の条件を、説明文に変換する
-import { SKILLS, TIERS, UNIQUES } from './data.js';
+import { SKILLS, TIERS, UNIQUES, AIL, ELEMENT } from './data.js';
 import { skillOf } from './powers.js';
 import { skillCost } from './battle.js';
 import { needs } from './chars.js';
 
-export const AIL = { poison: '毒', stun: '麻痺', burn: '火傷', freeze: '凍結' };
 const pc = (v) => `${Math.round(v * 100)}%`, up = (v) => `＋${pc(v)}`, off = (v) => `−${pc(v)}`, sign = (v) => (v < 0 ? off(-v) : up(v));
 /** value を持つスキルの、値の意味と書式 */
 const VALUE = {
   blade: ['物理の威力', up], lore: ['術の威力', up], chase: ['発生率', pc], armor: ['受ける損害', off], cover: ['受ける損害', off], spellward: ['受ける術の損害', off], oath: ['受ける損害', off], fortress: ['受ける損害', off], resolve: ['受ける損害', off],
   counter: ['発生率', pc], endure: ['発生率', pc], calm: ['TP回復', String], care: ['HP回復', pc], revive: ['復帰時のHP', pc], miracle: ['復帰時のHP', pc], brewing: ['アイテムの回復量', up], lasting: ['期間の延長', (v) => `${v}ターン`],
 };
-const FX = {
-  agip: '「速」', crit: '会心率', finish: '与える損害', burn: ['火傷の発生率'], pfire: '炎の損害', hpp: '最大HP', pbash: '打の損害', vstun: '与える損害', freeze: ['凍結の発生率'], pice: '氷の損害', shock: ['麻痺の発生率'], pvolt: '雷の損害',
+export const FX = {
+  agip: '「速」', crit: '会心率', finish: '与える損害', hpp: '最大HP', vstun: '与える損害',
   tpp: '最大TP', pheal: 'HPの回復量', toxin: '毒の損害', vpoison: '与える損害',
+  ...Object.fromEntries(Object.entries(ELEMENT).flatMap(([k, e]) => [[`p${k}`, `${e.name}の損害`], ...(e.ail ? [[e.ail[1], [`${AIL[e.ail[0]]}の発生率`]]] : [])])),
 };
 const MOD = {
   might: ['威力', (v) => sign(v - 1)], aegis: ['受ける損害', (v) => sign(v - 1)], haste: ['「速」', (v) => sign(v - 1)], regen: ['毎ターンのHP回復', pc], evade: ['回避率', pc], charge: ['次の物理攻撃', (v) => `${v.toFixed(2)}倍`],
