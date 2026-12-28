@@ -1,13 +1,13 @@
 // 戦闘の舞台。人物、効果、数字を、時間を基準に描く（画面の更新ごとに1枚。毎秒60枚の画面では、毎秒60枚）。
-// 動きが滑らかになるよう、画面基準（320×180）の4倍の細かさで描画する。
+// 動きが滑らかになるよう、基準の画素の4倍の細かさで描画する。
 import { h } from './ui.js';
-import { img, W, H, drawChar, drawFoe, handOf, shade } from './gfx.js';
+import { img, W, CROWN, drawChar, drawFoe, handOf, shade } from './gfx.js';
 import { RAMP, ease, quarter, crackle, grain, drawPic, digit, word } from './effects.js';
 import { derive } from './chars.js';
 import { MODS, isGood } from './data.js';
 
 const FINE = 4, MARGIN = 8;
-const HX = [222, 237, 252, 267], HY = [76, 92, 108, 124];
+const HX = [220, 236, 252, 268], HY = [82, 99, 116, 133];
 const TRAIL = { swordsman: '#7fe0c4', guard: '#8fb0f0', mage: '#c79bf0', healer: '#a4f58c' };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // 揺れと閃光を抑える設定
 const rnd = (a, b) => a + (b - a) * Math.random();
@@ -27,19 +27,24 @@ class Unit {
 }
 
 const marks = (buff) => Object.fromEntries(Object.entries(buff).filter(([k]) => MODS[k]).map(([k, b]) => [k, isGood(k, b.v)]));
-export function makeArena(P, B, spots, bg = img.bg_battle) {
-  const view = h('canvas', { width: W * FINE, height: H * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false });
-  const back = h('canvas', { width: W + MARGIN * 2, height: H + MARGIN * 2 }), b = back.getContext('2d'), quiet = calm();
-  b.fillStyle = '#0a1a1c'; b.fillRect(0, 0, back.width, back.height);
-  b.drawImage(bg, 0, 0, 1, 132, 0, MARGIN, MARGIN, 132); b.drawImage(bg, 319, 0, 1, 132, W + MARGIN, MARGIN, MARGIN, 132); b.drawImage(bg, 0, 0, W, 1, MARGIN, 0, W, MARGIN); b.drawImage(bg, MARGIN, MARGIN); b.drawImage(bg, 0, 124, W, 8, MARGIN, MARGIN + 132, W, 14);
+/**
+ * 戦闘の舞台を作成する。縦の座標は、地平線が約70、最も手前の足元が約135。
+ * rows は表示する行数、foot は下端の座標（基準の画素数）。上端の座標は foot - rows になり、負の範囲には樹冠を描く
+ */
+export function makeArena(P, B, spots, bg = img.bg_battle, { rows = 180, foot = 180 } = {}) {
+  const view = h('canvas', { width: W * FINE, height: rows * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false }), quiet = calm();
+  // 背景。画面の揺れに備えて、周囲を MARGIN だけ広げる
+  const back = h('canvas', { width: W + MARGIN * 2, height: CROWN + 180 + MARGIN * 2 }), b = back.getContext('2d'); { const n = CROWN + 180, M = MARGIN; b.drawImage(bg, 0, 0, 1, n, 0, M, M, n); b.drawImage(bg, W - 1, 0, 1, n, W + M, M, M, n); b.drawImage(back, 0, M, W + M * 2, 1, 0, 0, W + M * 2, M); b.drawImage(bg, M, M); b.drawImage(back, 0, n + M - 1, W + M * 2, 1, 0, n + M, W + M * 2, M); }
 
   const S = {
-    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [],
+    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows,
     A: P.map((c, i) => Object.assign(new Unit('a', i, c, HX[i], HY[i], 16, derive(c).hp), { hp: c.hp, tp: c.tp, ail: { ...c.ail } })),
     F: B.foes.map((f, i) => Object.assign(new Unit('f', i, f, spots[i][0], spots[i][1], f.e.size || 32, f.max), { hp: f.hp, float: !!f.e.float })),
   };
   /** 強化と弱体の表示を、戦闘の状態に合わせる。mods は { 種類: 有利なら true } */
   S.modify = () => { S.A.forEach((a, i) => { a.mods = marks(B.allies[i].buff); }); S.F.forEach((f, i) => { f.mods = marks(B.foes[i].buff); }); };
+  /** 表示する行数を変更する */
+  S.fit = (n) => { if (n === rows) return; rows = n; S.top = foot - n; view.height = n * FINE; };
   S.unit = (r) => (r.side === 'a' ? S.A : S.F)[r.i];
 
   /* ---- 時間 ---- */
@@ -68,7 +73,7 @@ export function makeArena(P, B, spots, bg = img.bg_battle) {
   /** 対象の頭上に、数字または文字を跳ね上げる。短い間隔で続く場合は、重ならない位置へずらす */
   S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false } = {}) => {
     u.count = S.T - u.last < 620 ? u.count + 1 : 0; u.last = S.T; const n = u.count;
-    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(26, u.my - 2 - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
+    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
     S.keep(340);
   };
   function drawNum(n) {
@@ -136,15 +141,15 @@ export function makeArena(P, B, spots, bg = img.bg_battle) {
     S.grains = S.grains.filter((p) => S.T - p.t < p.ms); S.fx = S.fx.filter((e) => S.T - e.t < e.ms); S.nums = S.nums.filter((n) => S.R - n.t < n.ms); S.flashes = S.flashes.filter((f) => S.R - f.t < f.ms); S.shakes *= Math.exp(-dt / 75);
 
     const a = S.shakes > .2 ? S.shakes : 0, sx = quarter(Math.sin(now / 13) * a), sy = quarter(Math.cos(now / 17) * a * .8);
-    g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.translate(sx, sy); g.drawImage(back, -MARGIN, -MARGIN);
-    if (S.dim > .01) { g.globalAlpha = S.dim; g.fillStyle = '#040a12'; g.fillRect(-MARGIN, -MARGIN, W + 16, H + 16); g.globalAlpha = 1; }
+    g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.translate(sx, sy - S.top); g.drawImage(back, -MARGIN, -CROWN - MARGIN);
+    if (S.dim > .01) { g.globalAlpha = S.dim; g.fillStyle = '#040a12'; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); g.globalAlpha = 1; }
     const effect = (e) => { const s = S.T - e.t; if (s < 0) return; const [x, y] = e.at instanceof Unit ? [e.at.cx + (e.o.ox || 0), (e.o.foot ? e.at.fy : e.at.my) + (e.o.oy || 0)] : e.at; e.draw(g, x, y, s / e.ms, e.o, s); };
     for (const u of units) shadow(u);
     for (const e of S.fx) if (e.o.under) effect(e); for (const p of S.grains) if (p.under) grain(g, p, (S.T - p.t) / p.ms);
     units.sort((p, q) => (p.front ? 1 : 0) - (q.front ? 1 : 0) || p.fy - q.fy); for (const u of units) drawUnit(u, now);
     for (const p of S.grains) if (!p.under) grain(g, p, (S.T - p.t) / p.ms); for (const e of S.fx) if (!e.o.under) effect(e);
     for (const u of units) { drawAil(u, now); drawMods(u, now); }
-    for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, -MARGIN, W + 16, H + 16); } g.globalAlpha = 1;
+    for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
   for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['毒', 'poison'], ['麻痺', 'volt'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['毒解除', 'heal'], ['麻痺解除', 'heal'], ['火傷', 'burn'], ['凍結', 'freeze'], ['火傷解除', 'heal'], ['凍結解除', 'heal'], ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する

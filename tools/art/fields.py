@@ -1,8 +1,8 @@
-# 地下2階から地下5階の戦闘背景（320×132）。地下1階は bg.py
+# 地下2階から地下5階の戦闘背景（320×300。上の120行は、縦長の画面で表示する樹冠）。地下1階は bg.py
 import numpy as np
 from PIL import Image
 from engine import *
-W,H=320,132
+W,H,UP=320,180,120
 Y,X=np.mgrid[0:H,0:W].astype(float)
 def C(s): return np.array([rgb(c) for c in s.split()])
 def pick(v,p): return p[np.clip(np.floor(v*len(p)),0,len(p)-1).astype(int)]
@@ -14,7 +14,13 @@ def trunk(o,cx,w,base,p,lean=0,seed=0,roots=2,top=0,dark=0.):
 def rays(o,l,color,hz):
     for x0,w,a,s in l: q=X-(x0+(hz-Y)*s);m=(np.abs(q)<w/2*(.5+Y/hz*.7))&(Y<hz+10);o[m]=o[m]*(1-a)+rgb(color)*a
 def canopy(o,p,depth=13,seed=41,light=150,dip=17):
+    TOP[0]=crown(p,depth,seed,light)
     nz=vnoise(X/5.5,Y/4.5,seed)*.6+vnoise(X/2.2,Y/2,seed+1)*.4;edge=np.minimum(X,W-X);lim=depth-4+15*np.clip(1-edge/110,0,1)+dip*(vnoise(X/13,X*0,seed+2)-.4);m=Y<lim+6*(nz-.5);v=.08+.62*(nz-.2)+.26*np.clip(1-np.abs(X-light)/110,0,1)-.012*(lim-Y);o[m]=pick(np.clip(v,0,.99),p)[m]
+TOP=[None]
+def crown(p,depth=13,seed=41,light=150,dip=17):
+    """絵の上端より上に続く樹冠。縦長の画面では、行動順の表示の背景になる"""
+    y,x=np.mgrid[-UP:0,0:W].astype(float);nz=vnoise(x/5.5,y/4.5,seed)*.6+vnoise(x/2.2,y/2,seed+1)*.4;big=vnoise(x/24,y/15,seed+5);lit=np.clip(1-np.abs(x-light)/130,0,1)
+    v=.08+.62*(nz-.2)+.26*lit-.012*np.clip(depth-y,0,24)+.34*(big-.5)-.10*np.clip(-y/UP,0,1);return pick(np.clip(v,0,.99),p)
 def put(o,s,**k):
     im=np.array(s.render(outline=k.pop('outline',False),**k));m=im[...,3]>0;o[m]=im[...,:3][m]
 def ground(o,hz,p,glow,seed=11,amp=.55):
@@ -30,7 +36,7 @@ def pillar(s,x,top,base,r,st,t,z=0,cap=True,g=0,broken=False):
     for y in np.arange(top,base,8): s.ell(x,y+4.4,r*1.25,8,st,z0=z,tex=t,group=5000+g*100+k,clip=lambda A,B,y=y:(B>y)&(B<y+7.8)&(np.abs(A-x)<r)&((not broken)|(B>top+3*np.sin(A*1.3))),depth=r*.8);k+=1
     s.poly([(x-r*1.4,base-3),(x+r*1.4,base-3),(x+r*1.6,base+2.6),(x-r*1.6,base+2.6)],st,n=(-.3,-.5,1),z0=z+8)
     if cap and not broken: s.poly([(x-r*1.6,top-4),(x+r*1.6,top-4),(x+r*1.25,top+1),(x-r*1.25,top+1)],st,n=(-.3,-.4,1),z0=z+8)
-def quant(o,n=64): return Image.fromarray(np.clip(o,0,255).astype(np.uint8)).quantize(n,method=0,dither=0).convert('RGB')
+def quant(o,n=64): return Image.fromarray(np.clip(np.vstack([TOP[0],o]),0,255).astype(np.uint8)).quantize(n,method=0,dither=0).convert('RGB')
 
 def mere():  # 霧雨の水郷
     hz=72;sky=C('#0d2832 #12343f #1a4852 #276470 #3a868c #58a8a6 #86cac0 #bce4d4 #e8f8ec');o=pick(np.clip(.98-np.hypot((X-148)/1.8,Y-50)/104+.05*(vnoise(X/14,Y/7,2)-.5),0,.99),sky);rng=np.random.RandomState(4)
@@ -57,7 +63,7 @@ def mere():  # 霧雨の水郷
         for dx,h in((-5,3),(5,3),(-3,6),(3,6),(0,7)): s.path([(x,y+1),(x+dx*.8,y-h*.5),(x+dx,y-h)],1.7,.4,fl,z0=5)
     for x,y,a,b in((5,122,14,8),(316,124,16,9),(44,84,6,3),(262,80,5,3)): s.ell(x,y,a,b,rk,z0=2,tex=t);s.ell(x,y-b*.6,a*.8,b*.36,ms,z0=9,tex=m)
     put(o,s,amb=.3,gain=.82);sprinkle(o,rng,46,90,['#8cc88c','#5aa07c'])
-    canopy(o,C('#08181e #0d262c #133a3c #1c544c #34785e #5ca07a'),11,41);dk=C('#08161c #0c2129 #143038 #20484c');trunk(o,-1,24,H-30,dk,-4,77,9);trunk(o,W+1,22,H-34,dk,4,78,9)
+    canopy(o,C('#08181e #0d262c #133a3c #1c544c #34785e #5ca07a'),11,41);dk=C('#08161c #0c2129 #143038 #20484c');trunk(o,-1,24,102,dk,-4,77,9);trunk(o,W+1,22,98,dk,4,78,9)
     for x in(34,47,270,288,61,255): 
         L=20+int(14*vnoise(np.array(x*1.),np.array(2.),3));o[14:14+L,x]=rgb('#1c544c');o[14:14+L:4,x+1]=rgb('#3c8468')
     return quant(o)
@@ -84,7 +90,7 @@ def burrow():  # 朽葉の根窟
         for q in range(3): s.cap((x,y),(x+np.cos(a+q*2.09)*2.6*k,y+np.sin(a+q*2.09)*1.2*k),1.1*k,.3,lf,z0=9+i*.01,group=100+i,bias=((i*7)%5-2)*.08)
     put(o,s,amb=.3,gain=.82)
     for x,y in((92,20),(118,52),(196,44),(174,24),(212,64),(134,66),(246,14),(58,60)): o[y,x:x+3]=rgb('#ffd070');o[y+1,x+1:x+3]=rgb('#e8742c')
-    canopy(o,C('#1c0c16 #38141c #641e1e #983420 #cc5c28 #f09c40'),10,47,dip=20);dk=C('#160a14 #26121a #3c1e22 #5a302a');trunk(o,-1,26,H-30,dk,-4,77,9);trunk(o,W+1,24,H-34,dk,4,78,9);return quant(o)
+    canopy(o,C('#1c0c16 #38141c #641e1e #983420 #cc5c28 #f09c40'),10,47,dip=20);dk=C('#160a14 #26121a #3c1e22 #5a302a');trunk(o,-1,26,102,dk,-4,77,9);trunk(o,W+1,24,98,dk,4,78,9);return quant(o)
 
 def shrine():  # 月影の祭殿
     hz=72;sky=C('#070918 #0c1028 #121a3c #1b2856 #283c78 #3c58a0 #5c80c8 #90b4ec');d=np.hypot(X-152,Y-34);o=pick(np.clip(.86-d/128+.10*(fb(30,9,2)-.5),0,.99),sky);rng=np.random.RandomState(5)
@@ -112,7 +118,7 @@ def shrine():  # 月影の祭殿
     e=np.hypot(gx,(gz-23)*1.5);r=G&((np.abs(e-33)<.8)|(np.abs(e-27)<.6));o[r]=o[r]*.45+rgb('#6cc8ff')*.55
     for i in range(26):
         x,y=rng.randint(8,W-8),rng.randint(20,H-8);o[y,x]=rgb('#c4ecff');o[y+1,x]=rgb('#4c88d8')
-    canopy(o,C('#05070f #0a0d20 #111736 #1b2650 #2e4078 #4c68ac'),7,53,dip=18);dk=C('#04060e #080b1a #10142c #1c2444');trunk(o,-3,22,H-30,dk,-4,77,9);trunk(o,W+3,20,H-34,dk,4,78,9);return quant(o)
+    canopy(o,C('#05070f #0a0d20 #111736 #1b2650 #2e4078 #4c68ac'),7,53,dip=18);dk=C('#04060e #080b1a #10142c #1c2444');trunk(o,-3,22,102,dk,-4,77,9);trunk(o,W+3,20,98,dk,4,78,9);return quant(o)
 
 def _gold(o,rng,hz,seed,cx=150,spread=90,lim0=34):
     n=fb(8,5.5,seed);lim=lim0+16*(vnoise(X/17,X*0,seed+1)-.5)+10*np.cos((X-cx)/spread*1.6);m=(Y<lim)&(n>.33);o[m]=pick(np.clip(.12+n*.78+.16*np.exp(-((X-cx)/70)**2)-.004*(lim-Y),0,.99),C('#8c6428 #b88830 #dcb044 #f2cc64 #fce698 #fffad4'))[m]
@@ -139,7 +145,7 @@ def sanctum():  # 樹心の聖域
         if abs((x-150)*46/(y-hz+9))<60 and rng.rand()<.9: continue
         c=('#ffffff','#fff0a0','#ffc8d8')[rng.randint(3)];o[y,x]=rgb(c);o[min(H-1,y+1),x]=rgb('#6c9048')
     for i in range(34): x,y=rng.randint(8,W-8),rng.randint(18,H-6);o[y,x:x+2]=rgb(('#ffe88c','#fffbe0','#f0c450')[rng.randint(3)])
-    canopy(o,C('#6c4c20 #94702c #c09a3c #e4c258 #f8e288 #fffac8'),8,57,dip=18);dk=C('#54402c #705840 #907458 #b49874');trunk(o,-3,22,H-30,dk,-4,77,9);trunk(o,W+3,20,H-34,dk,4,78,9);return quant(o)
+    canopy(o,C('#6c4c20 #94702c #c09a3c #e4c258 #f8e288 #fffac8'),8,57,dip=18);dk=C('#54402c #705840 #907458 #b49874');trunk(o,-3,22,102,dk,-4,77,9);trunk(o,W+3,20,98,dk,4,78,9);return quant(o)
 
 def heartwood():  # 地下5階の最奥。大樹の幹の内側に、琥珀の光が脈打つ
     hz=74;o=pick(np.clip(.92-np.hypot((X-168)/1.5,Y-42)/96+.10*(fb(18,12,2)-.5),0,.99),C('#0e0a18 #1a1022 #2c1828 #48242a #70382c #a0582e #d08838 #f4bc54 #ffe898'));rng=np.random.RandomState(12)

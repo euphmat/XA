@@ -1,5 +1,5 @@
 // 一人称の迷宮表示。1列ずつ光線を飛ばし、64x64 の質感を引き伸ばして描く。
-import { img, W, H, drawFoe, noise } from './gfx.js';
+import { img, W, H as FULL, DECK, drawFoe, noise } from './gfx.js';
 import { DIRS, FLOW, cellAt, isWall, isOpen, isLit, isTaken, foePos, spot, wardenAt, watched } from './dungeon.js';
 import { ENEMIES, FLOORS } from './data.js';
 import { floorState } from './state.js';
@@ -7,8 +7,10 @@ import { floorState } from './state.js';
 // assets/dungeon.png は、横に質感、縦に階を並べた 64×64 の一覧
 const T = { forest: [0, 1, 2], ruin: [3, 4], door: 5, gap: 6, grass: 7, paved: 8, canopy: 9, gate: 10, water: 11, flow: 12, thorn: 13, warp: 14 }, TILES = 15;
 const OBJ = { chest: 0, chest_open: 1, herb: 2, herb_used: 3, spring: 4, spring_used: 5, down: 6, up: 7, lamp: 8, lamp_lit: 9, echo: 10, lotus: 11, lotus_used: 12, ore: 13, ore_used: 14 };
-const HZ = 76, PLANE = .8, PROJ = W / 2 / PLANE, BACK = .32;
-let tex = null, buf = null;
+const PLANE = .8, PROJ = W / 2 / PLANE, BACK = .32;
+// 表示する行数、地平線の位置、描画先。画面の寸法が変わった場合に作り直す
+let tex = null, buf = null, H = 0, HZ = 0, pane = null;
+function fit() { if (H === FULL - DECK) return; H = FULL - DECK; HZ = Math.round(H * .45); const c = document.createElement('canvas'); c.width = W; c.height = H; pane = c.getContext('2d'); pane.imageSmoothingEnabled = false; buf = pane.createImageData(W, H); }
 function prepare() {
   const c = document.createElement('canvas'); c.width = img.dungeon.width; c.height = img.dungeon.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img.dungeon, 0, 0);
   tex = {}; for (const n in FLOORS) tex[n] = Array.from({ length: TILES }, (_, i) => x.getImageData(i * 64, (n - 1) * 64, 64, 64).data);
@@ -25,9 +27,8 @@ const floorTile = (game, x, y, c) => (c === '.' ? T.grass : c === ',' ? T.paved 
 const wallTile = (c, x, y) => (c === 'D' ? T.door : c === 'x' ? T.gap : c === 'S' || c === 'H' ? T.gate : c === '%' ? pick(T.ruin, x, y) : pick(T.forest, x, y));
 
 /** cam: {x, y, a}。a は北を0とする時計回りの角度 */
-export function renderView(g, game, cam, time) {
-  if (!tex) prepare();
-  buf ||= g.createImageData(W, H);
+export function renderView(out, game, cam, time) {
+  if (!tex) prepare(); fit(); const g = pane;
   const { floor } = game.run, { map } = FLOORS[floor], mw = map[0].length, mh = map.length, set = tex[floor], fog = FOG[floor], wall = new Int8Array(mw * mh), base = new Int8Array(mw * mh), way = new Int8Array(mw * mh).fill(-1), stare = watched(game);
   for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const c = cellAt(game, x, y), i = y * mw + x; if (isWall(c)) wall[i] = wallTile(c, x, y) + 1; else { base[i] = floorTile(game, x, y, c); if (c in FLOW) way[i] = FLOW[c]; if (stare.has(`${x},${y}`)) way[i] = 9; } }
   const o = buf.data, sin = Math.sin(cam.a), cos = Math.cos(cam.a), fx = sin, fy = -cos, rx = cos, ry = sin, px = cam.x + .5 - fx * BACK, py = cam.y + .5 - fy * BACK, zb = new Float32Array(W), run = time / 900, wave = time / 700, hot = .34 + Math.sin(time / 260) * .1;
@@ -69,6 +70,7 @@ export function renderView(g, game, cam, time) {
   r.foes.forEach((f, i) => { if (f.alive) { const p = cam.foes?.[i] || foePos(game, i); list.push({ ...p, foe: f.enemy }); } });
   for (const s of list) { const X = s.x + .5 - px, Y = s.y + .5 - py; s.z = X * fx + Y * fy; s.h = X * rx + Y * ry; }
   list.filter((s) => s.z > .25 && s.z < 11).sort((a, b) => b.z - a.z).forEach((s) => sprite(g, s, zb, time, fog));
+  out.drawImage(g.canvas, 0, 0);
 }
 const sc = document.createElement('canvas'); sc.width = sc.height = 96; const sg = sc.getContext('2d', { willReadFrequently: true });
 function sprite(g, s, zb, time, fog) {

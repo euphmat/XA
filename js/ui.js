@@ -64,6 +64,11 @@ export const hover = (fn) => (e) => { if (moved(e)) fn(e); };
 export function padMode(on) { $('stage').classList.toggle('use-pad', on); }
 export const key = (kb, pad) => h('span', { class: 'key' }, h('span', { class: 'on-kb', text: kb }), h('span', { class: 'on-pad', text: pad }));
 
+/** 操作の案内を並べる。項目は [キー名, ボタン名, 説明] */
+export const tips = (...l) => h('div', { class: 'tips' }, l.filter(Boolean).map(([kb, pad, t]) => h('span', null, key(kb, pad), t)));
+/** 見出しの帯。right は右端の補足 */
+export const sec = (text, right, id) => h('div', { class: 'sec' }, id && icon(id, 1), text, right !== undefined && h('span', { class: 'r' }, right));
+
 /**
  * 選択肢。onpick は決定時、onsee は選択時に呼ばれる。skip は、方向キーによる選択の対象外とする。
  * se は決定時の効果音（null は無音）。onpick の中で別の効果音を鳴らした場合は、そちらを優先する
@@ -77,7 +82,7 @@ export function btn(label, onpick, o = {}) {
  */
 export function plate(label, onpick, o = {}) {
   const kind = o.kind || '', tile = kind.includes('tile'), pic = typeof o.icon === 'string' ? (tile ? icon(o.icon, o.z || 4) : slot(o.icon, { color: o.c, z: o.z })) : o.icon;
-  return btn([tile && h('span', { class: 'rays' }), pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
+  return btn([pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
 }
 export const coins = (n, cls = '') => h('span', { class: `coins ${cls}` }, icon('s_gold'), h('b', { text: String(n) }), 'G');
 export const tabs = (list, cur, pick) => h('div', { class: 'row', role: 'tablist' }, list.map(([k, n, i]) => btn([i && icon(i, 1), n], () => pick(k), { class: 'tab', k: `tab-${k}`, selected: k === cur })));
@@ -99,16 +104,16 @@ export function toast(text) { const t = $('toast'); t.textContent = text; t.clas
 /** 操作を受け付けられない理由を知らせる */
 export function deny(text) { se('no'); toast(text); }
 /** 文章を表示し、確認を待つ */
-export function notice(kids, { title, ok = '確認', width = 640, left = (1280 - width) / 2, pic } = {}) {
-  return new Promise((done) => { const end = () => { close(); done(); }; open(h('div', { class: 'win', style: `left:${left}px;width:${width}px;top:50%;translate:0 -50%;max-height:660px;gap:10px` }, title && h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'scroll' }, typeof kids === 'string' ? h('p', { text: kids }) : kids), plate(ok, end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center' })), { back: end }); });
+export function notice(kids, { title, ok = '確認', width = 700, left = (1280 - width) / 2, pic } = {}) {
+  return new Promise((done) => { const end = () => { close(); done(); }; open(h('div', { class: 'win', style: `left:${left}px;width:${width}px;top:50%;translate:0 -50%;max-height:calc(var(--sh) - 160px);gap:16px` }, title && h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'scroll' }, typeof kids === 'string' ? h('p', { text: kids }) : kids), plate(ok, end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center' })), { back: end }); });
 }
 /** 確認を求める。sound は、承諾した際の効果音 */
 export function ask(text, yes = 'はい', no = 'いいえ', sound = 'ok') {
-  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim', se: 'back' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim', se: sound })), { back: () => end(false) }); });
+  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:320px;width:640px;top:50%;translate:0 -50%;gap:12px' }, h('p', { text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim', se: 'back' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim', se: sound })), { back: () => end(false) }); });
 }
 /** 3つ以上の選択肢から1つを選ぶ。list は [表示名, 値, plate の指定]。取消した場合は null */
 export function choose(text, list) {
-  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), list.map(([label, v, o], i) => plate(label, () => end(v), { kind: 'slim', first: !i, ...o }))), { back: () => end(null) }); });
+  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:320px;width:640px;top:50%;translate:0 -50%;gap:12px' }, h('p', { text }), list.map(([label, v, o], i) => plate(label, () => end(v), { kind: 'slim', first: !i, ...o }))), { back: () => end(null) }); });
 }
 export async function fade(fn, flash) { const f = $('fade'); if (flash) { f.classList.add('flash'); await new Promise((r) => setTimeout(r, 70)); f.classList.remove('flash'); } f.classList.add('on'); await new Promise((r) => setTimeout(r, 230)); await fn(); await new Promise((r) => setTimeout(r, 40)); f.classList.remove('on'); }
 
@@ -163,7 +168,7 @@ const KANA = ['あかさたなはまやらわがざだばぱぁゃ', 'いきし�
 const toKata = (s) => s.replace(/[ぁ-ん]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 96));
 function kanaBoard(input) {
   let text = input.value, kind = 'kata'; const max = input.maxLength;
-  const box = h('div', { class: 'win', style: 'left:90px;width:1100px;top:130px;gap:12px' });
+  const box = h('div', { class: 'win', style: 'left:70px;width:1140px;top:50%;translate:0 -50%;gap:16px' });
   const add = (c) => { if (text.length >= max) return deny(`名前は${max}文字までです。`); text += c; draw(); }, del = () => { text = text.slice(0, -1); draw(); };
   const done = () => { input.value = text; input.dispatchEvent(new Event('input')); close(); }, back = () => (text ? del() : close());
   const draw = () => paint(box, [

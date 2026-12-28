@@ -23,10 +23,10 @@ export function crack(g, x, y, t, { len = 60, n = 7, ramp = RAMP.fire, seed = 1,
 export function sunburst(g, x, y, t, { r = 60, ramp = RAMP.holy, n = 10, alpha = .3 }, s) {
   const k = shown(t, 4, .7), o = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; faded(g, alpha * k, () => { for (let i = 0; i < n; i++) { const a = i / n * TAU + s / 1600, R = r * (.7 + .3 * Math.sin(s / 160 + i * 2)) * ease.out(clamp(t * 5)); poly(g, [[x, y], [x + Math.cos(a - .1) * R, y + Math.sin(a - .1) * R], [x + Math.cos(a + .1) * R, y + Math.sin(a + .1) * R]], ramp[i % 2 ? 1 : 2]); } }); g.globalCompositeOperation = o; glow(g, x, y, r * .6 * k, ramp[2], .3);
 }
-/** 画面を縦に断つ光 */
+/** 画面を縦に断つ光。y は上端 */
 export function rift(g, x, y, t, { w = 9, ramp = RAMP.gold }) {
-  const h = ease.in3(clamp(t * 5)) * 190, k = t < .25 ? 1 : Math.max(0, 1 - (t - .25) / .75) ** 1.6, W = w * k; if (W < .3) return;
-  for (const [q, c] of [[2.2, 3], [1.4, 2], [.8, 1], [.4, 0]]) { g.fillStyle = ramp[c]; for (let j = -8; j < h - 8; j += 2) { const v = W * q * (1 + .16 * Math.sin(j * .4 + t * 40)); g.fillRect(quarter(x - v / 2), j, quarter(v) || .25, 2); } } for (let j = 10; j < h; j += 26) glow(g, x, j, W * 3.2, ramp[2], .5);
+  const h = ease.in3(clamp(t * 5)) * (150 - y), k = t < .25 ? 1 : Math.max(0, 1 - (t - .25) / .75) ** 1.6, W = w * k; if (W < .3) return;
+  for (const [q, c] of [[2.2, 3], [1.4, 2], [.8, 1], [.4, 0]]) { g.fillStyle = ramp[c]; for (let j = -8; j < h - 8; j += 2) { const v = W * q * (1 + .16 * Math.sin(j * .4 + t * 40)); g.fillRect(quarter(x - v / 2), y + j, quarter(v) || .25, 2); } } for (let j = 10; j < h; j += 26) glow(g, x, y + j, W * 3.2, ramp[2], .5);
 }
 /** 近付く影。上空から落ちる技の予告に使用する */
 export function gloom(g, x, y, t, { r = 20 }) { faded(g, .55 * clamp(t * 2), () => { const R = r * ease.out(clamp(t * 1.1)); g.fillStyle = '#04080c'; for (let j = -4; j <= 4; j++) { const w = R * Math.sqrt(1 - (j / 4.6) ** 2); g.fillRect(quarter(x - w), quarter(y + j), quarter(w * 2), 1); } }); }

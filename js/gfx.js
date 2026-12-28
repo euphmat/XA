@@ -2,8 +2,14 @@
 import { JOBS, ENEMIES } from './data.js';
 import { WEAPON_ROW } from './weapon-map.js';
 
-export const W = 320, H = 180;
-const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons', 'ui_win', 'ui_plate', 'ui_plate_on'];
+/** 基準の画素数。幅は固定。高さ H は、窓の縦横比に応じて H_MIN〜H_MAX の間で変わる（読み込んだ側の H も自動で更新される） */
+export const W = 320, H_MIN = 320, H_MAX = 400;
+export let H = H_MIN;
+/** 画面の下側を占める情報欄の高さ（基準の画素数）。町は施設の札とメンバーの状態だけのため低い */
+export const DECK = 140, DECK_TOWN = 85;
+/** 戦闘の背景の、上端より上に続く樹冠の行数 */
+export const CROWN = 120;
+const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_town_mask', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
 export const img = {};
 export function loadImages(onProgress) {
   let done = 0;
@@ -100,7 +106,9 @@ export function drawFoe(g, id, x, y, o = {}) {
 }
 
 /* ---- 画素の粗さを合わせた描画先 ---- */
-export function screen(canvas) { canvas.width = W; canvas.height = H; const g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingEnabled = false; return g; }
+/** 町の背景などの細かい絵のため、内部の解像度は2倍とする。座標は基準の画素のまま指定できる */
+export function screen(canvas) { canvas.width = W * 2; canvas.height = H * 2; const g = canvas.getContext('2d', { alpha: false }); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; return g; }
+export function setHeight(n) { H = n; }
 /** 一覧用の小さな立ち姿 */
 export function portrait(c, pose = 'idle', scale = 4) {
   const e = document.createElement('canvas'); e.width = 24; e.height = 26; e.className = 'px'; e.style.width = `${24 * scale}px`; e.style.height = `${26 * scale}px`; e.setAttribute('aria-hidden', 'true');
