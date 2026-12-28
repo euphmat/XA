@@ -1,12 +1,12 @@
 // 町と施設
 import { app, store } from './app.js';
-import { h, btn, plate, coins, bar, enter, hover, scene, open, close, paint, tabs, toast, deny, notice, ask, fade } from './ui.js';
+import { h, btn, plate, coins, bar, enter, hover, scene, open, close, paint, tabs, toast, deny, notice, ask, fade, choose } from './ui.js';
 import { se, orElse } from './sound.js';
 import { volumeSheet } from './volume.js';
 import { icon, slot, gearSlot, itemSlot, weaponIcon, ITEM_TINT } from './icons.js';
 import { npcFace, charFace, questSlot } from './faces.js';
 import { img, shade, drawChar, portrait, LOOKS } from './gfx.js';
-import { FACILITIES, RARITY, JOBS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
+import { FACILITIES, FLOORS, RARITY, JOBS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
 import * as S from './state.js';
 import { gearName, gearColor, gearPrice, rarityName, sellPrice, plainGear } from './items.js';
 import { sheet, equipSheet, itemSheet, gearCard, statTable } from './panels.js';
@@ -23,7 +23,7 @@ export function town(sel = 0) {
   app.draw = (x, t) => { x.drawImage(img.bg_town, 0, 0); queue(x, 128, 126, t); };
   const pin = h('div', { class: 'pin' }), hero = h('div', { class: 'win hero', style: 'left:398px;right:24px;top:20px;height:124px' });
   const show = (id, name, desc) => hero.replaceChildren(slot(`m_${id}`, { z: 3, color: THEME[id] }), h('div', { class: 'grow' }, h('div', { class: 'big', text: name }), h('p', { class: 'sub', style: 'color:var(--ink)', text: desc })), h('div', { class: 'gold', style: 'text-align:right;font-size:21px;line-height:1.5;white-space:nowrap' }, news(id).map((x) => h('div', { text: x }))));
-  const all = [...FACILITIES, { id: 'gate', name: '樹海へ', mark: [160, 80], desc: g.run ? '' : '地下1階「翠の回廊」の探索に出発します。' }];
+  const all = [...FACILITIES, { id: 'gate', name: '樹海へ', mark: [160, 80], desc: g.depth > 1 ? `樹海の探索に出発します。地下${g.depth}階まで到達しています。` : '地下1階「翠の回廊」の探索に出発します。' }];
   const see = (f) => { pin.style.left = `${f.mark[0] * 4 - 16}px`; pin.style.top = `${f.mark[1] * 4 - 26}px`; show(f.id, f.id === 'gate' ? '樹海の入口' : f.name, f.desc); };
   const go = (i) => { if (all[i].id === 'gate') depart(); else { se('door'); fade(() => facility(all[i], i)); } };
   scene([
@@ -40,7 +40,7 @@ const ready = () => Object.keys(QUESTS).filter((k) => app.g.quests[k]?.state ===
 const hurt = () => roster().filter((c) => c.hp <= 0).length, owned = () => Object.values(app.g.mats).reduce((a, b) => a + b, 0), learnable = () => S.party(app.g).filter((c) => c.sp > 0).length;
 function news(id) {
   const g = app.g, n = learnable(), active = Object.values(g.quests).filter((q) => q.state === 'active').length;
-  return { guild: [`登録 ${roster().length}/${S.ROSTER_MAX}人`, n && `SPの残る隊員 ${n}人`], shop: [`納品できる素材 ${owned()}個`], inn: [`宿泊費 ${S.innCost(g)}G`], clinic: [hurt() ? `治療が必要 ${hurt()}人` : '負傷者なし'], tavern: [`受注中 ${active}件`, ready() && `報告可 ${ready()}件`], gate: ['地下1階', `踏破率 ${S.mapRate(g)}%`], record: ['自動保存'] }[id].filter(Boolean);
+  return { guild: [`登録 ${roster().length}/${S.ROSTER_MAX}人`, n && `SPの残る隊員 ${n}人`], shop: [`納品できる素材 ${owned()}個`], inn: [`宿泊費 ${S.innCost(g)}G`], clinic: [hurt() ? `治療が必要 ${hurt()}人` : '負傷者なし'], tavern: [`受注中 ${active}件`, ready() && `報告可 ${ready()}件`], gate: [`地下${g.depth}階`, `踏破率 ${S.mapRate(g, g.depth)}%`], record: ['自動保存'] }[id].filter(Boolean);
 }
 const alertOf = (id) => (id === 'guild' ? !S.party(app.g).length : id === 'clinic' ? hurt() || null : id === 'tavern' ? ready() || null : null);
 function menu() {
@@ -59,8 +59,13 @@ async function depart() {
   if (P.every((c) => c.hp <= 0)) return deny('施療院で治療を受けてください。');
   if (P.length < S.PARTY_MAX && !(await ask(`隊は${P.length}人です。このまま出発しますか？`, '出発する', '町に残る', null))) return;
   if (P.some((c) => c.hp <= 0) && !(await ask('戦闘不能の仲間がいます。このまま出発しますか？', '出発する', '町に残る', null))) return;
-  se('depart'); S.startRun(g); fade(() => app.go.explore(true));
+  const go = (n) => { se('depart'); S.startRun(g, n); fade(() => app.go.explore(true)); };
+  if (g.depth < 2) return go(1);
+  se('open'); const lv = Math.round(P.reduce((s, c) => s + c.lv, 0) / P.length), n = await choose(`どの階から探索しますか？　隊の平均はLv${lv}です。`, [...Array.from({ length: g.depth }, (_, i) => g.depth - i).map((k) => [FLOORS[k].name, k, { icon: 'm_stairs', c: FLOOR_TINT[k], se: null, sub: `推奨レベル ${FLOORS[k].advice}`, right: h('span', { class: 'sub', text: `踏破率 ${S.mapRate(g, k)}%` }) }]), ['町に残る', null, { icon: 'm_prev', c: '#6c84a8', se: 'back' }]]);
+  if (n) go(n);
 }
+/** 階ごとの基調色 */
+const FLOOR_TINT = { 1: '#4a9048', 2: '#3a8aa0', 3: '#b8602c', 4: '#4a5ab0', 5: '#c8a040' };
 
 /* ---- 施設 ---- */
 function facility(f, index) {
@@ -77,10 +82,12 @@ const need = (fn) => () => (roster().length ? fn() : deny('先に開拓者を登
 const ordered = () => [...S.party(app.g), ...roster().filter((c) => !app.g.party.includes(c.id))];
 const equipCmd = () => plate('装備の変更', need(() => equipSheet(ordered())), { k: 'equip', icon: 'm_equip', c: '#5f9a4c', sub: '武器と防具を付け替えます。' });
 const skillCmd = () => { const n = learnable(); return plate('スキルの習得', need(() => skillSheet(ordered())), { k: 'skill', icon: 'm_skill', c: '#4c78d0', sub: n ? h('span', { class: 'gold', text: `SPの残る隊員が${n}人います。` }) : 'SPを使用して技を覚えます。' }); };
+/** 到達した階に応じて、組合長の助言に加わる内容 */
+const HINTS = [[2, '水郷の大鰐は、岸辺も泳ぎの道筋にしている。脇道に入って、やり過ごすといい。'], [2, '海月は剣や雷に弱い。放っておくと、仲間の傷を癒やしてしまうぞ。'], [3, '紅葉熊は茨を踏まない。追われたら、茨の向こうへ逃げ込め。'], [3, '獣は、見失えば巣へ戻る。急がば回れ、というやつだ。'], [4, '巨像は、1歩ごとに右回りに向きを変える。光る床に踏み込まなければ、見つかることはない。'], [4, '力を溜めた相手は、麻痺させれば止められる。間に合わなければ、守りを固めろ。'], [5, '聖域の扉を封じる灯籠は3つ。西と東の奥、それに陣の先だと聞いている。'], [5, '古竜は樹木の体だ。炎を嫌う。胸の琥珀が輝いたら、次の番に備えろ。']];
 const MENU = {
   guild: (redraw, say) => [
     plate('隊の編成', need(() => formation(redraw)), { k: 'form', icon: 'm_form', c: '#c4503c', sub: '隊員と並び順を決めます。' }), plate('開拓者の登録', () => register(redraw), { k: 'reg', icon: 'm_reg', c: '#d0963c', sub: `仲間を登録します（${roster().length}/${S.ROSTER_MAX}人）。`, off: roster().length >= S.ROSTER_MAX ? `登録は${S.ROSTER_MAX}人までです。` : false }), skillCmd(), equipCmd(),
-    plate('話を聞く', () => say(app.rng.pick(['前列は打撃を受けやすく、後列は物理攻撃の威力が落ちる。並び順は大切だ。', '回廊を歩き回る大鹿には、今は近づくな。1歩動けば、奴も1歩動く。', '全滅すれば、その探索で得た品はすべて失う。引き際を見極めろ。', '樹海の奥には、町の近くへ抜ける近道があるらしい。'])), { k: 'talk', icon: 'm_talk', c: '#5a8ca8', sub: '組合長から助言を受けます。' })],
+    plate('話を聞く', () => say(app.rng.pick([...HINTS.filter(([n]) => app.g.depth >= n).map(([, t]) => t), '前列は打撃を受けやすく、後列は物理攻撃の威力が落ちる。並び順は大切だ。', '回廊を歩き回る大鹿には、今は近づくな。1歩動けば、奴も1歩動く。', '全滅すれば、その探索で得た品はすべて失う。引き際を見極めろ。', '樹海の奥には、町の近くへ抜ける近道があるらしい。'])), { k: 'talk', icon: 'm_talk', c: '#5a8ca8', sub: '組合長から助言を受けます。' })],
   shop: (redraw) => [plate('道具を購入する', () => buyItems(redraw), { k: 'item', icon: 'potion', c: '#c4503c', sub: '回復薬などを取り扱っています。' }), plate('装備を購入する', () => buyGear(redraw), { k: 'gear', icon: 'm_equip', c: '#5f9a4c', sub: '武器、防具、装飾品です。' }), plate('装備を売却する', () => sellSheet(redraw), { k: 'sell', icon: 'm_sell', c: '#d0963c', sub: `所持品 ${app.g.gear.length}/${S.STASH_MAX}点` }), plate('素材を納品する', () => deliverSheet(redraw), { k: 'mat', icon: 'm_deliver', c: '#8a6a44', sub: '品揃えが増えます。', right: `${owned()}個` })],
   inn: (redraw, say) => { const c = S.innCost(app.g); return [plate('宿泊する', () => { if (!S.stayInn(app.g)) { se('no'); say('申し訳ございません。お代が足りないようです。'); return; } se('rest'); fade(() => { redraw(); say('おはようございます。皆さま、すっかり回復されましたね。'); }); }, { k: 'stay', icon: 'm_stay', c: '#5a5ab8', sub: '全員のHPとTPが回復します。', right: coins(c), off: roster().length ? false : '先に開拓者を登録してください。' }), equipCmd(), skillCmd()]; },
   clinic: (redraw, say) => { const l = roster().filter((c) => c.hp <= 0); return [...l.map((c) => plate(`${c.name}を治療する`, () => { if (S.cureChar(app.g, c)) { se('heal'); say(`${c.name}さんは、もう大丈夫です。無理はなさらないでください。`); redraw(); } else { se('no'); say('治療費が不足しているようです。'); } }, { k: `c${c.id}`, icon: slot(charFace(c, 3, 'down'), { color: '#c4503c' }), c: '#3f9c80', right: coins(S.cureCost(c)) })), !l.length && h('div', { class: 'row', style: 'padding:10px 8px' }, icon('m_cure'), h('p', { class: 'sub', text: '治療が必要な仲間はいません。' }))].filter(Boolean); },
@@ -159,9 +166,10 @@ const reward = (q) => [`${q.gold}G`, ...Object.entries(q.items || {}).map(([k, n
 function questSheet(done) {
   sheet('依頼の掲示板', (redraw) => {
     const g = app.g, info = h('div', { class: 'box' }), st = (id) => { const q = g.quests[id]; return !q ? '未受注' : q.state === 'done' ? '達成済み' : S.questProgress(g, id) >= QUESTS[id].need ? '報告可' : `${S.questProgress(g, id)}/${QUESTS[id].need}${QUESTS[id].kind === 'map' ? '%' : ''}`; };
+    const rank = (id) => { const q = g.quests[id]; return q?.state === 'done' ? 100 : (q ? 0 : 50) - (QUESTS[id].floor || 1); }; // 受注中、未受注、達成済みの順。深い階の依頼を先に並べる
     const show = (id) => { const q = QUESTS[id]; paint(info, [h('div', { class: 'row', style: 'gap:16px;margin-bottom:10px' }, questSlot(id), h('div', null, h('h2', { text: q.name }), h('p', { class: 'sub', text: `依頼主：${q.from}` }))), h('p', { text: q.text }), h('p', { class: 'gold', style: 'margin-top:12px', text: '報酬' }), prizes(q), h('p', { class: 'sub', style: 'margin-top:8px', text: `状況：${st(id)}` }), g.quests[id]?.state === 'active' && bar(S.questProgress(g, id), q.need, 'exp')]); };
     const act = (id) => { const q = g.quests[id]; if (!q) { S.acceptQuest(g, id); se('accept'); toast(`「${QUESTS[id].name}」を受注しました。`); } else if (q.state === 'active') { const r = S.reportQuest(g, id, app.rng); if (!r) return deny('まだ条件を満たしていません。'); se('reward'); notice([h('p', { text: `報酬として、${reward(QUESTS[id])}を受け取りました。` }), r.gear && gearCard(r.gear)], { title: '依頼の達成' }); } store(); redraw(); show(id); };
-    const ids = Object.keys(QUESTS); show(ids[0]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 480px;grid-column:1/-1' }, h('div', { class: 'list', style: 'gap:5px' }, ids.map((id) => plate(QUESTS[id].name, () => act(id), { kind: 'slim', icon: questSlot(id), c: st(id) === '報告可' ? '#d8a03c' : g.quests[id] ? '#5a8a5c' : '#8a6a44', badge: st(id) === '報告可', sub: `依頼主：${QUESTS[id].from}`, k: id, onsee: () => show(id), right: h('span', { class: st(id) === '報告可' ? 'hot' : st(id) === '達成済み' ? 'good' : 'sub', text: st(id) }), off: g.quests[id]?.state === 'done' ? '達成済みの依頼です。' : false })), h('p', { class: 'sub', style: 'margin-top:6px', text: '選択すると受注し、達成後にもう一度選択すると報告します。' })), info);
+    const ids = S.openQuests(g).sort((a, b) => rank(a) - rank(b)); show(ids[0]);
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 480px;grid-column:1/-1' }, h('div', { class: 'list scroll', style: 'gap:5px' }, ids.map((id) => plate(QUESTS[id].name, () => act(id), { kind: 'slim', icon: questSlot(id), c: st(id) === '報告可' ? '#d8a03c' : g.quests[id] ? '#5a8a5c' : '#8a6a44', badge: st(id) === '報告可', sub: `依頼主：${QUESTS[id].from}`, k: id, onsee: () => show(id), right: h('span', { class: st(id) === '報告可' ? 'hot' : st(id) === '達成済み' ? 'good' : 'sub', text: st(id) }), off: g.quests[id]?.state === 'done' ? '達成済みの依頼です。' : false })), h('p', { class: 'sub', style: 'margin-top:6px', text: '選択すると受注し、達成後にもう一度選択すると報告します。' })), info);
   }, { back: done, pic: 'm_quest' });
 }

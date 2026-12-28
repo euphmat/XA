@@ -2,6 +2,7 @@
 //
 // sprite は assets/enemies.png の左上の位置、size は一辺の大きさ（既定は 32）。mod は属性ごとの倍率（1 より大きい=弱点、小さい=耐性）
 // acts は [行動, 選ばれやすさ]。mats は [素材, 入手率]。drop は必ず落とす装備の条件（level を省くと、階の番号+1）
+// boss は強敵とボス、lord は階層の主、hold は逃走できない敵
 // phases は、HPの割合が at 以下になった際の変化。{ at, say（表示する文）, acts（以後の行動）, mods（永続の強化） }
 
 export const ENEMIES = {
@@ -10,7 +11,7 @@ export const ENEMIES = {
   beetle: { name: '翡翠甲虫', sprite: [32, 32], hp: 80, atk: 23, def: 15, mat: 5, mdf: 6, agi: 5, exp: 17, gold: 12, mod: { cut: .7, bash: 1.4, ice: 1.4 }, acts: [['horn', 3], ['harden', 1]], mats: [['shell', .55]] },
   mask: { name: '苔むした石面', sprite: [64, 32], float: true, hp: 72, atk: 18, def: 15, mat: 21, mdf: 10, agi: 7, exp: 19, gold: 14, mod: { cut: .75, bash: 1.4, volt: 1.5 }, acts: [['pebble', 3], ['gaze', 1]], mats: [['shard', .55]] },
   moth: { name: '燐粉蝶', sprite: [96, 32], float: true, hp: 50, atk: 19, def: 5, mat: 19, mdf: 10, agi: 16, exp: 15, gold: 10, mod: { fire: 1.5, volt: 1.2 }, acts: [['flap', 2], ['powder', 1]], mats: [['dust', .55]] },
-  guardian: { name: '古の仮面', sprite: [128, 32], float: true, boss: true, hp: 1250, atk: 38, def: 19, mat: 35, mdf: 13, agi: 10, exp: 150, gold: 200, mod: { cut: .85, bash: 1.25, volt: 1.4 }, stun: .4, acts: [['pebble', 2], ['gaze', 1], ['ray', 2], ['crush', 2]], mats: [['shard', 1], ['relic', 1]], drop: { rarity: 2, unique: .3 } },
+  guardian: { name: '古の仮面', hold: true, sprite: [128, 32], float: true, boss: true, hp: 1250, atk: 38, def: 19, mat: 35, mdf: 13, agi: 10, exp: 150, gold: 200, mod: { cut: .85, bash: 1.25, volt: 1.4 }, stun: .4, acts: [['pebble', 2], ['gaze', 1], ['ray', 2], ['crush', 2]], mats: [['shard', 1], ['relic', 1]], drop: { rarity: 2, unique: .3 } },
   stag: { name: '樹冠の大鹿', sprite: [160, 0], size: 64, boss: true, hp: 1900, atk: 56, def: 26, mat: 36, mdf: 16, agi: 14, exp: 340, gold: 350, mod: { fire: 1.4, ice: .8 }, stun: .3, acts: [['gore', 3], ['stomp', 2], ['bloom', 1]], mats: [['antler', 1]], drop: { rarity: 2, unique: .45 } },
 
   /* ---- 地下2階　霧雨の水郷 ---- */
@@ -37,7 +38,7 @@ export const ENEMIES = {
   serpent: { name: '翼蛇', sprite: [352, 64], float: true, hp: 390, atk: 76, def: 36, mat: 72, mdf: 40, agi: 30, exp: 126, gold: 52, mod: { ice: 1.4, cut: 1.2, volt: .3 }, acts: [['thunderbolt', 2], ['constrict', 3]], mats: [['skyfeather', .55]] },
   lion: { name: '翠角の獅子', sprite: [192, 96], size: 64, boss: true, hp: 7600, atk: 122, def: 62, mat: 104, mdf: 54, agi: 32, exp: 2900, gold: 1900, mod: { ice: 1.35, volt: .5 }, stun: .3, acts: [['pounce', 3], ['volley', 2], ['goldroar', 1]], phases: [{ at: .5, say: '獅子のたてがみに、雷光が走りました。', acts: [['pounce', 3], ['volley', 3], ['goldroar', 1]], mods: { haste: 1.2, might: 1.12 } }], mats: [['goldmane', 1]], drop: { rarity: 3, unique: .45 } },
   dragon: {
-    name: '樹心の古竜', sprite: [256, 96], size: 96, boss: true, lord: true, hp: 17500, atk: 138, def: 70, mat: 118, mdf: 58, agi: 20, exp: 8000, gold: 5000, mod: { fire: 1.35, ice: .8, volt: .9 }, stun: .2,
+    name: '樹心の古竜', sprite: [256, 96], size: 96, boss: true, lord: true, hold: true, hp: 17500, atk: 138, def: 70, mat: 118, mdf: 58, agi: 20, exp: 8000, gold: 5000, mod: { fire: 1.35, ice: .8, volt: .9 }, stun: .2,
     acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]],
     phases: [
       { at: .66, say: '古竜の体から、無数の根が伸び始めました。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
@@ -50,10 +51,11 @@ export const ENEMIES = {
 /**
  * 敵の行動。type:
  *   phys / magic  攻撃。power=威力, target=one / all, hits=段数, elem=属性, ail=[状態異常, 確率], pierce=防御を無視する割合, mods=能力の低下 {種類: 値}, turns=その期間
- *   buff          自分の強化。stat, value, turns
+ *   buff          自分の強化。stat, value（def の倍率）または mods, turns
  *   rally / mend  敵全体の強化（mods, turns）と回復（value=最大HPに対する割合）
  *   selfheal      自分の回復。mods があれば、同時に強化する
  *   charge        力を溜め、次の自分の番に next の技を使用する。麻痺で動けなくなると、溜めた力は失われる
+ * need を指定した行動は、対象の誰かのHPが、その割合を下回っている場合だけ使用する
  */
 export const ENEMY_ACTS = {
   bite: { name: '噛みつき', type: 'phys', power: 1, target: 'one' },
@@ -73,9 +75,9 @@ export const ENEMY_ACTS = {
   tongue: { name: '舌打ち', type: 'phys', power: 1, target: 'one' },
   mudspit: { name: '泥吐き', type: 'magic', power: .7, target: 'one', elem: 'bash', mods: { haste: .75 }, turns: 3 },
   tentacle: { name: '痺れる触手', type: 'magic', power: .7, target: 'one', elem: 'volt', ail: ['stun', .3] },
-  foam: { name: '癒やしの泡', type: 'mend', value: .18 },
+  foam: { name: '癒やしの泡', type: 'mend', value: .18, need: .85 },
   dive: { name: '急降下', type: 'phys', power: 1.1, target: 'one' },
-  circle: { name: '高速旋回', type: 'buff', stat: 'evade', value: .45, turns: 2 },
+  circle: { name: '高速旋回', type: 'buff', mods: { evade: .45 }, turns: 2, text: '素早く旋回し、物理攻撃を避けています。' },
   devour: { name: '噛み砕き', type: 'phys', power: 1.25, target: 'one' },
   tailsweep: { name: '尾の薙ぎ払い', type: 'phys', power: .7, target: 'all' },
   submerge: { name: '霧に潜む', type: 'charge', next: 'ambush', mods: { evade: .5 }, text: '大鰐は霧の中に身を沈め、獲物を狙っています。' },
@@ -86,7 +88,7 @@ export const ENEMY_ACTS = {
   venomfang: { name: '毒牙', type: 'phys', power: .9, target: 'one', ail: ['poison', .4] },
   web: { name: '琥珀の糸', type: 'magic', power: .4, target: 'all', elem: 'bash', mods: { haste: .8 }, turns: 3 },
   mallet: { name: '倒木', type: 'phys', power: 1.2, target: 'one' },
-  takeroot: { name: '根を張る', type: 'selfheal', value: .14, mods: { aegis: .8 }, turns: 3 },
+  takeroot: { name: '根を張る', type: 'selfheal', value: .14, need: .75, mods: { aegis: .8 }, turns: 3 },
   rend: { name: '爪の連撃', type: 'phys', power: .5, target: 'one', hits: 3 },
   bearhug: { name: '組み伏せ', type: 'phys', power: 1.15, target: 'one', ail: ['stun', .4] },
   bellow: { name: '山を揺らす咆哮', type: 'rally', mods: { might: 1.3 }, turns: 3 },

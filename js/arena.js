@@ -27,11 +27,11 @@ class Unit {
 }
 
 const marks = (buff) => Object.fromEntries(Object.entries(buff).filter(([k]) => MODS[k]).map(([k, b]) => [k, isGood(k, b.v)]));
-export function makeArena(P, B, spots) {
+export function makeArena(P, B, spots, bg = img.bg_battle) {
   const view = h('canvas', { width: W * FINE, height: H * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false });
   const back = h('canvas', { width: W + MARGIN * 2, height: H + MARGIN * 2 }), b = back.getContext('2d'), quiet = calm();
   b.fillStyle = '#0a1a1c'; b.fillRect(0, 0, back.width, back.height);
-  b.drawImage(img.bg_battle, 0, 0, 1, 132, 0, MARGIN, MARGIN, 132); b.drawImage(img.bg_battle, 319, 0, 1, 132, W + MARGIN, MARGIN, MARGIN, 132); b.drawImage(img.bg_battle, 0, 0, W, 1, MARGIN, 0, W, MARGIN); b.drawImage(img.bg_battle, MARGIN, MARGIN); b.drawImage(img.bg_battle, 0, 124, W, 8, MARGIN, MARGIN + 132, W, 14);
+  b.drawImage(bg, 0, 0, 1, 132, 0, MARGIN, MARGIN, 132); b.drawImage(bg, 319, 0, 1, 132, W + MARGIN, MARGIN, MARGIN, 132); b.drawImage(bg, 0, 0, W, 1, MARGIN, 0, W, MARGIN); b.drawImage(bg, MARGIN, MARGIN); b.drawImage(bg, 0, 124, W, 8, MARGIN, MARGIN + 132, W, 14);
 
   const S = {
     B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [],

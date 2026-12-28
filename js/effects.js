@@ -12,6 +12,8 @@ export const RAMP = {
   stone: ['#e6efe0', '#a4b2a8', '#747f8a', '#4b5166'], scale: ['#fff3c0', '#e6b8ff', '#a86cd0', '#5a2a80'], jade: ['#ffffff', '#c8ffe0', '#5fe0a8', '#1f8a6a'],
   gold: ['#ffffff', '#fff3b0', '#ffc850', '#b8701c'], pink: ['#ffffff', '#ffe0ec', '#ff9cc0', '#c04878'], blood: ['#ffe0d0', '#ff8a6a', '#d8302c', '#6a1428'], acid: ['#fbffd0', '#d8f860', '#8cc82c', '#3c6a1c'],
   storm: ['#8a80b0', '#5c5484', '#3a3460', '#221e40'], sky: ['#ffffff', '#cfe8ff', '#7ca8ff', '#3c58b8'], nether: ['#f8d0ff', '#c050d8', '#6a2098', '#280c48'],
+  ghost: ['#ffffff', '#c8f0ff', '#6aa8ff', '#4a50d0', '#241a68'], moon: ['#ffffff', '#dff0ff', '#8cc4ff', '#4a5cc8'], amber: ['#fffbe0', '#ffe08a', '#ffb030', '#b85a10'], water: ['#ffffff', '#d0f8ff', '#68c8e0', '#2a7898'],
+  wood: ['#d8b078', '#9a6c40', '#6a4428', '#3a2418'], leaf: ['#f0ffc0', '#a8d860', '#5c9a3c', '#2a5a2c'], autumn: ['#ffe07a', '#ff9a3c', '#d8482c', '#7a2020'], mud: ['#c8a878', '#8a6a48', '#5e4430', '#3a2a20'],
 };
 export const TAU = Math.PI * 2, RAD = Math.PI / 180;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * clamp(t);

@@ -96,6 +96,10 @@ export function notice(kids, { title, ok = '確認', width = 640, left = (1280 -
 export function ask(text, yes = 'はい', no = 'いいえ', sound = 'ok') {
   return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim', se: 'back' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim', se: sound })), { back: () => end(false) }); });
 }
+/** 3つ以上の選択肢から1つを選ぶ。list は [表示名, 値, plate の指定]。取消した場合は null */
+export function choose(text, list) {
+  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), list.map(([label, v, o], i) => plate(label, () => end(v), { kind: 'slim', first: !i, ...o }))), { back: () => end(null) }); });
+}
 export async function fade(fn, flash) { const f = $('fade'); if (flash) { f.classList.add('flash'); await new Promise((r) => setTimeout(r, 70)); f.classList.remove('flash'); } f.classList.add('on'); await new Promise((r) => setTimeout(r, 230)); await fn(); await new Promise((r) => setTimeout(r, 40)); f.classList.remove('on'); }
 
 /* ---- キーボードとコントローラー ---- */
