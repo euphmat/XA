@@ -21,9 +21,16 @@ export function loadImages(onProgress) {
   const jobs = [...FILES.map((f) => [f, (i) => { img[f] = i; }]), ...Object.keys(JOBS).map((k) => [`heroes/${JOBS[k].art || k}`, (i) => { img.hero[k] = i; }]), ...Array.from({ length: NPCS }, (_, n) => [`heroes/npc${n}`, (i) => { img.npc[n] = i; }])]; let done = 0;
   return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes(Object.keys(ENEMIES)).catch(() => {}); });
 }
+/** 敵の体の大きさ（基準の画素）。待機の1枚目の、透明ではない範囲から求める。w は幅、h は高さ、low は足元の下の余白 */
+export const foeBox = {};
+function bounds(i) {
+  const n = i.height, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; let l = n, r = 0, t = n, b = 0;
+  for (let y = 0; y < n; y++) for (let k = 0; k < n; k++) if (d[(y * n + k) * 4 + 3]) { if (k < l) l = k; if (k > r) r = k; if (y < t) t = y; b = y; } return r < l ? null : { low: Math.max(0, (n - 1 - b) / DOT - 1), w: Math.min(n, 2 * Math.max(n / 2 - l, r - n / 2)) / DOT, h: (b + 1 - t) / DOT };
+}
+export const lowOf = (id) => foeBox[id]?.low || 0;
 const waits = {};
 /** 敵の絵を読み込む。起動後に順次読み込み、戦闘の開始時に、使用する敵の分が揃うのを待つ */
-export const loadFoes = (ids) => Promise.all(ids.map((id) => (waits[id] ||= load(`foes/${id}`).then((i) => { img.foe[id] = i; }).catch((e) => { delete waits[id]; throw e; }))));
+export const loadFoes = (ids) => Promise.all(ids.map((id) => (waits[id] ||= load(`foes/${id}`).then((i) => { img.foe[id] = i; foeBox[id] = bounds(i); }).catch((e) => { delete waits[id]; throw e; }))));
 
 /** 外見の数。色と髪型は、assets/heroes の各画像に、縦に並べて収録している */
 export const LOOKS = 3;
@@ -59,6 +66,8 @@ function drawArm(g, c, p, a, tone) {
   if (still !== undefined) g.drawImage(src, x, y, n, n, p[0] - 16, p[1] - 16, 32, 32);
   else { g.save(); g.translate(p[0], p[1]); g.rotate(a * Math.PI / 180); g.drawImage(src, x, y, n, n, -16, -16, 32, 32); g.restore(); }
 }
+/** 武器の角度の既定値。渡した角度を優先する */
+export const angleOf = (pose, wa) => wa ?? ANGLE[pose];
 /**
  * 人物を描く。(x, y) は足元の中央。左向き。o.t は時刻（待機や走る姿勢の動きに使用する）。
  * o.angle を渡すと、武器を任意の角度で描く（0=真上、45=斜め後ろ、-90=前方）。o.angle2 は左手の武器。o.tone を渡すと、単色の影絵になる。o.bare は武器を描かない
@@ -81,7 +90,7 @@ export { noise };
 const IDLE = 6, ACT = { wind: 6, hit: 7, hurt: 8 };
 /** 敵を描く。(x, y) は足元の左端。o.t は時刻、o.pose は wind（溜め）、hit（攻撃）、hurt（負傷）。o.gone（0〜1）は消滅の進み、o.tone は単色の影絵 */
 export function drawFoe(g, id, x, y, o = {}) {
-  const src = img.foe[id], s = ENEMIES[id].size || 48; if (!src) return; const n = src.height, all = src.width / n, pace = 150 + s, k = o.pose in ACT && all > ACT[o.pose] ? ACT[o.pose] : all >= IDLE ? Math.floor((o.t || 0) / pace) % IDLE : 0; y -= s;
+  const src = img.foe[id], s = ENEMIES[id].size || 48; if (!src) return; const n = src.height, all = src.width / n, pace = 150 + s, k = o.pose in ACT && all > ACT[o.pose] ? ACT[o.pose] : all >= IDLE ? Math.floor((o.t || 0) / pace) % IDLE : 0; y += lowOf(id) - s;
   if (o.gone) {
     if (tmp.width !== n) tmp.width = tmp.height = n; tq.clearRect(0, 0, n, n); tq.drawImage(src, k * n, 0, n, n, 0, 0, n, n); const d = tq.getImageData(0, 0, n, n), a = d.data;
     for (let p = 0; p < n * n; p++) {

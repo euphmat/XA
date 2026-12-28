@@ -3,10 +3,10 @@ import { MAP } from './icon-map.js';
 import { RARITY, UNIQUES, ELEMENT, ELEMENTS } from './data.js';
 
 const el = (cls, css) => { const e = document.createElement('span'); e.className = cls; e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); return e; };
-/** z は拡大の段階（1〜4、または切り捨ての '2s'）。ドットの大きさが均等になる実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
+/** z は拡大の段階（1〜4、または切り捨ての '2s'）。1単位（2ドット）の実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
 export function icon(id, z = 2, cls = '') {
   const [x, y] = MAP[id] || MAP.m_quest;
-  return el(`ic ${cls}`, `--x:${x};--y:${y};--n:${id.startsWith('s_') ? 12 : 24};--z:var(--p${z})`);
+  return el(`ic ${cls}`, `--x:${x};--y:${y};--n:${id.startsWith('s_') ? 12 : 24};--z:var(--p${z});--i:var(--i${z})`);
 }
 /** 枠付きのアイコン。o: color（枠と背景の色）, z, count（右下の個数）, cls */
 export function slot(id, o = {}) {

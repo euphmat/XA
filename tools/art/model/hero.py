@@ -82,9 +82,9 @@ class Body:
             g = 5 + (k == 'L') * 10; a, m, f = b.hj[k], b.kn[k], b.ft[k]; q = f + (m - f) * top; b.c.rod(a, m, r[0], r[1], col, mat=mat, group=g, k=.7); b.c.rod(m, q, r[1], r[2], col, mat=mat, group=g, k=.5); b.c.rod(q, f, r[2] + .25, r[2] + .05, boot, mat=bmat, group=g, k=.2)
             up = min(1, max(0, f[2] - .9 - b.p['lift']) / 2.6); d = V3(1.45, 0, -.25 - up * 1.1); b.c.rod(f + (0, 0, -.1), f + d, 1., .92, boot, mat=bmat, group=g, k=.5); b.c.rod(f + (-.3, 0, -.72), f + d + (.1, 0, -.5), .55, .55, sole, mat=bmat, group=g, k=.15)
             if cuff: b.c.push(q, *_dir(m - f)); b.c.ring((0, 0, 0), r[2] + .15, .42, cuff, mat=bmat, group=g, k=.2); b.c.pop()
-    def skirt(b, col, L=3.4, r=(2.3, 3.5), mat='cloth', group=4, n=28, open_=0, hem=None, sway=1.):
-        """腰から広がる裾。open_ は前の開き（度）、hem は縁の色"""
-        A = np.radians(np.linspace(open_ / 2, 360 - open_ / 2, n + 1)); m = 7; V, C = [], []; knee = [(b.kn[k] - b.w(0, 0, 0)) for k in 'RL']
+    def skirt(b, col, L=3.4, r=(2.3, 3.5), mat='cloth', group=4, n=28, open_=0, hem=None, sway=1., front=0):
+        """腰から広がる裾。open_ は前の開き（度）、front は前掛けのように前だけを覆う場合の幅（度）、hem は縁の色"""
+        A = np.radians(np.linspace(-front / 2, front / 2, n + 1) if front else np.linspace(open_ / 2, 360 - open_ / 2, n + 1)); m = 7; V, C = [], []; knee = [(b.kn[k] - b.w(0, 0, 0)) for k in 'RL']
         for j in range(m + 1):
             t = j / m; z = .6 - L * t
             for a in A:
@@ -149,6 +149,7 @@ def make(kind, id):
     if kind == 'hero': write_map(id, names, hands)
 def write_map(id, names, hands):
     """js/hero-map.js に、姿勢の並びと、手の位置（足元の中央を原点とする基準画素。右手、左手の順）を記録する"""
+    import fcntl; lock = open('/tmp/hero-map.lock', 'w'); fcntl.flock(lock, fcntl.LOCK_EX) # 複数の職業を同時に描画する場合に備える
     f = f'{ROOT}/js/hero-map.js'; H = json.loads(re.search(r'HANDS = (\{.*?\});', open(f).read(), re.S).group(1)) if os.path.exists(f) else {}; H[id] = {n: [[round(x - SIZE / 2, 1), round(y - SIZE + FOOT, 1)] for x, y in v] for n, v in hands.items()}
     body = ',\n'.join(f'  {json.dumps(k)}: {json.dumps(H[k], separators=(",", ":"))}' for k in sorted(H)); open(f, 'w').write(f'// tools/art/model/hero.py が出力した、人物の姿勢の並びと手の位置。手作業では変更しない\nexport const POSES = {json.dumps(names)};\nexport const HANDS = {{\n{body}\n}};\n')
 def load():

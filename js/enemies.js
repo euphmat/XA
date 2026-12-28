@@ -9,7 +9,7 @@ import { FOE_MOD } from './elements.js';
 
 export const ENEMIES = {
   /* ---- 地下1階　翠の回廊 ---- */
-  wolf: { name: '苔狼', size: 48, head: [31, 28], hp: 66, atk: 22, def: 8, mat: 5, mdf: 6, agi: 13, exp: 15, gold: 9, mod: { fire: 1.5 }, acts: [['bite', 3], ['twin', 1]], mats: [['fang', .5], ['mossfur', .3]] },
+  wolf: { name: '苔狼', size: 48, head: [38, 15], hp: 66, atk: 22, def: 8, mat: 5, mdf: 6, agi: 13, exp: 15, gold: 9, mod: { fire: 1.5 }, acts: [['bite', 3], ['twin', 1]], mats: [['fang', .5], ['mossfur', .3]] },
   beetle: { name: '翡翠甲虫', size: 48, head: [29, 31], hp: 80, atk: 23, def: 15, mat: 5, mdf: 6, agi: 5, exp: 17, gold: 12, mod: { cut: .7, bash: 1.4, ice: 1.4 }, acts: [['horn', 3], ['harden', 1]], mats: [['shell', .55]] },
   mask: { name: '苔むした石面', size: 48, head: [24, 31], float: true, hp: 72, atk: 18, def: 15, mat: 21, mdf: 10, agi: 7, exp: 19, gold: 14, mod: { cut: .75, bash: 1.4, volt: 1.5 }, acts: [['pebble', 3], ['gaze', 1]], mats: [['shard', .55]] },
   moth: { name: '燐粉蝶', size: 48, head: [23, 31], float: true, hp: 50, atk: 19, def: 5, mat: 19, mdf: 10, agi: 16, exp: 15, gold: 10, mod: { fire: 1.5, volt: 1.2 }, acts: [['flap', 2], ['powder', 1]], mats: [['dust', .55]] },

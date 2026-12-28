@@ -6,25 +6,30 @@ import { charFace, foeFace } from './faces.js';
 import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, startTurn, takeTurn } from './battle.js';
-import { img, H, DECK } from './gfx.js';
+import { img, H, DECK, loadFoes } from './gfx.js';
 import { ENEMIES, FLOORS, MODS, isGood } from './data.js';
-import { party, battleRewards, isBoss } from './state.js';
+import { party, battleRewards } from './state.js';
 import { partyStrip, ails } from './panels.js';
 import { commands, showResult, affinity } from './command.js';
 import { makeTimeline } from './timeline.js';
 import { se } from './sound.js';
 
-const SPOT = { 1: [[84, 118]], 2: [[94, 108], [40, 130]], 3: [[100, 116], [36, 135], [52, 96]] };
+/** 敵の数ごとの、足元の中央の位置 */
+const SPOT = { 1: [[100, 122]], 2: [[118, 110], [66, 132]], 3: [[128, 114], [66, 136], [70, 97]], 4: [[134, 108], [94, 137], [82, 97], [34, 122]], 5: [[142, 108], [106, 137], [96, 97], [54, 124], [30, 100]] };
+/** 強敵とボスの位置。絵の枠の大きさごと */
+const BIG = { 48: [100, 122], 80: [96, 127], 128: [90, 137] };
+/** 敵の配置。先頭が強敵かボスで、手下を伴う場合は、手下を前後に並べる */
+export function spotsFor(ids) {
+  const size = ENEMIES[ids[0]].size || 48; if (size <= 60) return SPOT[ids.length]; const [x, y] = BIG[size] || BIG[80];
+  return [ids.length > 1 ? [x - 18, y - 6] : [x, y], [146, 138], [138, 100], [30, 141]].slice(0, ids.length);
+}
 /** 戦闘の画面の下端に当たる、舞台の座標 */
 const FOOT = 148, rows = () => H - DECK;
 
-/** 強敵とボスの位置。絵の大きさごと */
-const BIG = { 32: [84, 116], 64: [58, 124], 96: [28, 134] };
-
 /** 戦闘を行い、'win' / 'lose' / 'flee' を返す */
-export function battle(ids) {
-  return new Promise((finish) => {
-    const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = ids.length === 1 && isBoss(ids[0]) ? [BIG[ENEMIES[ids[0]].size || 32]] : SPOT[ids.length], { floor } = g.run;
+export async function battle(ids) {
+  await loadFoes(ids); return new Promise((finish) => {
+    const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = spotsFor(ids), { floor } = g.run;
     const S = makeArena(P, B, spots, ENEMIES[ids[0]].lord ? img.bg_battle_boss : img[`bg_battle_${floor}`], { rows: rows(), foot: FOOT }), line = makeTimeline(B);
     const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), foes = h('div', { class: 'foes', style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
     const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: FLOORS[floor].name })), foes, hint, log), acting, cmd);
