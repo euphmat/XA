@@ -4,7 +4,8 @@ import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, 
 import { se, orElse } from './sound.js';
 import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, weaponIcon, ITEM_TINT } from './icons.js';
 import { npcFace, charFace, questSlot } from './faces.js';
-import { img, shade, drawChar, portrait, backdrop, LOOKS, H, DECK, DECK_TOWN } from './gfx.js';
+import { portrait, LOOKS } from './gfx.js';
+import { drawTown, drawRoom, spotOf } from './townscape.js';
 import { FACILITIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
 import * as S from './state.js';
 import { gearName, gearColor, gearPrice, rarityName, sellPrice, plainGear } from './items.js';
@@ -13,12 +14,8 @@ import { openMenu } from './menu.js';
 
 const NAMES = ['アオイ', 'レン', 'ナギ', 'ソラ', 'ミオ', 'カイ', 'ユズ', 'トウヤ', 'シオン', 'リク', 'ハル', 'イツキ', 'サクヤ', 'アキ', 'ルイ', 'コハク', 'ヒナタ', 'ツバサ', 'マコト', 'ユウキ', 'カエデ', 'スバル', 'ホタル', 'ミナト', 'チハヤ', 'アサヒ', 'シズク', 'ヒスイ', 'タマキ', 'ハヤテ', 'ミヤビ', 'イブキ', 'カナデ', 'ツムギ', 'ヨルカ', 'セツナ'];
 const freeName = () => { const used = app.g.roster.map((c) => c.name); return app.rng.pick(NAMES.filter((n) => !used.includes(n))) || '冒険者'; };
-/** メンバーが並ぶ姿。x、y は、先頭の足元の位置 */
-const queue = (g, x, y, t) => S.party(app.g).forEach((c, i) => { const X = x + i * 19, Y = y + (i % 2) * 5; shade(g, X + 8, Y - 1, 7); drawChar(g, c, c.hp > 0 ? 'idle' : 'kneel', X, Y, (Math.floor(t / 280) + i) % 4 > 1); });
 
 /* ---- 町 ---- */
-/** 施設の印の位置。町の絵の大きさに合わせて換算する */
-const markOf = (f) => { const s = H / 180; return [Math.max(26, Math.min(294, (f.mark[0] - 160) * s + 160)), f.mark[1] * s * .92]; };
 /** 上端の見出し。町と施設で共通に使用する */
 const crown = (over, name, chips) => h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: over }), h('div', { class: 'big', text: name }), h('div', { class: 'rule' })), chips);
 /** 見出しの右側に並べる、日数、所持金、メニューのボタン */
@@ -26,15 +23,15 @@ const purse = (box = h('div', { class: 'chips' })) => { box.replaceChildren(h('d
 /** sel は、最初に選択する施設の id */
 export function town(sel = 'gate') {
   const g = app.g; store();
-  app.draw = (x, t) => { backdrop(x, 'town'); queue(x, 128, H - DECK_TOWN - 34, t); };
+  app.draw = (x, t) => drawTown(x, t, cur.id, S.party(g));
   const all = FACILITIES, first = Math.max(0, all.findIndex((f) => f.id === sel)), text = (f) => f.desc || (g.depth > 1 ? `樹海の探索に出発します。地下${g.depth}階まで到達しています。` : '地下1階「翠の回廊」の探索に出発します。');
   const label = h('span'), pin = h('div', { class: 'pin' }, label), about = h('div', { class: 'about' });
   let cur = all[first]; const state = () => JSON.stringify([g.party, g.gold, g.bag, S.party(g).map((c) => [c.hp, c.tp, c.sp]), hurt()]), was = state();
-  const see = (f) => { const [x, y] = markOf(f); cur = f; label.textContent = f.name; pin.style.left = `${x * 4}px`; pin.style.top = `${y * 4}px`; about.replaceChildren(h('b', { text: f.name }), h('span', { text: text(f) }), h('span', { class: 'gold', style: 'margin-left:auto', text: news(f.id).join('　') })); };
+  const see = (f) => { const [x, y] = spotOf(f.id).mark; cur = f; label.textContent = f.name; pin.style.left = `${x * 4}px`; pin.style.top = `${y * 4}px`; about.replaceChildren(h('b', { text: f.name }), h('span', { text: text(f) }), h('span', { class: 'gold', style: 'margin-left:auto', text: news(f.id).join('　') })); };
   const go = (i) => { if (all[i].id === 'gate') depart(); else { se('door'); fade(() => facility(all[i])); } };
   const box = h('div', { class: 'places' }, all.map((f, i) => plate(f.short || f.name, () => go(i), { icon: `m_${f.id}`, c: THEME[f.id], badge: alertOf(f.id), sub: brief(f.id), k: f.id, onsee: () => see(f), first: i === first })));
   scene(h('div', null,
-    all.map((f, i) => { const [x, y] = markOf(f); return h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-hidden': 'true', style: `left:${x * 4 - 90}px;top:${y * 4}px;width:180px;height:260px`, onpointerenter: hover(() => { const b = box.querySelectorAll('button')[i]; if (b !== document.activeElement) { b.focus(); se('move'); } }), onclick: () => orElse('ok', () => go(i)) }); }),
+    all.map((f, i) => { const [x, y, w, z] = spotOf(f.id).box; return h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-hidden': 'true', style: `left:${x * 4}px;top:${y * 4}px;width:${w * 4}px;height:${z * 4}px`, onpointerenter: hover(() => { const b = box.querySelectorAll('button')[i]; if (b !== document.activeElement) { b.focus(); se('move'); } }), onclick: () => orElse('ok', () => go(i)) }); }),
     pin, crown('大樹の根元に広がる、冒険者の町', '根方の町', purse()),
     h('div', { class: 'deck low' }, about, enter(box), partyStrip())), { back: menu, keys: menuKey, resume: () => { if (state() !== was) town(cur.id); } });
   see(all[first]); box.querySelectorAll('button')[first].focus();
@@ -73,7 +70,7 @@ const FLOOR_TINT = { 1: '#4a9048', 2: '#3a8aa0', 3: '#b8602c', 4: '#4a5ab0', 5: 
 const WHO = { guild: 'ギルドマスター', shop: '店主', inn: '女将', tavern: '酒場の主人' };
 function facility(f) {
   const g = app.g; store();
-  app.draw = (x, t) => { const y = H - DECK - 34; backdrop(x, f.id); shade(x, 100, y + 2, 8); x.drawImage(img.npcs, f.npc * 16, 0, 16, 24, 92, y - 24 - (Math.floor(t / 420) % 3 === 2 ? 1 : 0), 16, 24); queue(x, 158, y + 4, t); };
+  app.draw = (x, t) => drawRoom(x, f.id, t, f.npc, S.party(g));
   const say = h('p', { text: f.hello }), cmds = h('div', { class: 'list orders' }), info = h('div', { class: 'pane grow', style: 'overflow:hidden' }), strip = h('div'), money = purse();
   const leave = () => { se('door'); fade(() => town(f.id)); };
   const redraw = () => { purse(money); paint(cmds, [...MENU[f.id](redraw, (t) => { say.textContent = t; }), plate('町へ戻る', leave, { k: 'leave', icon: 'm_leave', c: '#6c84a8' })]); info.replaceChildren(...INFO[f.id]().flat().filter(Boolean)); strip.replaceChildren(partyStrip()); store(); };
