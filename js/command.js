@@ -40,7 +40,9 @@ export function commands({ B, box, place, onturn, onpoint }) {
 
   /** 一覧と説明欄を重ねて開く */
   function panel(title, pic, list, info, extra = [], wide = false) {
-    const back = () => { point(null); close(); };
+    const back = () => { point(null); close(); }, n = list.length, cols = n > 10 ? 3 : 2;
+    // 6件を超える場合は、説明欄を上に置き、横にも並べる
+    if (wide && n > 6) { open(h('div', { class: 'cw' }, enter(h('div', { class: `cmd wide lots c${cols}` }, n < 16 && h('div', { class: 'who' }, pic, title), h('div', { class: 'note' }, info), h('div', { class: 'lot' }, list)))), { back }); return; }
     open(h('div', { class: 'cw' }, extra, info && h('div', { class: `win hint ${wide ? 'narrow' : ''}` }, info), enter(h('div', { class: `cmd ${wide ? 'wide' : ''}` }, h('div', { class: 'who' }, pic, title), arc(list)))), { back });
   }
   function target(ok) {
@@ -57,7 +59,7 @@ export function commands({ B, box, place, onturn, onpoint }) {
   /** 直前の行動 x を、c が現在も取れない場合は、その理由を返す */
   function blocked(c, x) {
     const s = SKILLS[x.id], t = B.allies[x.target], fits = (dead) => !!t && alive(t) !== dead;
-    if (x.type === 'skill') return !usableSkills(c).includes(x.id) ? '習得していないスキルです。' : c.tp < skillCost(s, c.skills[x.id]) ? 'TPが不足しています。' : (s.target === 'ally' || s.target === 'dead') && !fits(s.target === 'dead') ? '対象にできません。' : false;
+    if (x.type === 'skill') return !usableSkills(c).includes(x.id) ? '習得していないスキルです。' : c.tp < skillCost(s, c.skills[x.id]) ? 'TPが不足しています。' : (s.target === 'ally' || s.target === 'dead') && (!fits(s.target === 'dead') || (s.other && t.ref === c)) ? '対象にできません。' : false;
     if (x.type === 'item') return !(g.bag[x.id] > 0) ? '道具が残っていません。' : !fits(!!ITEMS[x.id].revive) ? '対象にできません。' : false;
     return false;
   }
@@ -74,8 +76,8 @@ export function commands({ B, box, place, onturn, onpoint }) {
 
     const skills = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });
-      const pick = (id, s) => { if (s.target === 'foe' && !(id === 'fire' && a.d.effects.has('fireall'))) target((t) => set({ type: 'skill', id, target: t }, 1)); else if (s.target === 'ally' || s.target === 'dead') ally(`${s.name}の対象`, icon(id, 1), (u) => (s.target === 'dead') === (u.ref.hp <= 0), (t) => set({ type: 'skill', id, target: t }, 1)); else set({ type: 'skill', id }, 1); };
-      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = SKILLS[id], n = skillCost(s, c.skills[id]); return plate([s.name, weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' })], () => pick(id, s), { icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: c.tp < n ? 'TPが不足しています。' : false, onsee: () => info.replaceChildren(...[s.elem && elem(s.elem), h('span', { text: s.desc })].filter(Boolean)) }); }), info, [], true);
+      const pick = (id, s) => { if (s.target === 'foe' && !(id === 'fire' && a.d.effects.has('fireall'))) target((t) => set({ type: 'skill', id, target: t }, 1)); else if (s.target === 'ally' || s.target === 'dead') ally(`${s.name}の対象`, icon(id, 1), (u) => (s.target === 'dead') === (u.ref.hp <= 0) && !(s.other && u === a), (t) => set({ type: 'skill', id, target: t }, 1)); else set({ type: 'skill', id }, 1); };
+      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = SKILLS[id], n = skillCost(s, c.skills[id]), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }), many = able.length > 6; return plate([s.name, !many && weak], () => pick(id, s), { kind: many ? 'slim' : '', sub: many && weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: c.tp < n ? 'TPが不足しています。' : false, onsee: () => info.replaceChildren(...[s.elem && elem(s.elem), h('span', { text: s.desc })].filter(Boolean)) }); }), info, [], true);
     };
     const items = () => {
       const info = h('span');

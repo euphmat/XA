@@ -2,8 +2,10 @@
 import { RAMP, ease, circle, pillar, drawPic } from './effects.js';
 import { se } from './sound.js';
 
+/** 戦闘の音を鳴らすか。スキルの画面の小さな実演では、false にする */
+export const voice = { on: true };
 /** 効果音を鳴らす。u の画面上の位置を、左右の聞こえ方に反映する */
-export const snd = (name, u, o) => se(name, { x: u?.cx, ...o });
+export const snd = (name, u, o) => { if (voice.on) se(name, { x: u?.cx, ...o }); };
 const TONE = { fire: .8, ice: 1.26, volt: 1.12, heal: 1, holy: .9, poison: .75, pink: 1.1 }; // 詠唱の音の高さ
 export const rnd = (a, b) => a + (b - a) * Math.random();
 export const pic = (g, x, y, t, o) => drawPic(g, o.name, x, y, (o.spin || 0) * t, o.pop ? ease.back(Math.min(1, t * 5)) : 1);

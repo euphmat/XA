@@ -154,7 +154,7 @@ function perform(B, actor, cmd, rng, bag) {
         }
         if (s.type === 'miracle') for (const u of B.allies) if (alive(u)) { heal(u, healPower(d, s, lv) * rng.range(.95, 1.05)); cure(u); } else { setHp(u, Math.max(1, Math.round(u.d.hp * s.value(lv)))); push('revive', { ...at(u), hp: u.ref.hp }); }
         if (s.type === 'buff') { for (const u of s.target === 'allies' ? allies() : [s.target === 'ally' && need && alive(need) ? need : a]) bless(u, s.mods, lv, turns); if (s.taunt) a.taunt = s.taunt; }
-        if (s.type === 'tp') { const v = Math.min(need.d.tp - need.ref.tp, s.power(lv)); need.ref.tp += v; push('tp', { ...at(need), val: v, tp: need.ref.tp }); }
+        if (s.type === 'tp') { const v = Math.max(0, Math.min(need.d.tp - need.ref.tp, Math.round(s.power(lv)))); need.ref.tp += v; push('tp', { ...at(need), val: v, tp: need.ref.tp }); }
         if (s.type === 'revive') { setHp(need, Math.max(1, Math.round(need.d.hp * s.value(lv)))); push('revive', { ...at(need), hp: need.ref.hp }); }
         if (s.type === 'taunt') { a.taunt = Math.round(s.turns(lv)); push('buff', { ...at(a), text: '敵の注意を引き付けました。' }); }
         if (s.type === 'guard') { a.cover = s.value(lv); a.safe = !!s.safe; push('buff', { ...at(a), all: true, text: s.safe ? '堅固な陣を敷き、状態異常も防ぎます。' : '味方全員の守りを固めました。' }); if (d.effects.has('coverheal')) for (const u of allies()) heal(u, u.d.hp * .08); }

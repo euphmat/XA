@@ -1,7 +1,7 @@
 // スキルごとの動き（基本の技は moves.js）。c は moves.js の playTurn が渡す、行動1回分の情報
 import { RAMP, ease, dot, glow, arc, cut, star, ring, rays, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
 import { crescent, crack, sunburst, rift, gloom, comet, blast, phoenix, sun, tornado, lance, flake, iceblock, link, storm, dragon, emblem, tower, fist, ribbon, worldtree, drop, skull, lotus } from './arts.js';
-import { snd, rnd, pic, reach, go, jump, rush, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
+import { snd, rnd, pic, go, jump, rush, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
 const PARTY = [253, 104]; // 隊の中央
 /** 対象の一覧（重複を除く）と、その中央の足元 */

@@ -83,7 +83,6 @@ export function burst(e, n = 14) {
 }
 /** 開いた直後だけ、項目を順に登場させる */
 export function enter(e) { if (still()) return e; [...e.children].forEach((x, i) => x.style.setProperty('--i', i)); e.classList.add('enter'); setTimeout(() => e.classList.remove('enter'), 700); return e; }
-export const pips = (n, m) => h('span', { class: 'pips' }, '●'.repeat(n), h('s', null, '○'.repeat(Math.max(0, m - n))));
 
 let tt = 0;
 export function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
