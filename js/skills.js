@@ -1,6 +1,6 @@
 // スキルとスキルツリーの定義。職業ごとに、3つの道（系統）と共通のスキルを持つ。
 
-/** 階級。lv は、習得に必要な開拓者のレベル。階層の追加に合わせて調整する場合は、ここだけを変更する */
+/** 階級。lv は、習得に必要な冒険者のレベル。階層の追加に合わせて調整する場合は、ここだけを変更する */
 export const TIERS = { 1: { name: '初級', lv: 1 }, 2: { name: '中級', lv: 10 }, 3: { name: '上級', lv: 20 }, 4: { name: '奥義', lv: 30 } };
 
 /**
@@ -119,7 +119,7 @@ export const SKILLS = {
   // 霊薬：味方の強化
   cheer: { job: 'healer', name: '鼓舞の香', type: 'buff', target: 'allies', max: 5, mods: { might: lv(1.12, .03) }, turns: 3, cost: lv(9, .75), desc: '香を焚き、味方全員の攻撃と術の威力を高めます。' },
   swiftherb: { job: 'healer', name: '俊足の薬', type: 'buff', target: 'ally', max: 5, mods: { haste: lv(1.35, .08) }, turns: 4, cost: lv(4, .5), req: { cheer: 1 }, desc: '味方1人の「速」を大きく高め、行動の順番を早めます。' },
-  brewing: { job: 'healer', name: '調合の心得', type: 'passive', max: 5, value: lv(.15, .1), req: { cheer: 1 }, desc: '戦闘中に自分が使用する道具の回復量が増加します。' },
+  brewing: { job: 'healer', name: '調合の心得', type: 'passive', max: 5, value: lv(.15, .1), req: { cheer: 1 }, desc: '戦闘中に自分が使用するアイテムの回復量が増加します。' },
   vigor: { job: 'healer', name: '活力の薬', type: 'tp', target: 'ally', other: true, max: 5, power: lv(10, 4), cost: lv(10, 1), req: { swiftherb: 2 }, desc: '自分以外の味方1人のTPを回復します。' },
   lasting: { job: 'healer', name: '残り香', type: 'passive', max: 2, value: lv(1, 1), req: { brewing: 2 }, desc: '自分が味方に与えた強化の効果が、長く続きます。' },
   awaken: { job: 'healer', name: '覚醒の霊薬', type: 'buff', target: 'ally', max: 5, mods: { might: lv(1.4, .05), haste: lv(1.3, .05), crit: lv(20, 5) }, turns: 4, cost: lv(18, 1.5), req: { vigor: 2, lasting: 1 }, desc: '味方1人の力を目覚めさせ、威力、「速」、会心率を高めます。' },

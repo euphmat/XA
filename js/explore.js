@@ -65,7 +65,7 @@ async function walk(side) {
     if (res.thorn !== undefined) { se('sting'); flash('#d8304c', .3); }
     if (res.warp) { se('warp'); await fade(() => { cam.x = r.x; cam.y = r.y; dirty = true; hud(); }); }
   } else if (res.bump && !res.text && !res.battle) { const o = { x: cam.x, y: cam.y }; await tween({ x: o.x + dx * .1, y: o.y + dy * .1, a }, 60); await tween({ ...o, a }, 70); }
-  busy = false; hud(); if (res.text) say(res.text); else if (res.thorn) say('茨が、隊員の足を傷つけました。'); store();
+  busy = false; hud(); if (res.text) say(res.text); else if (res.thorn) say('茨が、メンバーの足を傷つけました。'); store();
   if (res.stare) { se('stare'); say('巨像の視線に捉えられました。'); }
   if (res.battle) return meet(res.battle);
   warn();
@@ -98,7 +98,7 @@ async function act() {
 function travel(n) { busy = true; const first = S.moveFloor(app.g, n), f = FLOORS[n]; store(); fade(() => { explore(true); if (first) setTimeout(() => arrive(f), 500); }); }
 /** 初めて到達した階の案内 */
 export function arrive(f) { notice([h('p', { text: f.desc }), f.arrive && h('p', { class: 'gold', style: 'margin-top:10px', text: f.arrive }), h('p', { class: 'sub', style: 'margin-top:10px', text: `推奨レベル　${f.advice}` })], { title: f.name, pic: 'm_stairs' }); }
-function home() { const g = app.g, l = g.run.loot; S.endRun(g); store(); fade(() => { app.go.town(5); toast(`町へ戻りました。今回の収入は${l.gold}G、装備${l.gear.length}点です。`); }); }
+function home() { const g = app.g, l = g.run.loot; S.endRun(g); store(); fade(() => { app.go.town('gate'); toast(`町へ戻りました。今回の収入は${l.gold}G、装備${l.gear.length}点です。`); }); }
 
 async function meet(b) {
   busy = true; const g = app.g, foe = ENEMIES[b.ids[0]];
@@ -107,7 +107,7 @@ async function meet(b) {
   let result = null, first = false;
   se(foe.boss ? 'menace' : 'encounter'); await fade(() => {}, true); result = await battle(b.ids);
   if (result === 'win') { if (b.foe !== undefined) g.run.foes[b.foe].alive = false; if (b.spot) first = D.beat(g, b.spot); }
-  if (result === 'lose') { se('lose'); const l = S.loseRun(g); store(); await notice([h('p', { text: '隊は全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town(2)); return; }
+  if (result === 'lose') { se('lose'); const l = S.loseRun(g); store(); await notice([h('p', { text: 'メンバーは全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town('inn')); return; }
   if (result === 'flee' && b.foe !== undefined) D.retreat(g, b.foe);
   store(); fade(() => { explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { text: `${foe.name}を討ち果たしました。聖域を覆っていた根がほどけ、奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: '次回以降の探索では、残された琥珀に触れると、再び戦うことができます。' })], { title: '樹心の古竜　討伐', pic: 'amberheart' }); }, 500); });
 }
@@ -123,7 +123,7 @@ function camp() {
   if (busy) return false; se('open'); const g = app.g, end = () => { close(); hud(); }, P = S.party(g), act = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), l = g.run.loot, mats = Object.values(l.mats).reduce((a, b) => a + b, 0), sp = P.filter((c) => c.sp > 0).length;
   const big = (t, icon, c, fn, o = {}) => plate(t, fn, { kind: 'tile', icon, c, ...o }), got = (id, t, c) => h('div', { class: 'row', style: 'gap:10px' }, slot(id, { color: c }), t);
   open(h('div', { class: 'win', style: 'left:190px;width:900px;top:20px;gap:14px;padding:14px 24px 20px' }, h('h2', { class: 'cap', style: 'font-size:32px' }, icon('m_walk'), '探索メニュー'),
-    enter(h('div', { class: 'camp' }, big('道具・回復', 'm_bag', '#d0963c', () => itemSheet(() => { se('bell'); g.bag.bell--; close(); home(); }), { first: true }), big('装備', 'm_equip', '#5f9a4c', () => equipSheet(P)), big('スキル', 'm_skill', '#4c78d0', () => skillSheet(P, true), { badge: sp || null }), big('地図', 'm_map', '#a8804c', bigMap))),
+    enter(h('div', { class: 'camp' }, big('アイテム', 'm_bag', '#d0963c', () => itemSheet(() => { se('bell'); g.bag.bell--; close(); home(); }), { first: true }), big('装備', 'm_equip', '#5f9a4c', () => equipSheet(P)), big('スキル', 'm_skill', '#4c78d0', () => skillSheet(P, true), { badge: sp || null }), big('地図', 'm_map', '#a8804c', bigMap))),
     enter(h('div', { class: 'camp' }, plate('音量設定', volumeSheet, { icon: 'm_sound', c: '#c08030' }), plate('操作説明', help, { icon: 'm_help', c: '#6c7cb0' }), plate('中断する', () => { store(); fade(() => app.go.title()); }, { icon: 'm_suspend', c: '#8a6ab0' }), plate('戻る', end, { icon: 'm_walk', c: '#4fa060', se: 'back' }))),
     h('div', { class: 'cols', style: 'grid-template-columns:330px 1fr' }, h('div', { class: 'box list', style: 'gap:6px' }, h('p', { style: 'color:#fff3cf', text: '今回の獲得品' }), got('m_gold', coins(l.gold), '#d0963c'), got('m_equip', `装備 ${l.gear.length}点`, '#5f9a4c'), got('m_deliver', `素材 ${mats}個`, '#a08850')),
       h('div', { class: 'box list', style: 'gap:6px' }, h('p', { style: 'color:#fff3cf', text: '受注中の依頼' }), act.length ? act.slice(0, 3).map((k) => { const q = QUESTS[k], n = S.questProgress(g, k), u = q.kind === 'map' ? '%' : ''; return h('div', { class: 'row' }, questSlot(k), h('div', { class: 'grow' }, h('div', { class: 'row sp', style: 'font-size:21px;line-height:1.4' }, q.name, h('span', { class: n >= q.need ? 'gold' : 'sub', text: n >= q.need ? '報告可' : `${n}/${q.need}${u}` })), bar(n, q.need, 'exp'))); }) : h('p', { class: 'sub', text: 'ありません。' }), act.length > 3 && h('p', { class: 'sub', text: `ほか${act.length - 3}件` })))), { back: end, keys: (e) => { if (e.code !== 'PadX') return false; end(); se('back'); return true; } });

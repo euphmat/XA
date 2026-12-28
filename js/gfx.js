@@ -3,7 +3,7 @@ import { JOBS, ENEMIES } from './data.js';
 import { WEAPON_ROW } from './weapon-map.js';
 
 export const W = 320, H = 180;
-const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_clinic', 'bg_tavern', 'icons', 'ui_win', 'ui_plate', 'ui_plate_on'];
+const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons', 'ui_win', 'ui_plate', 'ui_plate_on'];
 export const img = {};
 export function loadImages(onProgress) {
   let done = 0;

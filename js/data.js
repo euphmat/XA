@@ -71,29 +71,30 @@ export { GEAR, AFFIXES, UNIQUES, TIER_MAX, touches } from './gear.js';
 
 // floor は、依頼が掲示板に並ぶ階（その階に到達すると受注できる）と、報酬の装備の水準を表す
 export const QUESTS = {
-  map: { name: '地下1階の地図作成', from: '組合', text: '地下1階の6割以上を踏破してください。', kind: 'map', floor: 1, need: 60, gold: 300, items: { bell: 2 } },
+  map: { name: '地下1階の地図作成', from: 'ギルド', text: '地下1階の6割以上を踏破してください。', kind: 'map', floor: 1, need: 60, gold: 300, items: { bell: 2 } },
   wolves: { name: '苔狼の間引き', from: '猟師', text: '苔狼を6体討伐してください。', kind: 'kill', enemy: 'wolf', floor: 1, need: 6, gold: 220, gear: 1 },
-  herbs: { name: '薬草の調達', from: '施療院', text: '薬草を3個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'herb', floor: 1, need: 3, gold: 180, items: { potion2: 3 } },
-  stairs: { name: '下層への道', from: '組合', text: '地下2階へ続く階段を発見してください。', kind: 'flag', flag: 'stairs', floor: 1, need: 1, gold: 450, items: { tonic: 2 } },
+  herbs: { name: '薬草の調達', from: '宿屋', text: '薬草を3個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'herb', floor: 1, need: 3, gold: 180, items: { potion2: 3 } },
+  stairs: { name: '下層への道', from: 'ギルド', text: '地下2階へ続く階段を発見してください。', kind: 'flag', flag: 'stairs', floor: 1, need: 1, gold: 450, items: { tonic: 2 } },
   guardian: { name: '古の仮面の討伐', from: '学者', text: '遺跡の小部屋を守る、古の仮面を討伐してください。', kind: 'kill', enemy: 'guardian', floor: 1, need: 1, gold: 600, gear: 3 },
-  stag: { name: '樹冠の大鹿の討伐', from: '組合', text: '回廊を巡回する強敵、樹冠の大鹿を討伐してください。', kind: 'kill', enemy: 'stag', floor: 1, need: 1, gold: 1200, gear: 4 },
-  map2: { name: '地下2階の地図作成', from: '組合', text: '地下2階の6割以上を踏破してください。', kind: 'map', floor: 2, need: 60, gold: 700, items: { bell: 2, tonic: 2 } },
-  lotus: { name: '水蓮の実の調達', from: '根宿', text: '水蓮の実を4個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'lotus', floor: 2, need: 4, gold: 600, items: { potion2: 4 } },
+  stag: { name: '樹冠の大鹿の討伐', from: 'ギルド', text: '回廊を巡回する強敵、樹冠の大鹿を討伐してください。', kind: 'kill', enemy: 'stag', floor: 1, need: 1, gold: 1200, gear: 4 },
+  map2: { name: '地下2階の地図作成', from: 'ギルド', text: '地下2階の6割以上を踏破してください。', kind: 'map', floor: 2, need: 60, gold: 700, items: { bell: 2, tonic: 2 } },
+  lotus: { name: '水蓮の実の調達', from: '宿屋', text: '水蓮の実を4個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'lotus', floor: 2, need: 4, gold: 600, items: { potion2: 4 } },
   croc: { name: '霧纏いの大鰐の討伐', from: '漁師', text: '水郷を泳ぎ回る強敵、霧纏いの大鰐を討伐してください。', kind: 'kill', enemy: 'croc', floor: 2, need: 1, gold: 2000, gear: 3 },
   spiders: { name: '琥珀蜘蛛の間引き', from: '仕立屋', text: '琥珀蜘蛛を8体討伐してください。', kind: 'kill', enemy: 'spider', floor: 3, need: 8, gold: 1100, gear: 2 },
-  map3: { name: '地下3階の地図作成', from: '組合', text: '地下3階の6割以上を踏破してください。', kind: 'map', floor: 3, need: 60, gold: 1100, items: { bell: 2, salts: 2 } },
+  map3: { name: '地下3階の地図作成', from: 'ギルド', text: '地下3階の6割以上を踏破してください。', kind: 'map', floor: 3, need: 60, gold: 1100, items: { bell: 2, salts: 2 } },
   bear: { name: '紅葉熊の討伐', from: '猟師', text: '根窟に棲む強敵、紅葉熊を討伐してください。', kind: 'kill', enemy: 'bear', floor: 3, need: 1, gold: 3000, gear: 3 },
   moonstone: { name: '月長石の採掘', from: '学者', text: '月長石を4個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'moonstone', floor: 4, need: 4, gold: 1500, items: { tonic: 4 } },
-  map4: { name: '地下4階の地図作成', from: '組合', text: '地下4階の6割以上を踏破してください。', kind: 'map', floor: 4, need: 60, gold: 1600, items: { bell: 2, salts: 3 } },
+  map4: { name: '地下4階の地図作成', from: 'ギルド', text: '地下4階の6割以上を踏破してください。', kind: 'map', floor: 4, need: 60, gold: 1600, items: { bell: 2, salts: 3 } },
   golem: { name: '月影の巨像の討伐', from: '学者', text: '祭殿を見張る強敵、月影の巨像を討伐してください。', kind: 'kill', enemy: 'golem', floor: 4, need: 1, gold: 4200, gear: 4 },
-  lion: { name: '翠角の獅子の討伐', from: '組合', text: '聖域を巡る強敵、翠角の獅子を討伐してください。', kind: 'kill', enemy: 'lion', floor: 5, need: 1, gold: 5600, gear: 4 },
-  dragon: { name: '樹心の古竜', from: '組合', text: '聖域の最奥に眠る、樹心の古竜を討伐してください。', kind: 'kill', enemy: 'dragon', floor: 5, need: 1, gold: 12000, gear: 4 },
+  lion: { name: '翠角の獅子の討伐', from: 'ギルド', text: '聖域を巡る強敵、翠角の獅子を討伐してください。', kind: 'kill', enemy: 'lion', floor: 5, need: 1, gold: 5600, gear: 4 },
+  dragon: { name: '樹心の古竜', from: 'ギルド', text: '聖域の最奥に眠る、樹心の古竜を討伐してください。', kind: 'kill', enemy: 'dragon', floor: 5, need: 1, gold: 12000, gear: 4 },
 };
 
+// 町の施設。並び順は、町の画面の選択肢の順になる
 export const FACILITIES = [
-  { id: 'guild', name: '開拓者組合', npc: 0, mark: [30, 101], stand: 52, desc: '開拓者の登録、編成、スキルの習得、装備の変更を行います。', hello: '樹海へ挑む者は、皆ここから始まる。準備は念入りにな。' },
-  { id: 'shop', name: '樹紋商店', npc: 1, mark: [83, 91], stand: 46, desc: '道具と装備を売買します。素材を納品すると、品揃えが増えます。', hello: 'いらっしゃいませ。珍しい素材がございましたら、ぜひお見せください。' },
-  { id: 'inn', name: '根宿', npc: 2, mark: [213, 90], stand: 50, desc: '宿泊すると、全員のHPとTPが回復します。', hello: 'お疲れさまでございます。温かい食事をご用意しております。' },
-  { id: 'clinic', name: '施療院', npc: 3, mark: [254, 93], stand: 67, desc: '戦闘不能となった仲間を治療します。', hello: '負傷者はこちらへ。手遅れということは、まずありません。' },
+  { id: 'gate', name: '樹海', mark: [160, 80] },
+  { id: 'guild', name: 'ギルド', npc: 0, mark: [30, 101], stand: 52, desc: '冒険者の登録と、メンバーの編成を行います。', hello: '樹海へ挑む者は、皆ここから始まる。準備は念入りにな。' },
+  { id: 'shop', name: 'ショップ', npc: 1, mark: [83, 91], stand: 46, desc: 'アイテムと装備を売買します。素材を納品すると、品揃えが増えます。', hello: 'いらっしゃいませ。珍しい素材がございましたら、ぜひお見せください。' },
+  { id: 'inn', name: '宿屋', npc: 2, mark: [213, 90], stand: 50, desc: '宿泊すると、全員のHPとTPが回復します。戦闘不能の仲間は、治療費を加えて治療します。', hello: 'お疲れさまでございます。温かい食事をご用意しております。' },
   { id: 'tavern', name: '木洩れ日の酒場', short: '酒場', npc: 4, mark: [297, 103], stand: 48, desc: '依頼を受注し、達成後に報酬を受け取ります。', hello: 'よう、依頼なら掲示板に貼ってある。腕に見合ったものを選びな。' },
 ];

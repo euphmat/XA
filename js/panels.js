@@ -1,4 +1,4 @@
-// 町と探索中の両方で使用する画面（隊の状態、装備、スキル、道具）
+// 町と探索中の両方で使用する画面（隊の状態、装備、スキル、アイテム）
 import { app, store } from './app.js';
 import { h, btn, plate, coins, bar, tabs, open, close, paint, toast, deny, enter } from './ui.js';
 import { se } from './sound.js';
@@ -91,7 +91,7 @@ export function equipSheet(list) {
     const stock = g.gear.filter((x) => GEAR[x.base].slot === part && canEquip(c.job, x)).sort((a, b) => tierOf(b) - tierOf(a) || b.rarity - a.rarity), put = (uid) => { se(uid ? 'equip' : 'strip'); equip(g, c, part, uid); store(); redraw(); };
     const left = h('div', { class: 'scroll', style: 'padding:4px' }, charTabs(list, c, (x) => { c = x; redraw(); }));
     const mid = h('div', { class: 'list' }, Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return plate(h('span', { style: it ? `color:${gearColor(it)}` : 'color:#8aa598', text: it ? gearName(it) : 'なし' }), () => { part = k; redraw(); }, { icon: it ? gearSlot(it) : emptySlot(k), c: k === part ? '#4c78c0' : '#3f6a5c', kind: 'slim', sub: n, k: `s${k}`, pressed: k === part, burst: false, onsee: () => show(it) }); }),
-      h('div', { class: 'sub', style: 'margin-top:8px', text: `${SLOTS[part]}の所持品（${stock.length}）` }), h('div', { class: 'scroll list grow' }, stock.map((it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, onsee: () => show(it), right: rarityName(it) })), c.equip[part] && plate('装備を外す', () => put(null), { icon: 'm_close', c: '#8a5a5a', kind: 'slim', k: 'off' }), !stock.length && h('p', { class: 'sub', style: 'padding:6px 12px', text: '装備できる品を所持していません。' })));
+      h('div', { class: 'sub', style: 'margin-top:8px', text: `${SLOTS[part]}の所持数（${stock.length}）` }), h('div', { class: 'scroll list grow' }, stock.map((it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, onsee: () => show(it), right: rarityName(it) })), c.equip[part] && plate('装備を外す', () => put(null), { icon: 'm_close', c: '#8a5a5a', kind: 'slim', k: 'off' }), !stock.length && h('p', { class: 'sub', style: 'padding:6px 12px', text: '装備できる品を所持していません。' })));
     mid.style.minHeight = 0; paint(info, statTable(c));
     const w = h('div', { class: 'cols', style: 'grid-template-columns:240px minmax(0,1fr) 420px;grid-template-rows:minmax(0,1fr)' }, left, mid, info); w.style.gridColumn = '1/-1'; return w;
   }, { pic: 'm_equip' });
@@ -110,9 +110,9 @@ export function useItem(id, c) {
   g.bag[id]--; return null;
 }
 export function itemSheet(onReturn) {
-  const s = sheet('道具と所持品', (redraw) => {
+  const s = sheet('アイテム', (redraw) => {
     const g = app.g, info = h('div', { class: 'box scroll' }), ids = Object.keys(g.bag).filter((k) => g.bag[k] > 0), P = party(g), casters = P.flatMap((c) => usableSkills(c).filter((k) => SKILLS[k].field).map((k) => [c, k]));
-    const use = (id) => { const it = ITEMS[id]; if (it.field === 'return') { if (!onReturn) return deny('探索中に使用する道具です。'); s.end(); onReturn(); return; } pickAlly(`${it.name}を使用する相手`, (c) => (it.revive ? c.hp <= 0 : c.hp > 0), (_, c) => { const e = useItem(id, c); if (e) deny(e); else { se(it.revive ? 'revive' : it.heal || it.tp ? 'heal' : 'purge'); toast(`${c.name}に${it.name}を使用しました。`); store(); } redraw(); }); };
+    const use = (id) => { const it = ITEMS[id]; if (it.field === 'return') { if (!onReturn) return deny('探索中に使用するアイテムです。'); s.end(); onReturn(); return; } pickAlly(`${it.name}を使用する相手`, (c) => (it.revive ? c.hp <= 0 : c.hp > 0), (_, c) => { const e = useItem(id, c); if (e) deny(e); else { se(it.revive ? 'revive' : it.heal || it.tp ? 'heal' : 'purge'); toast(`${c.name}に${it.name}を使用しました。`); store(); } redraw(); }); };
     const cast = (c, id) => {
       const d = derive(c), sk = skillOf(d, id), lv = skillLevel(c, id, d), cost = costOf(c, id, d);
       const go = (list) => {
@@ -124,8 +124,8 @@ export function itemSheet(onReturn) {
       if (sk.target === 'allies') go(P.filter((x) => x.hp > 0 || sk.type === 'miracle')); else pickAlly(`${sk.name}の対象`, (t) => (sk.type === 'revive' ? t.hp <= 0 : t.hp > 0 && t.hp < derive(t).hp), (_, t) => go([t]));
     };
     const mats = Object.entries(g.mats).filter(([, n]) => n > 0), head = (id, text) => h('p', { class: 'row', style: 'gap:8px;color:#fff3cf' }, icon(id, 1), text);
-    paint(info, [h('h2', { class: 'cap', style: 'margin-bottom:10px' }, icon('m_deliver'), '素材'), mats.length ? h('div', { class: 'goods' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), h('span', { text: app.names.mats[k] })))) : h('p', { class: 'sub', text: '所持していません。' }), h('p', { class: 'sub', style: 'margin-top:12px', text: '素材は、町の商店へ納品できます。' })]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'scroll list' }, head('m_bag', '道具'), ids.map((id) => plate(ITEMS[id].name, () => use(id), { icon: itemSlot(id), c: ITEM_TINT[id], sub: ITEMS[id].desc, k: id, right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })) })), !ids.length && h('p', { class: 'sub', text: '所持していません。' }), casters.length ? h('div', { style: 'margin-top:6px' }, head('m_spell', 'スキル')) : null, casters.map(([c, k]) => { const cost = costOf(c, k); return plate(SKILLS[k].name, () => cast(c, k), { icon: skillSlot(k, SKILLS[k]), c: skillTint(SKILLS[k]), sub: `${c.name}（残りTP ${c.tp}）`, k: `${c.id}${k}`, right: h('span', { class: 'row', style: 'gap:5px' }, icon('s_tp'), String(cost)), off: c.hp <= 0 ? '戦闘不能のため、使用できません。' : c.tp < cost ? 'TPが不足しています。' : false }); })), info);
+    paint(info, [h('h2', { class: 'cap', style: 'margin-bottom:10px' }, icon('m_deliver'), '素材'), mats.length ? h('div', { class: 'goods' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), h('span', { text: app.names.mats[k] })))) : h('p', { class: 'sub', text: '所持していません。' }), h('p', { class: 'sub', style: 'margin-top:12px', text: '素材は、町のショップへ納品できます。' })]);
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'scroll list' }, head('m_bag', '所持しているアイテム'), ids.map((id) => plate(ITEMS[id].name, () => use(id), { icon: itemSlot(id), c: ITEM_TINT[id], sub: ITEMS[id].desc, k: id, right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })) })), !ids.length && h('p', { class: 'sub', text: '所持していません。' }), casters.length ? h('div', { style: 'margin-top:6px' }, head('m_spell', 'スキル')) : null, casters.map(([c, k]) => { const cost = costOf(c, k); return plate(SKILLS[k].name, () => cast(c, k), { icon: skillSlot(k, SKILLS[k]), c: skillTint(SKILLS[k]), sub: `${c.name}（残りTP ${c.tp}）`, k: `${c.id}${k}`, right: h('span', { class: 'row', style: 'gap:5px' }, icon('s_tp'), String(cost)), off: c.hp <= 0 ? '戦闘不能のため、使用できません。' : c.tp < cost ? 'TPが不足しています。' : false }); })), info);
   }, { pic: 'm_bag' });
 }
 export { RARITY, sellPrice, tabs };

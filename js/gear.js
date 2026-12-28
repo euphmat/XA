@@ -180,7 +180,7 @@ export const UNIQUES = {
   whiteguard: { name: '白亜の聖鎧', base: 'mail6', floor: 5, job: 'guard', tint: '#fff0c0', fixed: [['hpp', 18, 28], ['vit', 8, 13]], grant: { fortress: 1 }, alter: { fortress: { rally: .1 } }, text: '未習得でも、城塞の陣を使用できます。城塞の陣の使用時に、味方全員のHPが10%回復します。' },
   /* ==== 装飾 ==== */
   hunter: { name: '狩人の牙飾り', base: 'charm2', floor: 1, tint: '#e8c890', fixed: [['agi', 3, 5], ['crit', 4, 8]], on: { killtp: 6 }, text: '敵が倒れるたびに、自分のTPが6回復します。' },
-  alchemy: { name: '調合師の指輪', base: 'charm3', floor: 1, tint: '#70e0a0', fixed: [['int', 2, 5], ['tpf', 5, 10]], on: { itemall: 1 }, text: '戦闘中に自分が使用する回復の道具が、味方全員に効果を発揮します。' },
+  alchemy: { name: '調合師の指輪', base: 'charm3', floor: 1, tint: '#70e0a0', fixed: [['int', 2, 5], ['tpf', 5, 10]], on: { itemall: 1 }, text: '戦闘中に自分が使用する回復のアイテムが、味方全員に効果を発揮します。' },
   crown: { name: '樹冠の角飾り', base: 'charm4', floor: 1, from: ['stag'], tint: '#c8e878', fixed: [['str', 3, 6], ['int', 3, 6]], on: { first: 45 }, text: '戦闘の1ターン目に与える損害が、45%増加します。' },
   relicring: { name: '古の核環', base: 'charm4', floor: 1, from: ['guardian'], tint: '#60e8f0', fixed: [['int', 3, 6], ['crit', 5, 9]], on: { weakp: 30 }, text: '弱点を突いた際の損害が、30%増加します。' },
   unbowed: { name: '不屈の証', base: 'charm4', floor: 1, job: 'guard', tint: '#ff7060', fixed: [['vit', 3, 6], ['hpp', 8, 14]], grant: { endure: 1 }, on: { rise: .5 }, text: '未習得でも、不屈が発動します。発動すると、HPが半分まで回復します。' },

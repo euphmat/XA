@@ -1,4 +1,4 @@
-// 開拓者の能力計算と成長
+// 冒険者の能力計算と成長
 import { JOBS, SKILLS, STATS, UNIQUES, TIERS, PATHS, skillsOf } from './data.js';
 import { skillOf } from './powers.js';
 

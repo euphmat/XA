@@ -60,3 +60,18 @@ test('探索の途中で保存したデータも、そのまま再開できる',
   const g = start(); S.startRun(g); g.run.foes[0].at = 9; const old = JSON.parse(JSON.stringify(g)); old.floor = { seen: {}, walked: {} }; delete old.floors; delete old.depth; delete old.run.past; delete old.run.here; old.run.steps = 31; delete old.run.floor; old.run.floor = 1;
   store['xa-save-1'] = JSON.stringify(old); const h = S.load(); assert.equal(h.depth, 1); assert.equal(h.run.here, 31); assert.equal(h.run.foes[0].at, 9); S.moveFloor(h, 2); S.moveFloor(h, 1); assert.equal(h.run.foes[0].at, 9);
 });
+
+test('冒険者は30人まで登録でき、編成は4人までとなる', () => {
+  const g = S.newGame(); for (let i = 0; i < 30; i++) assert.ok(S.addChar(g, `冒険者${i}`, 'mage', 0)); assert.equal(S.addChar(g, '31人目', 'mage', 0), null); assert.equal(g.roster.length, 30); assert.equal(g.party.length, 4);
+});
+
+test('宿泊費には、戦闘不能の仲間の治療費が加わる', () => {
+  const g = start(); g.gold = 1000; const plain = S.innBill(g); assert.equal(plain.cure, 0); assert.equal(plain.total, plain.base); S.addChar(g, '待機', 'mage', 0);
+  const [a, b] = [g.roster[1], g.roster[4]]; a.hp = b.hp = 0; a.ail = { poison: 1 }; g.roster[0].hp = 1; const bill = S.innBill(g); assert.equal(bill.base, plain.base); assert.equal(bill.total, plain.base + S.cureCost(a) + S.cureCost(b)); assert.deepEqual(bill.down, [a, b]);
+  assert.ok(S.stayInn(g)); assert.equal(g.gold, 1000 - bill.total); for (const c of g.roster) { assert.equal(c.hp, derive(c).hp); assert.deepEqual(c.ail, {}); } assert.equal(S.innBill(g).cure, 0);
+});
+
+test('治療費が不足する場合は、編成中の仲間から順に、支払える人数だけを治療する', () => {
+  const g = start(); S.addChar(g, '待機', 'mage', 0); g.roster[4].hp = 0; g.roster[2].hp = 0; g.gold = S.innBill(g).base + S.cureCost(g.roster[2]); const b = S.innBill(g); assert.ok(b.total > g.gold); assert.deepEqual(b.able, [g.roster[2]]);
+  assert.ok(S.stayInn(g)); assert.equal(g.gold, 0); assert.ok(g.roster[2].hp > 0); assert.equal(g.roster[4].hp, 0); const day = g.day; assert.equal(S.stayInn(g), false); assert.equal(g.day, day);
+});
