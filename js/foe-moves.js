@@ -2,10 +2,9 @@
 import { RAMP, ease, TAU, clamp, dot, disc, line, glow, arc, cut, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
 import { snd, rnd, reach, go, jump, lift, toss } from './motion.js';
 
-/** 口や胸など、技の起点の位置。敵の絵の左上からの座標 */
-const SPOT = { frog: [27, 15], jelly: [15, 18], pitcher: [16, 9], wisp: [15, 17], owl: [15, 13], sentinel: [27, 6], knight: [28, 14], lizard: [28, 17], serpent: [24, 12], croc: [58, 36], bear: [46, 20], golem: [32, 31], lion: [54, 26], dragon: [88, 36] };
-const HEART = [55, 61], HORN = { lion: [48, 6], dragon: [80, 8] };
-const from = (u, p = SPOT[u.src.id] || [u.w / 2, u.w / 2]) => [u.cx - u.w / 2 + p[0], u.fy - u.alt - u.w + p[1]];
+/** 口や胸など、技の起点の位置。敵の絵の左上からの座標。enemies.js の mouth、または head */
+const HEART = [71, 93], HORN = { lion: [56, 22], dragon: [96, 40] };
+const from = (u, p = u.src.e.mouth || u.src.e.head || [u.w / 2, u.w / 2]) => [u.cx - u.w / 2 + p[0], u.fy - u.alt - u.w + p[1]];
 const each = async (c, gap, fn) => { for (let i = 0; i < c.count; i++) { fn(c.target(i), i); await c.S.wait(gap); } };
 const shut = (c) => { for (let i = 0; i < c.count; i++) c.hit(i); };
 /** 周囲の光を (x, y) へ吸い寄せる。at は位置を返す関数 */
