@@ -1,5 +1,5 @@
 # 町の全景。世界樹、段丘、石畳、草木を組み立て、描画の素材（EXR）を書き出す
-# 例: python scene.py -- 出力先.exr 倍率(%) サンプル数
+# 例: python scene.py -- 出力先.exr 倍率(%) サンプル数 dusk 再利用用の保存先.blend（後ろの2つは省略可。色調は dusk または day）
 import sys, math, time, json, os
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 import bpy
@@ -192,7 +192,7 @@ def town():
     for x, y, z, s, k, rz in ((-20, 14.4, 11.4, .8, 0, 10), (-15.4, 18.6, 11.4, .8, 1, 6), (20.4, 14.4, 11.4, .8, 2, -10), (15.4, 18.8, 11.4, .8, 0, -6), (-25.4, 18, 17.6, .8, 3, 8), (25.6, 17.6, 17.6, .8, 1, -8), (-19, 21, 33.2, .7, 2, 0), (17, 13.6, 25.6, .62, 3, 0), (-17, 13.6, 25.6, .62, 1, 0)): cottage(m, x, y, z, s, RO[k], rz)
     m.build(); say('cottages')
     m = Mesh('props'); fountain(m, 0, -7.6)
-    for s in (-1, 1): lantern(m, s * 4.1, -16.6, 3.0, 1.3, post=0); lantern(m, s * 3.9, -24, 3.0, 1.3, post=0); lantern(m, s * 5.6, 3.6, 7.2, 1.2, post=4.5)
+    for s in (-1, 1): lantern(m, s * 4.1, -16.6, 3.0, 1.3, post=0); lantern(m, s * 3.9, -24, 2.3, 1.3, post=0); lantern(m, s * 5.6, 3.6, 7.2, 1.2, post=4.5)
     m.build(); nature(); say('nature')
 
 if __name__ == '__main__':

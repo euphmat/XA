@@ -151,14 +151,14 @@ class Mesh:
         V = np.stack([p - u * z * 1.1, p - v * z * .55, p + u * z * 1.1, p + v * z * .55], 1).reshape(-1, 3); M = np.array(s.T[-1]); W = V @ M[:3, :3].T + M[:3, 3]
         e = np.clip((nr[:, 2] * .5 + .5) * .8 + (rr - .75) * .9 + (R.rand(n) - .5) * .35, 0, .999); cc = np.array([rgb(q) for q in cols])[(e * len(cols)).astype(int)]; cc = np.clip(cc * (.9 + .2 * R.rand(n))[:, None] + (R.rand(n, 3) - .5) * .025, 0, 1); nn = nr @ M[:3, :3].T
         s.F += (np.arange(4 * n).reshape(n, 4) + s.n).tolist(); s.M += [mat] * n; s.Cc += list(cc); s.S += [True] * n; s.UV += [[(0, 0), (1, 0), (1, 1), (0, 1)]] * n; s.Nn += [[q] * 4 for q in nn]; s.V.append(W); s.n += 4 * n
-    def build(s, coll=None):
+    def build(s):
         me = bpy.data.meshes.new(s.name); V = np.concatenate(s.V); me.from_pydata(V.tolist(), [], s.F); names = sorted(set(s.M))
         for n in names: me.materials.append(MATS[n])
         me.polygons.foreach_set('material_index', [names.index(m) for m in s.M]); me.polygons.foreach_set('use_smooth', s.S)
         uv = me.uv_layers.new(name='UV'); uv.data.foreach_set('uv', np.array([c for f in s.UV for c in f], float).ravel())
         col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); L = np.concatenate([np.tile(np.append(lin(c), 1), (len(f), 1)) for c, f in zip(s.Cc, s.F)]); col.data.foreach_set('color', L.ravel())
         if any(n is not None for n in s.Nn):
-            me.update(); base = [None] * len(s.F); nm = []
+            me.update(); nm = []
             for f, n in zip(s.F, s.Nn): nm += [tuple(x) for x in n] if n is not None else [(0, 0, 0)] * len(f)
             me.normals_split_custom_set(nm)
         me.update(); o = bpy.data.objects.new(s.name, me); o.pass_index = s.idx; bpy.context.scene.collection.objects.link(o); return o
@@ -175,10 +175,10 @@ def light(kind, loc, energy, color, size=1., rot=None):
 def setup(w, h, samples, cam, dist_w, horizon, pct=100):
     """cam は視点。dist_w は (距離, その距離で画面に収まる幅)。horizon は上端からの割合"""
     s = bpy.context.scene; s.render.engine = 'CYCLES'; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, h, pct; c = s.cycles; c.samples = samples; c.use_denoising = True; c.max_bounces = 5; c.transparent_max_bounces = 6; c.sample_clamp_indirect = 4; c.use_adaptive_sampling = True; c.adaptive_threshold = .02
-    s.render.film_transparent = True; s.view_settings.view_transform = 'Raw' if False else 'Standard'
+    s.render.film_transparent = True; s.view_settings.view_transform = 'Standard'
     d = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', d); s.collection.objects.link(o); o.location = cam; o.rotation_euler = (math.pi / 2, 0, 0); d.sensor_fit = 'HORIZONTAL'; d.sensor_width = 36; d.lens = 36 * dist_w[0] / dist_w[1]; d.clip_end = 1000; d.shift_y = (horizon - .5) * h / w; s.camera = o
     v = s.view_layers[0]; v.use_pass_z = v.use_pass_normal = v.use_pass_object_index = v.use_pass_position = True
-    s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(s.render.image_settings, 'media_type') else None; s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth = '32'; s.render.threads_mode = 'AUTO'
+    s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'; s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth = '32'; s.render.threads_mode = 'AUTO'
 def world(top, bottom, strength):
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; N, K = w.node_tree.nodes, w.node_tree.links; g = N.new('ShaderNodeTexCoord'); s = N.new('ShaderNodeSeparateXYZ'); r = N.new('ShaderNodeValToRGB'); K.new(g.outputs['Generated'], s.inputs[0]); m = N.new('ShaderNodeMapRange'); m.inputs[1].default_value = -1; K.new(s.outputs['Z'], m.inputs[0]); K.new(m.outputs[0], r.inputs[0])
     r.color_ramp.elements[0].color = (*lin(rgb(bottom)), 1); r.color_ramp.elements[0].position = .4; r.color_ramp.elements[1].color = (*lin(rgb(top)), 1); b = next(n for n in N if n.type == 'BACKGROUND'); K.new(r.outputs[0], b.inputs[0]); b.inputs[1].default_value = strength
