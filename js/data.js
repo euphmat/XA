@@ -127,67 +127,8 @@ export const ITEMS = {
   bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
 };
 
-// 装備の基本性能。unlock がある品は、素材の納品後に店へ並ぶ
-export const GEAR = {
-  sword1: { name: '鉄の剣', slot: 'weapon', kind: 'sword', look: 'iron', tier: 1, atk: 13, price: 120 },
-  sword2: { name: '狼牙の剣', slot: 'weapon', kind: 'sword', look: 'fang', tier: 2, atk: 18, price: 320, unlock: { fang: 5 } },
-  sword3: { name: '翡翠の剣', slot: 'weapon', kind: 'sword', look: 'jade', tier: 3, atk: 24, price: 780, unlock: { shell: 8, resin: 2 } },
-  mace1: { name: '鉄の鎚矛', slot: 'weapon', kind: 'mace', look: 'iron', tier: 1, atk: 12, price: 120 },
-  mace2: { name: '牙付きの鎚矛', slot: 'weapon', kind: 'mace', look: 'fang', tier: 2, atk: 17, price: 320, unlock: { fang: 4, shard: 2 } },
-  mace3: { name: '翡翠の鎚矛', slot: 'weapon', kind: 'mace', look: 'jade', tier: 3, atk: 23, price: 780, unlock: { shell: 6, shard: 4 } },
-  staff1: { name: '若枝の杖', slot: 'weapon', kind: 'staff', look: 'iron', tier: 1, atk: 5, mat: 12, price: 120 },
-  staff2: { name: '白骨の杖', slot: 'weapon', kind: 'staff', look: 'fang', tier: 2, atk: 7, mat: 17, price: 320, unlock: { dust: 5 } },
-  staff3: { name: '翡翠の杖', slot: 'weapon', kind: 'staff', look: 'jade', tier: 3, atk: 9, mat: 23, price: 780, unlock: { dust: 8, resin: 2 } },
-  knife1: { name: '採集の小刀', slot: 'weapon', kind: 'knife', look: 'iron', tier: 1, atk: 9, mat: 7, price: 110 },
-  knife2: { name: '牙の小刀', slot: 'weapon', kind: 'knife', look: 'fang', tier: 2, atk: 13, mat: 11, price: 300, unlock: { fang: 3, herb: 3 } },
-  knife3: { name: '翡翠の小刀', slot: 'weapon', kind: 'knife', look: 'jade', tier: 3, atk: 17, mat: 15, price: 740, unlock: { shell: 5, herb: 8 } },
-  cloth1: { name: '旅人の服', slot: 'body', kind: 'light', tier: 1, def: 4, mdf: 3, price: 60 },
-  cloth2: { name: '苔織りの外套', slot: 'body', kind: 'light', tier: 2, def: 7, mdf: 7, price: 240, unlock: { mossfur: 4 } },
-  cloth3: { name: '燐光の長衣', slot: 'body', kind: 'light', tier: 3, def: 10, mdf: 12, price: 620, unlock: { mossfur: 6, dust: 6 } },
-  mail1: { name: '革の胴当て', slot: 'body', kind: 'heavy', tier: 1, def: 7, mdf: 1, price: 90 },
-  mail2: { name: '甲殻の胴当て', slot: 'body', kind: 'heavy', tier: 2, def: 12, mdf: 3, price: 280, unlock: { shell: 5 } },
-  mail3: { name: '石面の胸甲', slot: 'body', kind: 'heavy', tier: 3, def: 17, mdf: 6, price: 700, unlock: { shell: 8, shard: 6 } },
-  cap1: { name: '布の頭巾', slot: 'head', kind: 'light', tier: 1, def: 2, mdf: 2, price: 40 },
-  cap2: { name: '毛皮の帽子', slot: 'head', kind: 'light', tier: 2, def: 4, mdf: 4, price: 160, unlock: { mossfur: 2 } },
-  helm2: { name: '石面の兜', slot: 'head', kind: 'heavy', tier: 2, def: 7, mdf: 2, price: 190, unlock: { shard: 4 } },
-  helm3: { name: '翡翠の兜', slot: 'head', kind: 'heavy', tier: 3, def: 10, mdf: 4, price: 480, unlock: { shell: 7, shard: 5 } },
-  charm1: { name: '木彫りの護符', slot: 'acc', kind: 'any', tier: 1, hp: 8, price: 80 },
-  charm2: { name: '牙の首飾り', slot: 'acc', kind: 'any', tier: 2, atk: 4, price: 220, unlock: { fang: 6 } },
-  charm3: { name: '燐光の指輪', slot: 'acc', kind: 'any', tier: 2, mat: 4, price: 220, unlock: { dust: 4 } },
-  charm4: { name: '琥珀の腕輪', slot: 'acc', kind: 'any', tier: 3, hp: 16, tp: 6, price: 520, unlock: { resin: 5 } },
-};
-
-// 特殊効果。range は [最小, 最大]（tier 1）、step は tier ごとの加算
-export const AFFIXES = {
-  str: { label: '力', prefix: '剛力の', range: [1, 3], step: 1, slots: ['weapon', 'body', 'acc'] },
-  vit: { label: '体', prefix: '堅牢な', range: [1, 3], step: 1, slots: ['head', 'body', 'acc'] },
-  int: { label: '知', prefix: '叡智の', range: [1, 3], step: 1, slots: ['weapon', 'head', 'acc'] },
-  agi: { label: '速', prefix: '疾風の', range: [1, 3], step: 1, slots: ['weapon', 'head', 'body', 'acc'] },
-  luk: { label: '運', prefix: '幸運の', range: [1, 4], step: 1, slots: ['head', 'acc'] },
-  hpp: { label: '最大HP', unit: '%', prefix: '生命の', range: [4, 9], step: 2, slots: ['head', 'body', 'acc'] },
-  tpf: { label: '最大TP', prefix: '清明な', range: [2, 5], step: 2, slots: ['head', 'body', 'acc'] },
-  atkp: { label: '攻撃力', unit: '%', prefix: '鋭利な', range: [4, 9], step: 2, slots: ['weapon', 'acc'] },
-  matp: { label: '術攻撃力', unit: '%', prefix: '輝く', range: [4, 9], step: 2, slots: ['weapon', 'acc'] },
-  defp: { label: '防御力', unit: '%', prefix: '重厚な', range: [5, 11], step: 2, slots: ['head', 'body'] },
-  crit: { label: '会心率', unit: '%', prefix: '必中の', range: [3, 7], step: 1, slots: ['weapon', 'acc'] },
-  leech: { label: '与えた損害をHPとして吸収', unit: '%', prefix: '渇望の', range: [2, 4], step: 1, slots: ['weapon'] },
-  efire: { label: '通常攻撃に炎の追加損害', prefix: '烈火の', range: [5, 10], step: 4, slots: ['weapon'] },
-  eice: { label: '通常攻撃に氷の追加損害', prefix: '凍てつく', range: [5, 10], step: 4, slots: ['weapon'] },
-  evolt: { label: '通常攻撃に雷の追加損害', prefix: '雷鳴の', range: [5, 10], step: 4, slots: ['weapon'] },
-  tpr: { label: '戦闘終了時のTP回復', prefix: '静謐な', range: [1, 2], step: 1, slots: ['head', 'body', 'acc'] },
-  mf: { label: '良い装備の発見率', unit: '%', prefix: '探求者の', range: [8, 18], step: 4, slots: ['head', 'acc'] },
-  xp: { label: '獲得経験値', unit: '%', prefix: '学び手の', range: [4, 9], step: 2, slots: ['head', 'acc'] },
-  ward: { label: '状態異常を防ぐ確率', unit: '%', prefix: '清めの', range: [15, 30], step: 8, slots: ['head', 'body', 'acc'] },
-  skill: { label: 'スキル', prefix: '継承の', range: [1, 1], step: 0, slots: ['weapon', 'body', 'acc'] },
-};
-
-// 固有品。effect はスキルの挙動を変える
-export const UNIQUES = {
-  gale: { name: '翠嵐', base: 'sword2', look: 'relic', fixed: [['agi', 4], ['atkp', 12]], tint: '#58d0a0', effect: 'whirl2', text: '旋風斬りが、続けて2回発動します。' },
-  warden: { name: '樹守', base: 'mace2', look: 'relic', fixed: [['vit', 5], ['hpp', 12]], tint: '#e0844c', effect: 'coverheal', text: '全体防御の使用時に、味方全員のHPが回復します。' },
-  firefly: { name: '蛍火', base: 'staff2', look: 'relic', fixed: [['int', 4], ['matp', 10]], tint: '#ffb040', effect: 'fireall', text: '炎の術が、敵全体に広がります（威力は7割）。' },
-  dew: { name: '朝露', base: 'knife2', look: 'relic', fixed: [['int', 4], ['tpf', 10]], tint: '#68b8f0', effect: 'healcure', text: '手当てが、状態異常も治療します。' },
-};
+// 装備、付加性能、固有装備の定義は gear.js
+export { GEAR, AFFIXES, UNIQUES, TIER_MAX, touches } from './gear.js';
 
 export const QUESTS = {
   map: { name: '地下1階の地図作成', from: '組合', text: '地下1階の6割以上を踏破してください。', kind: 'map', need: 60, gold: 300, items: { bell: 2 } },

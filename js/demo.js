@@ -4,7 +4,8 @@ import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, takeTurn } from './battle.js';
 import { newChar, derive } from './chars.js';
-import { SKILLS, JOBS } from './data.js';
+import { JOBS } from './data.js';
+import { skillOf } from './powers.js';
 import { party } from './state.js';
 import { makeRng } from './rng.js';
 
@@ -17,7 +18,7 @@ export function troupe(c) {
 }
 /** 実演の準備。view は表示する canvas、frame(時刻) は毎回の描画、play() は1度の実演 */
 export function makeDemo(c, id) {
-  const s = SKILLS[id], cast = troupe(c), me = cast.indexOf(c), down = s.type === 'revive' || s.type === 'miracle';
+  const s = skillOf(derive(c), id), cast = troupe(c), me = cast.indexOf(c), down = s.type === 'revive' || s.type === 'miracle';
   const P = cast.map((x, i) => { const t = structuredClone(x), d = derive(t); return { ...t, ail: {}, tp: i === me ? 999 : Math.floor(d.tp * .3), hp: i === me ? Math.ceil(d.hp * .8) : down && i !== (me ? 0 : 1) ? 0 : Math.ceil(d.hp * (s.type === 'heal' ? .3 : .7)), skills: i === me ? { ...t.skills, [id]: Math.max(1, t.skills[id] || 0) } : t.skills }; });
   const B = makeBattle(P, FOES, rng, {}); for (const f of B.foes) { f.hp = f.max = 99999; f.e = { ...f.e, mod: {} }; } // 弱点と耐性は、実演では明かさない
   B.queue = [B.allies[me]]; const S = makeArena(P, B, SPOTS); for (const u of [...S.A, ...S.F]) u.ox = 0;

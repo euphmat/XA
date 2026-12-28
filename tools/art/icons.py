@@ -741,7 +741,8 @@ def build(only=None):
     return out
 if __name__=='__main__':
     import json
-    A=build();n=len(A);rows=-(-n//COLS);sm=list(SMALL);sr=-(-len(sm)//32);W=Image.new('RGBA',(COLS*26,rows*26+sr*13));M={}
+    import gear_icons,icons # 装備のアイコンを、部品と同じ登録先（モジュール icons）に加える
+    A=icons.build();n=len(A);rows=-(-n//COLS);sm=list(SMALL);sr=-(-len(sm)//32);W=Image.new('RGBA',(COLS*26,rows*26+sr*13));M={}
     for i,k in enumerate(A): x,y=i%COLS*26+1,i//COLS*26+1;W.paste(A[k],(x,y));M[k]=[x,y]
     for i,k in enumerate(sm): x,y=i%32*13,rows*26+i//32*13;W.paste(small(k),(x,y));M[k]=[x,y]
     q=W.quantize(255,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE) if False else W

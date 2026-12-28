@@ -4,7 +4,7 @@ import { derive, gainExp, newChar, restore, skillLevel, clampVitals } from './ch
 import { canEquip, plainGear, rollGear, sellPrice } from './items.js';
 
 const KEY = 'xa-save-1';
-export const PARTY_MAX = 4, ROSTER_MAX = 8, STASH_MAX = 60;
+export const PARTY_MAX = 4, ROSTER_MAX = 8, STASH_MAX = 100;
 
 export function newGame() {
   return {
@@ -49,7 +49,10 @@ export function equip(g, c, slot, uid) {
 export const unlocked = (g, def) => Object.entries(def.unlock || {}).every(([m, n]) => (g.given[m] || 0) >= n);
 export const shopItems = (g) => Object.keys(ITEMS).filter((k) => unlocked(g, ITEMS[k]));
 export const shopGear = (g) => Object.keys(GEAR).filter((k) => unlocked(g, GEAR[k]));
-export const lockedGoods = (g) => [...Object.entries(ITEMS), ...Object.entries(GEAR)].filter(([, d]) => !unlocked(g, d)).map(([id, d]) => ({ id, ...d }));
+/** 納品後に並ぶ品。素材が未実装の品は含まない */
+export const lockedGoods = (g) => [...Object.entries(ITEMS), ...Object.entries(GEAR)].filter(([, d]) => !unlocked(g, d) && Object.keys(d.unlock).every((m) => MATERIALS[m])).map(([id, d]) => ({ id, ...d }));
+/** 店の一覧に、品名と納品の条件を表示するか。深い階層の品は、素材を1種類でも入手した後に表示する */
+export const hinted = (g, d) => (d.tier || 1) <= 2 || Object.keys(d.unlock).some((m) => g.mats[m] !== undefined || g.given[m]);
 export function buyItem(g, id) { if (g.gold < ITEMS[id].price || (g.bag[id] || 0) >= 20) return false; g.gold -= ITEMS[id].price; g.bag[id] = (g.bag[id] || 0) + 1; return true; }
 export function buyGear(g, id) { if (g.gold < GEAR[id].price || g.gear.length >= STASH_MAX) return false; g.gold -= GEAR[id].price; g.gear.push(plainGear(id, nextUid(g))); return true; }
 export function sellGear(g, uid) { const i = g.gear.findIndex((x) => x.uid === uid); if (i < 0 || g.gear[i].lock) return 0; const p = sellPrice(g.gear[i]); g.gear.splice(i, 1); g.gold += p; return p; }
@@ -129,10 +132,10 @@ export function battleRewards(g, B, rng) {
   for (const f of B.foes) {
     const e = f.e; out.exp += e.exp; out.gold += Math.round(e.gold * rng.range(.8, 1.2)); g.kills[f.id] = (g.kills[f.id] || 0) + 1;
     for (const [m, p] of e.mats) if (rng.chance(p)) out.mats[m] = (out.mats[m] || 0) + 1;
-    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: level + 2, minRarity: e.drop.rarity, luck: sum('mf'), unique: e.drop.unique }));
-    else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level, luck: sum('mf') }));
+    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: level + 1, minRarity: e.drop.rarity, luck: sum('mf'), unique: e.drop.unique, from: f.id }));
+    else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level, luck: sum('mf'), unique: .02, from: f.id }));
   }
-  gainLoot(g, out);
+  out.gold = Math.round(out.gold * (1 + sum('goldp') / 100)); gainLoot(g, out);
   for (const c of live) {
     const d = derive(c), up = gainExp(c, Math.round(out.exp * (1 + (d.fx.xp || 0) / 100)));
     if (up) out.ups.push({ c, up });

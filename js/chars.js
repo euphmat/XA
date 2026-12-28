@@ -1,5 +1,6 @@
 // 開拓者の能力計算と成長
 import { JOBS, SKILLS, STATS, UNIQUES, TIERS, PATHS, skillsOf } from './data.js';
+import { skillOf } from './powers.js';
 
 export const MAX_LEVEL = 40;
 export const expToNext = (lv) => Math.round(34 * lv ** 1.55);
@@ -11,26 +12,37 @@ export function newChar(id, name, job, look = 0) {
   return c;
 }
 
-/** 装備を含めた能力値。affix は同種を合算する */
+/** 系統のスキル Lv+（path）が対象とするスキル */
+const pathIds = (a) => PATHS[a.job][a.path].ids;
+/**
+ * 装備を含めた能力値。付加性能は同種を合算する。
+ * alter、grant、open は、固有装備によるスキルの変化、未習得でも使用できるスキル、戦闘開始時の強化（内容は gear.js の UNIQUES）
+ */
 export function derive(c) {
-  const j = JOBS[c.job], s = {}, fx = {}, plus = {}, effects = new Set(), add = { atk: 0, mat: 0, def: 0, mdf: 0, hp: 0, tp: 0 };
+  const j = JOBS[c.job], s = {}, fx = {}, plus = {}, alter = {}, grant = {}, open = {}, add = { atk: 0, mat: 0, def: 0, mdf: 0, hp: 0, tp: 0 };
   for (const k of Object.keys(STATS)) s[k] = j.base[k] + j.grow[k] * (c.lv - 1);
   for (const it of Object.values(c.equip)) {
     if (!it) continue;
     for (const k in it.stats) add[k] += it.stats[k];
     for (const a of it.affixes) {
       if (a.id === 'skill') plus[a.skill] = (plus[a.skill] || 0) + a.v;
+      else if (a.id === 'path') { if (a.job === c.job) for (const id of pathIds(a)) plus[id] = (plus[id] || 0) + a.v; }
+      else if (a.id === 'elem') fx[`p${a.el}`] = (fx[`p${a.el}`] || 0) + a.v;
       else if (a.id in s) s[a.id] += a.v;
       else fx[a.id] = (fx[a.id] || 0) + a.v;
     }
-    if (it.unique) effects.add(UNIQUES[it.unique].effect);
+    const u = UNIQUES[it.unique]; if (!u) continue;
+    for (const k in u.on) fx[k] = (fx[k] || 0) + u.on[k];
+    for (const id in u.alter) (alter[id] ||= []).push({ key: it.unique, a: u.alter[id] });
+    for (const id in u.grant) if (SKILLS[id].job === c.job) { const g = grant[id] ||= { lv: 0, by: [] }; g.lv = Math.max(g.lv, u.grant[id]); g.by.push(it.unique); }
+    for (const k in u.open) open[k] = [...u.open[k], it.unique];
   }
   for (const id in c.skills) if (c.skills[id] && SKILLS[id]?.fx) for (const k in SKILLS[id].fx) fx[k] = (fx[k] || 0) + SKILLS[id].fx[k](c.skills[id] + (plus[id] || 0)); // 常時発動のスキル
   s.agi *= 1 + (fx.agip || 0) / 100;
   for (const k in s) s[k] = Math.floor(s[k]);
   const pct = (v, p) => Math.round(v * (1 + (p || 0) / 100));
   return {
-    ...s, fx, plus, effects,
+    ...s, job: c.job, fx, plus, alter, grant, open,
     hp: pct(j.base.hp + j.grow.hp * (c.lv - 1) + s.vit * 1.2 + add.hp, fx.hpp),
     tp: pct(j.base.tp + j.grow.tp * (c.lv - 1) + add.tp + (fx.tpf || 0), fx.tpp),
     atk: pct(s.str + add.atk, fx.atkp), mat: pct(s.int + add.mat, fx.matp),
@@ -39,12 +51,14 @@ export function derive(c) {
   };
 }
 
-/** 装備の加算を含めた習得レベル。未習得の技は、加算があっても使用できない */
+/** 装備の加算を含めた習得レベル。未習得の技は、装備による Lv+ があっても使用できない（固有装備の grant を除く） */
 export function skillLevel(c, id, d = derive(c)) {
-  const base = c.skills[id] || 0;
+  const base = Math.max(c.skills[id] || 0, d.grant[id]?.lv || 0);
   return base ? base + (d.plus[id] || 0) : 0;
 }
-export const usableSkills = (c) => skillsOf(c.job).filter((k) => SKILLS[k].type !== 'passive' && c.skills[k]);
+export const usableSkills = (c, d = derive(c)) => skillsOf(c.job).filter((k) => SKILLS[k].type !== 'passive' && (c.skills[k] || d.grant[k]));
+/** 消費TP。装備による Lv+ では増加しない */
+export const costOf = (c, id, d = derive(c)) => Math.max(1, Math.round(skillOf(d, id).cost(c.skills[id] || 1)));
 /** スキルによる回復量。乱数は含まない */
 export const healPower = (d, s, lv) => (d.mat * 1.15 + 8) * s.power(lv) * (1 + (d.fx.pheal || 0) / 100);
 /** 習得の条件と、それぞれを満たしているか。[{ lv | id, need, now, ok }] */

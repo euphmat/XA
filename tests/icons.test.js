@@ -17,3 +17,6 @@ test('アイコンの位置が、画像の範囲に収まる', () => {
   const png = readFileSync(new URL('../assets/icons.png', import.meta.url)); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], ATLAS);
   for (const [k, [x, y]] of Object.entries(MAP)) { const n = k.startsWith('s_') ? 12 : 24; assert.ok(x + n <= ATLAS[0] && y + n <= ATLAS[1], k); }
 });
+test('アイコンの名前を共有する id が、種類をまたいで重複していない', () => {
+  const all = [ITEMS, MATERIALS, GEAR, UNIQUES, SKILLS].flatMap(Object.keys); assert.deepEqual(all.filter((k, i) => all.indexOf(k) !== i), []);
+});

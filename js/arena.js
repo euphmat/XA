@@ -147,6 +147,6 @@ export function makeArena(P, B, spots) {
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, -MARGIN, W + 16, H + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['毒', 'poison'], ['麻痺', 'volt'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['毒解除', 'heal'], ['麻痺解除', 'heal'], ['火傷', 'burn'], ['凍結', 'freeze'], ['火傷解除', 'heal'], ['凍結解除', 'heal'], ['回避', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['毒', 'poison'], ['麻痺', 'volt'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['毒解除', 'heal'], ['麻痺解除', 'heal'], ['火傷', 'burn'], ['凍結', 'freeze'], ['火傷解除', 'heal'], ['凍結解除', 'heal'], ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
   S.modify(); return S;
 }

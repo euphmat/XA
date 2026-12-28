@@ -4,11 +4,13 @@ import { h, plate, key, hover, open, close, bar, enter, deny } from './ui.js';
 import { se, orElse, lootSound } from './sound.js';
 import { icon, slot, elem, itemSlot, skillSlot, skillTint, gearSlot, weaponIcon, ITEM_TINT } from './icons.js';
 import { foeFace, charFace } from './faces.js';
-import { alive, skillCost, fleeRate } from './battle.js';
-import { SKILLS, ITEMS, MATERIALS } from './data.js';
-import { usableSkills, expToNext } from './chars.js';
+import { alive, fleeRate } from './battle.js';
+import { ITEMS, MATERIALS } from './data.js';
+import { usableSkills, costOf, expToNext } from './chars.js';
+import { skillOf } from './powers.js';
 import { allyPlate, gearCard } from './panels.js';
 import { gearName, gearColor, rarityName } from './items.js';
+import { gearNotes } from './skill-text.js';
 
 const TINT = { attack: '#c84c3c', skill: '#4c78d0', guard: '#3f9c94', item: '#d0963c', flee: '#6f8a78', again: '#a87c2c' };
 /** 札を弓なりに並べる */
@@ -56,35 +58,36 @@ export function commands({ B, box, place, onturn, onpoint }) {
     panel(name, pic, B.allies.map((a) => allyPlate(a.ref, () => { point(null); close(); pick(a.i); }, { first: a === first, off: ok(a) ? false : '対象にできません。', onsee: () => point(a) })), null, [], true);
   }
 
-  /** 直前の行動 x を、c が現在も取れない場合は、その理由を返す */
-  function blocked(c, x) {
-    const s = SKILLS[x.id], t = B.allies[x.target], fits = (dead) => !!t && alive(t) !== dead;
-    if (x.type === 'skill') return !usableSkills(c).includes(x.id) ? '習得していないスキルです。' : c.tp < skillCost(s, c.skills[x.id]) ? 'TPが不足しています。' : (s.target === 'ally' || s.target === 'dead') && (!fits(s.target === 'dead') || (s.other && t.ref === c)) ? '対象にできません。' : false;
+  const skill = (a, x) => (x.type === 'skill' ? skillOf(a.d, x.id) : null);
+  /** 直前の行動 x を、a が現在も取れない場合は、その理由を返す */
+  function blocked(a, x) {
+    const c = a.ref, s = skill(a, x), t = B.allies[x.target], fits = (dead) => !!t && alive(t) !== dead;
+    if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? '習得していないスキルです。' : c.tp < costOf(c, x.id, a.d) ? 'TPが不足しています。' : (s.target === 'ally' || s.target === 'dead') && (!fits(s.target === 'dead') || (s.other && t.ref === c)) ? '対象にできません。' : false;
     if (x.type === 'item') return !(g.bag[x.id] > 0) ? '道具が残っていません。' : !fits(!!ITEMS[x.id].revive) ? '対象にできません。' : false;
     return false;
   }
   /** 直前の行動の説明。対象の敵が倒れている場合は、別の敵へ向ける */
-  function recall(x) {
-    const s = SKILLS[x.id], one = x.type === 'attack' || s?.target === 'foe', foe = one && (B.foes[x.target] && alive(B.foes[x.target]) ? B.foes[x.target] : foes()[0]), u = foe || (x.target !== undefined && B.allies[x.target]);
+  function recall(a, x) {
+    const s = skill(a, x), one = x.type === 'attack' || s?.target === 'foe', foe = one && (B.foes[x.target] && alive(B.foes[x.target]) ? B.foes[x.target] : foes()[0]), u = foe || (x.target !== undefined && B.allies[x.target]);
     return { cmd: foe ? { ...x, target: foe.i } : x, text: `${{ attack: '攻撃', guard: '防御' }[x.type] || s?.name || ITEMS[x.id].name}${u ? `（${u.name}）` : ''}` };
   }
 
   const ask = (a) => new Promise((done) => {
     const c = a.ref, finish = (x) => { repeat = null; point(null); box.replaceChildren(); onturn(-1); done(x); };
-    const set = (x, layers = 0) => { if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || SKILLS[x.id]?.target === 'foe')) g.last.aim = x.target; (g.last.cmds ||= {})[c.id] = x; finish(x); };
-    const stock = Object.keys(g.bag).filter((id) => !ITEMS[id].field && g.bag[id] > 0), able = usableSkills(c);
+    const set = (x, layers = 0) => { if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || skill(a, x)?.target === 'foe')) g.last.aim = x.target; (g.last.cmds ||= {})[c.id] = x; finish(x); };
+    const stock = Object.keys(g.bag).filter((id) => !ITEMS[id].field && g.bag[id] > 0), able = usableSkills(c, a.d);
 
     const skills = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });
-      const pick = (id, s) => { if (s.target === 'foe' && !(id === 'fire' && a.d.effects.has('fireall'))) target((t) => set({ type: 'skill', id, target: t }, 1)); else if (s.target === 'ally' || s.target === 'dead') ally(`${s.name}の対象`, icon(id, 1), (u) => (s.target === 'dead') === (u.ref.hp <= 0) && !(s.other && u === a), (t) => set({ type: 'skill', id, target: t }, 1)); else set({ type: 'skill', id }, 1); };
-      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = SKILLS[id], n = skillCost(s, c.skills[id]), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }), many = able.length > 6; return plate([s.name, !many && weak], () => pick(id, s), { kind: many ? 'slim' : '', sub: many && weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: c.tp < n ? 'TPが不足しています。' : false, onsee: () => info.replaceChildren(...[s.elem && elem(s.elem), h('span', { text: s.desc })].filter(Boolean)) }); }), info, [], true);
+      const pick = (id, s) => { if (s.target === 'foe') target((t) => set({ type: 'skill', id, target: t }, 1)); else if (s.target === 'ally' || s.target === 'dead') ally(`${s.name}の対象`, icon(id, 1), (u) => (s.target === 'dead') === (u.ref.hp <= 0) && !(s.other && u === a), (t) => set({ type: 'skill', id, target: t }, 1)); else set({ type: 'skill', id }, 1); };
+      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }), many = able.length > 6; return plate([s.name, s.gear.length > 0 && h('span', { class: 'star', title: '固有装備の効果あり', text: '★' }), !many && weak], () => pick(id, s), { kind: many ? 'slim' : '', sub: many && weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: c.tp < n ? 'TPが不足しています。' : false, onsee: () => info.replaceChildren(...[s.elem && elem(s.elem), h('div', null, h('div', { text: s.desc }), gearNotes(a.d, id).map((x) => h('div', { class: 'uniq-note', text: `★ ${x.name}：${x.text}` })))].filter(Boolean)) }); }), info, [], true);
     };
     const items = () => {
       const info = h('span');
       panel('道具', icon('m_bag', 1), stock.map((id) => plate(ITEMS[id].name, () => ally(`${ITEMS[id].name}の対象`, icon(id, 1), (u) => !!ITEMS[id].revive === (u.ref.hp <= 0), (t) => set({ type: 'item', id, target: t }, 1)), { icon: itemSlot(id), c: ITEM_TINT[id], right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })), onsee: () => { info.textContent = ITEMS[id].desc; } })), info, [], true);
     };
 
-    const last = g.last.cmds?.[c.id], again = last && { ...recall(last), off: blocked(c, last) }, rate = Math.round(fleeRate(B) * 100), hint = h('span'), see = (t) => () => { hint.textContent = t; };
+    const last = g.last.cmds?.[c.id], again = last && { ...recall(a, last), off: blocked(a, last) }, rate = Math.round(fleeRate(B) * 100), hint = h('span'), see = (t) => () => { hint.textContent = t; };
     const list = [
       plate('攻撃', () => target((t) => set({ type: 'attack', target: t })), { icon: weaponIcon(c), c: TINT.attack, first: true, k: 'attack', onsee: see('武器で敵1体を攻撃します。') }),
       plate('スキル', skills, { icon: 'm_spell', c: TINT.skill, k: 'skill', off: able.length ? false : '使用できるスキルを習得していません。', onsee: see('TPを消費して、習得した技を使用します。') }),
@@ -108,9 +111,9 @@ export function showResult(P, r) {
   return new Promise((ok) => {
     const end = () => { close(); ok(); }, count = (n) => { const e = h('b', { text: n }), t0 = performance.now(), run = () => { const k = Math.min(1, (performance.now() - t0) / 600); e.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(run); }; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(run); return e; };
     const mats = Object.entries(r.mats), plain = r.gear.filter((it) => it.rarity < 2 && !it.unique), fine = r.gear.filter((it) => !plain.includes(it));
-    const grown = P.map((c) => { const up = r.ups.some((u) => u.c === c); return h('div', null, slot(charFace(c, 3, c.hp > 0 ? 'win' : 'down'), { color: up ? '#f2c65c' : '#4f8a74' }), h('div', null, h('div', { style: 'font-size:22px;line-height:1.4', text: `${c.name}　Lv${c.lv}` }), h('div', { class: 'row', style: 'gap:10px' }, h('div', { class: 'grow' }, bar(c.exp, expToNext(c.lv), 'exp')), up && h('span', { class: 'up', text: 'レベル上昇' })))); });
+    const grown = P.map((c) => { const up = r.ups.some((u) => u.c === c); return h('div', null, slot(charFace(c, 3, c.hp > 0 ? 'win' : 'down'), { color: up ? '#f2c65c' : '#4f8a74' }), h('div', null, h('div', { style: 'font-size:22px;line-height:1.4' }, fine.length ? null : `${c.name}　`, up && fine.length ? h('span', { class: 'up', title: 'レベル上昇', text: `Lv${c.lv} ▲` }) : `Lv${c.lv}`), h('div', { class: 'row', style: 'gap:10px' }, h('div', { class: 'grow' }, bar(c.exp, expToNext(c.lv), 'exp')), up && !fine.length && h('span', { class: 'up', text: 'レベル上昇' })))); });
     const body = h('div', { class: 'scroll list', style: 'gap:8px' },
-      h('div', { class: 'prize' }, h('div', null, icon('m_exp'), '経験値', count(r.exp)), h('div', null, icon('m_gold'), '所持金', h('span', { class: 'gold', style: 'margin-left:auto' }, count(r.gold), 'G'))), h('div', { class: 'grown' }, grown),
+      h('div', { class: 'prize' }, h('div', null, icon('m_exp'), '経験値', count(r.exp)), h('div', null, icon('m_gold'), '所持金', h('span', { class: 'gold', style: 'margin-left:auto' }, count(r.gold), 'G'))), h('div', { class: fine.length ? 'grown row4' : 'grown' }, grown),
       mats.length || plain.length ? h('div', { class: 'stuff' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), MATERIALS[k].name)), plain.map((it) => h('div', { style: `color:${gearColor(it)}` }, gearSlot(it), `【${rarityName(it)}】${gearName(it)}`))) : null,
       fine.map((it) => h('div', { class: 'box loot' }, gearCard(it))), r.ups.length ? h('p', { class: 'sub', text: 'SPを獲得しました。スキルの画面で習得できます。' }) : null);
     const layer = open(h('div', { class: 'win', style: 'left:70px;width:760px;top:20px;max-height:680px;padding:12px 20px 14px;gap:8px' }, h('h2', { class: 'cap', style: 'font-size:34px;justify-content:center' }, icon('s_sp'), '戦闘に勝利しました', icon('s_sp')), body, plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center', first: true })), { back: end });
