@@ -95,9 +95,9 @@ export function skillSheet(list, field = false, who) {
       stageBox, h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `★ ${x.name}：${x.text}` })),
       h('table', { class: 'fig' }, h('tr', { class: 'sub' }, h('td', { text: '性能' }), h('td', { text: n ? `現在 Lv${n}` : '' }), h('td', null, next ? h('span', { class: 'good', text: n ? `次 Lv${n + 1}` : 'Lv1' }) : h('span', { class: 'gold', text: '最大' }))), (next || now).map(([k, v], i) => h('tr', null, h('td', { text: k }), h('td', { text: now ? now[i][1] : '' }), h('td', { class: now && next && now[i][1] !== v ? 'good' : '', text: next ? v : '' })))),
       !n && wait.length ? h('div', { class: 'cond' }, h('span', { class: 'sub', text: '条件' }), h('div', null, wait.map((x) => h('div', { class: x.ok ? 'good' : 'bad', text: `${x.ok ? '✓' : '×'} ${needText(x)}（現在 ${x.now}）` })))) : null,
-      after.length > 0 && h('div', { class: 'opens' }, h('span', { class: 'sub', text: 'この先の技' }), after.map((k) => h('div', { class: c.skills[k] ? 'good' : '' }, icon(k, 1), h('span', { class: 'grow', text: SKILLS[k].name }), h('span', { class: n >= SKILLS[k].req[id] ? 'good' : 'sub', text: n >= SKILLS[k].req[id] ? '✓ 開放済み' : `Lv${SKILLS[k].req[id]}で開放` })))),
+      after.length > 0 && h('div', { class: 'opens' }, h('div', { class: 'sec', text: 'この先の技' }), after.map((k) => h('div', { class: c.skills[k] ? 'good' : '' }, icon(k, 1), h('span', { class: 'grow', text: SKILLS[k].name }), h('span', { class: n >= SKILLS[k].req[id] ? 'good' : 'sub', text: n >= SKILLS[k].req[id] ? '✓ 開放済み' : `Lv${SKILLS[k].req[id]}で開放` })))),
       p && h('div', { class: 'way', style: `--c:${p.color}` }, h('b', { text: `${p.name}の道` }), h('p', { text: p.text }), h('div', { class: 'row', style: 'gap:8px' }, h('i', null, h('s', { style: `width:${spentOn(c, p) / full(p) * 100}%` })), h('span', { class: 'sub', text: `${spentOn(c, p)}/${full(p)}` }))),
-      h('div', { class: 'body' }, h('p', { class: 'sub', text: `${c.name}の能力` }), statTable(c)),
+      h('div', { class: 'body' }, h('div', { class: 'sec', text: `${c.name}の能力` }), statTable(c)),
       lock && !n && wait.length ? null : h('p', { class: `foot ${lock ? 'sub' : 'gold'}` }, lock ? (n >= s.max ? '最大まで習得済みです。' : p ? lock : `職業共通のスキルです。${lock}`) : [icon('s_sp'), h('span', { text: '決定で習得します（SPを1使用）。' })]),
     ]);
     if (fresh) preview();
@@ -106,14 +106,16 @@ export function skillSheet(list, field = false, who) {
   async function preview() {
     const mine = ++turn, box = side.querySelector('.mini'), id = cur; demo = null; if (!box) return; box.replaceChildren(h('span', { class: 'big-ic' }, icon(id, 3)), h('span', { class: 'cue' }, '技の実演', key('R', 'Y'))); if (still()) return;
     await new Promise((r) => setTimeout(r, 380)); if (mine !== turn) return; const here = c;
-    while (mine === turn && here === c) { const d = makeDemo(c, id); d.frame(performance.now()); demo = d; box.querySelector('.arena')?.remove(); box.querySelector('.big-ic')?.remove(); box.prepend(d.view); voice.on = false; await d.play(); }
+    while (mine === turn && here === c) { const d = makeDemo(c, id, { rows: 220, foot: 160 }); d.frame(performance.now()); demo = d; box.querySelector('.arena')?.remove(); box.querySelector('.big-ic')?.remove(); box.prepend(d.view); voice.on = false; await d.play(); }
   }
   /** 画面全体での実演 */
   function play() {
     const id = cur, s = SKILLS[id]; if (s.type === 'passive') { deny('常時発動のスキルのため、実演はありません。'); return; }
-    turn++; demo = null; voice.on = true; let busy = false; const box = h('div', { class: 'demo' }), leave = () => { big = null; voice.on = true; close(); preview(); };
-    const run = async () => { if (busy) return; busy = true; const d = makeDemo(c, id); d.frame(performance.now()); big = d; box.querySelector('.arena')?.remove(); box.prepend(d.view); await d.play(); busy = false; };
-    box.append(h('div', { class: 'win hint' }, skillSlot(id, s), h('div', null, h('div', { text: `技の実演　${s.name}` }), h('div', { class: 'sub', text: '実際のHPやTPは減少しません。' }))), h('div', { class: 'row again' }, btn(['もう一度', key('R', 'Y')], run, { class: 'tab', first: true, se: null }), btn(['戻る', key('Esc', 'B')], leave, { class: 'tab', se: 'back' })));
+    // 下端の説明欄を除いた範囲を、舞台とする。背景は最大 300 行のため、余りは説明欄に充てる
+    const all = Math.round(stage.clientHeight / 4), rows = Math.min(300, all - 34), deck = all - rows;
+    turn++; demo = null; voice.on = true; let busy = false; const field = h('div', { class: 'field', style: `bottom:${deck * 4}px` }), box = h('div', { class: 'demo' }, field), leave = () => { big = null; voice.on = true; close(); preview(); };
+    const run = async () => { if (busy) return; busy = true; const d = makeDemo(c, id, { rows, foot: rows - 120 }); d.frame(performance.now()); big = d; field.replaceChildren(d.view); await d.play(); busy = false; };
+    box.append(h('div', { class: 'deck', style: `height:${deck * 4}px` }, skillSlot(id, s), h('div', { class: 'grow' }, h('h2', { text: `技の実演　${s.name}` }), h('div', { class: 'sub', text: `${s.desc}（実際のHPやTPは減少しません。）` })), h('div', { class: 'row', style: 'flex:none' }, btn(['もう一度', key('R', 'Y')], run, { class: 'tab', first: true, se: null }), btn(['戻る', key('Esc', 'B')], leave, { class: 'tab', se: 'back' }))));
     open(box, { back: leave, keys: (e) => { if ((e.code === 'KeyR' || e.code === 'PadY') && !e.repeat) { run(); return true; } return false; } }); run();
   }
 
