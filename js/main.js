@@ -1,0 +1,40 @@
+// 起動、題名画面、描画の繰り返し
+import { app, store } from './app.js';
+import { h, btn, scene, initKeys, ask, fade, notice, close, open } from './ui.js';
+import { loadImages, screen, img, W, H } from './gfx.js';
+import { MATERIALS } from './data.js';
+import * as S from './state.js';
+import { town, help } from './town.js';
+import { explore } from './explore.js';
+
+const stage = document.getElementById('stage');
+/** 画素が均等になるよう、画面の実画素に対する整数倍で拡大する。小さな画面では、全体が収まる倍率とする */
+function fit() {
+  const d = devicePixelRatio || 1, m = Math.min(innerWidth * d / W, innerHeight * d / H), n = m >= 3 ? Math.floor(m) : m, w = n * W / d, k = w / 1280;
+  stage.style.transform = `translate(${Math.round((innerWidth - w) / 2 * d) / d}px, ${Math.round((innerHeight - n * H / d) / 2 * d) / d}px) scale(${k})`;
+}
+
+function title() {
+  const old = S.load();
+  app.draw = (x, t) => { x.drawImage(img.bg_town, 0, 0); x.fillStyle = 'rgba(8,24,20,.25)'; x.fillRect(0, 0, W, H); for (let i = 0; i < 26; i++) { const a = i * 97.3, u = (t / 9000 + i * .137) % 1; x.fillStyle = i % 3 ? '#e6ffd0' : '#fffbe0'; x.fillRect(Math.round((a * 7.1) % 320 + Math.sin(t / 900 + i) * 6), Math.round(180 - u * 170), 1, 1); } };
+  const resume = () => { app.g = S.load(); fade(() => (app.g.run ? explore() : town())); };
+  const fresh = async () => { if (old && !(await ask('保存済みの進行状況を消去し、最初から始めます。よろしいですか？'))) return; S.wipeSave(); app.g = S.newGame(); intro(); };
+  scene(h('div', { class: 'title' }, h('h1', { text: '樹海遺跡 XA' }), h('div', { class: 'win', style: 'left:470px;width:340px;top:400px;gap:4px' }, old && btn(old.run ? '探索を再開する' : '続きから始める', resume), btn('最初から始める', fresh), btn('操作説明', help)), !S.canSave() && h('p', { class: 'win', style: 'left:240px;right:240px;bottom:30px;text-align:center', text: 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。' })));
+}
+function intro() {
+  const auto = () => { for (const [n, j] of [['アオイ', 'swordsman'], ['レン', 'guard'], ['ナギ', 'mage'], ['ソラ', 'healer']]) S.addChar(app.g, n, j, 0); store(); close(); fade(() => { town(0); notice([h('p', { text: '剣士、盾兵、術師、薬師の4人を登録しました。' }), h('p', { text: '出発の前に、組合の「スキルの習得」で、1人につき3つのスキルを習得できます。' })], { title: '隊の結成' }); }); };
+  const own = () => { store(); close(); fade(() => { town(0); notice('組合の「開拓者の登録」で、仲間を登録してください。隊は4人まで編成できます。', { title: '隊の結成' }); }); };
+  open(h('div', { class: 'win', style: 'left:250px;width:780px;top:130px;gap:12px' }, h('h2', { text: '根方の町へようこそ' }), h('p', { text: '大樹の根元に、太古の遺跡へ続く樹海が見つかりました。あなたは開拓者の隊を率いて、樹海の踏破を目指します。' }), h('p', { class: 'sub', text: '町で準備を整え、迷宮で素材と装備を集め、町へ持ち帰る。この繰り返しで、隊を強化します。' }), btn('推奨の4人で始める', auto), btn('自分で仲間を登録する', own)), { back: () => close() });
+}
+
+async function boot() {
+  fit(); addEventListener('resize', fit); initKeys();
+  const g = screen(document.getElementById('view'));
+  try { await loadImages((p) => { g.fillStyle = '#0a1a1c'; g.fillRect(0, 0, W, H); g.fillStyle = '#e9f3e6'; g.fillRect(100, 88, 120, 4); g.fillStyle = '#ff8468'; g.fillRect(101, 89, Math.round(118 * p), 2); }); } catch (e) { document.getElementById('ui').textContent = e.message; return; }
+  app.view = g; app.names = { mats: Object.fromEntries(Object.entries(MATERIALS).map(([k, m]) => [k, m.name])) };
+  app.go = { town, explore, title };
+  if (location.hash === '#debug') globalThis.xa = { app, S, explore, town };
+  title();
+  const tick = (t) => { requestAnimationFrame(tick); app.draw?.(g, t); }; requestAnimationFrame(tick);
+}
+boot();

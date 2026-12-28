@@ -1,0 +1,171 @@
+// 戦闘の計算。画面には依存せず、1ターン分の結果を出来事の列として返す。
+import { ENEMIES, ENEMY_ACTS, SKILLS, ITEMS } from './data.js';
+import { derive, skillLevel } from './chars.js';
+
+export function makeBattle(party, enemyIds, { canFlee = true } = {}) {
+  const count = {}, total = {};
+  enemyIds.forEach((id) => { total[id] = (total[id] || 0) + 1; });
+  return {
+    turn: 1, canFlee, over: null,
+    allies: party.map((c, i) => ({ side: 'a', i, ref: c, name: c.name, d: derive(c), row: i < 2 ? 0 : 1, taunt: 0, guard: 0, endured: false })),
+    foes: enemyIds.map((id, i) => {
+      const e = ENEMIES[id], n = count[id] = (count[id] || 0) + 1;
+      return { side: 'f', i, id, e, name: e.name + (total[id] > 1 ? 'ABCD'[n - 1] : ''), hp: e.hp, max: e.hp, ail: {}, buff: {} };
+    }),
+  };
+}
+const hpOf = (u) => (u.side === 'a' ? u.ref.hp : u.hp);
+const setHp = (u, v) => { if (u.side === 'a') u.ref.hp = v; else u.hp = v; };
+const ailOf = (u) => (u.side === 'a' ? u.ref.ail : u.ail);
+export const alive = (u) => hpOf(u) > 0;
+export const skillCost = (s, lv) => Math.round(s.cost(lv));
+
+/**
+ * 1ターンを処理する。cmds は味方の並び順の配列：
+ * {type:'attack',target} / {type:'skill',id,target} / {type:'guard'} / {type:'item',id,target} / {type:'flee'}
+ * bag は道具の所持数（使用した分を減らす）。
+ */
+export function resolveTurn(B, cmds, rng, bag = {}) {
+  const ev = [], push = (t, o) => ev.push({ t, ...o });
+  const foes = () => B.foes.filter(alive), allies = () => B.allies.filter(alive);
+  const at = (u) => ({ side: u.side, i: u.i });
+  for (const a of B.allies) { a.guard = 0; a.cover = 0; }
+
+  const kill = (u) => { const ail = ailOf(u); for (const k in ail) delete ail[k]; push('die', at(u)); };
+  const hurt = (u, val, o = {}) => {
+    val = Math.max(1, Math.round(val));
+    let hp = Math.max(0, hpOf(u) - val);
+    if (!hp && u.side === 'a' && !u.endured) {
+      const lv = skillLevel(u.ref, 'endure', u.d);
+      if (lv && rng.chance(SKILLS.endure.value(lv))) { hp = 1; u.endured = true; o.endure = true; }
+    }
+    setHp(u, hp); push('dmg', { ...at(u), val, hp, ...o });
+    if (!hp) kill(u);
+    return val;
+  };
+  const heal = (u, val) => {
+    const max = u.side === 'a' ? u.d.hp : u.max, v = Math.min(max - hpOf(u), Math.round(val));
+    setHp(u, hpOf(u) + v); push('heal', { ...at(u), val: v, hp: hpOf(u) });
+  };
+  const inflict = (u, kind, p) => {
+    if (!alive(u) || ailOf(u)[kind]) return;
+    if (u.side === 'a') p *= 1 - Math.min(90, u.d.fx.ward || 0) / 100;
+    if (u.side === 'f' && u.e.boss) p *= kind === 'stun' ? u.e.stun : .7;
+    if (rng.chance(p)) { ailOf(u)[kind] = kind === 'stun' ? 2 : 4; push('ail', { ...at(u), kind }); }
+  };
+  /** 味方から敵への損害 */
+  const strike = (a, f, { power, elem, magic, skill }) => {
+    const d = a.d, def = (magic ? f.e.mdf : f.e.def) * (f.buff.def ? f.buff.def.v : 1);
+    let mul = power;
+    if (magic) mul *= 1 + (skillLevel(a.ref, 'lore', d) ? SKILLS.lore.value(skillLevel(a.ref, 'lore', d)) : 0);
+    else { mul *= 1 + (skillLevel(a.ref, 'blade', d) ? SKILLS.blade.value(skillLevel(a.ref, 'blade', d)) : 0); if (a.row) mul *= .75; }
+    let val = Math.max(3, (magic ? d.mat : d.atk) * .95 - def * .5) * mul * rng.range(.93, 1.07);
+    const m = f.e.mod[elem] ?? 1, crit = rng.chance(d.crit / 100);
+    if (crit) val *= 1.5;
+    val = hurt(f, val * m, { crit, weak: m > 1, resist: m < 1, elem, magic });
+    if (!skill) for (const [k, el] of [['efire', 'fire'], ['eice', 'ice'], ['evolt', 'volt']]) if (d.fx[k] && alive(f)) val += hurt(f, d.fx[k] * (f.e.mod[el] ?? 1), { elem: el, extra: true });
+    if (d.fx.leech && alive(a) && a.ref.hp < d.hp) heal(a, Math.max(1, val * d.fx.leech / 100));
+  };
+  const foeTarget = (i) => { const f = B.foes[i]; return f && alive(f) ? f : foes().length ? rng.pick(foes()) : null; };
+
+  const allyAct = (a, c) => {
+    const d = a.d;
+    if (c.type === 'attack') {
+      const f = foeTarget(c.target); if (!f) return;
+      const elem = a.ref.job === 'swordsman' || a.ref.job === 'healer' ? 'cut' : 'bash';
+      push('act', { ...at(a), kind: 'attack', name: '攻撃', target: at(f) });
+      strike(a, f, { power: 1, elem });
+      const lv = skillLevel(a.ref, 'chase', d);
+      if (lv && rng.chance(SKILLS.chase.value(lv))) { const g = foeTarget(c.target); if (g) { push('act', { ...at(a), kind: 'attack', name: '追い討ち', target: at(g) }); strike(a, g, { power: .8, elem }); } }
+    } else if (c.type === 'skill') {
+      const s = SKILLS[c.id], lv = skillLevel(a.ref, c.id, d), cost = skillCost(s, a.ref.skills[c.id] || 1);
+      if (!lv || a.ref.tp < cost) { push('act', { ...at(a), kind: 'fail', name: s.name }); push('msg', { text: 'TPが不足しています。' }); return; }
+      const need = s.target === 'ally' || s.target === 'dead' ? B.allies[c.target] : null;
+      if (s.target === 'dead' && (!need || alive(need))) { push('act', { ...at(a), kind: 'fail', name: s.name }); push('msg', { text: '対象がいません。' }); return; }
+      a.ref.tp -= cost;
+      const magic = s.type === 'magic', fireAll = c.id === 'fire' && d.effects.has('fireall'), all = s.target === 'foes' || fireAll;
+      if (s.type === 'phys' || magic) {
+        const times = c.id === 'whirl' && d.effects.has('whirl2') ? 2 : 1;
+        for (let n = 0; n < times; n++) {
+          const list = all ? foes() : [foeTarget(c.target)].filter(Boolean); if (!list.length) return;
+          push('act', { ...at(a), kind: magic ? 'cast' : 'attack', name: s.name, skill: c.id, elem: s.elem, all, target: at(list[0]), tp: a.ref.tp });
+          for (const f of list) { strike(a, f, { power: s.power(lv) * (fireAll ? .7 : 1), elem: s.elem, magic, skill: true }); if (s.ail) for (const k in s.ail) inflict(f, k, s.ail[k](lv)); }
+        }
+      } else {
+        push('act', { ...at(a), kind: 'cast', name: s.name, skill: c.id, support: true, tp: a.ref.tp });
+        if (s.type === 'heal') for (const u of s.target === 'allies' ? allies() : [need && alive(need) ? need : allies().sort((x, y) => x.ref.hp / x.d.hp - y.ref.hp / y.d.hp)[0]]) {
+          heal(u, (d.mat * 1.15 + 8) * s.power(lv) * rng.range(.95, 1.05));
+          if (c.id === 'heal' && d.effects.has('healcure') && Object.keys(u.ref.ail).length) { u.ref.ail = {}; push('cure', at(u)); }
+        }
+        if (s.type === 'revive') { setHp(need, Math.max(1, Math.round(need.d.hp * s.value(lv)))); push('revive', { ...at(need), hp: need.ref.hp }); }
+        if (s.type === 'taunt') { a.taunt = Math.round(s.turns(lv)); push('buff', { ...at(a), text: '敵の注意を引き付けました。' }); }
+        if (s.type === 'guard') { for (const u of allies()) u.cover = Math.max(u.cover || 0, s.value(lv)); push('buff', { ...at(a), all: true, text: '味方全員の守りを固めました。' }); if (d.effects.has('coverheal')) for (const u of allies()) heal(u, u.d.hp * .08); }
+      }
+    } else if (c.type === 'item') {
+      const it = ITEMS[c.id], u = B.allies[c.target];
+      push('act', { ...at(a), kind: 'item', name: it.name });
+      if (!(bag[c.id] > 0)) { push('msg', { text: '道具が残っていません。' }); return; }
+      if (it.revive ? alive(u) : !alive(u)) { push('msg', { text: '効果がありませんでした。' }); return; }
+      bag[c.id]--;
+      if (it.heal) heal(u, it.heal);
+      if (it.tp) { u.ref.tp = Math.min(u.d.tp, u.ref.tp + it.tp); push('tp', { ...at(u), val: it.tp, tp: u.ref.tp }); }
+      if (it.cure) { u.ref.ail = {}; push('cure', at(u)); }
+      if (it.revive) { setHp(u, Math.max(1, Math.round(u.d.hp * it.revive))); push('revive', { ...at(u), hp: u.ref.hp }); }
+    } else if (c.type === 'guard') { push('act', { ...at(a), kind: 'guard', name: '防御' }); }
+  };
+
+  const foeAct = (f) => {
+    const id = rng.weighted(f.e.acts), s = ENEMY_ACTS[id];
+    if (s.type === 'buff') { push('act', { ...at(f), kind: 'buff', name: s.name }); f.buff[s.stat] = { v: s.value, turns: s.turns }; push('buff', { ...at(f), text: '守りを固めました。' }); return; }
+    if (s.type === 'selfheal') { push('act', { ...at(f), kind: 'buff', name: s.name }); heal(f, f.max * s.value); return; }
+    const pickOne = () => rng.weighted(allies().map((a) => [a, (a.row ? 1 : 1.9) * (a.taunt ? 7 : 1)]));
+    const one = s.target === 'one' ? pickOne() : null, magic = s.type === 'magic';
+    push('act', { ...at(f), kind: magic ? 'magic' : 'attack', name: s.name, all: !one, target: one ? at(one) : null, elem: s.elem });
+    for (let n = 0; n < (s.hits || 1); n++) for (const a of one ? [one] : allies()) {
+      if (!alive(a)) continue;
+      let val = Math.max(2, (magic ? f.e.mat : f.e.atk) * 1.5 - (magic ? a.d.mdf : a.d.def) * .85) * s.power * rng.range(.9, 1.1);
+      if (!magic && a.row) val *= .75;
+      if (a.guard) val *= .5;
+      const lv = skillLevel(a.ref, 'armor', a.d);
+      if (lv) val *= 1 - Math.min(.5, SKILLS.armor.value(lv));
+      if (a.cover) val *= 1 - Math.min(.7, a.cover);
+      hurt(a, val, { elem: s.elem, magic });
+      if (s.ail) inflict(a, s.ail[0], s.ail[1]);
+    }
+  };
+
+  // 逃走は全員分の判断として、ターンの最初に1度だけ判定する
+  if (cmds.some((c) => c?.type === 'flee')) {
+    const avg = (l, f) => l.reduce((s, u) => s + f(u), 0) / l.length, p = B.canFlee ? .55 + (avg(allies(), (a) => a.d.agi) - avg(foes(), (f) => f.e.agi)) * .025 : 0;
+    const ok = rng.chance(Math.min(.95, Math.max(B.canFlee ? .3 : 0, p)));
+    push('flee', { ok });
+    if (ok) { B.over = 'flee'; push('end', { result: 'flee' }); return ev; }
+    cmds = cmds.map(() => null);
+  }
+  const order = [];
+  B.allies.forEach((a, i) => {
+    const c = cmds[i]; if (!alive(a) || !c) return;
+    if (c.type === 'guard') a.guard = 1;
+    order.push([a, c, a.d.agi * rng.range(.85, 1.15) + 1000 * (c.type === 'skill' ? SKILLS[c.id].prio || 0 : c.type === 'guard' ? 4 : 0)]);
+  });
+  B.foes.forEach((f) => { if (alive(f)) order.push([f, null, f.e.agi * rng.range(.85, 1.15)]); });
+  order.sort((x, y) => y[2] - x[2]);
+  for (const [u, c] of order) {
+    if (!alive(u)) continue;
+    if (!foes().length || !allies().length) break;
+    if (ailOf(u).stun && rng.chance(.6)) { push('act', { ...at(u), kind: 'stun', name: '麻痺' }); push('msg', { text: `${u.name}は麻痺して動けません。` }); continue; }
+    if (u.side === 'a') allyAct(u, c); else foeAct(u);
+  }
+  // ターン終了時の処理
+  for (const u of [...B.allies, ...B.foes]) {
+    if (!alive(u) || !foes().length) continue;
+    const ail = ailOf(u);
+    if (ail.poison) { const max = u.side === 'a' ? u.d.hp : u.max; hurt(u, Math.min(max * .06 + 2, 40), { poison: true }); }
+    for (const k in ail) if (--ail[k] <= 0) { delete ail[k]; push('recover', { ...at(u), kind: k }); }
+    if (u.side === 'a' && u.taunt) u.taunt--;
+    if (u.side === 'f') for (const k in u.buff) if (--u.buff[k].turns <= 0) delete u.buff[k];
+  }
+  B.turn++;
+  if (!foes().length) { B.over = 'win'; push('end', { result: 'win' }); } else if (!allies().length) { B.over = 'lose'; push('end', { result: 'lose' }); }
+  return ev;
+}

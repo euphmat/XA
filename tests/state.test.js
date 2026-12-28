@@ -1,0 +1,50 @@
+// 進行状況の検査：全滅時の没収、帰還時の保持、売買、納品、依頼、保存
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as S from '../js/state.js';
+import { makeRng } from '../js/rng.js';
+import { rollGear, sellPrice } from '../js/items.js';
+import { makeBattle, resolveTurn } from '../js/battle.js';
+import { derive, gainExp, learn, forget } from '../js/chars.js';
+import { skillsOf, QUESTS, GEAR } from '../js/data.js';
+
+const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+const start = () => { const g = S.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => S.addChar(g, `隊員${i}`, j, 0)); return g; };
+const rng = makeRng(3);
+
+test('全滅時は、その探索で獲得した品だけを失う', () => {
+  const g = start(), before = rollGear(rng, 1, 3); g.gear.push(before); g.mats.fang = 2; const gold = g.gold; S.startRun(g);
+  S.gainLoot(g, { gold: 500, mats: { fang: 3 }, gear: [rollGear(rng, 2, 0)], items: {} }); assert.equal(g.gold, gold + 500);
+  const lv = g.roster.map((c) => c.exp = 5); S.loseRun(g);
+  assert.equal(g.gold, gold); assert.equal(g.mats.fang, 2); assert.deepEqual(g.gear.map((x) => x.uid), [before.uid]); assert.equal(g.run, null); assert.deepEqual(g.roster.map((c) => c.exp), lv);
+});
+
+test('全滅時は、探索中に身に付けた獲得品も失う', () => {
+  const g = start(), it = Object.assign(rollGear(rng, 1, 1)); S.startRun(g); S.gainLoot(g, { gold: 0, mats: {}, gear: [it], items: {} });
+  const c = g.roster.find((x) => S.equip(g, x, GEAR[it.base].slot, it.uid) || Object.values(x.equip).some((e) => e?.uid === it.uid)); S.loseRun(g);
+  assert.ok(!g.gear.some((x) => x.uid === it.uid)); assert.ok(!g.roster.some((x) => Object.values(x.equip).some((e) => e?.uid === it.uid)), c?.name);
+});
+
+test('探索中に売却・使用した場合でも、所持数は負にならない', () => {
+  const g = start(); S.startRun(g); S.gainLoot(g, { gold: 50, mats: { fang: 1 }, gear: [], items: {} }); g.gold = 10; g.mats.fang = 0; S.loseRun(g); assert.ok(g.gold >= 0 && (g.mats.fang || 0) >= 0);
+});
+
+test('帰還した場合は、獲得品を保持する', () => { const g = start(), gold = g.gold; S.startRun(g); S.gainLoot(g, { gold: 80, mats: { fang: 1 }, gear: [rollGear(rng, 1, 1)], items: {} }); S.endRun(g); assert.equal(g.gold, gold + 80); assert.equal(g.gear.length, 1); assert.equal(g.run, null); });
+
+test('保存と読み込みで、内容が一致する', () => { const g = start(); S.startRun(g); S.save(g); assert.deepEqual(JSON.parse(JSON.stringify(S.load())), JSON.parse(JSON.stringify(g))); store['xa-save-1'] = '{壊れた内容'; assert.equal(S.load(), null); });
+
+test('購入より高い価格では売却できない', () => { for (const id of Object.keys(GEAR)) assert.ok(sellPrice({ ...rollGear(rng, 1, 0), base: id, rarity: 0, affixes: [], stats: {} }) < (GEAR[id].price || 1e9), id); });
+
+test('依頼は、受注、達成、報告の順に進み、二重に報告できない', () => {
+  const g = start(); const id = Object.keys(QUESTS).find((k) => QUESTS[k].kind === 'mat'), q = QUESTS[id]; S.acceptQuest(g, id); assert.ok(!S.reportQuest(g, id, rng)); g.mats[q.mat] = q.need; const gold = g.gold; assert.ok(S.reportQuest(g, id, rng)); assert.equal(g.gold, gold + q.gold); assert.ok(!S.reportQuest(g, id, rng)); assert.equal(g.mats[q.mat] || 0, 0);
+});
+
+test('スキルの習得とやり直しで、SPの総量は変わらない', () => { const g = start(), c = g.roster[0]; gainExp(c, 2000); const sp = c.sp; for (let i = 0; i < 20; i++) for (const id of skillsOf(c.job)) learn(c, id); assert.equal(c.sp, 0); forget(c); assert.ok(c.sp <= sp && c.sp >= sp - 1); });
+
+test('戦闘は必ず終了し、体力は範囲内に収まる', () => {
+  for (let n = 0; n < 60; n++) {
+    const g = start(), P = S.party(g), r = makeRng(n), B = makeBattle(P, ['wolf', 'beetle', 'moth'].slice(0, 1 + n % 3), { canFlee: true }); let t = 0;
+    while (!B.over && t++ < 200) { const ev = resolveTurn(B, P.map(() => ({ type: 'attack', target: 0 })), r, g.bag); assert.ok(ev.length); for (const c of P) { const d = derive(c); assert.ok(c.hp >= 0 && c.hp <= d.hp && c.tp >= 0 && c.tp <= d.tp); } }
+    assert.ok(B.over, `未終了 ${n}`);
+  }
+});

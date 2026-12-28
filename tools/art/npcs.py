@@ -1,0 +1,141 @@
+# 施設の人物（16x24。左向きで描き、右向きに反転して書き出す）
+from PIL import Image,ImageOps
+from allies import PAL
+def col(h): return tuple(int(h[i:i+2],16) for i in(1,3,5))+(255,)
+N={}
+N['guild']=(dict(q='#6f7684',h='#a9b1ba',i='#e6eaea',C='#4a1c26',c='#8a3036',d='#c85a4c',Y='#8a5a1e',y='#e3b34a',N='#2a2c3a',n='#4c5266',m='#7f88a0',B='#2b2024',b='#5a4038',E='#5a6a7a'),'''
+................
+.....kkkkkk.....
+...kkiihhhhkk...
+..kiihhhhhhhqk..
+..kihhhhhhhhqqk.
+..khhsthhhhqhqk.
+..kstttsqhhqhqk.
+..khheetqshhqqk.
+...ktEttsShqqk..
+..khhhhttSqqk...
+..kiihhhhqqqk...
+..khihhhqqkk....
+...khihhqkkkk...
+...kkhhqkdccCk..
+..kmnkhkdccccCk.
+..kmnnkkdccCcCk.
+..knnNkdccCkcCk.
+...ktskyyYYkCCk.
+...kkkkdccCktsk.
+....kdccccCCkk..
+....kdccccCCCk..
+....knnNknnNNk..
+...kbbBkkbbBBk..
+...kkkkkkkkkkk..''')
+N['shop']=(dict(q='#2c1c24',h='#543440',i='#8a5a62',C='#1f4a5a',c='#33809a',d='#7cc0cc',Y='#a0651f',y='#f2c65c',N='#8a7a68',n='#c8b894',m='#f2e8c8',r='#e07a3c',R='#9a3f24',B='#2b2024',b='#5a4038',E='#6a4a2a'),'''
+................
+......kkkkk.....
+....kkryrrRkk...
+...krrryrrrRRk..
+..krryrrrryRRRk.
+..kRRRRRRRRRRkk.
+..kihqhhqhhqrRk.
+..kqtttqshhqkRRk
+...kteetsShhqkRk
+...ktEttssSqhkk.
+...ktttttSqhqk..
+....ksttSSkqk...
+....kkssSkkk....
+...kmnkddckmnk..
+..kmnnkdcccknNk.
+..kmnNkdccCknNk.
+..ktskkyyyYkNNk.
+...kkkdnmmnCtsk.
+....kdnmmnnCkk..
+....kdnmmnnCCk..
+....kdnmmnNCCk..
+....kdnmnnNCCk..
+....kkkkkkkkkk..
+....kbbBkkbbBk..''')
+N['inn']=(dict(q='#7a3a24',h='#b8643a',i='#e8a060',C='#5a2a4a',c='#96486e',d='#d8869c',Y='#a0651f',y='#f2c65c',N='#a8a89c',n='#dcdccc',m='#ffffff',B='#2b2024',b='#6a4038',E='#3f7a5a'),'''
+........kkkk....
+.......khihqk...
+.....kkkhhhqk...
+...kkiihkkkkk...
+..kiihhhhhhqk...
+.kiihhhhhhhhqk..
+.kihhhhhhhhqqk..
+.khhqttqhhqhqk..
+..kqtteetqhhqk..
+...kttEttsShqk..
+...ktttttsSqk...
+....ksttSSkk....
+....kkssSkk.....
+...kddkmmkdck...
+..kdcckmnkccCk..
+..kdcCkmnnkcCk..
+..ktskkmnnnktsk.
+...kkkyyyyYYkk..
+....kdkmnnNck...
+....kcmmnnNCk...
+...kdcmmnnNCCk..
+...kdcmmnnNCCk..
+...kkkkkkkkkkk..
+....kbbBkkbBk...''')
+N['clinic']=(dict(q='#33404e',h='#5a6c7c',i='#94a8b4',C='#8aa0a4',c='#cfdedc',d='#ffffff',Y='#2f7d5c',y='#5fbf8f',N='#235548',n='#3f8f6e',m='#86cf97',B='#2b2024',b='#5a4a48',w='#ffffff',G='#a0651f',g='#f2c65c',E='#3a5a9a'),'''
+................
+.....kkkkkk.....
+....kddddcCk....
+...kddyyccCCk...
+...kdddycccCk...
+..kkCCCCCCCCkk..
+..khihqhhhhqhk..
+..khtttqhhqhqk..
+...gGgGgshhqqk..
+...gEgEgsShhqk..
+...ktttttSqhqk..
+....ksttSSkhqk..
+....kkssSkkhqk..
+...kddkyykdckk..
+..kddckymkccCk..
+..kdcCkymnkcCk..
+..ktskkymnkcCk..
+...kkkdcynkCtsk.
+....kddcynCCkk..
+....kddccCCCk...
+...kddcccCCCCk..
+...kddcccCCCCk..
+...kkkkkkkkkkk..
+....kbbBkkbBk...''')
+N['tavern']=(dict(q='#3a2420',h='#6a4030',i='#a06a48',C='#3f5a2a',c='#6a8f3f',d='#a8c86a',Y='#8a5a1e',y='#e3b34a',N='#a89a88',n='#dcd0b4',m='#fff6dc',B='#2b2024',b='#5a4038',E='#4a3a2a'),'''
+................
+................
+.....kkkkkk.....
+...kkwtttttkk...
+..kwttttttssSk..
+..ktttttttssSSk.
+..kttttttsshhSk.
+..khhttthsshhqk.
+...kteetssSShqk.
+...ktEttsssShk..
+..khhhhtssSSk...
+.khihhhqtSSk....
+..kkkttsSSkkk...
+..kddkssSkddckk.
+.kdcckkkkdcccCk.
+.kdccknmmkcccCk.
+.kdcCknmmnkccCk.
+.ktsskmmnnkcCCk.
+..kkkkmmnnnktsk.
+...kdkmmnnnNkk..
+...kcknmnnnNck..
+...kcCkkkkkkCk..
+...knnNkkknnNk..
+...kbbBk.kbbBk..''')
+if __name__=='__main__':
+    A=Image.new('RGBA',(16*5,24))
+    for i,(k,(p,g)) in enumerate(N.items()):
+        P={**PAL,**p};R=g.strip('\n').split('\n');assert len(R)==24,(k,len(R));im=Image.new('RGBA',(16,24))
+        for y,l in enumerate(R):
+            assert len(l)==16,(k,y,l,len(l))
+            for x,c in enumerate(l):
+                if c!='.':im.putpixel((x,y),col(P[c]))
+        A.paste(ImageOps.mirror(im),(i*16,0))
+    A.save('../../assets/npcs.png')
+    q=A.resize((80*10,240),0);o=Image.new('RGB',(800,240),'#4d6b57');o.paste(q,(0,0),q);o.save('/tmp/npc.png')
