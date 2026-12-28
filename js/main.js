@@ -1,10 +1,11 @@
 // 起動、タイトル画面、描画の繰り返し
 import { app, store } from './app.js';
 import { h, plate, enter, scene, initKeys, mark, ask, fade, notice, close, open } from './ui.js';
-import { loadImages, screen, setHeight, backdrop, W, H, H_MIN, H_MAX } from './gfx.js';
+import { loadImages, screen, setHeight, W, H, H_MIN, H_MAX } from './gfx.js';
 import { MATERIALS, FLOORS } from './data.js';
 import { ATLAS } from './icon-map.js';
 import * as S from './state.js';
+import { drawTown } from './townscape.js';
 import { town } from './town.js';
 import { explore } from './explore.js';
 import { initPad, pollPad } from './pad.js';
@@ -29,7 +30,7 @@ function fit() {
 
 function title() {
   const old = S.load();
-  app.draw = (x, t) => { backdrop(x, 'town', t); const v = x.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(8,14,10,.5)'); v.addColorStop(.45, 'rgba(8,14,10,.12)'); v.addColorStop(1, 'rgba(6,9,7,.72)'); x.fillStyle = v; x.fillRect(0, 0, W, H); for (let i = 0; i < 44; i++) { const a = i * 97.3, u = (t / 11000 + i * .137) % 1; x.globalAlpha = Math.min(1, (1 - u) * 3) * .9; x.fillStyle = i % 3 ? '#ffe9ae' : '#fffbe0'; x.fillRect((a * 7.1) % W + Math.sin(t / 1100 + i) * 8, H - u * H, i % 4 ? .5 : 1, i % 4 ? .5 : 1); } x.globalAlpha = 1; };
+  app.draw = (x, t) => { drawTown(x, t); const v = x.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(8,14,10,.5)'); v.addColorStop(.45, 'rgba(8,14,10,.12)'); v.addColorStop(1, 'rgba(6,9,7,.72)'); x.fillStyle = v; x.fillRect(0, 0, W, H); };
   const resume = () => { se('start'); app.g = S.load(); fade(() => (app.g.run ? explore() : town())); };
   const fresh = async () => { if (old && !(await ask('保存済みの進行状況を消去し、最初から始めます。よろしいですか？', 'はい', 'いいえ', null))) return; se('open'); S.wipeSave(); app.g = S.newGame(); intro(); };
   scene(h('div', { class: 'title' }, h('h1', { text: '樹海遺跡 XA' }), h('div', { class: 'lead', text: '大樹の根に眠る、太古の迷宮へ' }),

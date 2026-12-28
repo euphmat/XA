@@ -9,7 +9,7 @@ export let H = H_MIN;
 export const DECK = 140, DECK_TOWN = 85;
 /** 戦闘の背景の、上端より上に続く樹冠の行数 */
 export const CROWN = 120;
-const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
+const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_town_mask', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
 export const img = {};
 export function loadImages(onProgress) {
   let done = 0;
@@ -113,9 +113,4 @@ export function setHeight(n) { H = n; }
 export function portrait(c, pose = 'idle', scale = 4) {
   const e = document.createElement('canvas'); e.width = 24; e.height = 26; e.className = 'px'; e.style.width = `${24 * scale}px`; e.style.height = `${26 * scale}px`; e.setAttribute('aria-hidden', 'true');
   const g = e.getContext('2d'); shade(g, 10, 23, 7); drawChar(g, c, pose, 3, 25); return e;
-}
-/** 町と施設の背景。基準は下端で、縦長の絵（320×400）は上側を切り取る。従来の 320×180 の絵は、画面全体に広げる */
-export function backdrop(g, id) {
-  const i = img[`bg_${id}`], tall = i.height / i.width > 1; if (tall) { g.drawImage(i, 0, H - 400, W, 400); return; }
-  const w = 180 * W / H; g.drawImage(i, (320 - w) / 2, 0, w, 180, 0, 0, W, H);
 }
