@@ -1,6 +1,6 @@
 // アイコンの表示。画像は assets/icons.png、位置は icon-map.js（いずれも tools/art/icons.py が出力）
 import { MAP } from './icon-map.js';
-import { RARITY, UNIQUES, ELEMENTS } from './data.js';
+import { RARITY, UNIQUES, ELEMENT, ELEMENTS } from './data.js';
 
 const el = (cls, css) => { const e = document.createElement('span'); e.className = cls; e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); return e; };
 /** z は拡大の段階（1〜4、または切り捨ての '2s'）。ドットの大きさが均等になる実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
@@ -26,7 +26,7 @@ export const ITEM_TINT = { potion: '#e06a5a', potion2: '#e87898', tonic: '#58a0d
 export const itemSlot = (id, o = {}) => slot(id, { color: ITEM_TINT[id] || '#8fb8a6', ...o });
 
 /* ---- 技と属性 ---- */
-export const ELEM_TINT = { cut: '#7fd8c4', bash: '#e8b45c', fire: '#f0703c', ice: '#6cc0ec', volt: '#b88cf4' };
+export const ELEM_TINT = Object.fromEntries(Object.entries(ELEMENT).map(([k, e]) => [k, e.tint]));
 const KIND_TINT = { heal: '#5cc06c', revive: '#f08cac', miracle: '#8ce8c0', guard: '#5a8ce0', taunt: '#e8a43c', buff: '#e8c05c', tp: '#58b4f4', passive: '#a8946c' };
 export const skillTint = (s) => ELEM_TINT[s.elem] || KIND_TINT[s.type];
 export const skillSlot = (id, s, o = {}) => slot(id, { color: skillTint(s), ...o });

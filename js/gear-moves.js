@@ -19,12 +19,6 @@ export function flare(S, u, keys) {
   });
   snd('raise', u, { v: .45, rate: 1.5 });
 }
-/** 固有装備によって属性が変化した攻撃の、命中時の効果 */
-export function infused(S, u, elem) {
-  if (elem === 'fire') { S.show(flame, [u.cx + rnd(-3, 3), u.fy + 1], 460, { h: u.tall * .75 + 14, w: 9, lit: .4 }); S.burst(u.cx, u.my, 10, { a: -90, fan: 200, v: [40, 130], gy: 60, ms: [260, 560], ramp: RAMP.fire }); }
-  if (elem === 'ice') { S.show(spikes, [u.cx, u.fy], 420, { h: u.tall * .5 + 8, n: 5, w: u.w * .3 }); S.burst(u.cx, u.my, 10, { v: [30, 100], gy: 160, ramp: RAMP.ice }); }
-  if (elem === 'volt') { S.show(bolt, [u.cx, u.fy], 260, { w: 2.5, top: u.my - 60 }); S.burst(u.cx, u.my, 10, { v: [50, 140], ramp: RAMP.volt, kind: 'streak', len: 6 }); }
-}
 /** 再誕の琥珀。光の柱の中で立ち上がる */
 export function reborn(S, u) { S.keep(720); snd('revive', u); S.light('#fff0c0', .3, 260); S.show(pillar, u, 820, { foot: true, w: 17, ramp: RAMP.gold }); S.show(circle, u, 820, { foot: true, under: true, r: 19, ramp: RAMP.gold }); S.burst(u.cx, u.my, 20, { a: -90, fan: 220, v: [30, 110], drag: 1.6, ms: [420, 820], ramp: RAMP.gold, kind: 'plus', size: [2, 4] }); u.pose = 'kneel'; S.wait(460).then(() => { if (u.pose === 'kneel') u.pose = null; }); }
 

@@ -10,30 +10,32 @@ export const RARITY = [
 
 export const STATS = { str: '力', vit: '体', int: '知', agi: '速', luk: '運' };
 export const SLOTS = { weapon: '武器', head: '頭', body: '体', acc: '装飾' };
-export const ELEMENTS = { cut: '斬', bash: '打', fire: '炎', ice: '氷', volt: '雷' };
+// 属性の定義は elements.js、状態異常の定義は ails.js
+export { ELEMENT, ELEMENTS, INFUSE } from './elements.js';
+export { AILS, AIL } from './ails.js';
 
-// base=レベル1の値、grow=1レベルごとの上昇
+// base=レベル1の値、grow=1レベルごとの上昇、weapon=装備できる武器の種類、elem=通常攻撃の属性
 export const JOBS = {
   swordsman: {
-    name: '剣士', row: 0, weapon: 'sword', armor: ['light', 'heavy'],
+    name: '剣士', row: 0, weapon: 'sword', elem: 'cut', armor: ['light', 'heavy'],
     desc: '剣で前線を担います。一撃の威力、手数、炎の剣のいずれかを極められます。',
     base: { hp: 64, tp: 22, str: 13, vit: 9, int: 5, agi: 11, luk: 8 },
     grow: { hp: 9, tp: 2.4, str: 1.8, vit: 1.1, int: .4, agi: 1.2, luk: .8 },
   },
   guard: {
-    name: '盾兵', row: 1, weapon: 'mace', armor: ['light', 'heavy'],
+    name: '盾兵', row: 1, weapon: 'mace', elem: 'bash', armor: ['light', 'heavy'],
     desc: '攻撃を引き受け、味方を守ります。守護、反撃、打撃のいずれかを極められます。',
     base: { hp: 80, tp: 20, str: 10, vit: 13, int: 5, agi: 6, luk: 7 },
     grow: { hp: 12, tp: 2, str: 1.3, vit: 1.9, int: .5, agi: .7, luk: .7 },
   },
   mage: {
-    name: '術師', row: 2, weapon: 'staff', armor: ['light'],
+    name: '術師', row: 2, weapon: 'staff', elem: 'bash', armor: ['light'],
     desc: '炎、氷、雷の術で弱点を突きます。打たれ弱いため、後列に適しています。',
     base: { hp: 46, tp: 38, str: 5, vit: 6, int: 14, agi: 8, luk: 8 },
     grow: { hp: 6, tp: 4.6, str: .5, vit: .7, int: 2, agi: 1, luk: .8 },
   },
   healer: {
-    name: '薬師', row: 3, weapon: 'knife', armor: ['light'],
+    name: '薬師', row: 3, weapon: 'knife', elem: 'cut', armor: ['light'],
     desc: '味方の傷と状態異常を治療します。毒薬や、味方を強化する霊薬の道にも進めます。',
     base: { hp: 54, tp: 34, str: 8, vit: 8, int: 11, agi: 9, luk: 10 },
     grow: { hp: 7, tp: 4, str: 1.1, vit: 1, int: 1.5, agi: 1, luk: 1 },
@@ -61,7 +63,7 @@ export const ITEMS = {
   potion: { name: '傷薬', price: 20, heal: 45, target: 'ally', desc: '味方1人のHPを45回復します。' },
   potion2: { name: '良傷薬', price: 55, heal: 120, target: 'ally', unlock: { herb: 4 }, desc: '味方1人のHPを120回復します。' },
   tonic: { name: '気力の雫', price: 90, tp: 20, target: 'ally', unlock: { resin: 2 }, desc: '味方1人のTPを20回復します。' },
-  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の毒、麻痺、火傷、凍結を治療します。' },
+  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の状態異常を、すべて治療します。' },
   salts: { name: '気付け薬', price: 120, revive: .3, target: 'dead', desc: '戦闘不能の味方1人を復帰させます。' },
   bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
 };

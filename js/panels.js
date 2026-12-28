@@ -3,15 +3,16 @@ import { app } from './app.js';
 import { h, btn, plate, coins, bar, tips, open, close, paint, enter } from './ui.js';
 import { icon, slot, gearSlot, skillSlot, gearTint } from './icons.js';
 import { charFace } from './faces.js';
-import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, UNIQUES, touches } from './data.js';
+import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, UNIQUES, AILS, touches } from './data.js';
 import { derive, expToNext, MAX_LEVEL } from './chars.js';
-import { AIL } from './skill-text.js';
 import { gearName, gearColor, rarityName, affixText, isTop, tierOf, canEquip, BASE_LABEL } from './items.js';
 import { party } from './state.js';
 
-const AIL_ICON = { poison: 's_poison', stun: 's_stun', burn: 's_burn', freeze: 's_freeze' };
 /** 状態異常の印。short は、幅が足りない場合に絵だけを表示する */
-export const ails = (c, short = false) => Object.keys(c.ail || {}).map((k) => h('span', { class: 'tag ail mark', title: AIL[k] }, icon(AIL_ICON[k]), short ? null : AIL[k]));
+export const ails = (c, short = false) => Object.keys(c.ail || {}).map((k) => h('span', { class: `tag ail mark ${short ? 'slim' : ''}`, title: `${AILS[k].name}：${AILS[k].text}` }, icon(`s_${k}`), short ? null : AILS[k].name));
+
+/** 2種以上にかかっている場合は、名称を省き、印だけを並べる */
+const many = (c) => Object.keys(c.ail || {}).length > 1;
 
 /* ---- メンバーの状態。数値の増減は、連続的に変化させて表示する ---- */
 const shown = new WeakMap(), ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
@@ -35,7 +36,7 @@ function gauge(c, key, v, max, cls) {
 /** メンバーの状態。over を渡すと、戦闘の再生中の値（hp、tp、ail）を優先する */
 export function partyStrip(list = party(app.g), on = -1, over = null) {
   return h('div', { class: 'party' }, list.map((c, i) => {
-    const d = derive(c), hp = over ? over[i].hp : c.hp, tp = over ? over[i].tp : c.tp, low = hp > 0 && hp <= d.hp * .25, short = c.name.length > 4, state = ails(over?.[i].ail ? over[i] : c, short);
+    const d = derive(c), hp = over ? over[i].hp : c.hp, tp = over ? over[i].tp : c.tp, low = hp > 0 && hp <= d.hp * .25, short = c.name.length > 4, sick = over?.[i].ail ? over[i] : c, state = ails(sick, short || many(sick));
     return h('div', { class: `pc ${i === on ? 'on' : ''} ${hp <= 0 ? 'ko' : low ? 'low' : ''}` },
       h('div', { class: 'face' }, slot(charFace(c, 4, hp <= 0 ? 'down' : 'idle'), { color: hp <= 0 ? '#5a6078' : low ? '#d8503c' : i === on ? '#f2c65c' : '#6f8a62' }), h('span', { class: 'lv', text: `Lv${c.lv}` }), h('span', { class: 'job', text: JOBS[c.job].name })),
       h('div', null, h('div', { class: 'n' }, h('span', { text: c.name }), h('span', { class: 'row', style: 'gap:4px;flex:none' }, hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 && !over ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null)),
@@ -46,7 +47,7 @@ export function partyStrip(list = party(app.g), on = -1, over = null) {
 export function allyPlate(c, onpick, o = {}) {
   const d = derive(c), row = (id, v, m, cls) => h('span', { class: 'row', style: 'gap:6px;font-size:19px;line-height:1.2' }, icon(id), h('span', { class: 'grow' }, bar(v, m, cls)), h('span', { style: 'width:86px;text-align:right', text: `${v}/${m}` }));
   const short = c.name.length > 4;
-  return plate([h('span', { text: c.name }), c.hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : ails(c, short)], onpick, { class: 'ally', icon: slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down')), c: '#4c78c0', sub: [row('s_hp', c.hp, d.hp, ''), row('s_tp', c.tp, d.tp, 'tp')], ...o });
+  return plate([h('span', { text: c.name }), c.hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : ails(c, short || many(c))], onpick, { class: 'ally', icon: slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down')), c: '#4c78c0', sub: [row('s_hp', c.hp, d.hp, ''), row('s_tp', c.tp, d.tp, 'tp')], ...o });
 }
 
 const diff = (a, b) => (a === b ? '' : h('span', { class: a > b ? 'good' : 'bad', text: `${a > b ? '▲' : '▼'}${Math.abs(a - b)}` }));
