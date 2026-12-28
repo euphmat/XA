@@ -59,7 +59,7 @@ def bloom(o, thr, gains):
 def town(src, mood='dusk'):
     q = SKY[mood]
     c, z, pos, ix = load(src); a = np.clip(c[..., 3], 0, 1); Y, X = np.mgrid[0:H, 0:W].astype(float); o = srgb(np.clip(c[..., :3] / np.maximum(a, 1e-3)[..., None], 0, 1.6)); z = np.where(a > .5, z, 1e5)
-    o = lines(o, z, ix); d = np.where(z < 1e4, z, 0)
+    o = np.where((ix == 7)[..., None], o * (.70, .86, .92), o); o = lines(o, z, ix); d = np.where(z < 1e4, z, 0)
     f = np.clip(1 - np.exp(-np.clip(d - 66, 0, 99) / 62), 0, .8) * np.clip(1.15 - (pos[..., 2] - 6) / 26, .15, 1); f = np.where((ix == 1) | (ix == 2) | (ix == 4), f * .25, f); o = over(o, ramp((pos[..., 2]) / 30, list(enumerate(q['haze']))), f)
     # 谷間の霧
     m = np.exp(-((pos[..., 2] - 5.2) / 2.2) ** 2) * np.clip((d - 71) / 10, 0, 1) * (.35 + .65 * fbm(X / 60, Y / 14, 77)); o = over(o, np.broadcast_to(hx(q['low']), o.shape), m * .5 * (ix != 1)); o = over(sky(q), o, a)

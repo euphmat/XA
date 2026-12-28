@@ -1,3 +1,5 @@
+# 建物の形だけを、短時間で確認する
+# 例: python preview.py -- guild,shop 15（施設名、向きの角度。/tmp/p.png に出力）
 import sys; sys.argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 import parts, kit, bpy, time
 from kit import *
