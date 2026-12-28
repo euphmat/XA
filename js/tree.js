@@ -42,8 +42,8 @@ const full = (p) => p.ids.reduce((a, id) => a + SKILLS[id].max, 0);
 export const stateOf = (c, id) => { const n = c.skills[id] || 0; return n >= SKILLS[id].max ? 'max' : n ? 'on' : needs(c, id).every((x) => x.ok) ? 'can' : 'off'; };
 
 /** list は、切り替えの対象とする仲間。field は探索中（習得のやり直しは不可） */
-export function skillSheet(list, field = false) {
-  let c = list.find((x) => x.sp > 0) || list[0], cur = PATHS[c.job][0].ids[0], fx = [], demo = null, big = null, turn = 0, leaves = [];
+export function skillSheet(list, field = false, who) {
+  let c = who || list.find((x) => x.sp > 0) || list[0], cur = PATHS[c.job][0].ids[0], fx = [], demo = null, big = null, turn = 0, leaves = [];
   const stage = document.getElementById('stage'), back = h('canvas', { width: TW, height: 1, class: 'px tree-bg', 'aria-hidden': 'true' }), g = back.getContext('2d', { alpha: false }), base = h('canvas', { width: TW, height: 1 }), B = base.getContext('2d', { alpha: false });
   const head = h('div', { class: 'thead' }), nodes = h('div', { class: 'nodes' }), side = h('div', { class: 'win tinfo' }), before = app.draw;
   const tint = (id) => (SKILLS[id].path < 0 ? '#f0d890' : PATHS[c.job][SKILLS[id].path].color), leafOf = (id) => (SKILLS[id].path < 0 ? 'gold' : PATHS[c.job][SKILLS[id].path].leaf);

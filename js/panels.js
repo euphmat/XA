@@ -1,21 +1,19 @@
-// 町と探索中の両方で使用する画面（隊の状態、装備、スキル、アイテム）
-import { app, store } from './app.js';
-import { h, btn, plate, coins, bar, tabs, open, close, paint, toast, deny, enter } from './ui.js';
-import { se } from './sound.js';
-import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, skillTint, gearTint, ITEM_TINT } from './icons.js';
+// 町と探索中の両方で使用する部品（メンバーの状態、装備の詳細、能力値、作業画面の枠）
+import { app } from './app.js';
+import { h, btn, plate, coins, bar, tips, open, close, paint, enter } from './ui.js';
+import { icon, slot, gearSlot, skillSlot, gearTint } from './icons.js';
 import { charFace } from './faces.js';
-import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, UNIQUES, RARITY, touches } from './data.js';
-import { derive, skillLevel, healPower, costOf, usableSkills, expToNext, MAX_LEVEL } from './chars.js';
-import { skillOf } from './powers.js';
+import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, UNIQUES, touches } from './data.js';
+import { derive, expToNext, MAX_LEVEL } from './chars.js';
 import { AIL } from './skill-text.js';
-import { gearName, gearColor, rarityName, affixText, isTop, tierOf, canEquip, sellPrice, BASE_LABEL } from './items.js';
-import { party, equip } from './state.js';
+import { gearName, gearColor, rarityName, affixText, isTop, tierOf, canEquip, BASE_LABEL } from './items.js';
+import { party } from './state.js';
 
 const AIL_ICON = { poison: 's_poison', stun: 's_stun', burn: 's_burn', freeze: 's_freeze' };
 /** 状態異常の印。short は、幅が足りない場合に絵だけを表示する */
 export const ails = (c, short = false) => Object.keys(c.ail || {}).map((k) => h('span', { class: 'tag ail mark', title: AIL[k] }, icon(AIL_ICON[k]), short ? null : AIL[k]));
 
-/* ---- 隊の状態。数値の増減は、連続的に変化させて表示する ---- */
+/* ---- メンバーの状態。数値の増減は、連続的に変化させて表示する ---- */
 const shown = new WeakMap(), ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 const at = (from, to, t, wait, ms) => from + (to - from) * ease((performance.now() - t - wait) / ms);
 /** 表示中の値を求める。値が変化した場合は、その時点の表示値から新しい値へ向かう。lag は、遅れて追い付く帯の値 */
@@ -34,14 +32,15 @@ function gauge(c, key, v, max, cls) {
   put(); if (!tr.done()) { if (!watch.length) requestAnimationFrame(animate); watch.push(() => { if (!num.isConnected) return false; put(); return !tr.done(); }); }
   return [h('div', { class: `q ${cls ? 't' : ''}` }, icon(cls ? 's_tp' : 's_hp'), h('em', { text: cls ? 'TP' : 'HP' }), num, h('small', { text: `/${max}` })), line];
 }
-/** 隊の状態。over を渡すと、戦闘の再生中の値（hp、tp、ail）を優先する */
+/** メンバーの状態。over を渡すと、戦闘の再生中の値（hp、tp、ail）を優先する */
 export function partyStrip(list = party(app.g), on = -1, over = null) {
   return h('div', { class: 'party' }, list.map((c, i) => {
-    const d = derive(c), hp = over ? over[i].hp : c.hp, tp = over ? over[i].tp : c.tp, low = hp > 0 && hp <= d.hp * .25, short = c.name.length > 4;
+    const d = derive(c), hp = over ? over[i].hp : c.hp, tp = over ? over[i].tp : c.tp, low = hp > 0 && hp <= d.hp * .25, short = c.name.length > 4, state = ails(over?.[i].ail ? over[i] : c, short);
     return h('div', { class: `pc ${i === on ? 'on' : ''} ${hp <= 0 ? 'ko' : low ? 'low' : ''}` },
-      h('div', { class: 'face' }, slot(charFace(c, 4, hp <= 0 ? 'down' : 'idle'), { color: hp <= 0 ? '#5a6078' : low ? '#d8503c' : i === on ? '#f2c65c' : '#4f8a74' }), h('span', { class: 'lv', text: `Lv${c.lv}` })),
-      h('div', null, h('div', { class: 'n' }, h('span', { text: c.name }), h('span', { class: 'row', style: 'gap:4px;flex:none' }, hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : ails(over?.[i].ail ? over[i] : c, short))), gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp')));
-  }));
+      h('div', { class: 'face' }, slot(charFace(c, 4, hp <= 0 ? 'down' : 'idle'), { color: hp <= 0 ? '#5a6078' : low ? '#d8503c' : i === on ? '#f2c65c' : '#6f8a62' }), h('span', { class: 'lv', text: `Lv${c.lv}` }), h('span', { class: 'job', text: JOBS[c.job].name })),
+      h('div', null, h('div', { class: 'n' }, h('span', { text: c.name }), h('span', { class: 'row', style: 'gap:4px;flex:none' }, hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 && !over ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null)),
+        gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
+  }), Array.from({ length: Math.max(0, 4 - list.length) }, () => h('div', { class: 'pc', style: 'opacity:.45;grid-template-columns:1fr;justify-items:center' }, h('span', { class: 'sub', text: '空き' }))));
 }
 /** 仲間を選ぶための札 */
 export function allyPlate(c, onpick, o = {}) {
@@ -69,32 +68,17 @@ export function gearCard(it, c, slot) {
     rows.length ? h('div', { class: 'box' }, h('table', null, rows)) : null];
 }
 
-/** 画面いっぱいの作業画面 */
-export function sheet(title, build, { back, pic } = {}) {
-  const body = h('div', { class: 'cols', style: 'grid-template-rows:minmax(0,1fr)' }), head = h('div', { class: 'row sp' }), box = h('div', { class: 'win', style: 'left:22px;right:22px;top:20px;bottom:20px;padding:12px 22px 16px;gap:12px' }, head, body);
+/** 画面いっぱいの作業画面。hint は下端に表示する説明、rows は行の高さの配分 */
+export function sheet(title, build, { back, pic, hint = '', rows = 'minmax(0,1fr)' } = {}) {
+  const body = h('div', { class: 'cols body', style: `grid-template-rows:${rows}` }), head = h('div', { class: 'head' }), foot = h('div', { class: 'foot-bar' }), box = h('div', { class: 'page' }, head, body, foot);
   const end = () => { close(); back?.(); };
-  const redraw = () => { paint(head, [h('h2', { class: 'cap', style: 'font-size:32px' }, pic && icon(pic), title), h('div', { class: 'row', style: 'gap:20px;margin-right:14px' }, coins(app.g.gold, 'big'), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' }))]); paint(body, build(redraw)); };
-  const layer = open(box, { back: end }); redraw(); layer.querySelector('.cols button:not([disabled])')?.focus({ preventScroll: true });
+  const redraw = () => { paint(head, [h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'row', style: 'gap:24px' }, coins(app.g.gold, 'big'), btn('戻る', end, { class: 'tab', k: 'back', se: 'back', skip: true }))]); paint(body, build(redraw)); foot.replaceChildren(h('span', { text: hint }), tips(body.querySelector('[role=tablist], [data-cycle]') && ['Q E', 'L R', '切り替え'], ['Enter', 'A', '決定'], ['Esc', 'B', '戻る'])); };
+  const layer = open(box, { back: end }); redraw(); (layer.querySelector('.cols button:not([disabled], .tab)') || layer.querySelector('.cols button'))?.focus({ preventScroll: true });
   return { redraw, end };
 }
-const charTabs = (list, cur, pick) => h('div', { class: 'list', data: { cycle: 1 } }, list.map((c) => plate(c.name, () => pick(c), { icon: slot(charFace(c, 3), { color: c === cur ? '#f2c65c' : undefined }), c: c === cur ? '#4c78c0' : '#3f6a5c', kind: 'slim', sub: `${JOBS[c.job].name} Lv${c.lv}`, right: c.sp > 0 ? h('span', { class: 'chip', style: 'color:#ffe08a;padding:0 5px 0 2px', title: '残りSP' }, icon('s_sp'), String(c.sp)) : undefined, k: `c${c.id}`, pressed: c === cur, burst: false })));
 export function statTable(c) {
   const d = derive(c), r = (a, b, x, y) => h('tr', null, h('td', { text: a }), h('td', { text: b }), h('td', { text: x, style: 'text-align:left;padding-left:24px' }), h('td', { text: y }));
-  return h('table', null, r('HP', `${c.hp}/${d.hp}`, 'TP', `${c.tp}/${d.tp}`), r('攻撃力', d.atk, '防御力', d.def), r('術攻撃力', d.mat, '術防御力', d.mdf), r('力', d.str, '体', d.vit), r('知', d.int, '速', d.agi), r('運', d.luk, '会心率', `${Math.round(d.crit)}%`), r('次のLvまで', c.lv >= MAX_LEVEL ? '—' : expToNext(c.lv) - c.exp, 'SP', c.sp));
-}
-
-/* ---- 装備 ---- */
-export function equipSheet(list) {
-  let c = list[0], part = 'weapon', see = null;
-  sheet('装備の変更', (redraw) => {
-    const g = app.g, info = h('div', { class: 'box scroll' }), show = (it) => { see = it?.uid; paint(info, it ? gearCard(it, c, part) : statTable(c)); };
-    const stock = g.gear.filter((x) => GEAR[x.base].slot === part && canEquip(c.job, x)).sort((a, b) => tierOf(b) - tierOf(a) || b.rarity - a.rarity), put = (uid) => { se(uid ? 'equip' : 'strip'); equip(g, c, part, uid); store(); redraw(); };
-    const left = h('div', { class: 'scroll', style: 'padding:4px' }, charTabs(list, c, (x) => { c = x; redraw(); }));
-    const mid = h('div', { class: 'list' }, Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return plate(h('span', { style: it ? `color:${gearColor(it)}` : 'color:#8aa598', text: it ? gearName(it) : 'なし' }), () => { part = k; redraw(); }, { icon: it ? gearSlot(it) : emptySlot(k), c: k === part ? '#4c78c0' : '#3f6a5c', kind: 'slim', sub: n, k: `s${k}`, pressed: k === part, burst: false, onsee: () => show(it) }); }),
-      h('div', { class: 'sub', style: 'margin-top:8px', text: `${SLOTS[part]}の所持数（${stock.length}）` }), h('div', { class: 'scroll list grow' }, stock.map((it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, onsee: () => show(it), right: rarityName(it) })), c.equip[part] && plate('装備を外す', () => put(null), { icon: 'm_close', c: '#8a5a5a', kind: 'slim', k: 'off' }), !stock.length && h('p', { class: 'sub', style: 'padding:6px 12px', text: '装備できる品を所持していません。' })));
-    mid.style.minHeight = 0; paint(info, statTable(c));
-    const w = h('div', { class: 'cols', style: 'grid-template-columns:240px minmax(0,1fr) 420px;grid-template-rows:minmax(0,1fr)' }, left, mid, info); w.style.gridColumn = '1/-1'; return w;
-  }, { pic: 'm_equip' });
+  return h('table', { class: 'stats' }, r('HP', `${c.hp}/${d.hp}`, 'TP', `${c.tp}/${d.tp}`), r('攻撃力', d.atk, '防御力', d.def), r('術攻撃力', d.mat, '術防御力', d.mdf), r('力', d.str, '体', d.vit), r('知', d.int, '速', d.agi), r('運', d.luk, '会心率', `${Math.round(d.crit)}%`), r('次のLvまで', c.lv >= MAX_LEVEL ? '—' : expToNext(c.lv) - c.exp, 'SP', c.sp));
 }
 
 /* ---- 対象の選択 ---- */
@@ -109,23 +93,3 @@ export function useItem(id, c) {
   if (it.revive) { if (c.hp > 0) return '効果がありません。'; c.hp = Math.max(1, Math.round(d.hp * it.revive)); }
   g.bag[id]--; return null;
 }
-export function itemSheet(onReturn) {
-  const s = sheet('アイテム', (redraw) => {
-    const g = app.g, info = h('div', { class: 'box scroll' }), ids = Object.keys(g.bag).filter((k) => g.bag[k] > 0), P = party(g), casters = P.flatMap((c) => usableSkills(c).filter((k) => SKILLS[k].field).map((k) => [c, k]));
-    const use = (id) => { const it = ITEMS[id]; if (it.field === 'return') { if (!onReturn) return deny('探索中に使用するアイテムです。'); s.end(); onReturn(); return; } pickAlly(`${it.name}を使用する相手`, (c) => (it.revive ? c.hp <= 0 : c.hp > 0), (_, c) => { const e = useItem(id, c); if (e) deny(e); else { se(it.revive ? 'revive' : it.heal || it.tp ? 'heal' : 'purge'); toast(`${c.name}に${it.name}を使用しました。`); store(); } redraw(); }); };
-    const cast = (c, id) => {
-      const d = derive(c), sk = skillOf(d, id), lv = skillLevel(c, id, d), cost = costOf(c, id, d);
-      const go = (list) => {
-        if (sk.splash) list = [...list, ...P.filter((x) => x.hp > 0 && !list.includes(x))]; const main = list[0];
-        se(sk.type === 'revive' || sk.type === 'miracle' ? 'revive' : list.length > 1 ? 'soothe' : 'heal'); c.tp -= cost;
-        for (const t of list) { const m = derive(t).hp; if (t.hp <= 0) t.hp = Math.max(1, Math.round(m * sk.value(lv))); else t.hp = Math.min(m, t.hp + Math.round(healPower(d, sk, lv) * (sk.splash && t !== main ? sk.splash : 1))); if (sk.type === 'miracle' || (sk.cure && (t === main || sk.target === 'allies'))) t.ail = {}; }
-        toast(`${c.name}が${sk.name}を使用しました。`); store(); redraw();
-      };
-      if (sk.target === 'allies') go(P.filter((x) => x.hp > 0 || sk.type === 'miracle')); else pickAlly(`${sk.name}の対象`, (t) => (sk.type === 'revive' ? t.hp <= 0 : t.hp > 0 && t.hp < derive(t).hp), (_, t) => go([t]));
-    };
-    const mats = Object.entries(g.mats).filter(([, n]) => n > 0), head = (id, text) => h('p', { class: 'row', style: 'gap:8px;color:#fff3cf' }, icon(id, 1), text);
-    paint(info, [h('h2', { class: 'cap', style: 'margin-bottom:10px' }, icon('m_deliver'), '素材'), mats.length ? h('div', { class: 'goods' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), h('span', { text: app.names.mats[k] })))) : h('p', { class: 'sub', text: '所持していません。' }), h('p', { class: 'sub', style: 'margin-top:12px', text: '素材は、町のショップへ納品できます。' })]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'scroll list' }, head('m_bag', '所持しているアイテム'), ids.map((id) => plate(ITEMS[id].name, () => use(id), { icon: itemSlot(id), c: ITEM_TINT[id], sub: ITEMS[id].desc, k: id, right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })) })), !ids.length && h('p', { class: 'sub', text: '所持していません。' }), casters.length ? h('div', { style: 'margin-top:6px' }, head('m_spell', 'スキル')) : null, casters.map(([c, k]) => { const cost = costOf(c, k); return plate(SKILLS[k].name, () => cast(c, k), { icon: skillSlot(k, SKILLS[k]), c: skillTint(SKILLS[k]), sub: `${c.name}（残りTP ${c.tp}）`, k: `${c.id}${k}`, right: h('span', { class: 'row', style: 'gap:5px' }, icon('s_tp'), String(cost)), off: c.hp <= 0 ? '戦闘不能のため、使用できません。' : c.tp < cost ? 'TPが不足しています。' : false }); })), info);
-  }, { pic: 'm_bag' });
-}
-export { RARITY, sellPrice, tabs };

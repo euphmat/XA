@@ -1,7 +1,8 @@
 import numpy as np
 from PIL import Image
 from engine import *
-W,H,HZ=320,132,70
+from fields import crown
+W,H,HZ=320,180,70
 def field():
     Y,X=np.mgrid[0:H,0:W].astype(float);out=np.zeros((H,W,3))
     P=[rgb(c) for c in('#0d2529','#123236','#194445','#235a55','#337466','#4f9478','#7bb58c','#b2d5a4','#e2eec0')]
@@ -56,6 +57,7 @@ def field():
     nz=vnoise(X/5.5,Y/4.5,41)*.6+vnoise(X/2.2,Y/2,42)*.4;edge_=np.minimum(X,W-X);lim=9+15*np.clip(1-edge_/110,0,1)+17*(vnoise(X/13,X*0,43)-.4);cn=Y<lim+6*(nz-.5)
     lf=[rgb(c) for c in('#0a1a1c','#10292a','#173c33','#22563c','#3a7a45','#64a050')];lv=.08+.62*(nz-.2)+.22*np.clip(1-np.abs(X-150)/110,0,1)-.012*(lim-Y);out[cn]=pick(np.clip(lv,0,.99),lf)[cn]
     dk=[rgb(c) for c in('#0a1518','#0f2022','#17302f','#24473f')]
-    trunk(-1,26,H-30,dk,-4,77,9);trunk(W+1,24,H-34,dk,4,78,9)
+    trunk(-1,26,102,dk,-4,77,9);trunk(W+1,24,98,dk,4,78,9)
+    out=np.vstack([crown(np.array(lf),13,41),out]) # 縦長の画面で表示する樹冠
     im=Image.fromarray(np.clip(out,0,255).astype(np.uint8)).quantize(56,method=0,dither=0).convert('RGB');return im
 if __name__=='__main__': field().save('../../assets/bg_battle.png')
