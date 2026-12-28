@@ -47,7 +47,7 @@ export { SKILLS, TIERS, PATHS, COMMON, MODS, isGood, skillsOf } from './skills.j
 
 // 敵とその行動の定義は enemies.js、階層と地図の定義は floors.js
 export { ENEMIES, ENEMY_ACTS } from './enemies.js';
-export { FLOORS, DEEPEST } from './floors.js';
+export { FLOORS, AREAS, DEEPEST } from './floors.js';
 
 export const MATERIALS = {
   fang: { name: '狼の牙', price: 11 }, mossfur: { name: '苔の毛皮', price: 15 }, shell: { name: '翡翠の甲殻', price: 14 },
