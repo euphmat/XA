@@ -10,7 +10,7 @@
 // groups の min: 0=入口付近から、1=入口を離れた後、2=隊の平均レベルが brave 以上
 export const FLOORS = {
   1: {
-    name: '地下1階　翠の回廊', title: '翠の回廊', level: 1, advice: '1〜4', brave: 3, near: 14, guard: 'guardian',
+    name: '地下1階　翠の回廊', title: '翠の回廊', level: 1, advice: '1〜5', brave: 3, near: 14, guard: 'guardian',
     desc: '苔むした樹木の回廊です。奥には、古い遺跡の小部屋が残されています。',
     map: [
       '#####################',
@@ -44,7 +44,7 @@ export const FLOORS = {
     ],
   },
   2: {
-    name: '地下2階　霧雨の水郷', title: '霧雨の水郷', level: 2, advice: '5〜7', brave: 5,
+    name: '地下2階　霧雨の水郷', title: '霧雨の水郷', level: 2, advice: '6〜8', brave: 5,
     desc: '霧の立ち込める湖です。水流に乗ると、対岸まで運ばれます。水面には、大鰐の影があります。',
     arrive: '湖の上を、水が川のように流れています。水流に乗ると、岸に着くまで止まれません。',
     map: [
@@ -79,7 +79,7 @@ export const FLOORS = {
     ],
   },
   3: {
-    name: '地下3階　朽葉の根窟', title: '朽葉の根窟', level: 3, advice: '8〜10', brave: 8,
+    name: '地下3階　朽葉の根窟', title: '朽葉の根窟', level: 3, advice: '9〜11', brave: 8,
     desc: '枯れ葉の積もる洞窟です。中央には、紅葉熊の巣があります。茨の先へは、熊も追ってきません。',
     arrive: '獣の匂いがします。茨の床は、通ると傷を負いますが、大きな獣も避けて通るようです。',
     map: [
@@ -114,7 +114,7 @@ export const FLOORS = {
     ],
   },
   4: {
-    name: '地下4階　月影の祭殿', title: '月影の祭殿', level: 4, advice: '11〜13', brave: 11,
+    name: '地下4階　月影の祭殿', title: '月影の祭殿', level: 4, advice: '12〜14', brave: 11,
     desc: '月光の差す、静かな祭殿です。転移の陣が離れた部屋を結び、石の巨像が見張りを続けています。',
     arrive: '床に、淡く光る陣があります。同じ紋様の陣へ移動できます。巨像の視線で光る床へは、足を踏み入れないでください。',
     map: [
@@ -149,7 +149,7 @@ export const FLOORS = {
     ],
   },
   5: {
-    name: '地下5階　樹心の聖域', title: '樹心の聖域', level: 5, advice: '14〜17', brave: 14, boss: 'dragon', rest: true,
+    name: '地下5階　樹心の聖域', title: '樹心の聖域', level: 5, advice: '15〜18', brave: 14, boss: 'dragon', rest: true,
     desc: '白い遺跡と金色の葉に囲まれた、最奥の聖域です。3つの灯籠が、樹心へ続く扉を封じています。',
     arrive: '奥に、固く閉ざされた扉があります。聖域の3つの灯籠に火をともすと、封印が解けるようです。',
     map: [

@@ -1,42 +1,101 @@
-// 難易度の確認用。簡易な判断で戦わせ、勝率と消耗を集計する。
+// 難易度の確認用（自動検査の対象外）。簡易な判断で、地下1階から5階の主までを通しで進め、各階の到達レベル、全滅の回数、強敵の勝率を集計する。
+// 使用方法: node tests/sim.js [試行回数] [踏破の割合（1=すべての床を探索、.6=寄り道が少ない場合）]
 import { makeBattle, alive, skillCost } from '../js/battle.js';
 import { round } from './round.js';
-import { newGame, addChar, party, startRun, battleRewards } from '../js/state.js';
-import { SKILLS, ENEMIES } from '../js/data.js';
-import { derive, learn, skillLevel, gainExp, expToNext } from '../js/chars.js';
+import * as S from '../js/state.js';
+import { SKILLS, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS } from '../js/data.js';
+import { derive, learn, restore } from '../js/chars.js';
+import { skillOf } from '../js/powers.js';
 import { pickGroup } from '../js/dungeon.js';
-import { rollGear, canEquip } from '../js/items.js';
-import { GEAR } from '../js/data.js';
+import { rollGear, canEquip, sellPrice, plainGear } from '../js/items.js';
 import { makeRng } from '../js/rng.js';
 
-const PLAN = { swordsman: ['power', 'power', 'flame', 'twinslash', 'twinslash', 'whirl', 'blade', 'flame', 'power', 'chase', 'blade', 'whirl', 'flame', 'power'], guard: ['taunt', 'smash', 'armor', 'cover', 'armor', 'cover', 'smash', 'endure', 'cover', 'armor'], mage: ['fire', 'ice', 'fire', 'volt', 'lore', 'volt', 'calm', 'ice', 'volt', 'lore'], healer: ['heal', 'heal', 'care', 'heal', 'healall', 'revive', 'healall', 'care', 'heal'] };
-export function spend(c) { for (const k of PLAN[c.job]) { if (!c.sp) return; const want = PLAN[c.job].filter((x) => x === k).length; if ((c.skills[k] || 0) < want) learn(c, k); } for (const k in SKILLS) while (c.sp && learn(c, k)); }
-/** 味方1人の行動を決める */
-export function choose(B, a, bag) {
-  const foes = B.foes.filter(alive), weak = foes.reduce((a, b) => (a.hp < b.hp ? a : b)), boss = foes.some((f) => f.e.boss);
-  const can = (id) => a.ref.skills[id] && a.ref.tp >= skillCost(SKILLS[id], a.ref.skills[id]), T = weak.i, m = weak.e.mod, sk = (id, target = T) => ({ type: 'skill', id, target }), need = boss || foes.length > 1 || a.ref.tp > a.d.tp * .6;
-  const hurtOnes = B.allies.filter((x) => alive(x) && x.ref.hp < x.d.hp * .55), low = B.allies.filter(alive).sort((x, y) => x.ref.hp / x.d.hp - y.ref.hp / y.d.hp)[0], dead = B.allies.find((x) => !alive(x));
-  if (a.ref.job === 'healer') { if (dead && can('revive')) return sk('revive', dead.i); if (hurtOnes.length > 1 && can('healall')) return sk('healall'); if (hurtOnes.length && can('heal')) return sk('heal', low.i); if (hurtOnes.length && bag.potion) return { type: 'item', id: 'potion', target: low.i }; }
-  if (a.ref.job === 'guard') { if (boss && !a.taunt && can('taunt')) return sk('taunt'); if (boss && can('cover') && B.turn % 2) return sk('cover'); if (need && can('smash')) return sk('smash'); }
-  if (a.ref.job === 'mage' && need) { if (foes.length > 2 && can('ice')) return sk('ice'); if ((m.volt || 1) >= (m.fire || 1) && can('volt')) return sk('volt'); if (can('fire')) return sk('fire'); }
-  if (a.ref.job === 'swordsman' && need) { if (foes.length > 2 && can('whirl')) return sk('whirl'); if ((m.fire || 1) > (m.cut || 1) && can('flame')) return sk('flame'); if (can('power')) return sk('power'); }
-  return { type: 'attack', target: T };
-}
-export function fight(P, ids, rng, bag = {}) { const B = makeBattle(P, ids, rng); while (!B.over && B.turn <= 80) round(B, (a) => choose(B, a, bag), rng, bag); return B; }
-export function team(lv, rng, gearLv = 1, minRarity = 0) {
-  const g = newGame(); for (const [n, j] of [['剣', 'swordsman'], ['盾', 'guard'], ['術', 'mage'], ['薬', 'healer']]) addChar(g, n, j, 0);
-  startRun(g);
-  for (const c of party(g)) { while (c.lv < lv) gainExp(c, expToNext(c.lv)); spend(c); if (gearLv > 1) for (const s of ['weapon', 'head', 'body', 'acc']) { let it; do it = rollGear(rng, 1, { level: gearLv, minRarity }); while (GEAR[it.base].slot !== s || !canEquip(c.job, it) || GEAR[it.base].tier < Math.min(gearLv, 2)); c.equip[s] = it; } const d = derive(c); c.hp = d.hp; c.tp = d.tp; }
-  return g;
-}
-if (process.argv[1]?.endsWith('sim.js')) {
-  // 連戦で何回持つか
-  for (const [lv, gl] of [[1, 1], [2, 1], [3, 1], [4, 2], [5, 2]]) {
-    let fights = 0, first = 0, turns = 0, N = 300, lvls = 0;
-    for (let s = 0; s < N; s++) { const rng = makeRng(s + 1), g = team(lv, rng, gl), P = party(g); g.run.steps = 40; g.run.y = 5; let n = 0; const bag = { potion: 4 };
-      while (n < 40) { const B = fight(P, pickGroup(g, rng), rng, bag); turns += B.turn; if (B.over !== 'win') break; battleRewards(g, B, rng); P.forEach(spend); n++; if (n === 1) first++; if (P.filter((c) => c.hp > 0).length < 3) break; }
-      fights += n; lvls += P[0].lv; }
-    console.log(`Lv${lv} 装備${gl}: 平均連戦 ${(fights / N).toFixed(1)} 初戦勝率 ${(first / N * 100).toFixed(0)}% 平均ターン ${(turns / (fights + N)).toFixed(1)} 終了時Lv ${(lvls / N).toFixed(1)}`);
+/* ---- 育成。[スキル, 目標のレベル] の順に習得する ---- */
+const PLAN = {
+  swordsman: [['power', 2], ['flame', 1], ['blade', 2], ['twinslash', 2], ['whirl', 1], ['power', 5], ['blade', 5], ['vital', 2], ['guardbreak', 2], ['charge', 1], ['deathblow', 5], ['whirl', 3], ['vital', 5], ['flame', 3], ['charge', 3], ['chase', 5]],
+  guard: [['taunt', 1], ['smash', 1], ['armor', 3], ['cover', 3], ['armor', 5], ['endure', 1], ['ward', 2], ['cover', 5], ['spellward', 5], ['prayer', 2], ['oath', 5], ['stamina', 5], ['resolve', 3]],
+  mage: [['fire', 1], ['volt', 1], ['ice', 1], ['calm', 1], ['lore', 2], ['fire', 2], ['firestorm', 2], ['volt', 2], ['icelance', 1], ['lore', 5], ['kindling', 2], ['explosion', 2], ['pyre', 5], ['chain', 2], ['calm', 3], ['firestorm', 5], ['ice', 3]],
+  healer: [['heal', 3], ['healall', 1], ['revive', 1], ['care', 2], ['healall', 3], ['cheer', 1], ['mind', 3], ['purify', 1], ['grace', 5], ['healall', 5], ['care', 5], ['cheer', 3], ['revive', 2], ['mind', 5]],
+};
+export function spend(c) { for (const [k, n] of PLAN[c.job]) while (c.sp && (c.skills[k] || 0) < n && learn(c, k)); }
+const score = (c) => { const d = derive(c), main = c.job === 'swordsman' ? d.atk * 2.4 : c.job === 'guard' ? d.atk * .7 : d.mat * 2.2; return main + d.def * 1.7 + d.mdf * 1.4 + d.hp * .4 + d.tp * .4 + d.agi * .4 + d.crit + Object.values(d.fx).reduce((s, v) => s + Math.min(20, +v || 0) * .5, 0) + Object.keys(d.alter).length * 4; };
+/** 所持品から、評価の高い装備を身に付け、残りを売却する */
+export function dress(g) {
+  for (const c of S.party(g)) for (const slot of ['weapon', 'head', 'body', 'acc']) {
+    let best = null, top = score(c); const was = c.equip[slot]; for (const it of g.gear) if (GEAR[it.base].slot === slot && canEquip(c.job, it)) { c.equip[slot] = it; const v = score(c); if (v > top) { top = v; best = it; } } c.equip[slot] = was; if (best) S.equip(g, c, slot, best.uid);
   }
-  for (const id of ['guardian', 'stag']) for (const [lv, gl, r] of [[3, 1, 0], [4, 2, 0], [5, 2, 1], [6, 2, 1], [7, 2, 1], [8, 3, 2], [10, 3, 2]]) { let w = 0, t = 0; for (let s = 0; s < 200; s++) { const rng = makeRng(s + 9), g = team(lv, rng, gl, r), B = fight(party(g), [id], rng, { potion: 8 }); if (B.over === 'win') { w++; t += B.turn; } } console.log(ENEMIES[id].name, `Lv${lv} 装備${gl}: 勝率 ${(w / 2).toFixed(0)}% 平均ターン ${(t / (w || 1)).toFixed(1)}`); }
+  for (const it of [...g.gear]) S.sellGear(g, it.uid);
+}
+
+/* ---- 戦闘の判断 ---- */
+export function choose(B, a, bag) {
+  const foes = B.foes.filter(alive), boss = foes.some((f) => f.e.boss), d = a.d, tp = a.ref.tp, rich = boss || tp > d.tp * .45 || foes.length > 1;
+  const can = (id) => a.ref.skills[id] && tp >= skillCost(SKILLS[id], a.ref.skills[id]), low = B.allies.filter(alive).sort((x, y) => x.ref.hp / x.d.hp - y.ref.hp / y.d.hp), hurt = low.filter((x) => x.ref.hp < x.d.hp * .6), dead = B.allies.find((x) => !alive(x)), sk = (id, target) => ({ type: 'skill', id, target }), item = (id, target) => ({ type: 'item', id, target });
+  if (foes.some((f) => f.plan && ENEMY_ACTS[f.plan].target === 'all') && !(a.ref.job === 'guard' && can('cover')) && !(a.ref.job === 'healer' && hurt.length > 1)) return { type: 'guard' }; // 大技の予告を受けて、守りを固める
+  if (a.ref.job === 'healer') {
+    if (dead && can('revive')) return sk('revive', dead.i); if (dead && boss && bag.salts > 0) return item('salts', dead.i);
+    if (hurt.length > 1 && can('healall')) return sk('healall'); if (hurt.length && can('heal')) return sk('heal', low[0].i); if (boss && bag.tonic > 0) { const dry = B.allies.filter(alive).filter((x) => x.ref.tp < x.d.tp * .15 && x.ref.job !== 'swordsman')[0]; if (dry) return item('tonic', dry.i); }
+    if (hurt.length) for (const id of ['potion2', 'potion']) if (bag[id] > 0) return item(id, low[0].i); if (boss && can('cheer') && !a.buff.might) return sk('cheer');
+  }
+  if (a.ref.job !== 'healer' && boss && low[0].ref.hp < low[0].d.hp * .3 && bag.potion2 > 0 && a.ref.job === 'guard') return item('potion2', low[0].i);
+  if (a.ref.job === 'guard') { const big = foes.some((f) => f.plan); if (boss && (big || B.turn % 3 === 0) && can('cover')) return sk('cover'); if (boss && !a.taunt && !big && can('taunt')) return sk('taunt'); }
+  let best = null, top = 0; const est = (f, p, elem, magic, crit = 0) => Math.max(3, (magic ? d.mat : d.atk) * .95 - (magic ? f.e.mdf : f.e.def) * .5) * p * (f.e.mod[elem] ?? 1) * (1 + (d.fx[`p${elem}`] || 0) / 100 + crit);
+  for (const f of foes) { const v = Math.min(f.hp, est(f, 1, a.ref.job === 'guard' ? 'bash' : 'cut')); if (v > top) { top = v; best = { type: 'attack', target: f.i }; } }
+  if (rich) for (const id in a.ref.skills) { const s = skillOf(d, id), n = a.ref.skills[id]; if (!n || !['phys', 'magic'].includes(s.type) || !can(id)) continue; const p = s.power(n) * (s.hits || s.chain || 1); if (s.target === 'foes') { const v = foes.reduce((t, f) => t + Math.min(f.hp, est(f, p, s.elem, s.type === 'magic')), 0); if (v > top * 1.15) { top = v; best = sk(id, 0); } } else for (const f of foes) { const v = Math.min(f.hp, est(f, p, s.elem, s.type === 'magic')); if (v > top * 1.15) { top = v; best = sk(id, f.i); } } }
+  return best;
+}
+export function fight(P, ids, rng, bag = {}) { const B = makeBattle(P, ids, rng); while (!B.over && B.turn <= 90) round(B, (a) => choose(B, a, bag), rng, bag); return B; }
+
+/* ---- 通しの進行 ---- */
+const lvOf = (g) => S.party(g).reduce((s, c) => s + c.lv, 0) / 4;
+/** 町での準備：納品、宿、買い物、装備、スキルの習得 */
+function prepare(g, rng) {
+  for (const id of S.openQuests(g)) { S.acceptQuest(g, id); S.reportQuest(g, id, rng); }
+  for (const m in g.mats) S.deliver(g, m); dress(g); for (const c of S.party(g)) if (c.hp <= 0) S.cureChar(g, c); S.stayInn(g);
+  for (const c of S.party(g)) for (const slot of ['weapon', 'body', 'head', 'acc']) { // 所持金の範囲で、店の品のうち評価の高いものを購入する
+    const was = c.equip[slot], base = score(c); let best = null, top = base * 1.02; for (const id of S.shopGear(g)) { const e = GEAR[id]; if (e.slot !== slot || e.price > g.gold * .5 || !canEquip(c.job, { base: id })) continue; c.equip[slot] = plainGear(id, 0); const v = score(c); if (v > top) { top = v; best = id; } } c.equip[slot] = was; if (best && S.buyGear(g, best)) S.equip(g, c, slot, g.gear.at(-1).uid);
+  }
+  dress(g); for (const [id, n] of [['potion', 4], ['bell', 1], ['potion2', 5], ['salts', 2], ['tonic', 3]]) if (S.unlocked(g, ITEMS[id])) while ((g.bag[id] || 0) < n && g.gold > ITEMS[id].price * 3) S.buyItem(g, id);
+  for (const c of S.party(g)) { spend(c); restore(c); }
+}
+/** 現在の隊が、万全の状態で強敵に挑んだ場合の勝率 */
+export function odds(g, id, n = 24) { let w = 0, t = 0; for (let k = 0; k < n; k++) { const P = structuredClone(S.party(g)); P.forEach(restore); const B = fight(P, [id], makeRng(k * 77 + 5), { ...g.bag }); if (B.over === 'win') { w++; t += B.turn; } } return [w / n, t / (w || 1)]; }
+
+export function campaign(seed, rate = 1, log = () => {}) {
+  const rng = makeRng(seed), g = S.newGame(), out = []; for (const [n, j] of [['剣', 'swordsman'], ['盾', 'guard'], ['術', 'mage'], ['薬', 'healer']]) S.addChar(g, n, j, 0); prepare(g, rng);
+  for (const n of Object.keys(FLOORS).map(Number)) {
+    const f = FLOORS[n], text = f.map.join(''), cells = text.replace(/[^.,*1-9]/g, '').length, chests = (text.match(/c/g) || []).length, need = cells * 2.1 * rate, strong = [f.guard, ...new Set(f.foes.map((x) => x.enemy)), f.boss].filter(Boolean);
+    let done = 0, sorties = 0, wipes = 0, fights = 0, got = 0; const row = { floor: n, from: lvOf(g), bosses: {} };
+    const sortie = (goal) => { // 1回の探索。消耗したら、鈴で町へ戻る
+      sorties++; S.startRun(g, n); g.run.steps = g.run.here = 0; if (n === 1) g.run.y = f.start.y; let left = Math.min(done, cells) * .25, spring = text.includes('f'); let step = 0;
+      for (;;) {
+        const go = rng.int(9, 13); step += go; g.run.steps += go; g.run.here += go; if (step > 25) g.run.y = 5; if (left > 0) left -= go; else done += go;
+        while (got < chests && done / need > (got + 1) / (chests + 1)) { got++; if (rng.chance(.72)) S.gainLoot(g, { gear: [rollGear(rng, S.nextUid(g), { level: f.level, minRarity: rng.chance(.7) ? 1 : 0, unique: .05, from: 'chest' })] }); S.gainLoot(g, { gold: Math.round(rng.int(20, 60) * (.5 + f.level * .5)), bag: { potion2: 1 }, mats: { herb: 2, ...(n === 2 ? { lotus: 1 } : n === 4 ? { moonstone: 1 } : {}) } }); }
+        const P = S.party(g), B = fight(P, pickGroup(g, rng), rng, g.bag); fights++;
+        if (B.over !== 'win') { wipes++; S.loseRun(g); prepare(g, rng); return; }
+        S.battleRewards(g, B, rng); P.forEach(spend); const live = P.filter((c) => c.hp > 0), weak = live.some((c) => c.hp < derive(c).hp * .45), h = P[3], hd = derive(h);
+        if (weak && h.hp > 0) for (let k = 0; k < 4 && h.skills.healall && h.tp > hd.tp * .2; k++) { h.tp -= skillCost(SKILLS.healall, h.skills.healall); for (const c of live) c.hp = Math.min(derive(c).hp, c.hp + (hd.mat * 1.15 + 8) * SKILLS.healall.power(h.skills.healall)); }
+        if (spring && done > need * .4 && live.some((c) => c.hp < derive(c).hp * .5)) { spring = false; for (const c of live) { const d = derive(c); c.hp = Math.min(d.hp, c.hp + d.hp * .6); c.tp = Math.min(d.tp, c.tp + d.tp * .5); } }
+        if (done >= goal || live.length < 4 || live.some((c) => c.hp < derive(c).hp * .4) || h.tp < hd.tp * .15 || P[2].tp < derive(P[2]).tp * .1) break;
+      }
+      S.endRun(g); prepare(g, rng);
+    };
+    while (done < need) sortie(need); row.to = lvOf(g);
+    for (const id of strong) { // 強敵。勝率が5割に満たない場合は、その階で鍛えてから挑む
+      const o = odds(g, id), first = { lv: lvOf(g), rate: o[0], turns: o[1] }; let p = o[0], extra = 0; while (p < .5 && extra < 40) { sortie(done + 60); extra++; p = odds(g, id, 16)[0]; }
+      row.bosses[id] = { ...first, at: lvOf(g), extra }; S.startRun(g, n); for (let k = 0; k < 9; k++) { const P = S.party(g), B = fight(P, [id], rng, g.bag); if (B.over === 'win') { S.battleRewards(g, B, rng); break; } for (const c of P) { c.hp = 1; restore(c); } } S.endRun(g); prepare(g, rng);
+    }
+    Object.assign(row, { sorties, wipes, fights, gold: g.gold, leave: lvOf(g) }); out.push(row); log(row, g);
+  }
+  return { out, g };
+}
+
+if (process.argv[1]?.endsWith('sim.js')) {
+  const N = +process.argv[2] || 6, rate = +process.argv[3] || 1, runs = []; for (let s = 1; s <= N; s++) runs.push(campaign(s, rate).out);
+  const avg = (fn) => runs.reduce((t, r) => t + fn(r), 0) / N, f1 = (v) => v.toFixed(1);
+  console.log(`試行 ${N}回、踏破の割合 ${rate}`);
+  for (let i = 0; i < runs[0].length; i++) {
+    console.log(`地下${i + 1}階: 到達 Lv${f1(avg((r) => r[i].from))} → 探索後 Lv${f1(avg((r) => r[i].to))}　探索 ${f1(avg((r) => r[i].sorties))}回　戦闘 ${f1(avg((r) => r[i].fights))}回　全滅 ${f1(avg((r) => r[i].wipes))}回　所持金 ${Math.round(avg((r) => r[i].gold))}G`);
+    for (const id in runs[0][i].bosses) { const b = (k) => avg((r) => r[i].bosses[id][k]); console.log(`　　${ENEMIES[id].name}: 初回の勝率 ${Math.round(b('rate') * 100)}%（Lv${f1(b('lv'))}、${f1(b('turns'))}ターン）　追加の鍛錬 ${f1(b('extra'))}回 → 挑戦時 Lv${f1(b('at'))}`); }
+  }
 }

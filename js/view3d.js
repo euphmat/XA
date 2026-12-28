@@ -75,7 +75,7 @@ function sprite(g, s, zb, time, fog) {
   sg.clearRect(0, 0, 96, 96); let size = 1, lift = 0, n = 64;
   if (s.foe) { const e = ENEMIES[s.foe], m = e.size || 32; if (m > 64) n = m; drawFoe(sg, s.foe, (n - m) / 2, n, {}); size = m > 64 ? 1.75 : m > 32 ? 1.12 : 1.25; lift = e.float ? .16 + Math.sin(time / 500) * .03 : 0; } else if (s.o !== undefined) sg.drawImage(img.objects, s.o * 64, 0, 64, 64, 0, 0, 64, 64);
   const f = fogStep(s.z); if (f) { sg.globalCompositeOperation = 'source-atop'; sg.fillStyle = `rgba(${fog[f].map(Math.round)},${FA[f]})`; sg.fillRect(0, 0, 96, 96); sg.globalCompositeOperation = 'source-over'; }
-  const p = PROJ / s.z * size, cx = W / 2 + s.h / s.z * PROJ, by = HZ + PROJ / s.z * (.5 - lift), x0 = Math.round(cx - p / 2), w = Math.round(p);
+  const cx = W / 2 + s.h / s.z * PROJ, by = HZ + PROJ / s.z * (.5 - lift), full = PROJ / s.z * size, p = n > 64 ? Math.min(full, by + 4) : full, /* 階層の主は、近づいても頭部が画面に収まる大きさにする */ x0 = Math.round(cx - p / 2), w = Math.round(p);
   if (s.foe || s.o !== undefined) for (let c = Math.max(0, x0); c < Math.min(W, x0 + w); c++) if (zb[c] > s.z - .3) g.drawImage(sc, Math.min(n - 1, Math.floor((c - x0) / w * n)), 0, 1, n, c, Math.round(by - p), 1, Math.round(p));
   const tones = s.glow === true ? ['#a9f0c0', '#fffbe0'] : s.glow;
   if (tones) for (let i = 0; i < 7; i++) { const t = (time / 1700 + noise(i)) % 1; if (t < .85) { g.fillStyle = tones[i % 2]; const m = Math.max(1, Math.round(p / 90)), X = Math.round(cx + (noise(i, 3) - .5) * p * .5); if (zb[Math.max(0, Math.min(W - 1, X))] > s.z - .3) g.fillRect(X, Math.round(by - p * (.1 + t * .5)), m, m); } }
