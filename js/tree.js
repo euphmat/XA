@@ -5,8 +5,9 @@ import { se } from './sound.js';
 import { icon, elem, skillSlot, slot } from './icons.js';
 import { charFace } from './faces.js';
 import { JOBS, SKILLS, ELEMENTS, TIERS, PATHS } from './data.js';
-import { canLearn, learn, forget, needs, spentOn, titleOf } from './chars.js';
-import { figures, needText, lockText } from './skill-text.js';
+import { canLearn, learn, forget, needs, spentOn, titleOf, derive } from './chars.js';
+import { skillOf } from './powers.js';
+import { figures, gearNotes, needText, lockText } from './skill-text.js';
 import { TW, TH, TAU, BANDS, places, limbs, along, flowOf, route, paintTree, paintMist, leafAt, rampOf } from './tree-art.js';
 import { glow, ring, rays, clamp, ease } from './effects.js';
 import { noise } from './gfx.js';
@@ -77,11 +78,12 @@ export function skillSheet(list, field = false) {
 
   /* ---- 説明と実演 ---- */
   function show(id) {
-    const fresh = cur !== id || !side.childNodes.length; cur = id; const s = SKILLS[id], n = c.skills[id] || 0, now = n ? figures(id, n) : null, next = n < s.max ? figures(id, n + 1) : null, active = s.type !== 'passive', p = PATHS[c.job][s.path];
+    const fresh = cur !== id || !side.childNodes.length; cur = id; const d = derive(c), s = skillOf(d, id), notes = gearNotes(d, id), n = c.skills[id] || 0, now = n ? figures(id, n, s) : null, next = n < s.max ? figures(id, n + 1, s) : null, active = s.type !== 'passive', p = PATHS[c.job][s.path];
     const stageBox = active ? (!fresh && side.querySelector('.mini')) || h('div', { class: 'mini', onclick: () => play() }) : null, wait = needs(c, id), lock = lockText(c, id);
+    side.classList.toggle('tight', notes.length > 0); // 固有効果の説明を表示する分、実演の表示を低くする
     paint(side, [
       h('div', { class: 'row', style: 'gap:14px' }, skillSlot(id, s), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'row wrap', style: 'gap:4px 6px;margin-top:5px' }, h('span', { class: `tag tier t${s.tier}`, text: TIERS[s.tier].name }), h('span', { class: 'tag', text: active ? '使用' : '常時発動' }), s.elem && active && h('span', { class: 'chip', style: 'color:#e8f6ee' }, elem(s.elem), `${ELEMENTS[s.elem]}属性`)))),
-      stageBox, h('p', { class: 'desc', text: s.desc }),
+      stageBox, h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `★ ${x.name}：${x.text}` })),
       h('table', { class: 'fig' }, h('tr', { class: 'sub' }, h('td', { text: '性能' }), h('td', { text: n ? `現在 Lv${n}` : '' }), h('td', null, next ? h('span', { class: 'good', text: n ? `次 Lv${n + 1}` : 'Lv1' }) : h('span', { class: 'gold', text: '最大' }))), (next || now).map(([k, v], i) => h('tr', null, h('td', { text: k }), h('td', { text: now ? now[i][1] : '' }), h('td', { class: now && next && now[i][1] !== v ? 'good' : '', text: next ? v : '' })))),
       !n && wait.length ? h('div', { class: 'cond' }, h('span', { class: 'sub', text: '条件' }), h('div', null, wait.map((x) => h('div', { class: x.ok ? 'good' : 'bad', text: `${x.ok ? '✓' : '×'} ${needText(x)}（現在 ${x.now}）` })))) : null,
       lock && !n && wait.length ? null : h('p', { class: `foot ${lock ? 'sub' : 'gold'}` }, lock ? (n >= s.max ? '最大まで習得済みです。' : p ? `${p.name}の道：${p.text}` : '職業共通のスキルです。') : [icon('s_sp'), h('span', { text: '決定で習得します（SPを1使用）。' })]),
@@ -106,7 +108,7 @@ export function skillSheet(list, field = false) {
   /* ---- 画面の構成 ---- */
   /** later は、葉の描き直しを光が届くまで待つ場合に指定する */
   function redraw(later = false) {
-    const at = places(c.job), rank = titleOf(c), wide = list.length > 5;
+    const at = places(c.job), rank = titleOf(c), wide = list.length > 5, d = derive(c);
     paint(head, [h('div', { class: 'row', style: 'gap:6px' }, list.length > 1 && key('Q', 'L'), h('div', { class: 'row', style: 'gap:6px', data: { cycle: 1 } }, list.map((x) => btn([slot(charFace(x, 2), { color: x === c ? '#f2c65c' : undefined }), (!wide || x === c) && h('span', { text: x.name }), x.sp > 0 && h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, !wide && icon('s_sp'), String(x.sp))], () => { c = x; leaves = []; fx = []; cur = PATHS[c.job][0].ids[0]; side.replaceChildren(); redraw(); }, { class: 'tab', k: `c${x.id}`, pressed: x === c, aria: `${x.name} ${JOBS[x.job].name} Lv${x.lv}` }))), list.length > 1 && key('E', 'R')),
       h('div', { class: 'row', style: 'gap:8px' }, !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); } }, { class: 'tab', k: 'reset', off: Object.keys(c.skills).length ? false : '習得済みのスキルはありません。' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' }))]);
     paint(nodes, [
@@ -115,7 +117,7 @@ export function skillSheet(list, field = false) {
       PATHS[c.job].map((p, n) => { const s = spentOn(c, p), m = p.ids.reduce((a, id) => a + SKILLS[id].max, 0); return h('div', { class: 'sign', style: `left:${230 + n * 260}px;--c:${p.color}` }, h('span', { text: `${p.name}の道` }), h('i', null, h('s', { style: `width:${s / m * 100}%` }))); }),
       Object.keys(at).map((id) => {
         const s = SKILLS[id], n = c.skills[id] || 0, st = stateOf(c, id), high = c.lv < TIERS[s.tier].lv, lock = lockText(c, id), [x, y] = at[id];
-        return btn([h('span', { class: 'pic' }, frameArt(s.tier, st, tint(id)), icon(id, '2s')), h('span', { class: 'lv', text: high ? `Lv${TIERS[s.tier].lv}` : `${n}/${s.max}` }), h('span', { class: 'nm', text: s.name })], () => { if (!learn(c, id)) return; se('learn'); store(); if (still()) redraw(); else { fx.push({ id, way: route(c.job, id) }); redraw(true); } }, { class: `node t${s.tier} ${st} ${!lock ? 'ready' : ''}`, k: id, off: lock || false, style: `left:${x * 2}px;top:${y * 2}px;--n:${SIZE[s.tier]};--c:${tint(id)}`, onsee: () => show(id), first: id === cur, aria: `${s.name} ${n}/${s.max}` });
+        return btn([h('span', { class: 'pic' }, frameArt(s.tier, st, tint(id)), icon(id, '2s'), skillOf(d, id).gear.length > 0 && h('span', { class: 'star', title: '固有装備の効果あり', text: '★' })), h('span', { class: 'lv', text: high ? `Lv${TIERS[s.tier].lv}` : `${n}/${s.max}` }), h('span', { class: 'nm', text: s.name })], () => { if (!learn(c, id)) return; se('learn'); store(); if (still()) redraw(); else { fx.push({ id, way: route(c.job, id) }); redraw(true); } }, { class: `node t${s.tier} ${st} ${!lock ? 'ready' : ''}`, k: id, off: lock || false, style: `left:${x * 2}px;top:${y * 2}px;--n:${SIZE[s.tier]};--c:${tint(id)}`, onsee: () => show(id), first: id === cur, aria: `${s.name} ${n}/${s.max}` });
       }),
     ]);
     if (!later) paintTree(B, c); show(cur);

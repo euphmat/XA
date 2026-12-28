@@ -101,11 +101,11 @@ export function interact(g, rng) {
   const names = (l) => [...Object.entries(l.mats || {}).map(([k, n]) => `${MATERIALS[k].name}×${n}`), ...Object.entries(l.bag || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(l.gold ? [`${l.gold}G`] : [])].join('、');
   if (f.kind === 'chest') {
     r.opened[f.k] = 1; const l = { gear: [], bag: {}, gold: 0 };
-    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .02 }));
+    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .05, from: 'chest' }));
     else l.bag[rng.weighted([['potion', 5], ['potion2', 2], ['tonic', 2], ['salts', 1]])] = rng.int(1, 2);
     l.gold = rng.int(20, 60); gainLoot(g, l); return { text: `宝箱を開け、${names(l)}を獲得しました。`, gear: l.gear };
   }
-  if (f.kind === 'special') { g.flags.special = 1; const l = { gear: [rollGear(rng, nextUid(g), { level: 3, minRarity: 3, luck, unique: .5 })], gold: 300 }; gainLoot(g, l); return { text: '番人の宝箱を開け、300Gと装備を獲得しました。', gear: l.gear }; }
+  if (f.kind === 'special') { g.flags.special = 1; const l = { gear: [rollGear(rng, nextUid(g), { level: level + 1, minRarity: 3, luck, unique: .5, from: 'chest' })], gold: 300 }; gainLoot(g, l); return { text: '番人の宝箱を開け、300Gと装備を獲得しました。', gear: l.gear }; }
   if (f.kind === 'gather') {
     r.used[f.k] = 1; if (rng.chance(.12)) return { text: '採取の最中に、魔物が現れました。', battle: { ids: pickGroup(g, rng) } };
     const l = { mats: { herb: rng.int(2, 3) } }; if (rng.chance(.5)) l.mats.resin = 1; gainLoot(g, l); return { text: `${names(l)}を採取しました。` };
