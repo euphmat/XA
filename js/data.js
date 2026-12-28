@@ -61,7 +61,7 @@ export const ITEMS = {
   potion: { name: '傷薬', price: 20, heal: 45, target: 'ally', desc: '味方1人のHPを45回復します。' },
   potion2: { name: '良傷薬', price: 55, heal: 120, target: 'ally', unlock: { herb: 4 }, desc: '味方1人のHPを120回復します。' },
   tonic: { name: '気力の雫', price: 90, tp: 20, target: 'ally', unlock: { resin: 2 }, desc: '味方1人のTPを20回復します。' },
-  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の毒と麻痺を治療します。' },
+  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の毒、麻痺、火傷、凍結を治療します。' },
   salts: { name: '気付け薬', price: 120, revive: .3, target: 'dead', desc: '戦闘不能の味方1人を復帰させます。' },
   bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
 };

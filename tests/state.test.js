@@ -49,3 +49,14 @@ test('戦闘は必ず終了し、体力は範囲内に収まる', () => {
     assert.ok(B.over, `未終了 ${n}`);
   }
 });
+
+test('地下1階だけだった版の保存データを引き継げる', () => {
+  const g = start(), old = JSON.parse(JSON.stringify(g)); delete old.floors; delete old.depth; old.floor = { seen: { '9,17': 1 }, walked: { '9,17': 1, '9,16': 1 }, shortcut: 1, special: 1 }; old.flags = { stairs: 1, special: 1 }; old.kills = { stag: 1 }; old.quests = { map: { state: 'active', base: 0 } };
+  store['xa-save-1'] = JSON.stringify(old); const h = S.load(); assert.deepEqual(h.floors[1], { seen: { '9,17': 1 }, walked: { '9,17': 1, '9,16': 1 }, open: { '18,7': 1 }, lit: {}, beaten: { '3,17': 1 }, taken: { '2,17': 1 } });
+  assert.equal(h.depth, 2); assert.equal(h.floor, undefined); assert.equal(h.flags.special, undefined); assert.deepEqual(h.roster, old.roster); assert.ok(S.questProgress(h, 'map') > 0); assert.ok(S.openQuests(h).includes('croc') && !S.openQuests(h).includes('bear')); assert.deepEqual(S.migrate(structuredClone(h)), h); S.startRun(h, 2); assert.equal(h.run.floor, 2);
+});
+
+test('探索の途中で保存したデータも、そのまま再開できる', () => {
+  const g = start(); S.startRun(g); g.run.foes[0].at = 9; const old = JSON.parse(JSON.stringify(g)); old.floor = { seen: {}, walked: {} }; delete old.floors; delete old.depth; delete old.run.past; delete old.run.here; old.run.steps = 31; delete old.run.floor; old.run.floor = 1;
+  store['xa-save-1'] = JSON.stringify(old); const h = S.load(); assert.equal(h.depth, 1); assert.equal(h.run.here, 31); assert.equal(h.run.foes[0].at, 9); S.moveFloor(h, 2); S.moveFloor(h, 1); assert.equal(h.run.foes[0].at, 9);
+});
