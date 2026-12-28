@@ -1,6 +1,6 @@
 // 戦闘画面。計算結果（出来事の列）を、順に再生する。
 import { app, store } from './app.js';
-import { h, btn, scene, open, close, toast, notice, bar } from './ui.js';
+import { h, btn, key, hover, scene, open, close, toast, notice, bar } from './ui.js';
 import { img, drawChar, drawFoe, shade, FX, TONE } from './gfx.js';
 import { makeBattle, resolveTurn, alive, skillCost } from './battle.js';
 import { SKILLS, ITEMS, ELEMENTS, MATERIALS } from './data.js';
@@ -19,8 +19,8 @@ export function battle(ids) {
   return new Promise((finish) => {
     const g = app.g, P = party(g), B = makeBattle(P, ids, { canFlee: ids[0] !== 'guardian' }), spots = ids.length === 1 && isBoss(ids[0]) ? [ids[0] === 'stag' ? [60, 116] : [84, 108]] : SPOT[ids.length];
     const S = { T: 0, last: 0, waits: [], fx: [], A: P.map((c) => ({ hp: c.hp, tp: c.tp, dx: 0, pose: null })), F: B.foes.map((f, i) => ({ hp: f.hp, x: spots[i][0], y: spots[i][1], dx: 0 })), aim: -1, speed: g.speed || 1 };
-    const node = h('div'), banner = h('div', { class: 'win banner', style: 'display:none' }), strip = h('div'), cmd = h('div'), aim = h('div', { class: 'aim', style: 'display:none' }), speed = btn('', () => { S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % 3]; g.speed = S.speed; label(); }, { class: 'tab', k: 'speed', style: 'position:absolute;right:20px;top:18px;background:rgba(15,45,39,.85)' });
-    const label = () => { speed.replaceChildren(`速度 ×${S.speed} `, h('span', { class: 'key', text: 'F' })); }; label();
+    const node = h('div'), banner = h('div', { class: 'win banner', style: 'display:none' }), strip = h('div'), cmd = h('div'), aim = h('div', { class: 'aim', style: 'display:none' }), speed = btn('', () => { S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % 3]; g.speed = S.speed; label(); }, { class: 'tab', k: 'speed', skip: true, style: 'position:absolute;right:20px;top:18px;background:rgba(15,45,39,.85)' });
+    const label = () => { speed.replaceChildren(`速度 ×${S.speed} `, key('F', 'X')); }; label();
     node.append(banner, strip, cmd, aim, speed);
     const status = (on) => strip.replaceChildren(partyStrip(P, on, S.A));
     const say = (t) => { banner.style.display = t ? '' : 'none'; banner.textContent = t || ''; };
@@ -78,7 +78,7 @@ export function battle(ids) {
       const end = () => { close(); point(-1); };
       const info = h('p', { class: 'sub', style: 'font-size:19px;padding-top:4px' });
       open(h('div', null, win('left:548px;width:276px;bottom:138px', [h('p', { class: 'gold', text: '対象の選択' }), foes().map((f) => btn(h('span', { style: 'width:100%' }, h('div', { text: f.name }), bar(f.hp, f.max)), () => { end(); done(f.i); }, { onsee: () => { point(f.i); info.textContent = known(f); }, first: f.i === (g.last.aim ?? -1) })), info]),
-        foes().map((f) => { const s = S.F[f.i], z = f.e.size || 32; return h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-label': f.name, style: `left:${s.x * 4}px;top:${(s.y - z) * 4}px;width:${z * 4}px;height:${z * 4}px`, onpointerenter: () => point(f.i), onclick: () => { end(); done(f.i); } }); })), { back: end });
+        foes().map((f) => { const s = S.F[f.i], z = f.e.size || 32; return h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-label': f.name, style: `left:${s.x * 4}px;top:${(s.y - z) * 4}px;width:${z * 4}px;height:${z * 4}px`, onpointerenter: hover(() => point(f.i)), onclick: () => { end(); done(f.i); } }); })), { back: end });
     }
     function ally(title, ok, done) { open(win('left:424px;width:400px;bottom:138px', [h('p', { class: 'sub', text: title, style: 'font-size:19px' }), B.allies.map((a) => btn(a.name, () => { close(); done(a.i); }, { first: a === B.allies.find(ok), right: a.ref.hp > 0 ? `HP ${a.ref.hp}/${a.d.hp}` : '戦闘不能', off: ok(a) ? false : '対象にできません。' }))]), { back: () => close() }); }
     function ask(k = 0) {
@@ -89,7 +89,7 @@ export function battle(ids) {
         open(win('left:424px;width:400px;bottom:138px', [l.map((id) => { const s = SKILLS[id], cost = skillCost(s, c.skills[id]); return btn(s.name, () => { if (s.target === 'foe' && !(id === 'fire' && a.d.effects.has('fireall'))) target((t) => set({ type: 'skill', id, target: t }, 1)); else if (s.target === 'ally' || s.target === 'dead') ally(`${s.name}の対象を選択してください。`, (u) => (s.target === 'dead') === (u.ref.hp <= 0), (t) => set({ type: 'skill', id, target: t }, 1)); else set({ type: 'skill', id }, 1); }, { right: `TP ${cost}`, off: c.tp < cost ? 'TPが不足しています。' : false, onsee: () => { info.textContent = s.desc; } }); }), info]), { back: () => close() }); };
       const items = () => { const used = {}; cmds.forEach((x, i) => { if (x?.type === 'item' && i !== a.i) used[x.id] = (used[x.id] || 0) + 1; }); const l = Object.keys(g.bag).filter((id) => !ITEMS[id].field && g.bag[id] - (used[id] || 0) > 0); if (!l.length) return toast('使用できる道具を所持していません。'); const info = h('p', { class: 'sub', style: 'min-height:62px' }); open(win('left:424px;width:400px;bottom:138px', [l.map((id) => btn(ITEMS[id].name, () => ally(`${ITEMS[id].name}を使用する相手を選択してください。`, (u) => !!ITEMS[id].revive === (u.ref.hp <= 0), (t) => set({ type: 'item', id, target: t }, 1)), { right: `×${g.bag[id] - (used[id] || 0)}`, onsee: () => { info.textContent = ITEMS[id].desc; } })), info]), { back: () => close() }); };
       const repeatable = g.last.cmds && order.every((u) => g.last.cmds[u.ref.id]);
-      const box = win('left:548px;width:276px;bottom:138px', [h('p', { class: 'gold', text: c.name }), btn('攻撃', () => target((t) => set({ type: 'attack', target: t })), { first: true }), btn('スキル', skills), btn('防御', () => set({ type: 'guard' })), btn('道具', items), k === 0 ? btn('逃走', () => { cmds = P.map(() => ({ type: 'flee' })); go(); }, { off: B.canFlee ? false : 'この戦闘からは逃走できません。' }) : btn('前の人へ戻る', prev), k === 0 && repeatable ? btn(['前回と同じ', h('span', { class: 'key', text: 'R' })], repeat) : null]);
+      const box = win('left:548px;width:276px;bottom:138px', [h('p', { class: 'gold', text: c.name }), btn('攻撃', () => target((t) => set({ type: 'attack', target: t })), { first: true }), btn('スキル', skills), btn('防御', () => set({ type: 'guard' })), btn('道具', items), k === 0 ? btn('逃走', () => { cmds = P.map(() => ({ type: 'flee' })); go(); }, { off: B.canFlee ? false : 'この戦闘からは逃走できません。' }) : btn('前の人へ戻る', prev), k === 0 && repeatable ? btn(['前回と同じ', key('R', 'Y')], repeat) : null]);
       status(a.i); cmd.replaceChildren(box); box.querySelector('[data-first]').focus({ preventScroll: true }); input = { prev, repeat: k === 0 && repeatable ? repeat : null }; S.A.forEach((s, i) => { s.dx = i === a.i ? -8 : 0; });
     }
     let input = {};
@@ -107,7 +107,7 @@ export function battle(ids) {
       await notice([h('p', null, `経験値 ${r.exp}　`, h('span', { class: 'gold', text: `${r.gold}G` })), mats && h('p', { text: mats }), h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin:6px 0' }, P.map((c) => { const up = r.ups.find((u) => u.c === c); return h('div', null, h('div', { class: 'row sp' }, `${c.name}　Lv${c.lv}`, up && h('span', { class: 'gold', text: 'レベル上昇' })), h('div', { class: 'bar exp' }, h('i', { style: `width:${c.exp / expToNext(c.lv) * 100}%` }))); })),
         r.ups.length ? h('p', { class: 'sub', text: 'SPを獲得しました。スキルの画面で習得できます。' }) : null, r.gear.map((it) => (it.rarity >= 2 || it.unique ? h('div', { class: 'box', style: 'margin-top:6px' }, gearCard(it)) : h('p', { style: `color:${gearColor(it)}`, text: `【${rarityName(it)}】${gearName(it)}` })))], { title: '戦闘に勝利しました', width: 700, left: 120 });
     }
-    scene(node, { back: () => input.prev?.(), keys: (e) => { if (e.code === 'KeyF' && !e.repeat) { speed.click(); return true; } if (e.code === 'KeyR' && !e.repeat && input.repeat) { input.repeat(); return true; } return false; } });
+    scene(node, { back: () => input.prev?.(), keys: (e) => { if ((e.code === 'KeyF' || e.code === 'PadX') && !e.repeat) { speed.click(); return true; } if ((e.code === 'KeyR' || e.code === 'PadY') && !e.repeat && input.repeat) { input.repeat(); return true; } return false; } });
     status(-1); say(ids.length > 1 ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); wait(S, 650).then(() => { say(''); ask(); });
   });
 }

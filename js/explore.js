@@ -1,12 +1,13 @@
 // 迷宮の探索画面
 import { app, store } from './app.js';
-import { h, btn, scene, open, close, toast, notice, ask, fade, depth } from './ui.js';
+import { h, btn, key, scene, open, close, toast, notice, ask, fade, depth } from './ui.js';
 import { renderView, drawMap } from './view3d.js';
 import * as D from './dungeon.js';
 import * as S from './state.js';
 import { FLOORS, ENEMIES, QUESTS } from './data.js';
 import { partyStrip, equipSheet, skillSheet, itemSheet, gearCard } from './panels.js';
 import { battle } from './fight.js';
+import { help } from './town.js';
 
 let cam = null, busy = false, anim = null, ui = null, dirty = true, last = -1;
 const angle = (d) => d * Math.PI / 2;
@@ -29,10 +30,10 @@ export function explore(first = false) {
     h('div', { class: 'win', style: 'right:20px;top:16px;padding:8px' }, mini),
     h('div', { class: 'row', style: 'position:absolute;right:20px;top:196px;width:200px;gap:8px' }, btn('地図', bigMap, { class: 'pad wide', style: 'flex:2' }), btn('メニュー', camp, { class: 'pad wide', style: 'flex:3' })),
     h('div', { class: 'pad', style: 'right:24px;bottom:138px' }, mv('↶', () => rotate(-1), '左を向く'), mv('↑', () => walk(0), '前へ進む'), mv('↷', () => rotate(1), '右を向く'), mv('←', () => walk(3), '左へ平行移動する'), mv('↓', () => walk(2), '後ろへ下がる'), mv('→', () => walk(1), '右へ平行移動する')),
-    ui.prompt, ui.log, ui.strip), { back: camp, keys });
+    ui.prompt, ui.log, ui.strip), { back: camp, keys, hold: true });
   hud(); if (first) say(`${f.name}に到着しました。`);
 }
-const KEYS = { ArrowUp: () => walk(0), KeyW: () => walk(0), ArrowDown: () => walk(2), KeyS: () => walk(2), ArrowLeft: () => rotate(-1), KeyA: () => rotate(-1), ArrowRight: () => rotate(1), KeyD: () => rotate(1), KeyQ: () => walk(3), KeyE: () => walk(1), KeyM: () => bigMap(), Enter: (e) => !e.repeat && act(), KeyZ: (e) => !e.repeat && act(), Space: (e) => !e.repeat && act() };
+const KEYS = { ArrowUp: () => walk(0), KeyW: () => walk(0), ArrowDown: () => walk(2), KeyS: () => walk(2), ArrowLeft: () => rotate(-1), KeyA: () => rotate(-1), ArrowRight: () => rotate(1), KeyD: () => rotate(1), KeyQ: () => walk(3), KeyE: () => walk(1), KeyM: () => bigMap(), PadX: () => camp(), PadY: () => bigMap(), Enter: (e) => !e.repeat && act(), KeyZ: (e) => !e.repeat && act(), Space: (e) => !e.repeat && act() };
 function keys(e) { if (depth() > 1) return false; const f = KEYS[e.code]; if (!f) return false; if (!busy) f(e); return true; }
 
 function hud() {
@@ -40,7 +41,7 @@ function hud() {
   const x = ui.mini.getContext('2d'); x.fillStyle = '#0a211b'; x.fillRect(0, 0, 176, 144); drawMap(x, g, 0, 0, 16, { x0: r.x - 5, y0: r.y - 4, x1: r.x + 5, y1: r.y + 4 });
   ui.danger.style.background = r.danger < 35 ? '#4fa3e0' : r.danger < 65 ? '#8fdc6a' : r.danger < 82 ? '#ffd873' : '#ff5a3c'; ui.danger.title = '敵と遭遇する危険度';
   ui.rate.textContent = `踏破率 ${S.mapRate(g)}%`;
-  const f = D.facing(g); ui.prompt.replaceChildren(...(f && !busy ? [btn([f.label, h('span', { class: 'key', text: 'Enter' })], act, { class: 'prompt' })] : []));
+  const f = D.facing(g); ui.prompt.replaceChildren(...(f && !busy ? [btn([f.label, key('Enter', 'A')], act, { class: 'prompt' })] : []));
   ui.strip.replaceChildren(partyStrip()); dirty = true;
 }
 function say(text) { ui.log.textContent = text; ui.log.style.display = ''; clearTimeout(ui.timer); const l = ui.log; ui.timer = setTimeout(() => { l.style.display = 'none'; }, 4200); }
@@ -87,10 +88,10 @@ function retreat(i) { const f = app.g.run.foes[i]; f.at = (f.at + 12) % 34; }
 function bigMap() {
   if (busy) return; const c = h('canvas', { width: 588, height: 560, class: 'px', style: 'width:588px;height:560px' }), x = c.getContext('2d'); x.fillStyle = '#0a211b'; x.fillRect(0, 0, 588, 560); drawMap(x, app.g, 0, 0, 28);
   const L = (k, t) => h('div', { class: 'row' }, h('span', { style: `width:22px;height:22px;background:${k};border:2px solid #17121f` }), t), end = () => close();
-  open(h('div', { class: 'win', style: 'left:180px;right:180px;top:50px;bottom:50px' }, h('div', { class: 'row', style: 'align-items:stretch;gap:24px;flex:1' }, c, h('div', { class: 'list grow' }, h('h2', { text: FLOORS[app.g.run.floor].name }), h('p', { class: 'gold', text: `踏破率 ${S.mapRate(app.g)}%` }), L('#ffffff', '入口'), L('#1b2a5a', '下り階段'), L('#f2c65c', '宝箱'), L('#f08ab4', '採取場所'), L('#4fd0e8', '泉'), L('#c98f5a', '扉'), L('#ff5a3c', '強敵'), h('p', { class: 'sub', style: 'margin-top:8px', text: '歩いた場所は、自動的に記録されます。' }), h('div', { style: 'margin-top:auto' }, btn('閉じる', end))))), { back: end, keys: (e) => { if (e.code === 'KeyM') { end(); return true; } return false; } });
+  open(h('div', { class: 'win', style: 'left:180px;right:180px;top:50px;bottom:50px' }, h('div', { class: 'row', style: 'align-items:stretch;gap:24px;flex:1' }, c, h('div', { class: 'list grow' }, h('h2', { text: FLOORS[app.g.run.floor].name }), h('p', { class: 'gold', text: `踏破率 ${S.mapRate(app.g)}%` }), L('#ffffff', '入口'), L('#1b2a5a', '下り階段'), L('#f2c65c', '宝箱'), L('#f08ab4', '採取場所'), L('#4fd0e8', '泉'), L('#c98f5a', '扉'), L('#ff5a3c', '強敵'), h('p', { class: 'sub', style: 'margin-top:8px', text: '歩いた場所は、自動的に記録されます。' }), h('div', { style: 'margin-top:auto' }, btn('閉じる', end))))), { back: end, keys: (e) => { if (e.code === 'KeyM' || e.code === 'PadY') { end(); return true; } return false; } });
 }
 function camp() {
   if (busy) return; const g = app.g, sub = (fn) => () => { fn(); }, end = () => { close(); hud(); }, P = S.party(g), act = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), l = g.run.loot;
-  open(h('div', { class: 'win', style: 'left:300px;width:680px;top:70px;gap:12px' }, h('h2', { text: '探索メニュー' }), h('div', { class: 'cols', style: 'grid-template-columns:270px 1fr' }, h('div', { class: 'list' }, btn('道具・回復', sub(() => itemSheet(() => { g.bag.bell--; close(); home(); }))), btn('装備', sub(() => equipSheet(P))), btn('スキル', sub(() => skillSheet(P, true))), btn('地図', bigMap), btn('中断する', () => { store(); fade(() => app.go.title()); }), btn('探索に戻る', end)),
-    h('div', { class: 'box' }, h('p', { text: '今回の獲得品' }), h('p', { class: 'sub', text: `${l.gold}G　装備${l.gear.length}点　素材${Object.values(l.mats).reduce((a, b) => a + b, 0)}個` }), h('p', { style: 'margin-top:8px', text: '受注中の依頼' }), act.length ? act.map((k) => h('p', { class: 'sub', text: `・${QUESTS[k].name}　${S.questProgress(g, k)}/${QUESTS[k].need}${QUESTS[k].kind === 'map' ? '%' : ''}` })) : h('p', { class: 'sub', text: 'ありません。' })))), { back: end });
+  open(h('div', { class: 'win', style: 'left:300px;width:680px;top:70px;gap:12px' }, h('h2', { text: '探索メニュー' }), h('div', { class: 'cols', style: 'grid-template-columns:270px 1fr' }, h('div', { class: 'list' }, btn('道具・回復', sub(() => itemSheet(() => { g.bag.bell--; close(); home(); }))), btn('装備', sub(() => equipSheet(P))), btn('スキル', sub(() => skillSheet(P, true))), btn('地図', bigMap), btn('操作説明', help), btn('中断する', () => { store(); fade(() => app.go.title()); }), btn('探索に戻る', end)),
+    h('div', { class: 'box' }, h('p', { text: '今回の獲得品' }), h('p', { class: 'sub', text: `${l.gold}G　装備${l.gear.length}点　素材${Object.values(l.mats).reduce((a, b) => a + b, 0)}個` }), h('p', { style: 'margin-top:8px', text: '受注中の依頼' }), act.length ? act.map((k) => h('p', { class: 'sub', text: `・${QUESTS[k].name}　${S.questProgress(g, k)}/${QUESTS[k].need}${QUESTS[k].kind === 'map' ? '%' : ''}` })) : h('p', { class: 'sub', text: 'ありません。' })))), { back: end, keys: (e) => { if (e.code !== 'PadX') return false; end(); return true; } });
 }

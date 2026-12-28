@@ -39,7 +39,7 @@ export function sheet(title, build, { back } = {}) {
   const layer = open(box, { back: end }); redraw(); layer.querySelector('.cols button:not([disabled])')?.focus({ preventScroll: true });
   return { redraw, end };
 }
-const charTabs = (list, cur, pick) => h('div', { class: 'list' }, list.map((c) => btn([portrait(c, 'idle', 2), h('span', null, h('div', { text: c.name }), h('div', { class: 'sub', text: `${JOBS[c.job].name} Lv${c.lv}` }))], () => pick(c), { k: `c${c.id}`, pressed: c === cur, class: 'card', style: 'flex-direction:row;justify-content:flex-start;text-align:left;padding:4px 10px' })));
+const charTabs = (list, cur, pick) => h('div', { class: 'list', data: { cycle: 1 } }, list.map((c) => btn([portrait(c, 'idle', 2), h('span', null, h('div', { text: c.name }), h('div', { class: 'sub', text: `${JOBS[c.job].name} Lv${c.lv}` }))], () => pick(c), { k: `c${c.id}`, pressed: c === cur, class: 'card', style: 'flex-direction:row;justify-content:flex-start;text-align:left;padding:4px 10px' })));
 export function statTable(c) {
   const d = derive(c), r = (a, b, x, y) => h('tr', null, h('td', { text: a }), h('td', { text: b }), h('td', { text: x, style: 'text-align:left;padding-left:24px' }), h('td', { text: y }));
   return h('table', null, r('HP', `${c.hp}/${d.hp}`, 'TP', `${c.tp}/${d.tp}`), r('攻撃力', d.atk, '防御力', d.def), r('術攻撃力', d.mat, '術防御力', d.mdf), r('力', d.str, '体', d.vit), r('知', d.int, '速', d.agi), r('運', d.luk, '会心率', `${Math.round(d.crit)}%`), r('次のLvまで', c.lv >= MAX_LEVEL ? '—' : expToNext(c.lv) - c.exp, 'SP', c.sp));
