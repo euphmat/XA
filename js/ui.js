@@ -82,7 +82,7 @@ export function btn(label, onpick, o = {}) {
  */
 export function plate(label, onpick, o = {}) {
   const kind = o.kind || '', tile = kind.includes('tile'), pic = typeof o.icon === 'string' ? (tile ? icon(o.icon, o.z || 4) : slot(o.icon, { color: o.c, z: o.z })) : o.icon;
-  return btn([tile && h('span', { class: 'rays' }), pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
+  return btn([pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
 }
 export const coins = (n, cls = '') => h('span', { class: `coins ${cls}` }, icon('s_gold'), h('b', { text: String(n) }), 'G');
 export const tabs = (list, cur, pick) => h('div', { class: 'row', role: 'tablist' }, list.map(([k, n, i]) => btn([i && icon(i, 1), n], () => pick(k), { class: 'tab', k: `tab-${k}`, selected: k === cur })));

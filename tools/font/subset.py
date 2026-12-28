@@ -11,4 +11,6 @@ def cut(name, chars, out):
     o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'palt', 'liga']; o.drop_tables += ['vhea', 'vmtx']; f = subset.load_font(f'{src}/{name}', o); s = subset.Subsetter(o); s.populate(text=chars); s.subset(f); have = set(f.getBestCmap()); subset.save_font(f, f'{root}/assets/font/{out}', o); return have
 lat = cut('zen-antique-soft-latin-400-normal.woff2', ''.join(map(chr, range(0x20, 0x7f))) + '×÷±·', 'ZenAntiqueSoft-latin.woff2')
 jp = cut('zen-antique-soft-japanese-400-normal.woff2', ''.join(sorted(used)), 'ZenAntiqueSoft.woff2')
+# 第一水準以外の文字の一覧。tests/font.test.js が、収録漏れの検出に使用する
+open(f'{here}/extra.txt', 'w', encoding='utf-8').write(''.join(sorted(c for c in used - set(jis1) if ord(c) in jp)) + '\n')
 print('収録なし:', ''.join(sorted(c for c in used if c in text and ord(c) not in jp | lat)))

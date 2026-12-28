@@ -112,7 +112,7 @@ export function showResult(P, r) {
     const body = h('div', { class: 'scroll list', style: 'gap:8px' },
       h('div', { class: 'prize' }, h('div', null, icon('m_exp'), '経験値', count(r.exp)), h('div', null, icon('m_gold'), '所持金', h('span', { class: 'gold', style: 'margin-left:auto' }, count(r.gold), 'G'))), h('div', { class: fine.length ? 'grown row4' : 'grown' }, grown),
       mats.length || plain.length ? h('div', { class: 'stuff' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), MATERIALS[k].name)), plain.map((it) => h('div', { style: `color:${gearColor(it)}` }, gearSlot(it), `【${rarityName(it)}】${gearName(it)}`))) : null,
-      fine.map((it) => h('div', { class: 'box loot' }, gearCard(it))), r.ups.length ? h('p', { class: 'sub', text: 'SPを獲得しました。スキルの画面で習得できます。' }) : null);
+      fine.length ? h('div', { style: `display:grid;gap:10px;grid-template-columns:repeat(${Math.min(2, fine.length)},minmax(0,1fr))` }, fine.map((it) => h('div', { class: 'box' }, gearCard(it)))) : null, r.ups.length ? h('p', { class: 'sub', text: 'SPを獲得しました。メニューの「スキル」で習得できます。' }) : null);
     const layer = open(h('div', { class: 'win', style: 'left:150px;width:980px;top:44%;translate:0 -50%;max-height:1100px;gap:14px' }, h('h2', { class: 'cap', style: 'font-size:34px;justify-content:center' }, icon('s_sp'), '戦闘に勝利しました', icon('s_sp')), body, plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center', first: true })), { back: end });
     // 勝利の旋律に続けて、レベルの上昇と、良い装備の獲得を知らせる。先に画面を閉じた場合は鳴らさない
     const later = (ms, name) => setTimeout(() => { if (layer.isConnected) se(name); }, ms), best = [...fine].sort((a, b) => (b.unique ? 9 : b.rarity) - (a.unique ? 9 : a.rarity))[0];
