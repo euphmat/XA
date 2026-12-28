@@ -93,3 +93,30 @@ class Scene:
                         c=min((s.ramps[MT[p]][0] for p in nb),key=lambda c:c.sum());o[y,x,:3]=c*.35+dark*.65;o[y,x,3]=255
             out=o
         return Image.fromarray(out,'RGBA')
+    def fine(s,amb=.32,gain=.84,edge=1.6,zoom=2,steps=3,rim=.16):
+        """1単位を zoom ドットに分けて描画する。色は、限定色の間を steps 段階で補う"""
+        n=s.SS//zoom;H,W=s.h*zoom,s.w*zoom;q=(L+np.array([0,0,1]))/np.linalg.norm(L+np.array([0,0,1]));u=s.SS
+        lum=np.clip(s.N@L,0,1)*gain+amb*(.5+.5*-s.N[...,1])+np.clip(s.N@q,0,1)**18*.18+s.bias+rim*np.clip(s.N[...,0]*.8+s.N[...,1]*.5,0,1)**3
+        zc=np.where(s.id>=0,s.z,-1e9)
+        for dx,dy,w in((-2,-2,.10),(-4,-4,.09),(-1,-3,.07),(-3,-1,.05)): sh=np.roll(np.roll(zc,-dy*u//2,0),-dx*u//2,1);lum-=w*np.clip((sh-zc-1.2)/3,0,1)*(sh>-1e8)
+        B=lambda a:a.reshape(H,n,W,n).transpose(0,2,1,3).reshape(H*W,n*n)
+        I,Lm,Zz,Mt=B(s.id),B(lum),B(s.z),B(s.mat);ids,inv=np.unique(I,return_inverse=True);inv=inv.reshape(I.shape);K=len(ids);cnt=np.zeros((H*W,K));np.add.at(cnt,(np.arange(H*W)[:,None],inv),1)
+        if ids[0]<0: full=(n*n-cnt[:,0])>=n*n*.5;cnt[:,0]=0
+        else: full=np.ones(H*W,bool)
+        k=cnt.argmax(1);mm=inv==k[:,None];c=np.maximum(mm.sum(1),1);l=(Lm*mm).sum(1)/c;z=np.where(full,(np.where(mm,Zz,0)).sum(1)/c,-1e9).reshape(H,W);mt=np.where(full,(np.where(mm,Mt,0)).sum(1)//c,-1).reshape(H,W);ID=np.where(full,k,-1).reshape(H,W);l=l.reshape(H,W)
+        # 部品の境目を暗くする
+        for dy,dx,w in((0,-1,.26),(-1,0,.26),(0,1,.15),(1,0,.15)):
+            zz=np.roll(z,(-dy,-dx),(0,1));ii=np.roll(ID,(-dy,-dx),(0,1));l=np.where((ii>=0)&(ii!=ID)&(zz-z>edge),l-w,l)
+        out=np.zeros((H,W,4),np.uint8);low=np.full((H,W,3),1e4)
+        for m in np.unique(mt[mt>=0]):
+            R=np.array(s.ramps[m]);p=mt==m;N_=len(R)
+            if N_==1: C=np.repeat(R,p.sum(),0)
+            else: t=np.clip(l[p]*N_-.5,0,N_-1);t=np.floor(t*steps+.5)/steps;i=np.minimum(t.astype(int),N_-2);f=(t-i)[:,None];C=R[i]*(1-f)+R[i+1]*f
+            out[p,:3]=C;out[p,3]=255;low[p]=R[0]
+        dark=rgb('#17121f');P=np.pad(low,((1,1),(1,1),(0,0)),constant_values=1e4);nb=np.stack([P[1:-1,:-2],P[1:-1,2:],P[:-2,1:-1],P[2:,1:-1]]);i=nb.sum(-1).argmin(0);c=np.take_along_axis(nb,i[None,...,None],0)[0];r=(mt<0)&(c.sum(-1)<3e3);out[r,:3]=c[r]*.35+dark*.65;out[r,3]=255
+        return Image.fromarray(out,'RGBA')
+def twice(im):
+    """手描きのドット絵を、輪郭を滑らかに保って2倍に拡大する（Scale2x）"""
+    a=np.pad(np.array(im.convert('RGBA')),((1,1),(1,1),(0,0)),mode='edge').astype(int);k=a@np.array([1,256,65536,16777216]);E,A,B,C,D=k[1:-1,1:-1],k[:-2,1:-1],k[1:-1,2:],k[1:-1,:-2],k[2:,1:-1];e=a[1:-1,1:-1];p,q=a[1:-1,2:],a[1:-1,:-2];H,W=E.shape;o=np.zeros((H*2,W*2,4),np.uint8)
+    for y,x,c,v in((0,0,(C==A)&(C!=D)&(A!=B),q),(0,1,(A==B)&(A!=C)&(B!=D),p),(1,0,(D==C)&(D!=B)&(C!=A),q),(1,1,(B==D)&(B!=A)&(D!=C),p)): o[y::2,x::2]=np.where(c[...,None],v,e)
+    return Image.fromarray(o,'RGBA')

@@ -8,6 +8,7 @@ import * as S from './state.js';
 import { drawTown } from './townscape.js';
 import { town } from './town.js';
 import { explore } from './explore.js';
+import { battle } from './fight.js';
 import { initPad, pollPad } from './pad.js';
 import { se, initSound } from './sound.js';
 
@@ -21,9 +22,10 @@ function fit() {
   const old = H, rows = Math.max(H_MIN, Math.min(H_MAX, Math.floor(innerHeight * d / n))), w = n * W / d, k = w / 1280; setHeight(rows);
   stage.style.height = `${rows * 4}px`; stage.style.setProperty('--sh', `${rows * 4}px`);
   stage.style.transform = `translate(${Math.round((innerWidth - w) / 2 * d) / d}px, ${Math.max(0, Math.round((innerHeight - n * rows / d) / 2 * d) / d)}px) scale(${k})`;
-  // アイコン1ドットの大きさ。画面の実画素の整数倍に丸め、ドットの大きさを揃える
-  for (const z of [1, 2, 3, 4]) stage.style.setProperty(`--p${z}`, `${Math.max(1, Math.round(z * k * d)) / (k * d)}px`);
-  stage.style.setProperty('--p2s', `${Math.max(1, Math.floor(2 * k * d)) / (k * d)}px`); // 縦の余裕が少ない場所で --p2 の代わりに使用する、切り捨ての値
+  // アイコンの1単位（2ドット）の大きさ。画面の実画素の偶数倍に丸め、ドットの大きさを揃える。揃えられない寸法では、滑らかに拡大縮小する（--i）
+  const unit = (z, v) => { const n = Math.max(1, v); stage.style.setProperty(`--p${z}`, `${n / (k * d)}px`); stage.style.setProperty(`--i${z}`, n % 2 ? 'auto' : 'pixelated'); };
+  for (const z of [1, 2, 3, 4]) { const v = z * k * d; unit(z, v < 1.6 ? Math.round(v) : Math.round(v / 2) * 2); }
+  unit('2s', Math.floor(2 * k * d)); // 縦の余裕が少ない場所で --p2 の代わりに使用する、切り捨ての値
   stage.style.setProperty('--aw', ATLAS[0]);
   if (old !== H) { if (app.view) app.view = screen(document.getElementById('view')); dispatchEvent(new Event('stagechange')); }
 }
@@ -49,7 +51,7 @@ async function boot() {
   try { await loadImages((p) => { const g = app.view, y = H / 2; g.fillStyle = '#0b100d'; g.fillRect(0, 0, W, H); g.fillStyle = '#6d5529'; g.fillRect(100, y, 120, 1); g.fillStyle = '#fbe7b4'; g.fillRect(100, y, Math.round(120 * p), 1); }); await word.catch(() => {}); } catch (e) { document.getElementById('ui').textContent = e.message; return; }
   app.names = { mats: Object.fromEntries(Object.entries(MATERIALS).map(([k, m]) => [k, m.name])) };
   app.go = { town, explore, title };
-  if (location.hash === '#debug') globalThis.xa = { app, S, explore, town };
+  if (location.hash === '#debug') globalThis.xa = { app, S, explore, town, battle };
   title();
   const tick = (t) => { requestAnimationFrame(tick); pollPad(t); mark(); app.draw?.(app.view, t); mark(); }; requestAnimationFrame(tick);
 }
