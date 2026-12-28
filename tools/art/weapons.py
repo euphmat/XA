@@ -48,7 +48,7 @@ def weapon(k,d):
     return im
 if __name__=='__main__':
     from poses import P,K,pose
-    A=Image.new('RGBA',(8*24,4*24))
+    A=Image.new('RGBA',(len(K)*24,4*24))
     for r,j in enumerate(P):
         for c,k in enumerate(K): s=pose(j,k);A.paste(s,(c*24,r*24+24-s.height))
     A.save('../../assets/allies.png');W=Image.new('RGBA',(96,32*len(KINDS)))

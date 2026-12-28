@@ -313,6 +313,62 @@ kmnk............
 ...kddccCCkyyYk.
 ...krrrRRRkyrYk.
 ''',18))
+# 走る姿勢：上半身は構え（ready）を流用し、脚だけを描き替える。run1 は踏み出し、run2 は脚の交差
+RUN=dict(
+swordsman=('''
+...kdcckkcCCk...
+..kdcck..kcCCk..
+.kmnNk....kmnNk.
+kbmNk......kmNbk
+kbbk.......kkbBk
+kkk..........kkk
+................''','''
+....kdccccCk....
+....kdcccCk.....
+....kmnNmnNk....
+.....kmnNmnNk...
+.....kmnNkbBbk..
+....kbbBk.kkkk..
+....kkkkk.......'''),
+guard=('''
+...kkkdcckcCkk..
+..kmnkdkkkcNnNk.
+.kmnNkk...kkmnNk
+kmnNk......kmmNk
+kmNk........kkkk
+kkk.............''','''
+....kkdcccCk....
+....kmnkdcNnk...
+....kmnNkmnNk...
+....kmnNkkmnNk..
+....kmnnNkkkkk..
+....kkkkkk......'''),
+mage=('''
+...kdccCcyccCCk.
+..kddccCCyccCCCk
+.kdcccCCyycCCCCk
+.kyyyyyyyYYYYYYk
+kbBkkkkkkkkkbBkk''','''
+...kdccCcyccCCk.
+...kdccCCyccCCCk
+...kdccCCyycCCCk
+...kyyyyyyYYYYYk
+....kkkkbBkkkkk.'''),
+healer=('''
+...kddcckkNNk...
+..kddcck.kkNNk..
+.kbkkkk....kkbk.
+kbbBk......kBbbk
+kkkk........kkk.''','''
+....kddccNNk....
+....kdccCNNk....
+....kkkkkkkk....
+.....kbbBkBbk...
+.....kkkkkkkk...'''))
+for j,frames in RUN.items():
+    dx,dy,cl,st,g=P[j]['ready'][:5];top=g.strip('\n').split('\n')
+    for i,l in enumerate(frames):
+        legs=l.strip('\n').split('\n');P[j]['run%d'%(i+1)]=(dx-1,dy,cl,st,'\n'.join(top[:len(top)-len(legs)]+legs))
 def col(h): return tuple(int(h[i:i+2],16) for i in(1,3,5))+(255,)
 def head(j,closed):
     R=[list(r) for r in rows(j)[:HEAD[j]]]
@@ -345,4 +401,4 @@ def pose(j,k):
         for x,c in enumerate(l):
             if c!='.': im.putpixel((x,y+st),col(pal[c]))
     return im
-K=['idle','ready','strike','cast','hurt','kneel','down','win']
+K=['idle','ready','strike','cast','hurt','kneel','down','win','run1','run2']

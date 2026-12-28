@@ -1,0 +1,26 @@
+// 戦闘の再生に使用する、画面に依存しない計算。出来事の列を行動と命中に分け、損害の数字の色を決める。
+
+/**
+ * 出来事の列を、行動ごとにまとめる。beats は命中（または効果）の単位で、多段攻撃では段と対象ごとに分かれる。
+ * 行動を伴わない出来事（ターン終了時の毒など）は、act を持たないまとまりになる。
+ */
+export function group(ev) {
+  const out = []; let cur = null;
+  for (const e of ev) {
+    if (e.t === 'end') continue;
+    if (e.t === 'act') { out.push(cur = { act: e, beats: [] }); continue; }
+    if (e.t === 'flee') { out.push({ flee: e, beats: [] }); cur = null; continue; }
+    const tick = e.poison || e.t === 'recover'; if (tick && !cur?.tick) out.push(cur = { tick: true, beats: [] });
+    if (!cur) out.push(cur = { beats: [] });
+    const last = cur.beats[cur.beats.length - 1], a = cur.act, attack = a && !a.support && ['attack', 'magic', 'cast'].includes(a.kind);
+    const join = last && (attack ? e.t !== 'dmg' || e.extra : e.t === 'die' || e.t === 'cure' && last.i === e.i);
+    if (join) last.events.push(e); else cur.beats.push({ side: e.side, i: e.i, hit: e.hit || 0, events: [e] });
+  }
+  return out;
+}
+
+/** 損害の表示。弱点は赤、耐性は青、会心は黄。会心と弱点（耐性）が重なった場合は、黄の数字に赤（青）の縁を付ける */
+export function inkOf(e) {
+  const side = e.weak ? 'weak' : e.resist ? 'resist' : null, labels = []; if (e.crit) labels.push(['会心', 'crit']); if (side) labels.push([side === 'weak' ? '弱点' : '耐性', side]); if (e.endure) labels.push(['不屈', 'crit']);
+  return { tone: e.poison ? 'poison' : e.crit ? 'crit' : side || 'normal', rim: e.crit ? side : null, labels, big: !!e.crit };
+}

@@ -53,8 +53,8 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
     if (u.side === 'f' && u.e.boss) p *= kind === 'stun' ? u.e.stun : .7;
     if (rng.chance(p)) { ailOf(u)[kind] = kind === 'stun' ? 2 : 4; push('ail', { ...at(u), kind }); }
   };
-  /** 味方から敵への損害 */
-  const strike = (a, f, { power, elem, magic, skill }) => {
+  /** 味方から敵への損害。hit は、多段攻撃の何段目かを表す（0 から） */
+  const strike = (a, f, { power, elem, magic, skill, hit = 0 }) => {
     const d = a.d, def = (magic ? f.e.mdf : f.e.def) * (f.buff.def ? f.buff.def.v : 1);
     let mul = power;
     if (magic) mul *= 1 + (skillLevel(a.ref, 'lore', d) ? SKILLS.lore.value(skillLevel(a.ref, 'lore', d)) : 0);
@@ -62,8 +62,8 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
     let val = Math.max(3, (magic ? d.mat : d.atk) * .95 - def * .5) * mul * rng.range(.93, 1.07);
     const m = f.e.mod[elem] ?? 1, crit = rng.chance(d.crit / 100);
     if (crit) val *= 1.5;
-    val = hurt(f, val * m, { crit, weak: m > 1, resist: m < 1, elem, magic });
-    if (!skill) for (const [k, el] of [['efire', 'fire'], ['eice', 'ice'], ['evolt', 'volt']]) if (d.fx[k] && alive(f)) val += hurt(f, d.fx[k] * (f.e.mod[el] ?? 1), { elem: el, extra: true });
+    val = hurt(f, val * m, { crit, weak: m > 1, resist: m < 1, elem, magic, hit });
+    if (!skill) for (const [k, el] of [['efire', 'fire'], ['eice', 'ice'], ['evolt', 'volt']]) if (d.fx[k] && alive(f)) { const n = f.e.mod[el] ?? 1; val += hurt(f, d.fx[k] * n, { elem: el, extra: true, weak: n > 1, resist: n < 1, hit }); }
     if (d.fx.leech && alive(a) && a.ref.hp < d.hp) heal(a, Math.max(1, val * d.fx.leech / 100));
   };
   const foeTarget = (i) => { const f = B.foes[i]; return f && alive(f) ? f : foes().length ? rng.pick(foes()) : null; };
@@ -89,7 +89,11 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
         for (let n = 0; n < times; n++) {
           const list = all ? foes() : [foeTarget(c.target)].filter(Boolean); if (!list.length) return;
           push('act', { ...at(a), kind: magic ? 'cast' : 'attack', name: s.name, skill: c.id, elem: s.elem, all, target: at(list[0]), tp: a.ref.tp });
-          for (const f of list) { strike(a, f, { power: s.power(lv) * (fireAll ? .7 : 1), elem: s.elem, magic, skill: true }); if (s.ail) for (const k in s.ail) inflict(f, k, s.ail[k](lv)); }
+          for (let hit = 0; hit < (s.hits || 1); hit++) for (const f of list) {
+            if (!alive(f)) continue;
+            strike(a, f, { power: s.power(lv) * (fireAll ? .7 : 1), elem: s.elem, magic, skill: true, hit });
+            if (s.ail) for (const k in s.ail) inflict(f, k, s.ail[k](lv));
+          }
         }
       } else {
         push('act', { ...at(a), kind: 'cast', name: s.name, skill: c.id, support: true, tp: a.ref.tp });
@@ -116,11 +120,11 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
 
   const foeAct = (f) => {
     const id = rng.weighted(f.e.acts), s = ENEMY_ACTS[id];
-    if (s.type === 'buff') { push('act', { ...at(f), kind: 'buff', name: s.name }); f.buff[s.stat] = { v: s.value, turns: s.turns }; push('buff', { ...at(f), text: '守りを固めました。' }); return; }
-    if (s.type === 'selfheal') { push('act', { ...at(f), kind: 'buff', name: s.name }); heal(f, f.max * s.value); return; }
+    if (s.type === 'buff') { push('act', { ...at(f), kind: 'buff', name: s.name, move: id }); f.buff[s.stat] = { v: s.value, turns: s.turns }; push('buff', { ...at(f), text: '守りを固めました。' }); return; }
+    if (s.type === 'selfheal') { push('act', { ...at(f), kind: 'buff', name: s.name, move: id }); heal(f, f.max * s.value); return; }
     const pickOne = () => rng.weighted(allies().map((a) => [a, (a.row ? 1 : 1.9) * (a.taunt ? 7 : 1)]));
     const one = s.target === 'one' ? pickOne() : null, magic = s.type === 'magic';
-    push('act', { ...at(f), kind: magic ? 'magic' : 'attack', name: s.name, all: !one, target: one ? at(one) : null, elem: s.elem });
+    push('act', { ...at(f), kind: magic ? 'magic' : 'attack', name: s.name, move: id, all: !one, target: one ? at(one) : null, elem: s.elem });
     for (let n = 0; n < (s.hits || 1); n++) for (const a of one ? [one] : allies()) {
       if (!alive(a)) continue;
       let val = Math.max(2, (magic ? f.e.mat : f.e.atk) * 1.5 - (magic ? a.d.mdf : a.d.def) * .85) * s.power * rng.range(.9, 1.1);
@@ -129,7 +133,7 @@ export function resolveTurn(B, cmds, rng, bag = {}) {
       const lv = skillLevel(a.ref, 'armor', a.d);
       if (lv) val *= 1 - Math.min(.5, SKILLS.armor.value(lv));
       if (a.cover) val *= 1 - Math.min(.7, a.cover);
-      hurt(a, val, { elem: s.elem, magic });
+      hurt(a, val, { elem: s.elem, magic, hit: n });
       if (s.ail) inflict(a, s.ail[0], s.ail[1]);
     }
   };

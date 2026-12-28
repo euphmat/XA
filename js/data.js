@@ -41,7 +41,7 @@ export const JOBS = {
 };
 
 // type: phys / magic / heal / revive / guard / taunt / passive
-// power と cost は習得レベル（1〜max）に応じた関数
+// power と cost は習得レベル（1〜max）に応じた関数。hits を指定すると多段攻撃となり、1段ごとに power の威力で命中する
 const lv = (a, b) => (n) => +(a + b * (n - 1)).toFixed(3);
 export const SKILLS = {
   power: { job: 'swordsman', name: '強撃', type: 'phys', target: 'foe', elem: 'cut', max: 5, power: lv(1.65, .17), cost: lv(4, .75), desc: '敵1体に強力な斬撃を与えます。' },

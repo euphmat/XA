@@ -1,4 +1,4 @@
-// 画像の読み込みと、人物・敵・効果の描画
+// 画像の読み込みと、人物・敵の描画
 import { JOBS, ENEMIES, GEAR, UNIQUES } from './data.js';
 
 export const W = 320, H = 180;
@@ -25,80 +25,78 @@ export const LOOKS = {
 const cache = {};
 function sheet(job, look) {
   const key = `${job}${look}`; if (cache[key]) return cache[key];
-  const c = document.createElement('canvas'); c.width = 192; c.height = 24;
-  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img.allies, 0, JOBS[job].row * 24, 192, 24, 0, 0, 192, 24);
+  const c = document.createElement('canvas'); c.width = img.allies.width; c.height = 24;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img.allies, 0, JOBS[job].row * 24, c.width, 24, 0, 0, c.width, 24);
   const v = LOOKS[job][look];
   if (v) {
     const n = (h) => parseInt(h.slice(1), 16), map = new Map();
     HAIR[job].forEach((h, i) => map.set(n(h), n(v[0][i]))); CLOTH[job].forEach((h, i) => map.set(n(h), n(v[1][i])));
-    const d = x.getImageData(0, 0, 192, 24), a = d.data;
+    const d = x.getImageData(0, 0, c.width, 24), a = d.data;
     for (let i = 0; i < a.length; i += 4) { const t = map.get(a[i] << 16 | a[i + 1] << 8 | a[i + 2]); if (a[i + 3] && t !== undefined) { a[i] = t >> 16; a[i + 1] = t >> 8 & 255; a[i + 2] = t & 255; } }
     x.putImageData(d, 0, 0);
   }
   return (cache[key] = c);
 }
 
-const POSES = ['idle', 'ready', 'strike', 'cast', 'hurt', 'kneel', 'down', 'win'];
+/** 画像の輪郭を保ち、単色で塗りつぶした複製。閃光、残像、状態異常の色付けに使用する */
+const tones = new Map();
+export function toned(src, color) {
+  let m = tones.get(src); if (!m) tones.set(src, m = {}); if (m[color]) return m[color];
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+  return (m[color] = c);
+}
+
+const POSES = ['idle', 'ready', 'strike', 'cast', 'hurt', 'kneel', 'down', 'win', 'run1', 'run2'];
 const WEAPONS = ['sword', 'mace', 'staff', 'knife'], LOOK = ['iron', 'fang', 'jade', 'relic'], DIR = { ready: 0, strike: 1, win: 2 };
-const HAND = { ready: [[14, 7], [14, 6], [14, 7], [14, 7]], strike: [[1, 14], [1, 15], [1, 16], [1, 15]], win: [[14, 3], [14, 3], [1, 5], [1, 4]] };
+const READY = [[14, 7], [14, 6], [14, 7], [14, 7]];
+const HAND = { ready: READY, run1: READY, run2: READY, strike: [[1, 14], [1, 15], [1, 16], [1, 15]], win: [[14, 3], [14, 3], [1, 5], [1, 4]], cast: [[2, 9], [1, 9], [1, 9], [2, 9]] };
+/** 武器を持つ手の位置（人物の左上が原点） */
+export const handOf = (c, pose) => HAND[pose]?.[JOBS[c.job].row];
 export function shade(g, x, y, w) {
   g.fillStyle = 'rgba(4,14,14,.5)';
   for (let j = -2; j <= 2; j++) { const u = Math.round(w * Math.sqrt(1 - (j / 2.6) ** 2)); g.fillRect(Math.round(x) - u, Math.round(y) + j, u * 2, 1); }
 }
-/** 人物を描く。(x, y) は足元の左端。左向き */
-export function drawChar(g, c, pose, x, y, breath = false) {
-  x = Math.round(x); y = Math.round(y);
-  const n = JOBS[c.job].row, s = sheet(c.job, c.look || 0), k = POSES.indexOf(pose) * 24, h = HAND[pose]?.[n], w = c.equip?.weapon;
-  if (h && w) {
-    const b = GEAR[w.base], row = WEAPONS.indexOf(b.kind) * 4 + LOOK.indexOf(w.unique ? UNIQUES[w.unique].look : b.look);
-    g.drawImage(img.weapons, DIR[pose] * 32, row * 32, 32, 32, x + h[0] - 16, y - 24 + h[1] - 16, 32, 32);
+/**
+ * 人物を描く。(x, y) は足元の左端。左向き。breath は上半身の沈み（0〜1）。
+ * o.angle を渡すと、武器を任意の角度で描く（0=真上、45=斜め後ろ、-90=前方）。o.tone を渡すと、単色の影絵になる
+ */
+export function drawChar(g, c, pose, x, y, breath = 0, o = {}) {
+  x = Math.round(x); y = Math.round(y); breath = +breath;
+  let s = sheet(c.job, c.look || 0); if (o.tone) s = toned(s, o.tone);
+  const k = POSES.indexOf(pose) * 24, h = handOf(c, pose), w = c.equip?.weapon;
+  if (h && w && (o.angle !== undefined || pose !== 'cast') && !o.bare) {
+    const b = GEAR[w.base], row = WEAPONS.indexOf(b.kind) * 4 + LOOK.indexOf(w.unique ? UNIQUES[w.unique].look : b.look), src = o.tone ? toned(img.weapons, o.tone) : img.weapons;
+    const X = x + h[0], Y = y - 24 + h[1], a = o.angle, still = a === undefined ? DIR[pose] ?? 0 : { 45: 0, [-90]: 1, 0: 2 }[a];
+    if (still !== undefined) g.drawImage(src, still * 32, row * 32, 32, 32, X - 16, Y - 16, 32, 32);
+    else { g.save(); g.translate(X + .5, Y + .5); g.rotate(a * Math.PI / 180); g.drawImage(src, 64, row * 32, 32, 32, -16.5, -16.5, 32, 32); g.restore(); }
   }
-  if (breath) { g.drawImage(s, k, 0, 24, 14, x, y - 23, 24, 14); g.drawImage(s, k, 15, 24, 9, x, y - 9, 24, 9); } else g.drawImage(s, k, 0, 24, 24, x - (pose === 'down' ? 10 : 0), y - 24, 24, 24);
+  if (breath) { g.drawImage(s, k, 14, 24, 10, x, y - 10, 24, 10); g.drawImage(s, k, 0, 24, 14, x, y - 24 + breath, 24, 14); } else g.drawImage(s, k, 0, 24, 24, x - (pose === 'down' ? 10 : 0), y - 24, 24, 24);
 }
 
 const tmp = document.createElement('canvas'); tmp.width = tmp.height = 64;
 const tq = tmp.getContext('2d', { willReadFrequently: true });
 const noise = (i, j = 0) => { const x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
 export { noise };
-/** 敵を描く。(x, y) は足元の左端 */
-export function drawFoe(g, id, x, y, o = {}) {
-  const e = ENEMIES[id], s = e.size || 32;
-  tq.clearRect(0, 0, 64, 64); tq.drawImage(img.enemies, e.sprite * 32, 64 - s, s, s, 0, 0, s, s);
-  if (o.white || o.gone || o.tint) {
-    const d = tq.getImageData(0, 0, s, s), a = d.data;
-    for (let p = 0; p < s * s; p++) {
-      if (!a[p * 4 + 3]) continue;
-      if (o.white) a[p * 4] = a[p * 4 + 1] = a[p * 4 + 2] = 255;
-      else if (o.gone) {
-        const r = noise(p % s >> 1, (p / s | 0) >> 1) * .75 + (1 - (p / s | 0) / s) * .25;
-        if (r < o.gone) a[p * 4 + 3] = 0; else if (r < o.gone + .14) { a[p * 4] = 200; a[p * 4 + 1] = 255; a[p * 4 + 2] = 190; }
-      } else { a[p * 4] = a[p * 4] * .7 + 40; a[p * 4 + 1] = a[p * 4 + 1] * .7 + 10; a[p * 4 + 2] = a[p * 4 + 2] * .7 + 60; }
-    }
-    tq.putImageData(d, 0, 0);
-  }
-  g.drawImage(tmp, 0, 0, s, s, Math.round(x), Math.round(y - s), s, s);
+const foes = {};
+function foeSprite(id) {
+  if (foes[id]) return foes[id]; const e = ENEMIES[id], n = e.size || 32, c = document.createElement('canvas'); c.width = c.height = n;
+  c.getContext('2d').drawImage(img.enemies, e.sprite * 32, 64 - n, n, n, 0, 0, n, n); return (foes[id] = c);
 }
-
-/* ---- 効果。t は 0〜1 ---- */
-const dot = (g, x, y, s, k) => { g.fillStyle = k; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); };
-const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
-export const TONE = { cut: ['#d9fff0', '#7fe0c4'], bash: ['#fff6c8', '#ffb648'], fire: ['#fff0b0', '#ee6a3c'], ice: ['#f0fbff', '#7cc4e8'], volt: ['#fffbd0', '#d8b8ff'], heal: ['#e6ffd0', '#76c04e'], guard: ['#dbe8ff', '#6f8fd0'], poison: ['#e6b8ff', '#8f4fb0'], hit: ['#ffffff', '#ff9a7a'] };
-export const FX = {
-  slash(g, x, y, t, [, b]) {
-    const R = 17, a1 = lerp(-2.5, .9, t * 1.6), a0 = lerp(-2.5, .9, t * 1.6 - .75);
-    for (let j = -20; j <= 20; j++) for (let i = -20; i <= 20; i++) { const d = Math.hypot(i, j), a = Math.atan2(j, i); if (d < R && Math.hypot(i + 5, j - 2) > R - 4.5 && a > -2.5 && a >= a0 && a <= a1) dot(g, x + i, y + j, 1, d > R - 2 ? '#ffffff' : d > R - 4 ? '#e9fff4' : b); }
-  },
-  spark(g, x, y, t, [a, b]) {
-    for (let i = 0; i < 12; i++) { const q = i * Math.PI / 6 + .2, r = 4 + t * (i % 2 ? 20 : 14); dot(g, x + Math.cos(q) * r, y + Math.sin(q) * r, t < .4 ? 3 : t < .75 ? 2 : 1, i % 2 ? a : b); }
-    if (t < .35) for (let i = -7; i <= 7; i++) { dot(g, x + i, y, Math.abs(i) < 3 ? 3 : 1, a); dot(g, x, y + i, Math.abs(i) < 3 ? 3 : 1, a); }
-  },
-  flame(g, x, y, t, [a, b]) { for (let i = 0; i < 26; i++) { const u = (t * 1.7 + noise(i)) % 1, w = 13 * (1 - u); dot(g, x + (noise(i, 2) - .5) * 2 * w, y + 14 - u * 40, u < .3 ? 4 : u < .65 ? 3 : 1, u < .25 ? '#fffbe0' : i % 2 ? a : b); } },
-  ice(g, x, y, t, [a, b]) { for (let i = 0; i < 7; i++) { const u = Math.max(0, Math.min(1, t * 2.4 - i * .16)), X = x - 15 + i * 5 + (i % 2) * 2, h = 12 + noise(i) * 14; if (t < .78) for (let k = 0; k < h * u; k++) { const w = Math.max(1, Math.round(4 * (1 - k / h))); g.fillStyle = k % 5 < 2 ? '#ffffff' : i % 2 ? a : b; g.fillRect(Math.round(X - w / 2), Math.round(y + 14 - k), w, 1); } else dot(g, X + (noise(i, 5) - .5) * 30 * t, y + 8 - noise(i, 6) * 26 * t, 2, i % 2 ? a : b); } },
-  bolt(g, x, y, t, [a, b]) { if (Math.floor(t * 9) % 3 === 2) return; const s = Math.floor(t * 9); let X = x; for (let Y = -10; Y < y + 12; Y += 4) { const n = x + (noise(Y, s) - .5) * 18; for (let k = 0; k < 4; k++) { const q = lerp(X, n, k / 4); dot(g, q, Y + k, 3, b); dot(g, q, Y + k, 1, '#ffffff'); } X = n; } for (let i = 0; i < 8; i++) dot(g, x + (noise(i, s) - .5) * 34, y + 10 - noise(i, s + 3) * 16, 2, a); },
-  ring(g, x, y, t, [a, b]) { for (let i = 0; i < 14; i++) { const q = i * Math.PI / 7 + t * 5; dot(g, x + Math.cos(q) * 13, y + Math.sin(q) * 4, i % 3 ? 1 : 2, i % 2 ? a : b); const u = (t * 2 + noise(i)) % 1; dot(g, x - 9 + noise(i, 2) * 18, y - u * 28, u < .6 ? 2 : 1, i % 2 ? a : b); } },
-  rise(g, x, y, t, [a, b]) { for (let i = 0; i < 10; i++) dot(g, x - 8 + noise(i) * 16, y + 10 - ((t + noise(i, 9)) % 1) * 26, i % 3 ? 1 : 2, i % 2 ? a : b); },
-  shield(g, x, y, t, [a, b]) { for (let i = 0; i < 24; i++) { const q = i / 24 * Math.PI * 2; if ((i + Math.floor(t * 24)) % 4) dot(g, x + Math.cos(q) * 12, y + Math.sin(q) * 14, 1, i % 2 ? a : b); } },
-};
+/** 敵を描く。(x, y) は足元の左端。o.gone（0〜1）は消滅の進み、o.tone は単色の影絵、o.breath は上半身の沈み（0〜1） */
+export function drawFoe(g, id, x, y, o = {}) {
+  let c = foeSprite(id); const s = c.width; x = Math.round(x); y = Math.round(y - s);
+  if (o.gone) {
+    tq.clearRect(0, 0, 64, 64); tq.drawImage(c, 0, 0); const d = tq.getImageData(0, 0, s, s), a = d.data;
+    for (let p = 0; p < s * s; p++) {
+      if (!a[p * 4 + 3]) continue; const r = noise(p % s >> 1, (p / s | 0) >> 1) * .75 + (1 - (p / s | 0) / s) * .25;
+      if (r < o.gone) a[p * 4 + 3] = 0; else if (r < o.gone + .14) { a[p * 4] = 200; a[p * 4 + 1] = 255; a[p * 4 + 2] = 190; }
+    }
+    tq.putImageData(d, 0, 0); g.drawImage(tmp, 0, 0, s, s, x, y, s, s); return;
+  }
+  if (o.tone) c = toned(c, o.tone);
+  if (o.breath) { const n = Math.round(s * .6); g.drawImage(c, 0, n, s, s - n, x, y + n, s, s - n); g.drawImage(c, 0, 0, s, n, x, y + o.breath, s, n); } else g.drawImage(c, x, y);
+}
 
 /* ---- 画素の粗さを合わせた描画先 ---- */
 export function screen(canvas) { canvas.width = W; canvas.height = H; const g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingEnabled = false; return g; }
