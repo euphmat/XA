@@ -3,7 +3,7 @@ import { JOBS, ENEMIES } from './data.js';
 import { WEAPON_ROW } from './weapon-map.js';
 
 export const W = 320, H = 180;
-const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_clinic', 'bg_tavern', 'icons', 'ui_win', 'ui_plate', 'ui_plate_on'];
+const FILES = ['allies', 'weapons', 'enemies', 'npcs', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_clinic', 'bg_tavern', 'icons', 'ui_win', 'ui_plate', 'ui_plate_on'];
 export const img = {};
 export function loadImages(onProgress) {
   let done = 0;
@@ -75,20 +75,20 @@ export function drawChar(g, c, pose, x, y, breath = 0, o = {}) {
   if (breath) { g.drawImage(s, k, 14, 24, 10, x, y - 10, 24, 10); g.drawImage(s, k, 0, 24, 14, x, y - 24 + breath, 24, 14); } else g.drawImage(s, k, 0, 24, 24, x - (pose === 'down' ? 10 : 0), y - 24, 24, 24);
 }
 
-const tmp = document.createElement('canvas'); tmp.width = tmp.height = 64;
+const tmp = document.createElement('canvas'); tmp.width = tmp.height = 96; // 最大の敵の大きさ
 const tq = tmp.getContext('2d', { willReadFrequently: true });
 const noise = (i, j = 0) => { const x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
 export { noise };
 const foes = {};
 function foeSprite(id) {
   if (foes[id]) return foes[id]; const e = ENEMIES[id], n = e.size || 32, c = document.createElement('canvas'); c.width = c.height = n;
-  c.getContext('2d').drawImage(img.enemies, e.sprite * 32, 64 - n, n, n, 0, 0, n, n); return (foes[id] = c);
+  c.getContext('2d').drawImage(img.enemies, ...e.sprite, n, n, 0, 0, n, n); return (foes[id] = c);
 }
 /** 敵を描く。(x, y) は足元の左端。o.gone（0〜1）は消滅の進み、o.tone は単色の影絵、o.breath は上半身の沈み（0〜1） */
 export function drawFoe(g, id, x, y, o = {}) {
   let c = foeSprite(id); const s = c.width; x = Math.round(x); y = Math.round(y - s);
   if (o.gone) {
-    tq.clearRect(0, 0, 64, 64); tq.drawImage(c, 0, 0); const d = tq.getImageData(0, 0, s, s), a = d.data;
+    tq.clearRect(0, 0, 96, 96); tq.drawImage(c, 0, 0); const d = tq.getImageData(0, 0, s, s), a = d.data;
     for (let p = 0; p < s * s; p++) {
       if (!a[p * 4 + 3]) continue; const r = noise(p % s >> 1, (p / s | 0) >> 1) * .75 + (1 - (p / s | 0) / s) * .25;
       if (r < o.gone) a[p * 4 + 3] = 0; else if (r < o.gone + .14) { a[p * 4] = 200; a[p * 4 + 1] = 255; a[p * 4 + 2] = 190; }

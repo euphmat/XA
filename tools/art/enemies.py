@@ -97,6 +97,10 @@ def stag():  # 樹冠の大鹿 64x64
     px(im,[(49,19),(50,19),(51,19),(49,20),(51,20),(50,21),(51,21)],'#120d1c');px(im,[(50,20)],'#a6fff0');px(im,[(50,21)],'#2fa7a4');px(im,[(56,26),(55,27)],'#3d2f3e')
     return im
 if __name__=='__main__':
-    E=[('wolf',wolf()),('beetle',beetle()),('mask',mask2()),('moth',moth()),('guardian',mask()),('stag',stag())];A=Image.new('RGBA',(32*5+64,64))
-    for i,(n,e) in enumerate(E): A.paste(e,(i*32,64-e.height))
-    A.save('../../assets/enemies.png');z=5;q=A.resize((A.width*z,64*z),0);o=Image.new('RGB',q.size,'#4d6b57');o.paste(q,(0,0),q);o.save('/tmp/en2.png')
+    # 1段目は地下1階の敵、2段目以降は foes.py の敵。位置は js/enemies.js の sprite と一致させる
+    import foes
+    A=Image.new('RGBA',(416,192))
+    for i,e in enumerate((wolf(),beetle(),mask2(),moth(),mask(),stag())): A.paste(e,(i*32,64-e.height))
+    for i,n in enumerate(('frog','jelly','dragonfly','pitcher','spider','treant','wisp','owl','sentinel','knight','lizard','serpent')): A.paste(getattr(foes,n)(),(i*32,64))
+    for i,n in enumerate(('croc','bear','golem','lion','dragon')): A.paste(getattr(foes,n)(),(i*64,96))
+    A.save('../../assets/enemies.png')

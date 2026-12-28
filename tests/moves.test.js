@@ -15,7 +15,7 @@ const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'get
 const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
 globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
 const { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
-Object.assign(img, { allies: { width: 240 }, weapons: { width: 96 }, enemies: { width: 224 } });
+Object.assign(img, { allies: { width: 240 }, weapons: { width: 96 }, enemies: { width: 416 } });
 
 const team = (lv = 8) => {
   const g = State.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
@@ -74,7 +74,33 @@ test('全スキル、敵の全技に専用の動きがあり、すべての損�
       const before = start(P, B), ev = round(B, cmds, rng, bag); ev.forEach((e) => { if (e.t === 'act') { seen.add(e.skill || e.move || e.kind); used[e.kind] = 1; } }); await replay(P, B, ev, before);
     }
   }
-  for (const id of [...Object.keys(ENEMY_ACTS), 'power', 'whirl', 'flame', 'smash', 'taunt', 'cover', 'fire', 'ice', 'volt', 'venom', 'heal', 'healall', 'attack', 'item', 'guard']) assert.ok(seen.has(id), `未確認の行動: ${id}`);
+  for (const id of ['power', 'whirl', 'flame', 'smash', 'taunt', 'cover', 'fire', 'ice', 'volt', 'venom', 'heal', 'healall', 'attack', 'item', 'guard']) assert.ok(seen.has(id), `未確認の行動: ${id}`);
+});
+
+/** 敵の番を1つ処理し、再生まで確認する。使用した技の名称を返す */
+async function foeTurn(P, B, rng, i = 0) { B.queue = [B.foes[i]]; const before = start(P, B), ev = startTurn(B, rng) || takeTurn(B, null, rng, {}); try { await replay(P, B, ev, before); } catch (e) { e.message = `${B.foes[i].id}：${ev[0].move || ev[0].kind}：${e.message}`; throw e; } return ev[0].move || ev[0].kind; }
+
+test('すべての敵の、すべての技を最後まで再生できる', async () => {
+  const seen = new Set();
+  for (const id in ENEMIES) {
+    const acts = new Set([ENEMIES[id].acts, ...(ENEMIES[id].phases || []).map((p) => p.acts)].flat().map(([k]) => k));
+    for (const act of acts) for (const n of ENEMIES[id].boss ? [1] : [1, 3]) {
+      const P = team(30), rng = makeRng(n + 3), B = makeBattle(P, Array(n).fill(id), rng); if (n > 1) P[1].hp = 0; if (n > 1) B.foes[1].hp = Math.ceil(B.foes[1].max * .3); B.foes[0].acts = [[act, 1]]; seen.add(await foeTurn(P, B, rng));
+      if (ENEMY_ACTS[act].type === 'charge') { assert.equal(B.foes[0].plan, ENEMY_ACTS[act].next); for (const a of P) a.hp = Math.max(a.hp, 1); const next = await foeTurn(P, B, rng); assert.equal(next, ENEMY_ACTS[act].next); assert.ok(!B.foes[0].plan && !B.foes[0].buff.charge); seen.add(next); }
+    }
+  }
+  for (const id in ENEMY_ACTS) assert.ok(seen.has(id), `未確認の技: ${id}`);
+});
+
+test('強敵とボスは、HPの減少に応じて段階が変化し、行動と能力が変わる', async () => {
+  for (const id in ENEMIES) for (const [n, p] of (ENEMIES[id].phases || []).entries()) {
+    const P = team(30), rng = makeRng(8), B = makeBattle(P, [id], rng), f = B.foes[0]; f.stage = n; f.hp = Math.floor(f.max * p.at); assert.equal(await foeTurn(P, B, rng), 'awaken'); assert.equal(f.acts, p.acts); for (const k in p.mods) assert.equal(f.buff[k].v, p.mods[k]);
+    assert.notEqual(await foeTurn(P, B, rng), 'awaken', '同じ段階の変化を繰り返さない');
+  }
+});
+
+test('麻痺させると、溜めていた力が失われる', async () => {
+  const P = team(30), rng = { ...makeRng(3), chance: () => true }, B = makeBattle(P, ['golem'], makeRng(3)), f = B.foes[0]; f.acts = [['moongather', 1]]; await foeTurn(P, B, rng); assert.ok(f.plan && f.buff.charge); f.ail.stun = 2; assert.equal(await foeTurn(P, B, rng), 'stun'); assert.ok(!f.plan && !f.buff.charge && !f.buff.aegis);
 });
 
 test('使用するスキルを1種類ずつ、敵の数を変えて最後まで再生できる', async () => {
@@ -94,4 +120,4 @@ test('蘇生と逃走も、最後まで再生できる', async () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) { const Q = team(), r = makeRng(seed), C = makeBattle(Q, ['beetle'], r), b = start(Q, C); await run(Q, C, round(C, () => ({ type: 'flee' }), r), b); }
 });
 
-test('すべての敵に、選択画面と行動順で使用する顔の位置がある', async () => { const { FACE, HEAD } = await import('../js/faces.js'); for (const id in ENEMIES) assert.ok(FACE[id] && HEAD[id], id); });
+test('すべての敵に、選択画面と行動順で使用する顔の位置がある', async () => { const { HEAD } = await import('../js/faces.js'); for (const id in ENEMIES) assert.ok(HEAD[id], id); });

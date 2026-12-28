@@ -86,7 +86,7 @@ test('復帰、反射、状態異常の無効、開始時の強化', () => {
 });
 test('全種類の固有装備を身に着けて、戦闘を最後まで進められる', () => {
   const rng = makeRng(21), jobs = Object.keys(JOBS), foes = Object.keys(ENEMIES); let seen = new Set();
-  for (const key of Object.keys(UNIQUES)) for (let n = 0; n < 6; n++) {
+  for (const key of Object.keys(UNIQUES)) for (let n = 0; n < 10; n++) {
     const u = UNIQUES[key], kind = GEAR[u.base].kind, P = jobs.map((j, i) => { const c = newChar(i + 1, j, j); c.lv = 24; for (const id in SKILLS) if (SKILLS[id].job === j) c.skills[id] = rng.int(0, SKILLS[id].max); if (GEAR[u.base].slot !== 'weapon' ? kind === 'any' || JOBS[j].armor.includes(kind) : JOBS[j].weapon === kind) c.equip[GEAR[u.base].slot] = makeUnique(rng, 9, key, 5); const d = derive(c); c.hp = d.hp; c.tp = d.tp; return c; });
     const B = makeBattle(P, [rng.pick(foes), rng.pick(foes), rng.pick(foes)], rng), bag = { potion: 9 };
     for (let t = 0; t < 400 && !B.over; t++) {

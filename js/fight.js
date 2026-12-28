@@ -4,6 +4,8 @@ import { h, scene } from './ui.js';
 import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, startTurn, takeTurn } from './battle.js';
+import { img } from './gfx.js';
+import { ENEMIES } from './data.js';
 import { party, battleRewards, isBoss } from './state.js';
 import { partyStrip } from './panels.js';
 import { commands, showResult } from './command.js';
@@ -12,11 +14,14 @@ import { se } from './sound.js';
 
 const SPOT = { 1: [[84, 112]], 2: [[94, 104], [44, 122]], 3: [[98, 110], [36, 126], [52, 92]] };
 
+/** 強敵とボスの位置。絵の大きさごと */
+const BIG = { 32: [84, 108], 64: [60, 116], 96: [30, 126] };
+
 /** 戦闘を行い、'win' / 'lose' / 'flee' を返す */
 export function battle(ids) {
   return new Promise((finish) => {
-    const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: ids[0] !== 'guardian' }), spots = ids.length === 1 && isBoss(ids[0]) ? [ids[0] === 'stag' ? [60, 116] : [84, 108]] : SPOT[ids.length];
-    const S = makeArena(P, B, spots), line = makeTimeline(B);
+    const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = ids.length === 1 && isBoss(ids[0]) ? [BIG[ENEMIES[ids[0]].size || 32]] : SPOT[ids.length], { floor } = g.run;
+    const S = makeArena(P, B, spots, ENEMIES[ids[0]].lord ? img.bg_battle_boss : img[`bg_battle_${floor}`]), line = makeTimeline(B);
     const node = h('div'), banner = h('div', { class: 'win banner', style: 'display:none' }), strip = h('div'), cmd = h('div');
     node.append(S.view, line.node, banner, strip, cmd);
     const status = (on) => strip.replaceChildren(partyStrip(P, on, S.A));

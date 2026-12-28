@@ -9,11 +9,24 @@ export const PARTY_MAX = 4, ROSTER_MAX = 8, STASH_MAX = 100;
 export function newGame() {
   return {
     v: 1, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, seenShop: {},
-    quests: {}, kills: {}, flags: {}, floor: { seen: {}, walked: {}, shortcut: false, special: false }, run: null, last: {},
+    quests: {}, kills: {}, flags: {}, floors: {}, depth: 1, run: null, last: {},
   };
 }
 export function save(g) { try { localStorage.setItem(KEY, JSON.stringify(g)); return true; } catch { return false; } }
-export function load() { try { const g = JSON.parse(localStorage.getItem(KEY)); return g && g.v === 1 ? g : null; } catch { return null; } }
+export function load() { try { const g = JSON.parse(localStorage.getItem(KEY)); return g && g.v === 1 ? migrate(g) : null; } catch { return null; } }
+/** 以前の版で保存した進行状況を、現在の形に変換する。変換済みの内容には影響しない */
+export function migrate(g) {
+  if (!g.floors) { // 地下1階だけだった版。階ごとの記録に改める
+    const { seen = {}, walked = {}, shortcut, special } = g.floor || {}; g.floors = { 1: { ...blank(), seen, walked } }; delete g.floor;
+    if (shortcut) g.floors[1].open['18,7'] = 1; if (special) g.floors[1].beaten['3,17'] = 1; if (g.flags.special) g.floors[1].taken['2,17'] = 1; delete g.flags.special;
+  }
+  g.depth ||= g.flags.stairs ? 2 : 1; // 発見済みの階段の先から出発できる
+  if (g.run) { g.run.past ||= {}; g.run.here ??= g.run.steps; }
+  return g;
+}
+const blank = () => ({ seen: {}, walked: {}, open: {}, lit: {}, beaten: {}, taken: {} });
+/** 階ごとの記録。seen=地図、walked=歩いた場所、open=開いた扉と抜け道、lit=灯籠、beaten=倒した番人と主、taken=特別な宝箱 */
+export const floorState = (g, n = g.run.floor) => (g.floors[n] ||= blank());
 /** 保存領域を使用できるか */
 export function canSave() { try { localStorage.setItem(`${KEY}-test`, '1'); localStorage.removeItem(`${KEY}-test`); return true; } catch { return false; } }
 export function wipeSave() { try { localStorage.removeItem(KEY); } catch { /* 保存領域を使用できない環境 */ } }
@@ -78,9 +91,11 @@ export function questProgress(g, id) {
   if (!s) return 0;
   if (q.kind === 'kill') return Math.min(q.need, (g.kills[q.enemy] || 0) - s.base);
   if (q.kind === 'mat') return Math.min(q.need, g.mats[q.mat] || 0);
-  if (q.kind === 'map') return Math.min(q.need, mapRate(g));
+  if (q.kind === 'map') return Math.min(q.need, mapRate(g, q.floor));
   return g.flags[q.flag] ? 1 : 0;
 }
+/** 掲示板に並ぶ依頼。到達した階に応じて増える */
+export const openQuests = (g) => Object.keys(QUESTS).filter((id) => (QUESTS[id].floor || 1) <= g.depth);
 export function acceptQuest(g, id) { if (!g.quests[id]) g.quests[id] = { state: 'active', base: QUESTS[id].kind === 'kill' ? g.kills[QUESTS[id].enemy] || 0 : 0 }; }
 export function reportQuest(g, id, rng) {
   const q = QUESTS[id], s = g.quests[id];
@@ -89,19 +104,27 @@ export function reportQuest(g, id, rng) {
   s.state = 'done'; g.gold += q.gold;
   for (const k in q.items || {}) g.bag[k] = (g.bag[k] || 0) + q.items[k];
   let gear = null;
-  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: 2, minRarity: q.gear }); g.gear.push(gear); }
+  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: (q.floor || 1) + 1, minRarity: q.gear }); g.gear.push(gear); }
   return { gold: q.gold, items: q.items || {}, gear };
 }
 
 /* ---- 探索 ---- */
+const rooms = {};
+/** 踏破率。立ち入ることのできる床のうち、歩いた場所の割合 */
 export function mapRate(g, floor = 1) {
-  const m = FLOORS[floor].map; let all = 0;
-  m.forEach((r) => { for (const c of r) if ('.,'.includes(c)) all++; });
-  return Math.floor(Object.keys(g.floor.walked).length / all * 100);
+  const all = (rooms[floor] ||= FLOORS[floor].map.join('').replace(/[^.,*↑→↓←1-9]/g, '').length);
+  return Math.min(100, Math.floor(Object.keys(g.floors[floor]?.walked || {}).length / all * 100));
 }
+const spawn = (n) => FLOORS[n].foes.map((x) => ({ enemy: x.enemy, at: x.at || 0, alive: true }));
+/** 探索を開始する。floor は出発する階 */
 export function startRun(g, floor = 1) {
-  const f = FLOORS[floor];
-  g.run = { floor, ...f.start, steps: 0, danger: 0, foes: f.foes.map((x) => ({ enemy: x.enemy, at: x.at, alive: true })), opened: {}, used: {}, loot: { gold: 0, mats: {}, bag: {}, gear: [] } };
+  g.run = { floor, ...FLOORS[floor].start, steps: 0, here: 0, danger: 0, foes: spawn(floor), past: {}, opened: {}, used: {}, loot: { gold: 0, mats: {}, bag: {}, gear: [] } };
+  g.depth = Math.max(g.depth || 1, floor);
+}
+/** 階段で別の階へ移る。探索の獲得品と、各階の強敵の状態は引き継ぐ。初めて到達した階の場合は true を返す */
+export function moveFloor(g, n) {
+  const r = g.run, up = n < r.floor; r.past[r.floor] = r.foes; Object.assign(r, { floor: n, ...FLOORS[n][up ? 'back' : 'start'], here: 0, danger: 0, foes: r.past[n] || spawn(n) });
+  const first = n > g.depth; g.depth = Math.max(g.depth, n); return first;
 }
 export function gainLoot(g, l) {
   const r = g.run.loot;
@@ -132,7 +155,7 @@ export function battleRewards(g, B, rng) {
   for (const f of B.foes) {
     const e = f.e; out.exp += e.exp; out.gold += Math.round(e.gold * rng.range(.8, 1.2)); g.kills[f.id] = (g.kills[f.id] || 0) + 1;
     for (const [m, p] of e.mats) if (rng.chance(p)) out.mats[m] = (out.mats[m] || 0) + 1;
-    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: level + 1, minRarity: e.drop.rarity, luck: sum('mf'), unique: e.drop.unique, from: f.id }));
+    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: e.drop.level || level + 1, minRarity: e.drop.rarity, luck: sum('mf'), unique: e.drop.unique, from: f.id }));
     else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level, luck: sum('mf'), unique: .02, from: f.id }));
   }
   out.gold = Math.round(out.gold * (1 + sum('goldp') / 100)); gainLoot(g, out);

@@ -43,86 +43,25 @@ export const JOBS = {
 // スキルとスキルツリーの定義は skills.js
 export { SKILLS, TIERS, PATHS, COMMON, MODS, isGood, skillsOf } from './skills.js';
 
-// 敵。weak/resist は属性の倍率。row は絵の番号
-export const ENEMIES = {
-  wolf: { name: '苔狼', sprite: 0, hp: 66, atk: 22, def: 8, mat: 5, mdf: 6, agi: 13, exp: 15, gold: 9, mod: { fire: 1.5 }, acts: [['bite', 3], ['twin', 1]], mats: [['fang', .5], ['mossfur', .3]] },
-  beetle: { name: '翡翠甲虫', sprite: 1, hp: 80, atk: 23, def: 15, mat: 5, mdf: 6, agi: 5, exp: 17, gold: 12, mod: { cut: .7, bash: 1.4, ice: 1.4 }, acts: [['horn', 3], ['harden', 1]], mats: [['shell', .55]] },
-  mask: { name: '苔むした石面', sprite: 2, float: true, hp: 72, atk: 18, def: 15, mat: 21, mdf: 10, agi: 7, exp: 19, gold: 14, mod: { cut: .75, bash: 1.4, volt: 1.5 }, acts: [['pebble', 3], ['gaze', 1]], mats: [['shard', .55]] },
-  moth: { name: '燐粉蝶', sprite: 3, float: true, hp: 50, atk: 19, def: 5, mat: 19, mdf: 10, agi: 16, exp: 15, gold: 10, mod: { fire: 1.5, volt: 1.2 }, acts: [['flap', 2], ['powder', 1]], mats: [['dust', .55]] },
-  guardian: { name: '古の仮面', sprite: 4, float: true, boss: true, hp: 1250, atk: 38, def: 19, mat: 35, mdf: 13, agi: 10, exp: 150, gold: 200, mod: { cut: .85, bash: 1.25, volt: 1.4 }, stun: .4, acts: [['pebble', 2], ['gaze', 1], ['ray', 2], ['crush', 2]], mats: [['shard', 1], ['relic', 1]], drop: { rarity: 2, unique: .3 } },
-  stag: { name: '樹冠の大鹿', sprite: 5, size: 64, boss: true, hp: 1900, atk: 56, def: 26, mat: 36, mdf: 16, agi: 14, exp: 340, gold: 350, mod: { fire: 1.4, ice: .8 }, stun: .3, acts: [['gore', 3], ['stomp', 2], ['bloom', 1]], mats: [['antler', 1]], drop: { rarity: 2, unique: .45 } },
-};
-
-// 敵の行動
-export const ENEMY_ACTS = {
-  bite: { name: '噛みつき', type: 'phys', power: 1, target: 'one' },
-  twin: { name: '連続噛み', type: 'phys', power: .65, target: 'one', hits: 2 },
-  horn: { name: '角突き', type: 'phys', power: 1.1, target: 'one' },
-  harden: { name: '殻を閉じる', type: 'buff', stat: 'def', value: 1.5, turns: 3 },
-  pebble: { name: '石つぶて', type: 'magic', power: .95, target: 'one', elem: 'bash' },
-  gaze: { name: '石化の視線', type: 'magic', power: .5, target: 'one', elem: 'volt', ail: ['stun', .35] },
-  flap: { name: '羽ばたき', type: 'phys', power: .9, target: 'one' },
-  powder: { name: '毒の燐粉', type: 'magic', power: .4, target: 'all', elem: 'bash', ail: ['poison', .35] },
-  ray: { name: '翠の光線', type: 'magic', power: .75, target: 'all', elem: 'volt' },
-  crush: { name: '押し潰し', type: 'phys', power: 1.35, target: 'one' },
-  gore: { name: '角の突き上げ', type: 'phys', power: 1.15, target: 'one' },
-  stomp: { name: '大地を踏む', type: 'phys', power: .7, target: 'all' },
-  bloom: { name: '樹冠の恵み', type: 'selfheal', value: .06 },
-};
-
-// 階層
-export const FLOORS = {
-  1: {
-    name: '地下1階　翠の回廊',
-    // # 樹木　% 遺跡の壁　. 草地　, 石畳　D 扉　x 抜け道　< 入口　> 下り階段
-    // c 宝箱　C 番人の宝箱　G 番人　g 採取場所　f 泉
-    map: [
-      '#####################',
-      '#....c#.....#%%%%%%%#',
-      '#.#####.###.#%,,,,>%#',
-      '#.....#.#g#.D,,%%%%%#',
-      '#####.#.#.#.#%,%f,,%#',
-      '#####.#.#.#.#%,%%%,%#',
-      '#####.#...#.#%,,,,,%#',
-      '#####.#####.#%%%%%x%#',
-      '###.............##.##',
-      '###.###########.##.g#',
-      '###.###########.##.##',
-      '#c#.#####c#####.#c.##',
-      '#.#.#####.#####.##.##',
-      '#.#.............##.##',
-      '#.#######.########.##',
-      '#..................##',
-      '#%%%D%%%#.######.####',
-      '#%CG,,,%#.####c..####',
-      '#%%%%%%%#<###########',
-      '#####################',
-    ],
-    start: { x: 9, y: 17, dir: 0 },
-    // 強敵の巡回路の角。1歩ごとに1マス進む
-    foes: [{ enemy: 'stag', route: [[3, 8], [15, 8], [15, 13], [3, 13]], at: 6 }],
-    // min 0=入口付近から、1=入口を離れた後、2=隊の平均がLv3以上
-    groups: [
-      { min: 0, list: [['wolf'], 3] }, { min: 0, list: [['beetle'], 2] }, { min: 0, list: [['moth'], 2] },
-      { min: 1, list: [['wolf', 'wolf'], 3] }, { min: 1, list: [['beetle', 'wolf'], 2] }, { min: 0, list: [['mask'], 2] },
-      { min: 2, list: [['moth', 'moth', 'wolf'], 2] }, { min: 2, list: [['beetle', 'mask'], 2] }, { min: 2, list: [['wolf', 'wolf', 'wolf'], 2] },
-      { min: 2, list: [['mask', 'mask', 'moth'], 2] }, { min: 2, list: [['beetle', 'beetle', 'moth'], 2] },
-    ],
-    level: 1,
-  },
-};
+// 敵とその行動の定義は enemies.js、階層と地図の定義は floors.js
+export { ENEMIES, ENEMY_ACTS } from './enemies.js';
+export { FLOORS, DEEPEST } from './floors.js';
 
 export const MATERIALS = {
   fang: { name: '狼の牙', price: 11 }, mossfur: { name: '苔の毛皮', price: 15 }, shell: { name: '翡翠の甲殻', price: 14 },
   shard: { name: '石面の欠片', price: 15 }, dust: { name: '燐光の粉', price: 13 }, herb: { name: '薬草', price: 6 },
   resin: { name: '琥珀の樹液', price: 18 }, relic: { name: '古の核', price: 160 }, antler: { name: '樹冠の枝角', price: 260 },
+  frogskin: { name: '水蛙の皮', price: 22 }, jelly: { name: '海月の雫', price: 26 }, wing: { name: '蜻蛉の薄翅', price: 28 }, lotus: { name: '水蓮の実', price: 24 }, mistscale: { name: '霧鰐の背鱗', price: 420 },
+  nectar: { name: '蜜壺の甘露', price: 38 }, silk: { name: '琥珀の糸', price: 42 }, heartwood: { name: '朽木の芯材', price: 46 }, redclaw: { name: '紅葉熊の大爪', price: 640 },
+  soulember: { name: '幽灯の残り火', price: 58 }, plume: { name: '夜梟の風切羽', price: 62 }, rune: { name: '石兵の刻印', price: 70 }, moonstone: { name: '月長石', price: 48 }, moonheart: { name: '巨像の月核', price: 900 },
+  whitebranch: { name: '守人の白枝', price: 84 }, prism: { name: '晶鱗', price: 92 }, skyfeather: { name: '翼蛇の風羽', price: 100 }, goldmane: { name: '獅子の金鬣', price: 1250 }, amberheart: { name: '樹心の琥珀', price: 3000 },
 };
 
 export const ITEMS = {
   potion: { name: '傷薬', price: 20, heal: 45, target: 'ally', desc: '味方1人のHPを45回復します。' },
   potion2: { name: '良傷薬', price: 55, heal: 120, target: 'ally', unlock: { herb: 4 }, desc: '味方1人のHPを120回復します。' },
   tonic: { name: '気力の雫', price: 90, tp: 20, target: 'ally', unlock: { resin: 2 }, desc: '味方1人のTPを20回復します。' },
-  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の毒と麻痺を治療します。' },
+  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の毒、麻痺、火傷、凍結を治療します。' },
   salts: { name: '気付け薬', price: 120, revive: .3, target: 'dead', desc: '戦闘不能の味方1人を復帰させます。' },
   bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
 };
@@ -130,13 +69,25 @@ export const ITEMS = {
 // 装備、付加性能、固有装備の定義は gear.js
 export { GEAR, AFFIXES, UNIQUES, TIER_MAX, touches } from './gear.js';
 
+// floor は、依頼が掲示板に並ぶ階（その階に到達すると受注できる）と、報酬の装備の水準を表す
 export const QUESTS = {
-  map: { name: '地下1階の地図作成', from: '組合', text: '地下1階の6割以上を踏破してください。', kind: 'map', need: 60, gold: 300, items: { bell: 2 } },
-  wolves: { name: '苔狼の間引き', from: '猟師', text: '苔狼を6体討伐してください。', kind: 'kill', enemy: 'wolf', need: 6, gold: 220, gear: 1 },
-  herbs: { name: '薬草の調達', from: '施療院', text: '薬草を3個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'herb', need: 3, gold: 180, items: { potion2: 3 } },
-  stairs: { name: '下層への道', from: '組合', text: '地下2階へ続く階段を発見してください。', kind: 'flag', flag: 'stairs', need: 1, gold: 450, items: { tonic: 2 } },
-  guardian: { name: '古の仮面の討伐', from: '学者', text: '遺跡の小部屋を守る、古の仮面を討伐してください。', kind: 'kill', enemy: 'guardian', need: 1, gold: 600, gear: 3 },
-  stag: { name: '樹冠の大鹿の討伐', from: '組合', text: '回廊を巡回する強敵、樹冠の大鹿を討伐してください。', kind: 'kill', enemy: 'stag', need: 1, gold: 1200, gear: 4 },
+  map: { name: '地下1階の地図作成', from: '組合', text: '地下1階の6割以上を踏破してください。', kind: 'map', floor: 1, need: 60, gold: 300, items: { bell: 2 } },
+  wolves: { name: '苔狼の間引き', from: '猟師', text: '苔狼を6体討伐してください。', kind: 'kill', enemy: 'wolf', floor: 1, need: 6, gold: 220, gear: 1 },
+  herbs: { name: '薬草の調達', from: '施療院', text: '薬草を3個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'herb', floor: 1, need: 3, gold: 180, items: { potion2: 3 } },
+  stairs: { name: '下層への道', from: '組合', text: '地下2階へ続く階段を発見してください。', kind: 'flag', flag: 'stairs', floor: 1, need: 1, gold: 450, items: { tonic: 2 } },
+  guardian: { name: '古の仮面の討伐', from: '学者', text: '遺跡の小部屋を守る、古の仮面を討伐してください。', kind: 'kill', enemy: 'guardian', floor: 1, need: 1, gold: 600, gear: 3 },
+  stag: { name: '樹冠の大鹿の討伐', from: '組合', text: '回廊を巡回する強敵、樹冠の大鹿を討伐してください。', kind: 'kill', enemy: 'stag', floor: 1, need: 1, gold: 1200, gear: 4 },
+  map2: { name: '地下2階の地図作成', from: '組合', text: '地下2階の6割以上を踏破してください。', kind: 'map', floor: 2, need: 60, gold: 700, items: { bell: 2, tonic: 2 } },
+  lotus: { name: '水蓮の実の調達', from: '根宿', text: '水蓮の実を4個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'lotus', floor: 2, need: 4, gold: 600, items: { potion2: 4 } },
+  croc: { name: '霧纏いの大鰐の討伐', from: '漁師', text: '水郷を泳ぎ回る強敵、霧纏いの大鰐を討伐してください。', kind: 'kill', enemy: 'croc', floor: 2, need: 1, gold: 2000, gear: 3 },
+  spiders: { name: '琥珀蜘蛛の間引き', from: '仕立屋', text: '琥珀蜘蛛を8体討伐してください。', kind: 'kill', enemy: 'spider', floor: 3, need: 8, gold: 1100, gear: 2 },
+  map3: { name: '地下3階の地図作成', from: '組合', text: '地下3階の6割以上を踏破してください。', kind: 'map', floor: 3, need: 60, gold: 1100, items: { bell: 2, salts: 2 } },
+  bear: { name: '紅葉熊の討伐', from: '猟師', text: '根窟に棲む強敵、紅葉熊を討伐してください。', kind: 'kill', enemy: 'bear', floor: 3, need: 1, gold: 3000, gear: 3 },
+  moonstone: { name: '月長石の採掘', from: '学者', text: '月長石を4個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'moonstone', floor: 4, need: 4, gold: 1500, items: { tonic: 4 } },
+  map4: { name: '地下4階の地図作成', from: '組合', text: '地下4階の6割以上を踏破してください。', kind: 'map', floor: 4, need: 60, gold: 1600, items: { bell: 2, salts: 3 } },
+  golem: { name: '月影の巨像の討伐', from: '学者', text: '祭殿を見張る強敵、月影の巨像を討伐してください。', kind: 'kill', enemy: 'golem', floor: 4, need: 1, gold: 4200, gear: 4 },
+  lion: { name: '翠角の獅子の討伐', from: '組合', text: '聖域を巡る強敵、翠角の獅子を討伐してください。', kind: 'kill', enemy: 'lion', floor: 5, need: 1, gold: 5600, gear: 4 },
+  dragon: { name: '樹心の古竜', from: '組合', text: '聖域の最奥に眠る、樹心の古竜を討伐してください。', kind: 'kill', enemy: 'dragon', floor: 5, need: 1, gold: 12000, gear: 4 },
 };
 
 export const FACILITIES = [
