@@ -43,6 +43,16 @@ export function paint(box, kids) {
   if (t && isFocusable(t)) t.focus({ preventScroll: true }); else { const l = focusables(box); (l[Math.min(Math.max(old, 0), l.length - 1)] || l[0])?.focus({ preventScroll: true }); }
 }
 
+/* ---- 選択位置の表示 ----
+ * 選択中の項目に .sel を付ける。別のウィンドウを操作している間は、ブラウザーが :focus の適用と focus の通知を止めるため、
+ * どちらにも頼らず、document.activeElement の変化を毎フレーム確認する。通知（btn の onsee）は、代わりにここで行う */
+let marked = null;
+export function mark() {
+  const a = document.activeElement, e = $('ui').contains(a) ? a : null; if (e === marked) return;
+  marked?.classList.remove('sel'); marked = e; if (!e) return; e.classList.add('sel');
+  if (!document.hasFocus()) e.dispatchEvent(new FocusEvent('focus'));
+}
+
 /* ---- マウス ---- */
 let px = -1, py = -1;
 function moved(e) { const m = e.clientX !== px || e.clientY !== py; px = e.clientX; py = e.clientY; if (m) padMode(false); return m; }

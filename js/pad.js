@@ -54,15 +54,15 @@ let mute = 0;
 /** ブラウザーによっては、コントローラーの操作だけでは音の再生を認めない。続けて失敗した場合に、1度だけ案内する */
 function sound() { if (mute < 3) wake().then((ok) => { if (!ok && ++mute === 3) toast('効果音を鳴らすには、画面を1度クリックするか、キーボードのキーを1度押してください。'); }); }
 const tracker = makeTracker((code, repeat) => {
-  if (!document.hasFocus()) window.focus(); // 埋め込み表示で未選択の場合も、選択位置が表示されるようにする
   padMode(true); if (!repeat) sound(); press(code, repeat, true);
 }, layer);
 const dirs = new Map(); // 接続中のパッドの番号と、スティックの直前の向き
 export function initPad() {
   addEventListener('gamepadconnected', () => toast('コントローラーを認識しました。A：決定　B：取消'));
+  document.addEventListener('visibilitychange', () => { resync = true; }); // 画面が隠れている間は入力が届かない。再び表示した時点で押されていたボタンは、押し始めとして扱わない
   addEventListener('gamepaddisconnected', () => toast('コントローラーの接続が解除されました。'));
 }
-/** 毎フレーム呼び出す。複数のパッドは、1つの入力としてまとめて扱う */
+/** 毎フレーム呼び出す。別のウィンドウを操作中でも、画面の一部が見えていれば動作する（ウィンドウを前面に出す処理は、行わない）。複数のパッドは、1つの入力としてまとめて扱う */
 export function pollPad(t) {
   let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected); } catch { return; } // 埋め込み先が使用を禁止している環境
   const now = new Set(), safari = /Apple/.test(navigator.vendor); let look = 0;

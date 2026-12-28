@@ -1,6 +1,6 @@
 // 起動、タイトル画面、描画の繰り返し
 import { app, store } from './app.js';
-import { h, plate, enter, scene, initKeys, ask, fade, notice, close, open } from './ui.js';
+import { h, plate, enter, scene, initKeys, mark, ask, fade, notice, close, open } from './ui.js';
 import { loadImages, screen, img, W, H } from './gfx.js';
 import { MATERIALS } from './data.js';
 import { ATLAS } from './icon-map.js';
@@ -44,6 +44,6 @@ async function boot() {
   app.go = { town, explore, title };
   if (location.hash === '#debug') globalThis.xa = { app, S, explore, town };
   title();
-  const tick = (t) => { requestAnimationFrame(tick); pollPad(t); app.draw?.(g, t); }; requestAnimationFrame(tick);
+  const tick = (t) => { requestAnimationFrame(tick); pollPad(t); mark(); app.draw?.(g, t); mark(); }; requestAnimationFrame(tick);
 }
 boot();
