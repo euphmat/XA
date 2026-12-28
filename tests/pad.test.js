@@ -43,3 +43,8 @@ test('前進を保ったまま方向転換した後は、前進を続ける', ()
   t.update(new Set(['ArrowUp']), 0); t.update(new Set(['ArrowUp', 'ArrowRight']), 50); t.update(new Set(['ArrowUp']), 100);
   assert.deepEqual(log, ['ArrowUp', 'ArrowRight', 'ArrowUp*']);
 });
+
+test('選択中の表示は、:focus に依存しない（ウィンドウが前面にない間も、コントローラーで操作するため）', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), dir = new URL('../css/', import.meta.url);
+  for (const f of readdirSync(dir)) assert.deepEqual(readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[^]*?\*\//g, '').match(/[^{};]*:focus(?!-visible)[^{]*\{(?! outline: none; \})/g), null, `${f}: 選択中の項目には .sel を使用してください`);
+});
