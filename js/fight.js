@@ -7,6 +7,7 @@ import { makeBattle, resolveTurn } from './battle.js';
 import { party, battleRewards, isBoss } from './state.js';
 import { partyStrip } from './panels.js';
 import { commands, showResult } from './command.js';
+import { se } from './sound.js';
 
 const SPOT = { 1: [[84, 112]], 2: [[94, 104], [44, 122]], 3: [[98, 110], [36, 126], [52, 92]] };
 
@@ -36,7 +37,7 @@ export function battle(ids) {
     async function go(cmds) {
       await play(resolveTurn(B, cmds, app.rng, g.bag));
       if (!B.over) return input.ask();
-      if (B.over === 'win') { S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); const r = battleRewards(g, B, app.rng); store(); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await S.wait(380); await showResult(P, r); } else await S.wait(500);
+      if (B.over === 'win') { se('win'); S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); const r = battleRewards(g, B, app.rng); store(); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await S.wait(380); await showResult(P, r); } else await S.wait(500);
       finish(B.over);
     }
     node.append(input.aim);

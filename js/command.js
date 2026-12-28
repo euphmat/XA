@@ -1,6 +1,7 @@
 // 戦闘の選択画面（行動、スキル、道具、対象）と、勝利後の結果の表示
 import { app } from './app.js';
 import { h, plate, key, hover, open, close, bar, enter } from './ui.js';
+import { se, orElse, lootSound } from './sound.js';
 import { icon, slot, elem, itemSlot, skillSlot, skillTint, gearSlot, weaponIcon, ITEM_TINT } from './icons.js';
 import { foeFace, charFace } from './faces.js';
 import { alive, skillCost } from './battle.js';
@@ -44,7 +45,7 @@ export function commands({ P, B, box, place, onturn, done }) {
   function target(ok) {
     if (foes().length === 1) return ok(foes()[0].i);
     const pick = (f) => { point(null); close(); ok(f.i); }, info = h('div', { class: 'row wrap', style: 'gap:6px 10px' });
-    const spots = foes().map((f) => { const p = place(f); return h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-label': f.name, style: `left:${p.x * 4}px;top:${(p.y - p.t) * 4}px;width:${p.w * 4}px;height:${p.t * 4}px`, onpointerenter: hover(() => point(f)), onclick: () => pick(f) }); });
+    const spots = foes().map((f) => { const p = place(f); return h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-label': f.name, style: `left:${p.x * 4}px;top:${(p.y - p.t) * 4}px;width:${p.w * 4}px;height:${p.t * 4}px`, onpointerenter: hover(() => { point(f); se('move'); }), onclick: () => orElse('ok', () => pick(f)) }); });
     panel('対象の選択', icon('s_cut'), foes().map((f) => plate(f.name, () => pick(f), { icon: slot(foeFace(f.id), { color: '#c8503c' }), c: '#a8443c', sub: h('span', { style: 'display:block;padding:3px 0 2px' }, bar(f.hp, f.max, 'foe')), onsee: () => { point(f); info.replaceChildren(...[h('span', { text: f.name }), affinity(f)].flat()); }, first: f.i === (g.last.aim ?? -1) })), info, spots);
   }
   function ally(name, pic, ok, pick) {
@@ -54,7 +55,7 @@ export function commands({ P, B, box, place, onturn, done }) {
 
   function ask(k = 0) {
     const order = live(); if (k >= order.length) return finish();
-    const a = order[k], c = a.ref, prev = () => { if (k) ask(k - 1); };
+    const a = order[k], c = a.ref, prev = () => { if (!k) return false; ask(k - 1); return true; };
     const set = (x, layers = 0) => { if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || SKILLS[x.id]?.target === 'foe')) g.last.aim = x.target; cmds[a.i] = x; ask(k + 1); };
     const used = {}; cmds.forEach((x, i) => { if (x?.type === 'item' && i !== a.i) used[x.id] = (used[x.id] || 0) + 1; });
     const left = (id) => g.bag[id] - (used[id] || 0), stock = Object.keys(g.bag).filter((id) => !ITEMS[id].field && left(id) > 0), able = usableSkills(c);
@@ -76,7 +77,7 @@ export function commands({ P, B, box, place, onturn, done }) {
       plate('スキル', skills, { icon: 'm_spell', c: TINT.skill, k: 'skill', off: able.length ? false : '使用できるスキルを習得していません。', onsee: see('TPを消費して、習得した技を使用します。') }),
       plate('防御', () => set({ type: 'guard' }), { icon: 'm_guard', c: TINT.guard, k: 'guard', onsee: see('このターンに受ける損害を半減します。') }),
       plate('道具', items, { icon: 'm_bag', c: TINT.item, k: 'item', off: stock.length ? false : '使用できる道具を所持していません。', onsee: see('回復などの道具を使用します。') }),
-      k === 0 ? plate('逃走', flee, { icon: 'm_flee', c: TINT.flee, k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃走できません。', onsee: see('隊の全員で、戦闘からの離脱を試みます。') }) : plate('前の人へ戻る', prev, { icon: 'm_prev', c: TINT.back, k: 'prev', onsee: see('前の仲間の行動を選び直します。') }),
+      k === 0 ? plate('逃走', flee, { icon: 'm_flee', c: TINT.flee, k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃走できません。', onsee: see('隊の全員で、戦闘からの離脱を試みます。') }) : plate('前の人へ戻る', prev, { icon: 'm_prev', c: TINT.back, k: 'prev', se: 'back', onsee: see('前の仲間の行動を選び直します。') }),
       again && plate(['前回と同じ', key('R', 'Y')], repeat, { icon: 'm_again', c: TINT.again, k: 'again', onsee: see('全員が、直前のターンと同じ行動を取ります。') }),
     ].filter(Boolean);
     const who = h('div', { class: 'who' }, slot(charFace(c, 2), { color: '#f2c65c' }), h('div', null, h('div', { text: c.name }), h('div', { class: 'sub', text: `${JOBS[c.job].name}　${order.length}人中${k + 1}人目` })));
@@ -91,9 +92,9 @@ export function commands({ P, B, box, place, onturn, done }) {
   }
   return {
     aim, ask,
-    back: () => input.prev?.(),
+    back: () => (input.prev ? input.prev() : false),
     /** 「前回と同じ」の操作。処理した場合は true を返す */
-    keys: (e) => { if ((e.code === 'KeyR' || e.code === 'PadY') && !e.repeat && input.repeat) { input.repeat(); return true; } return false; },
+    keys: (e) => { if ((e.code === 'KeyR' || e.code === 'PadY') && !e.repeat && input.repeat) { input.repeat(); se('ok'); return true; } return false; },
   };
 }
 
@@ -107,6 +108,9 @@ export function showResult(P, r) {
       h('div', { class: 'prize' }, h('div', null, icon('m_exp'), '経験値', count(r.exp)), h('div', null, icon('m_gold'), '所持金', h('span', { class: 'gold', style: 'margin-left:auto' }, count(r.gold), 'G'))), h('div', { class: 'grown' }, grown),
       mats.length || plain.length ? h('div', { class: 'stuff' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), MATERIALS[k].name)), plain.map((it) => h('div', { style: `color:${gearColor(it)}` }, gearSlot(it), `【${rarityName(it)}】${gearName(it)}`))) : null,
       fine.map((it) => h('div', { class: 'box loot' }, gearCard(it))), r.ups.length ? h('p', { class: 'sub', text: 'SPを獲得しました。スキルの画面で習得できます。' }) : null);
-    open(h('div', { class: 'win', style: 'left:70px;width:760px;top:26px;max-height:668px;padding:14px 20px 18px;gap:12px' }, h('h2', { class: 'cap', style: 'font-size:34px;justify-content:center' }, icon('s_sp'), '戦闘に勝利しました', icon('s_sp')), body, plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center', first: true })), { back: end });
+    const layer = open(h('div', { class: 'win', style: 'left:70px;width:760px;top:26px;max-height:668px;padding:14px 20px 18px;gap:12px' }, h('h2', { class: 'cap', style: 'font-size:34px;justify-content:center' }, icon('s_sp'), '戦闘に勝利しました', icon('s_sp')), body, plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center', first: true })), { back: end });
+    // 勝利の旋律に続けて、レベルの上昇と、良い装備の獲得を知らせる。先に画面を閉じた場合は鳴らさない
+    const later = (ms, name) => setTimeout(() => { if (layer.isConnected) se(name); }, ms), best = [...fine].sort((a, b) => (b.unique ? 9 : b.rarity) - (a.unique ? 9 : a.rarity))[0];
+    se('tally', { delay: .1 }); if (r.ups.length) later(1300, 'levelup'); if (best) later(r.ups.length ? 2350 : 1300, lootSound(best));
   });
 }

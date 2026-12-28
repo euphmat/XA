@@ -129,5 +129,8 @@ button.plate.tile:focus { transform: translateY(-8px); } .plate.tile > .ic { pos
 .many { font-weight: 400; font-size: 21px; color: var(--sub); } .many span { font-size: 34px; line-height: 1; color: #fffbe8; }
 .slot.faint .ic { filter: grayscale(.7) brightness(.75); }
 .mark { display: inline-flex; gap: 4px; align-items: center; padding: 0 7px 0 3px; }
-.camp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .camp .plate.tile { height: 152px; } .camp.three { grid-template-columns: repeat(3, 1fr); } .camp.enter > * { animation-name: rise; }
+.camp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .camp .plate.tile { height: 152px; } .camp.enter > * { animation-name: rise; }
 .loot ul { display: flex; flex-wrap: wrap; gap: 0 22px; }
+/* 音量 */
+.vol { justify-content: center; } .vol button.pad { width: 56px; min-height: 60px; } .vol .gauge { flex: 1; min-height: 60px; gap: 16px; padding-right: 16px; border: 3px solid #47786a; background: rgba(6, 22, 18, .4); } .vol .gauge:focus { border-color: var(--hot); } .vol b { width: 52px; text-align: right; font-weight: 400; color: var(--gold); white-space: nowrap; }
+.cells { display: flex; gap: 5px; flex: 1; height: 26px; align-items: flex-end; } .cells i { flex: 1; height: 100%; background: #0a1a1a; box-shadow: 0 0 0 2px #050f10, 0 0 0 3px #5c8576; } .cells i.on { background: linear-gradient(#fff6c0 0 25%, #ffd04c 25% 70%, #b8741c 70%); }
