@@ -1,6 +1,6 @@
 // 町と探索中の共通メニュー。左側で項目を選び、右側で内容を操作する
 import { app, store } from './app.js';
-import { h, btn, plate, coins, bar, key, tips, sec, open, close, paint, deny, toast, focusFirst } from './ui.js';
+import { h, btn, plate, coins, bar, tips, sec, open, close, paint, deny, toast, focusFirst } from './ui.js';
 import { se } from './sound.js';
 import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, skillTint, ITEM_TINT } from './icons.js';
 import { charFace } from './faces.js';
@@ -29,20 +29,22 @@ const none = (text) => h('p', { class: 'sub', style: 'padding:8px 12px', text })
  * home は、帰路の鈴を使用した際の処理（探索中のみ）、onclose は、閉じた後の処理
  */
 export function openMenu({ list, field = false, home, onclose }) {
-  const g = app.g; let cur = 'item', inside = false, who = list[0], part = 'weapon', stage = null;
+  const g = app.g; let cur = 'item', inside = false, at = '', who = list[0], part = 'weapon', stage = null;
   const nav = h('div', { class: 'list', style: 'gap:8px' }), crew = h('div', { class: 'list', style: 'gap:8px' }), body = h('div', { class: 'body mbody' }), hint = h('span'), foot = h('div', { class: 'tips' }), purse = h('div', { class: 'row', style: 'gap:22px' });
   const vol = volumeRow(), tell = (t) => () => { hint.textContent = t; };
   const end = () => { close(); onclose?.(); };
 
   /** 右側へ移る、または左側へ戻る */
-  function enter(on) {
+  function enter(on, quiet) {
     inside = on; nav.querySelectorAll('.plate').forEach((e) => e.classList.toggle('cur', e.dataset.k === cur)); nav.inert = on; body.inert = !on; box.classList.toggle('inside', on);
-    if (on) { focusFirst(body); if (!body.contains(document.activeElement)) { inside = false; nav.inert = false; body.inert = true; box.classList.remove('inside'); deny('選択できる項目がありません。'); } }
+    if (on) { focusFirst(body); if (!body.contains(document.activeElement)) { inside = false; nav.inert = false; body.inert = true; box.classList.remove('inside'); if (!quiet) deny('選択できる項目がありません。'); } }
     if (!inside) { nav.querySelector(`[data-k="${cur}"]`)?.focus({ preventScroll: true }); tell(ITEMS_OF.find(([k]) => k === cur)[4])(); } guide();
   }
   const guide = () => foot.replaceChildren(...tips(['equip', 'status'].includes(cur) && list.length > 1 && ['Q E', 'L R', '仲間の切り替え'], ['Enter', 'A', '決定'], ['Esc', 'B', inside ? '項目へ戻る' : '閉じる']).children);
+  /** 冒険者が1人も登録されていないため、内容を表示できない項目か */
+  const blank = (k) => !list.length && ['equip', 'skill', 'status'].includes(k);
   function draw() {
-    paint(body, PANE[cur]()); body.querySelector('.crewbar [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    paint(body, blank(cur) ? [sec(ITEMS_OF.find(([k]) => k === cur)[1]), none('ギルドで冒険者を登録すると、ここに表示されます。')] : PANE[cur]()); body.querySelector('.crewbar [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     purse.replaceChildren(h('span', { class: 'sub', text: field ? `地下${g.run.floor}階　${FLOORS[g.run.floor].title}` : '根方の町' }), h('span', { class: 'sub', text: `${g.day}日目` }), coins(g.gold, 'big'));
     crew.replaceChildren(...S.party(g).map((c) => { const d = derive(c), line = (n, v, m, cls) => [h('div', { class: 'row sp' }, h('em', { text: n }), h('span', null, h('b', { text: v }), h('small', { text: `/${m}` }))), bar(v, m, cls)]; return h('div', { class: c.hp > 0 ? 'mate' : 'mate ko' }, h('div', { class: 'face' }, slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down'), { color: c.hp > 0 ? '#6f8a62' : '#5a6078' }), h('small', { text: `Lv${c.lv}` })), h('div', { class: 'grow' }, h('div', { class: 'row sp nm' }, c.name, c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko')) : ails(c, true)), line('HP', c.hp, d.hp, ''), line('TP', c.tp, d.tp, 'tp'))); }));
   }
@@ -136,10 +138,11 @@ export function openMenu({ list, field = false, home, onclose }) {
   }
   const PANE = { item: itemPane, equip: equipPane, skill: skillPane, status: statusPane, record: recordPane };
 
-  const sp = S.party(g).filter((c) => c.sp > 0).length, needs = ['equip', 'skill', 'status'];
+  const sp = S.party(g).filter((c) => c.sp > 0).length;
   const box = h('div', { class: 'page menu' }, h('div', { class: 'head' }, h('h2', { class: 'cap', text: 'メニュー' }), purse),
-    h('div', { class: 'mcols' }, h('div', { class: 'mside' }, nav, h('div', { class: 'crewbox' }, sec('メンバー'), crew)), body), h('div', { class: 'foot-bar' }, hint, foot));
-  nav.append(...ITEMS_OF.map(([k, n, id, c]) => plate(n, () => (needs.includes(k) && !list.length ? deny('先に、ギルドで冒険者を登録してください。') : enter(true)), { icon: id, c, k, badge: k === 'skill' && sp ? sp : null, burst: false, onsee: () => { if (!inside && !(needs.includes(k) && !list.length)) see(k); } })));
+    // マウスでは、重ねた側をそのまま操作できるようにする
+    h('div', { class: 'mcols', onpointermove: (e) => { if (e.pointerType !== 'mouse' || at === `${e.clientX},${e.clientY}`) return; at = `${e.clientX},${e.clientY}`; const r = body.getBoundingClientRect(), over = e.clientX >= r.left && e.clientX <= r.right; if (over !== inside && !(over && blank(cur))) enter(over, true); else { const t = e.target.closest('button:not([tabindex])'); if (t && t !== document.activeElement) { t.focus({ preventScroll: true }); se('move'); } } } }, h('div', { class: 'mside' }, nav, h('div', { class: 'crewbox' }, sec('メンバー'), crew)), body), h('div', { class: 'foot-bar' }, hint, foot));
+  nav.append(...ITEMS_OF.map(([k, n, id, c]) => plate(n, () => (blank(k) ? deny('先に、ギルドで冒険者を登録してください。') : enter(true)), { icon: id, c, k, badge: k === 'skill' && sp ? sp : null, burst: false, onsee: () => { if (!inside) see(k); } })));
   se('open');
   open(box, {
     back: () => { if (!inside) return end(); if (stage === 'stock') { stage = null; body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); return; } enter(false); },
