@@ -4,6 +4,7 @@ import { h } from './ui.js';
 import { img, W, H, drawChar, drawFoe, handOf, shade } from './gfx.js';
 import { RAMP, ease, quarter, crackle, grain, drawPic, digit, word } from './effects.js';
 import { derive } from './chars.js';
+import { MODS, isGood } from './data.js';
 
 const FINE = 4, MARGIN = 8;
 const HX = [222, 237, 252, 267], HY = [76, 92, 108, 124];
@@ -15,7 +16,7 @@ const pick = (v) => (Array.isArray(v) ? rnd(v[0], v[1]) : v);
 /** 1体分の表示の状態。x、y は定位置、dx は立ち位置のずれ（滑らかに追従）、ax、ay、alt は演出による移動と高さ */
 class Unit {
   constructor(side, i, src, x, y, w, max) {
-    Object.assign(this, { side, i, src, x, y, w, max, tall: side === 'a' ? 24 : w, float: false, dx: 0, ox: side === 'a' ? 46 : -46, ax: 0, ay: 0, alt: 0, sx: 1, sy: 1, lean: 0, turn: 0, flip: 1, wa: undefined, pose: null, flash: 0, flashTone: '#ffffff', shake: 0, gone: 0, hide: false, front: false, trail: false, ghosts: [], ail: {}, next: {}, count: 0, last: -1e9 });
+    Object.assign(this, { side, i, src, x, y, w, max, tall: side === 'a' ? 24 : w, float: false, dx: 0, ox: side === 'a' ? 46 : -46, ax: 0, ay: 0, alt: 0, sx: 1, sy: 1, lean: 0, turn: 0, flip: 1, wa: undefined, pose: null, flash: 0, flashTone: '#ffffff', shake: 0, gone: 0, hide: false, front: false, trail: false, ghosts: [], ail: {}, mods: {}, next: {}, count: 0, last: -1e9 });
   }
   /** 足元の中央 */
   get cx() { return this.x + this.ox + this.ax + this.w / 2; }
@@ -25,6 +26,7 @@ class Unit {
   get top() { return this.fy - this.alt - (this.side === 'f' ? this.tall : this.hp <= 0 ? 12 : this.low ? 18 : 24); }
 }
 
+const marks = (buff) => Object.fromEntries(Object.entries(buff).filter(([k]) => MODS[k]).map(([k, b]) => [k, isGood(k, b.v)]));
 export function makeArena(P, B, spots) {
   const view = h('canvas', { width: W * FINE, height: H * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false });
   const back = h('canvas', { width: W + MARGIN * 2, height: H + MARGIN * 2 }), b = back.getContext('2d'), quiet = calm();
@@ -36,6 +38,8 @@ export function makeArena(P, B, spots) {
     A: P.map((c, i) => Object.assign(new Unit('a', i, c, HX[i], HY[i], 16, derive(c).hp), { hp: c.hp, tp: c.tp, ail: { ...c.ail } })),
     F: B.foes.map((f, i) => Object.assign(new Unit('f', i, f, spots[i][0], spots[i][1], f.e.size || 32, f.max), { hp: f.hp, float: !!f.e.float })),
   };
+  /** 強化と弱体の表示を、戦闘の状態に合わせる。mods は { 種類: 有利なら true } */
+  S.modify = () => { S.A.forEach((a, i) => { a.mods = marks(B.allies[i].buff); }); S.F.forEach((f, i) => { f.mods = marks(B.foes[i].buff); }); };
   S.unit = (r) => (r.side === 'a' ? S.A : S.F)[r.i];
 
   /* ---- 時間 ---- */
@@ -88,11 +92,11 @@ export function makeArena(P, B, spots) {
   function drawUnit(u, now) {
     if (u.hide) return; const live = u.hp > 0, stun = u.ail.stun && live, base = poseOf(u), pose = frameOf(u, base), rest = !u.pose && live, k = now / 1000 + u.i * 1.7 + (u.side === 'f' ? .8 : 0);
     u.low = base === 'kneel'; const twitch = stun && !quiet && (now + u.i * 330) % 900 < 190 ? (Math.floor(now / 33) % 2 ? .75 : -.75) : 0, hover = u.float && !stun ? Math.sin(k * 2.6) * 1.75 + 1.75 : 0;
-    const sway = u.ail.poison && live && rest ? Math.sin(k * 2.1) * .055 : 0, cheer = u.pose === 'win' && u.cheer ? Math.abs(Math.sin(k * 5)) * 3 : 0, x = u.cx + twitch + (u.shake ? Math.sin(now / 11) * u.shake : 0), y = u.fy - u.alt - hover - cheer, breath = (rest && base === 'idle' || u.side === 'f' && live) && !stun ? quarter((Math.sin(k * (u.side === 'f' ? 2.9 : 3.3)) + 1) / 2) : 0;
+    const sway = u.ail.poison && live && rest ? Math.sin(k * 2.1) * .055 : 0, cheer = u.pose === 'win' && u.cheer ? Math.abs(Math.sin(k * 5)) * 3 : 0, x = u.cx + twitch + (u.shake ? Math.sin(now / 11) * u.shake : 0), y = u.fy - u.alt - hover - cheer, breath = (rest && base === 'idle' || u.side === 'f' && live) && !stun && !u.ail.freeze ? quarter((Math.sin(k * (u.side === 'f' ? 2.9 : 3.3)) + 1) / 2) : 0;
     for (const t of u.ghosts) { const a = 1 - (S.T - t.t) / 190; if (a <= 0) continue; g.globalAlpha = a * .42; place(t.x, t.y, u); body(u, t.pose, u.side === 'a' ? TRAIL[u.src.job] : u.trailTone || '#a4b2a8', 0, t.wa); g.restore(); } g.globalAlpha = 1;
     place(x, y, u, u.lean + sway); body(u, pose, null, breath, u.wa);
     const tint = (tone, a) => { if (a > 0) { g.globalAlpha = Math.min(1, a); body(u, pose, tone, breath, u.wa); g.globalAlpha = 1; } };
-    if (!u.gone) { if (u.ail.poison && live) tint('#8a2fc0', .2 + .16 * Math.sin(k * 4)); if (stun) tint('#ffe04a', twitch ? .42 : .08); tint(u.flashTone, u.flash); }
+    if (!u.gone) { if (u.ail.poison && live) tint('#8a2fc0', .2 + .16 * Math.sin(k * 4)); if (u.ail.freeze && live) tint('#7cc4ff', .42 + .06 * Math.sin(k * 3)); if (u.ail.burn && live) tint('#ff6a28', .16 + .14 * Math.sin(k * 11)); if (stun) tint('#ffe04a', twitch ? .42 : .08); tint(u.flashTone, u.flash); }
     g.restore();
   }
   function shadow(u) { if (u.hide) return; const w = u.side === 'a' ? (poseOf(u) === 'down' ? 11 : 7) : Math.round(u.w * .42 * (1 - u.gone * .9)), s = Math.max(2, w * (1 - Math.min(.55, u.alt / 90))); if (u.gone < 1) shade(g, u.cx - (poseOf(u) === 'down' ? 6 : 0), u.fy + (u.float ? 4 : -1), s); }
@@ -102,10 +106,17 @@ export function makeArena(P, B, spots) {
   function ailing(u) {
     if (u.hp <= 0 || u.hide || u.gone) return; const wide = u.side === 'a' ? 7 : u.w * .34, low = u.fy - u.alt;
     if (u.ail.poison) every(u, 'poison', u.w > 40 ? 110 : 210, () => S.grain({ kind: 'bubble', x: u.cx + rnd(-wide, wide), y: low - rnd(2, u.tall * .55), vx: rnd(-3, 3), vy: rnd(-20, -11), size: rnd(1, 2.6), ms: rnd(620, 1000), ramp: RAMP.poison, wave: 5 }));
+    if (u.ail.burn) every(u, 'burn', u.w > 40 ? 60 : 95, () => S.grain({ x: u.cx + rnd(-wide, wide), y: low - rnd(0, u.tall * .6), vx: rnd(-5, 5), vy: rnd(-46, -22), size: rnd(1.5, 3.5), end: .5, ms: rnd(260, 520), ramp: RAMP.fire, wave: 7 }));
+    if (u.ail.freeze) every(u, 'freeze', 170, () => S.grain({ kind: Math.random() < .3 ? 'puff' : 'plus', x: u.cx + rnd(-wide, wide), y: low - rnd(3, u.tall * .85), vx: rnd(-6, 6), vy: rnd(4, 16), size: rnd(1.5, 3), ms: rnd(420, 800), ramp: RAMP.ice }));
+    if (u.mods.charge) every(u, 'charge', 80, () => S.grain({ x: u.cx + rnd(-9, 9), y: u.fy + rnd(-2, 3), vy: rnd(-60, -30), size: rnd(1, 2.5), ms: rnd(260, 480), ramp: RAMP.gold }));
+    if (u.mods.enchant) every(u, 'enchant', 90, () => { const [x, y] = S.hand(u, rnd(3, 14)); S.grain({ x, y, vy: rnd(-34, -14), size: rnd(1.5, 3), end: .5, ms: rnd(180, 340), ramp: RAMP.fire }); });
+    if (u.mods.haste || u.mods.evade) every(u, 'haste', 150, () => S.grain({ kind: 'streak', len: 6, x: u.cx + rnd(4, 11), y: low - rnd(2, 20), vx: rnd(30, 60), vy: rnd(-4, 4), size: .75, ms: rnd(160, 300), ramp: RAMP.jade }));
     if (u.ail.stun) every(u, 'stun', 130, () => S.grain({ kind: 'streak', len: 4, x: u.cx + rnd(-wide, wide), y: low - rnd(3, u.tall * .8), vx: rnd(-46, 46), vy: rnd(-46, 20), size: 1, ms: rnd(110, 200), ramp: RAMP.volt }));
   }
+  /** 強化と弱体の印。味方は頭の右側、敵は頭上の状態異常の上に並べる */
+  function drawMods(u, now) { const l = Object.keys(u.mods); if (!l.length || u.hp <= 0 || u.hide || u.gone) return; const foe = u.side === 'f', x = foe ? u.cx - (l.length - 1) * 4 : u.cx + 12, y = foe ? u.top - (Object.keys(u.ail).length ? 17 : 7) : u.top + 3; l.forEach((k, i) => drawPic(g, `${u.mods[k] ? 'up' : 'down'}_${k}`, x + i * 8, y + Math.sin(now / 300 + i * .8) * (u.mods[k] ? -.75 : .75))); }
   function drawAil(u, now) {
-    if (u.hp <= 0 || u.hide || u.gone) return; const l = ['poison', 'stun'].filter((a) => u.ail[a]); if (!l.length) return; const wide = u.side === 'a' ? 17 : u.w * .8;
+    if (u.hp <= 0 || u.hide || u.gone) return; const l = ['poison', 'burn', 'freeze', 'stun'].filter((a) => u.ail[a]); if (!l.length) return; const wide = u.side === 'a' ? 17 : u.w * .8;
     if (u.ail.stun) { const seed = Math.floor(now / 75) + u.i * 13; if ((now + u.i * 330) % 900 < 420) crackle(g, u.cx, u.my, wide, u.tall * .75, seed, RAMP.volt, u.w > 40 ? 4 : 2); }
     l.forEach((a, i) => { const x = u.cx + (i - (l.length - 1) / 2) * 11, y = u.top - 7 + Math.sin(now / 260 + i) * 1.5 + (u.side === 'f' ? u.w * .06 : 0); drawPic(g, a, x, y, a === 'stun' && now % 900 < 150 ? Math.sin(now / 20) * .22 : 0); });
   }
@@ -132,10 +143,10 @@ export function makeArena(P, B, spots) {
     for (const e of S.fx) if (e.o.under) effect(e); for (const p of S.grains) if (p.under) grain(g, p, (S.T - p.t) / p.ms);
     units.sort((p, q) => (p.front ? 1 : 0) - (q.front ? 1 : 0) || p.fy - q.fy); for (const u of units) drawUnit(u, now);
     for (const p of S.grains) if (!p.under) grain(g, p, (S.T - p.t) / p.ms); for (const e of S.fx) if (!e.o.under) effect(e);
-    for (const u of units) drawAil(u, now);
+    for (const u of units) { drawAil(u, now); drawMods(u, now); }
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, -MARGIN, W + 16, H + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['毒', 'poison'], ['麻痺', 'volt'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['毒解除', 'heal'], ['麻痺解除', 'heal']]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
-  return S;
+  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['毒', 'poison'], ['麻痺', 'volt'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['毒解除', 'heal'], ['麻痺解除', 'heal'], ['火傷', 'burn'], ['凍結', 'freeze'], ['火傷解除', 'heal'], ['凍結解除', 'heal'], ['回避', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  S.modify(); return S;
 }

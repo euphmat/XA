@@ -16,13 +16,13 @@ export const ELEMENTS = { cut: '斬', bash: '打', fire: '炎', ice: '氷', volt
 export const JOBS = {
   swordsman: {
     name: '剣士', row: 0, weapon: 'sword', armor: ['light', 'heavy'],
-    desc: '剣で前線を担います。単体への斬撃と、敵全体への斬撃を習得します。',
+    desc: '剣で前線を担います。一撃の威力、手数、炎の剣のいずれかを極められます。',
     base: { hp: 64, tp: 22, str: 13, vit: 9, int: 5, agi: 11, luk: 8 },
     grow: { hp: 9, tp: 2.4, str: 1.8, vit: 1.1, int: .4, agi: 1.2, luk: .8 },
   },
   guard: {
     name: '盾兵', row: 1, weapon: 'mace', armor: ['light', 'heavy'],
-    desc: '攻撃を引き受け、味方を守ります。打撃で敵の動きを止める技も習得します。',
+    desc: '攻撃を引き受け、味方を守ります。守護、反撃、打撃のいずれかを極められます。',
     base: { hp: 80, tp: 20, str: 10, vit: 13, int: 5, agi: 6, luk: 7 },
     grow: { hp: 12, tp: 2, str: 1.3, vit: 1.9, int: .5, agi: .7, luk: .7 },
   },
@@ -34,41 +34,14 @@ export const JOBS = {
   },
   healer: {
     name: '薬師', row: 3, weapon: 'knife', armor: ['light'],
-    desc: '味方の傷と状態異常を治療します。毒薬による攻撃も習得します。',
+    desc: '味方の傷と状態異常を治療します。毒薬や、味方を強化する霊薬の道にも進めます。',
     base: { hp: 54, tp: 34, str: 8, vit: 8, int: 11, agi: 9, luk: 10 },
     grow: { hp: 7, tp: 4, str: 1.1, vit: 1, int: 1.5, agi: 1, luk: 1 },
   },
 };
 
-// type: phys / magic / heal / revive / guard / taunt / passive
-// power と cost は習得レベル（1〜max）に応じた関数。hits を指定すると多段攻撃となり、1段ごとに power の威力で命中する
-const lv = (a, b) => (n) => +(a + b * (n - 1)).toFixed(3);
-export const SKILLS = {
-  power: { job: 'swordsman', name: '強撃', type: 'phys', target: 'foe', elem: 'cut', max: 5, power: lv(1.65, .17), cost: lv(4, .75), desc: '敵1体に強力な斬撃を与えます。' },
-  whirl: { job: 'swordsman', name: '旋風斬り', type: 'phys', target: 'foes', elem: 'cut', max: 5, power: lv(.88, .1), cost: lv(8, 1), req: { power: 2 }, desc: '敵全体に斬撃を与えます。' },
-  flame: { job: 'swordsman', name: '火炎剣', type: 'phys', target: 'foe', elem: 'fire', max: 5, power: lv(1.55, .17), cost: lv(5, .75), req: { power: 1 }, desc: '敵1体に炎の斬撃を与えます。' },
-  chase: { job: 'swordsman', name: '追い討ち', type: 'passive', max: 5, value: lv(.12, .06), desc: '通常攻撃の後、一定の確率でもう一度攻撃します。' },
-  blade: { job: 'swordsman', name: '剣の心得', type: 'passive', max: 5, value: lv(.05, .04), desc: '物理攻撃の威力が上昇します。' },
-
-  taunt: { job: 'guard', name: '挑発', type: 'taunt', target: 'self', max: 3, turns: lv(3, 1), cost: lv(3, 0), desc: '数ターンの間、敵の攻撃を自分に引き付けます。' },
-  cover: { job: 'guard', name: '全体防御', type: 'guard', target: 'allies', max: 5, value: lv(.28, .06), cost: lv(6, .75), req: { taunt: 1 }, desc: '次に自分の番が来るまで、味方全員が受ける損害を軽減します。' },
-  smash: { job: 'guard', name: '盾打ち', type: 'phys', target: 'foe', elem: 'bash', max: 5, power: lv(1.4, .15), cost: lv(5, .75), ail: { stun: lv(.3, .07) }, desc: '敵1体を打撃し、一定の確率で麻痺させます。' },
-  armor: { job: 'guard', name: '盾の心得', type: 'passive', max: 5, value: lv(.06, .04), desc: '受ける損害を常に軽減します。' },
-  endure: { job: 'guard', name: '不屈', type: 'passive', max: 3, value: lv(.5, .25), req: { armor: 2 }, desc: '戦闘ごとに1度、倒れる攻撃を一定の確率で耐えます。' },
-
-  fire: { job: 'mage', name: '炎の術', type: 'magic', target: 'foe', elem: 'fire', max: 5, power: lv(1.6, .2), cost: lv(5, .9), desc: '敵1体に炎の損害を与えます。' },
-  ice: { job: 'mage', name: '氷の術', type: 'magic', target: 'foes', elem: 'ice', max: 5, power: lv(.95, .12), cost: lv(9, 1.25), desc: '敵全体に氷の損害を与えます。' },
-  volt: { job: 'mage', name: '雷の術', type: 'magic', target: 'foe', elem: 'volt', max: 5, power: lv(1.95, .24), cost: lv(8, 1.25), req: { fire: 2 }, desc: '敵1体に強力な雷の損害を与えます。' },
-  lore: { job: 'mage', name: '術の心得', type: 'passive', max: 5, value: lv(.05, .04), desc: '術の威力が上昇します。' },
-  calm: { job: 'mage', name: '瞑想', type: 'passive', max: 5, value: lv(2, 1), desc: '戦闘の終了時に、自分のTPが回復します。' },
-
-  heal: { job: 'healer', name: '手当て', type: 'heal', target: 'ally', max: 5, power: lv(1.3, .25), cost: lv(5, .75), field: true, desc: '味方1人のHPを回復します。探索中も使用できます。' },
-  healall: { job: 'healer', name: '広域治療', type: 'heal', target: 'allies', max: 5, power: lv(.85, .15), cost: lv(12, 1.5), req: { heal: 3 }, field: true, desc: '味方全員のHPを回復します。探索中も使用できます。' },
-  revive: { job: 'healer', name: '蘇生術', type: 'revive', target: 'dead', max: 3, value: lv(.25, .25), cost: lv(12, 0), req: { heal: 2 }, field: true, desc: '戦闘不能の味方1人を復帰させます。' },
-  venom: { job: 'healer', name: '毒薬瓶', type: 'magic', target: 'foe', elem: 'bash', max: 5, power: lv(.9, .1), cost: lv(5, .5), ail: { poison: lv(.6, .08) }, desc: '敵1体に損害を与え、一定の確率で毒にします。' },
-  care: { job: 'healer', name: '戦後の手当て', type: 'passive', max: 5, value: lv(.02, .015), desc: '戦闘の終了時に、味方全員のHPが少し回復します。' },
-};
-export const skillsOf = (job) => Object.keys(SKILLS).filter((k) => SKILLS[k].job === job);
+// スキルとスキルツリーの定義は skills.js
+export { SKILLS, TIERS, PATHS, COMMON, MODS, isGood, skillsOf } from './skills.js';
 
 // 敵。weak/resist は属性の倍率。row は絵の番号
 export const ENEMIES = {

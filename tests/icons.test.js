@@ -10,7 +10,7 @@ test('品物、技、施設、属性に、対応するアイコンがある', ()
   assert.deepEqual(need.filter((k) => !MAP[k]), []);
 });
 test('画面で名前を指定しているアイコンが、対応表にある', () => {
-  const files = ['ui', 'icons', 'main', 'town', 'panels', 'explore', 'command'], used = files.flatMap((f) => [...readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8').matchAll(/'([ms]_[a-z]+)'/g)].map((m) => m[1]));
+  const files = ['ui', 'icons', 'main', 'town', 'panels', 'explore', 'command', 'tree', 'demo'], used = files.flatMap((f) => [...readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8').matchAll(/'([ms]_[a-z]+)'/g)].map((m) => m[1]));
   assert.ok(used.length > 40); assert.deepEqual([...new Set(used)].filter((k) => !MAP[k]), []);
 });
 test('アイコンの位置が、画像の範囲に収まる', () => {

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { group, inkOf } from '../js/beats.js';
-import { makeBattle } from '../js/battle.js';
+import { makeBattle, startTurn, takeTurn } from '../js/battle.js';
 import { round } from './round.js';
 import * as State from '../js/state.js';
 import { SKILLS, ENEMIES, ENEMY_ACTS } from '../js/data.js';
@@ -52,6 +52,16 @@ async function run(P, B, ev, before) {
 }
 const start = (P, B) => ({ a: P.map((c) => ({ hp: c.hp, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, ail: { ...f.ail } })) });
 
+/** 再生した結果が、計算した結果と一致することを確認する */
+async function replay(P, B, ev, before) {
+  const { S, shown, heard } = await run(P, B, ev, before), want = ev.filter((e) => ['dmg', 'heal', 'tp'].includes(e.t)).map((e) => e.val);
+  assert.deepEqual([...shown].sort((a, b) => a - b), [...want].sort((a, b) => a - b), '数字の過不足');
+  const times = (n) => heard.filter((x) => x === n).length, all = dmg(ev); assert.equal(times('crit'), all.filter((e) => e.crit).length, '会心の音'); assert.ok(times('seep') >= all.filter((e) => e.poison).length, '毒の音'); assert.equal(times('vanish') + times('collapse'), ev.filter((e) => e.t === 'die').length, '倒れる音'); assert.ok(heard.length >= all.length + ev.filter((e) => e.t === 'act').length, '無音の行動');
+  S.A.forEach((a, i) => { assert.equal(a.hp, P[i].hp); if (a.hp > 0) { assert.ok(Math.abs(a.ax) + Math.abs(a.ay) + a.alt < .01, `味方${i}が定位置に戻らない`); assert.equal(a.pose, null); assert.deepEqual(Object.keys(a.ail).sort(), Object.keys(P[i].ail).sort()); } });
+  S.F.forEach((f, i) => { assert.equal(f.hp, B.foes[i].hp); assert.deepEqual(Object.keys(f.ail).sort(), Object.keys(B.foes[i].ail).sort()); if (f.hp > 0) assert.ok(Math.abs(f.ax) + Math.abs(f.ay) + f.alt < .01, `敵${i}が定位置に戻らない`); else assert.ok(f.hide); });
+  assert.ok(S.dim < .01, '画面が暗いまま'); return S;
+}
+
 test('全スキル、敵の全技に専用の動きがあり、すべての損害を表示して定位置へ戻る', async () => {
   for (const id in SKILLS) if (SKILLS[id].type !== 'passive') assert.ok(MOVES[id], id); for (const id in ENEMY_ACTS) assert.ok(MOVES[id], id);
   const seen = new Set(), used = {};
@@ -61,16 +71,22 @@ test('全スキル、敵の全技に専用の動きがあり、すべての損�
     for (let k = 0; k < 4 && !B.over; k++) {
       if (n < 8) B.foes.forEach((f) => { const { acts } = ENEMIES[f.id]; f.e = { ...f.e, acts: [acts[k % acts.length]] }; }); // 敵の全技を確認するため、前半は長く戦わせ、技を順に使用させる
       const cmds = P.map((c, i) => { const id = plan[c.job][(k + n) % 4]; return c.hp <= 0 ? null : !id ? { type: 'attack', target: 0 } : id === 'guard' ? { type: 'guard' } : id === 'item' ? { type: 'item', id: 'potion', target: 1 } : { type: 'skill', id, target: SKILLS[id].target === 'ally' ? (i + 1) % 4 : 0 }; });
-      const before = start(P, B), ev = round(B, cmds, rng, bag), { S, shown, heard } = await run(P, B, ev, before), want = ev.filter((e) => ['dmg', 'heal', 'tp'].includes(e.t)).map((e) => e.val);
-      ev.forEach((e) => { if (e.t === 'act') { seen.add(e.skill || e.move || e.kind); used[e.kind] = 1; } });
-      assert.deepEqual([...shown].sort((a, b) => a - b), [...want].sort((a, b) => a - b), '数字の過不足');
-      const times = (n) => heard.filter((x) => x === n).length, all = dmg(ev); assert.equal(times('crit'), all.filter((e) => e.crit).length, '会心の音'); assert.equal(times('seep'), all.filter((e) => e.poison).length, '毒の音'); assert.equal(times('vanish') + times('collapse'), ev.filter((e) => e.t === 'die').length, '倒れる音'); assert.ok(heard.length >= all.length + ev.filter((e) => e.t === 'act').length, '無音の行動');
-      S.A.forEach((a, i) => { assert.equal(a.hp, P[i].hp); if (a.hp > 0) { assert.ok(Math.abs(a.ax) + Math.abs(a.ay) + a.alt < .01, `味方${i}が定位置に戻らない`); assert.equal(a.pose, null); assert.deepEqual(Object.keys(a.ail).sort(), Object.keys(P[i].ail).sort()); } });
-      S.F.forEach((f, i) => { assert.equal(f.hp, B.foes[i].hp); assert.deepEqual(Object.keys(f.ail).sort(), Object.keys(B.foes[i].ail).sort()); if (f.hp > 0) assert.ok(Math.abs(f.ax) + Math.abs(f.ay) + f.alt < .01, `敵${i}が定位置に戻らない`); else assert.ok(f.hide); });
-      assert.ok(S.dim < .01, '画面が暗いまま');
+      const before = start(P, B), ev = round(B, cmds, rng, bag); ev.forEach((e) => { if (e.t === 'act') { seen.add(e.skill || e.move || e.kind); used[e.kind] = 1; } }); await replay(P, B, ev, before);
     }
   }
   for (const id of [...Object.keys(ENEMY_ACTS), 'power', 'whirl', 'flame', 'smash', 'taunt', 'cover', 'fire', 'ice', 'volt', 'venom', 'heal', 'healall', 'attack', 'item', 'guard']) assert.ok(seen.has(id), `未確認の行動: ${id}`);
+});
+
+test('使用するスキルを1種類ずつ、敵の数を変えて最後まで再生できる', async () => {
+  for (const id in SKILLS) {
+    const s = SKILLS[id]; if (s.type === 'passive') continue;
+    for (const [foes, tough] of [[['wolf', 'beetle', 'mask'], 40], [['wolf', 'moth'], .01], [['stag'], 1]]) {
+      const P = team(), me = P.findIndex((c) => c.job === s.job), mate = (me + 1) % 4, rng = makeRng(7), B = makeBattle(P, foes, rng); B.foes.forEach((f) => { f.hp = f.max = Math.max(1, Math.round(f.max * tough)); });
+      P.forEach((c, i) => { if (i !== me) { c.tp = 0; c.hp = Math.ceil(c.hp / 3); c.ail = { poison: 2 }; } }); if (s.type === 'miracle' || s.target === 'dead') P[mate].hp = 0; P[me].tp = 200; for (const c of P) if (c.hp <= 0) c.ail = {};
+      B.queue = [B.allies[me]]; const before = start(P, B), ev = startTurn(B, rng) || takeTurn(B, { type: 'skill', id, target: ['foe', 'foes'].includes(s.target) ? 0 : mate }, rng, {});
+      assert.equal(ev[0].skill, id); assert.ok(!ev.some((e) => e.t === 'msg'), `${id}：使用できない`); try { await replay(P, B, ev, before); } catch (e) { e.message = `${id}（敵${foes.length}体）：${e.message}`; throw e; }
+    }
+  }
 });
 
 test('蘇生と逃走も、最後まで再生できる', async () => {

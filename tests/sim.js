@@ -9,7 +9,7 @@ import { rollGear, canEquip } from '../js/items.js';
 import { GEAR } from '../js/data.js';
 import { makeRng } from '../js/rng.js';
 
-const PLAN = { swordsman: ['power', 'power', 'flame', 'whirl', 'blade', 'flame', 'power', 'chase', 'blade', 'whirl', 'flame', 'power'], guard: ['taunt', 'smash', 'armor', 'cover', 'armor', 'cover', 'smash', 'endure', 'cover', 'armor'], mage: ['fire', 'ice', 'fire', 'volt', 'lore', 'volt', 'calm', 'ice', 'volt', 'lore'], healer: ['heal', 'heal', 'care', 'heal', 'healall', 'revive', 'healall', 'care', 'heal'] };
+const PLAN = { swordsman: ['power', 'power', 'flame', 'twinslash', 'twinslash', 'whirl', 'blade', 'flame', 'power', 'chase', 'blade', 'whirl', 'flame', 'power'], guard: ['taunt', 'smash', 'armor', 'cover', 'armor', 'cover', 'smash', 'endure', 'cover', 'armor'], mage: ['fire', 'ice', 'fire', 'volt', 'lore', 'volt', 'calm', 'ice', 'volt', 'lore'], healer: ['heal', 'heal', 'care', 'heal', 'healall', 'revive', 'healall', 'care', 'heal'] };
 export function spend(c) { for (const k of PLAN[c.job]) { if (!c.sp) return; const want = PLAN[c.job].filter((x) => x === k).length; if ((c.skills[k] || 0) < want) learn(c, k); } for (const k in SKILLS) while (c.sp && learn(c, k)); }
 /** 味方1人の行動を決める */
 export function choose(B, a, bag) {

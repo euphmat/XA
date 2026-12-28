@@ -26,7 +26,7 @@ export function battle(ids) {
     /* ---- 再生 ---- */
     async function play(ev) {
       await playTurn(S, ev, { say, status, fall: line.fall, nameOf: (u) => (u.side === 'a' ? P : B.foes)[u.i].name });
-      S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = { ...P[i].ail }; }); S.F.forEach((f, i) => { f.hp = B.foes[i].hp; f.ail = { ...B.foes[i].ail }; }); status(-1); await S.wait(120);
+      S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = { ...P[i].ail }; }); S.F.forEach((f, i) => { f.hp = B.foes[i].hp; f.ail = { ...B.foes[i].ail }; }); S.modify(); status(-1); await S.wait(120);
     }
 
     /* ---- 入力 ---- */

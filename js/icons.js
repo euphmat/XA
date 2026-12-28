@@ -3,7 +3,7 @@ import { MAP } from './icon-map.js';
 import { RARITY, UNIQUES, ELEMENTS } from './data.js';
 
 const el = (cls, css) => { const e = document.createElement('span'); e.className = cls; e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); return e; };
-/** z は拡大の段階（1〜4）。ドットの大きさが均等になる実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
+/** z は拡大の段階（1〜4、または切り捨ての '2s'）。ドットの大きさが均等になる実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
 export function icon(id, z = 2, cls = '') {
   const [x, y] = MAP[id] || MAP.m_quest;
   return el(`ic ${cls}`, `--x:${x};--y:${y};--n:${id.startsWith('s_') ? 12 : 24};--z:var(--p${z})`);
@@ -27,7 +27,7 @@ export const itemSlot = (id, o = {}) => slot(id, { color: ITEM_TINT[id] || '#8fb
 
 /* ---- 技と属性 ---- */
 export const ELEM_TINT = { cut: '#7fd8c4', bash: '#e8b45c', fire: '#f0703c', ice: '#6cc0ec', volt: '#b88cf4' };
-const KIND_TINT = { heal: '#5cc06c', revive: '#f08cac', guard: '#5a8ce0', taunt: '#e8a43c', passive: '#a8946c' };
+const KIND_TINT = { heal: '#5cc06c', revive: '#f08cac', miracle: '#8ce8c0', guard: '#5a8ce0', taunt: '#e8a43c', buff: '#e8c05c', tp: '#58b4f4', passive: '#a8946c' };
 export const skillTint = (s) => ELEM_TINT[s.elem] || KIND_TINT[s.type];
 export const skillSlot = (id, s, o = {}) => slot(id, { color: skillTint(s), ...o });
 export function elem(id) { const e = icon(`s_${id}`); e.removeAttribute('aria-hidden'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', ELEMENTS[id]); e.title = ELEMENTS[id]; return e; }

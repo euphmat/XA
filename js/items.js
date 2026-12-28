@@ -38,7 +38,7 @@ export function rollGear(rng, uid, opts = {}) {
     const id = pool.splice(rng.int(0, pool.length - 1), 1)[0], [lo, hi] = affixRange(id, tier), a = { id, v: rng.int(lo, hi) };
     if (id === 'skill') {
       const job = Object.keys(JOBS).find((j) => JOBS[j].weapon === g.kind) || rng.pick(Object.keys(JOBS));
-      a.skill = rng.pick(skillsOf(job));
+      a.skill = rng.pick(skillsOf(job).filter((k) => SKILLS[k].tier <= (tier > 2 ? 2 : 1))); // 当面習得できない上級以上は対象外とする
     }
     it.affixes.push(a);
   }
