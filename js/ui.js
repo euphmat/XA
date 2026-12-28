@@ -1,5 +1,6 @@
 // 画面部品と、キーボードおよびコントローラー操作の共通処理
 import { icon, slot } from './icons.js';
+import { se, orElse } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 export function h(tag, p, ...kids) {
@@ -45,15 +46,20 @@ export function paint(box, kids) {
 /* ---- マウス ---- */
 let px = -1, py = -1;
 function moved(e) { const m = e.clientX !== px || e.clientY !== py; px = e.clientX; py = e.clientY; if (m) padMode(false); return m; }
+/** マウスを重ねて選択する */
+function pointAt(e) { if (document.activeElement === e) return; e.focus({ preventScroll: true }); if (document.activeElement === e) se('move'); }
 /** 重なった際の処理。静止したマウスの下に画面が現れた場合は、選択位置を奪わないよう無視する */
 export const hover = (fn) => (e) => { if (moved(e)) fn(e); };
 /** 操作の案内（キー名、ボタン名）を、使用中の機器に合わせて切り替える */
 export function padMode(on) { $('stage').classList.toggle('use-pad', on); }
 export const key = (kb, pad) => h('span', { class: 'key' }, h('span', { class: 'on-kb', text: kb }), h('span', { class: 'on-pad', text: pad }));
 
-/** 選択肢。onpick は決定時、onsee は選択時に呼ばれる。skip は、方向キーによる選択の対象外とする */
+/**
+ * 選択肢。onpick は決定時、onsee は選択時に呼ばれる。skip は、方向キーによる選択の対象外とする。
+ * se は決定時の効果音（null は無音）。onpick の中で別の効果音を鳴らした場合は、そちらを優先する
+ */
 export function btn(label, onpick, o = {}) {
-  return h('button', { type: 'button', class: o.class, data: { ...(o.k ? { k: o.k } : {}), ...(o.first ? { first: 1 } : {}) }, 'aria-disabled': o.off ? 'true' : null, 'aria-pressed': o.pressed === undefined ? null : String(o.pressed), 'aria-selected': o.selected === undefined ? null : String(o.selected), 'aria-label': o.aria, tabindex: o.skip ? -1 : null, style: o.style, onclick: (e) => { if (o.off) { if (typeof o.off === 'string') toast(o.off); return; } if (o.burst) burst(e.currentTarget); onpick?.(); }, onfocus: o.onsee, onpointerenter: hover((e) => { if (e.pointerType === 'mouse') e.currentTarget.focus({ preventScroll: true }); }) }, label, o.right !== undefined ? h('span', { class: 'r' }, o.right) : null);
+  return h('button', { type: 'button', class: o.class, data: { ...(o.k ? { k: o.k } : {}), ...(o.first ? { first: 1 } : {}) }, 'aria-disabled': o.off ? 'true' : null, 'aria-pressed': o.pressed === undefined ? null : String(o.pressed), 'aria-selected': o.selected === undefined ? null : String(o.selected), 'aria-label': o.aria, tabindex: o.skip ? -1 : null, style: o.style, onclick: (e) => { if (o.off) { if (typeof o.off === 'string') deny(o.off); return; } if (o.burst) burst(e.currentTarget); orElse(o.se === undefined ? (o.selected ?? o.pressed) === undefined ? 'ok' : 'tab' : o.se, onpick); }, onfocus: o.onsee, onpointerenter: hover((e) => { if (e.pointerType === 'mouse') pointAt(e.currentTarget); }) }, label, o.right !== undefined ? h('span', { class: 'r' }, o.right) : null);
 }
 /**
  * アイコン付きの札。o には btn の項目のほか、次を指定できる。
@@ -81,12 +87,15 @@ export const pips = (n, m) => h('span', { class: 'pips' }, '●'.repeat(n), h('s
 
 let tt = 0;
 export function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+/** 操作を受け付けられない理由を知らせる */
+export function deny(text) { se('no'); toast(text); }
 /** 文章を表示し、確認を待つ */
 export function notice(kids, { title, ok = '確認', width = 640, left = (1280 - width) / 2, pic } = {}) {
   return new Promise((done) => { const end = () => { close(); done(); }; open(h('div', { class: 'win', style: `left:${left}px;width:${width}px;top:50%;translate:0 -50%;max-height:660px;gap:10px` }, title && h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'scroll' }, typeof kids === 'string' ? h('p', { text: kids }) : kids), plate(ok, end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center' })), { back: end }); });
 }
-export function ask(text, yes = 'はい', no = 'いいえ') {
-  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim' })), { back: () => end(false) }); });
+/** 確認を求める。sound は、承諾した際の効果音 */
+export function ask(text, yes = 'はい', no = 'いいえ', sound = 'ok') {
+  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:340px;width:600px;top:50%;translate:0 -50%;gap:10px' }, h('p', { text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim', se: 'back' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim', se: sound })), { back: () => end(false) }); });
 }
 export async function fade(fn, flash) { const f = $('fade'); if (flash) { f.classList.add('flash'); await new Promise((r) => setTimeout(r, 70)); f.classList.remove('flash'); } f.classList.add('on'); await new Promise((r) => setTimeout(r, 230)); await fn(); await new Promise((r) => setTimeout(r, 40)); f.classList.remove('on'); }
 
@@ -99,7 +108,7 @@ function move([dx, dy]) {
     if (e === a) continue; const B = c(e), along = (B.x - A.x) * dx + (B.y - A.y) * dy, off = dx ? Math.max(0, B.r.top - A.r.bottom, A.r.top - B.r.bottom) * 4 + Math.abs(B.y - A.y) : Math.max(0, B.r.left - A.r.right, A.r.left - B.r.right) * 4 + Math.abs(B.x - A.x) * .3;
     if (along > 4) { const s = along + off * 1.4; if (s < bs) { bs = s; best = e; } } else if (dy && along < -4 && off < 80) { const s = -along - off; if (s > ws) { ws = s; wrap = e; } }
   }
-  const n = best || wrap; if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); }
+  const n = best || wrap; if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); se('move'); }
 }
 /** 仲間や分類の一覧を、前後に切り替える */
 function cycle(d) {
@@ -112,15 +121,17 @@ export function scrollPanel(dy) {
   const l = [...(top()?.node.querySelectorAll('.scroll') || [])].filter((e) => e.scrollHeight > e.clientHeight + 1);
   (l.find((e) => !e.contains(document.activeElement)) || l[0])?.scrollBy(0, dy);
 }
+/** 取消。back が false を返した場合は、戻る先がないものとして音を鳴らさない */
+const goBack = (t) => { if (t?.back) orElse('back', t.back); };
 /** キーボードとコントローラーに共通の操作。処理した場合は true を返す */
 export function press(code, repeat = false, pad = false) {
   const t = top(); if (!t) return false; const a = document.activeElement, typing = a?.tagName === 'INPUT';
-  if (typing && !pad) { if (code === 'Escape') t.back?.(); else if (code === 'ArrowUp' || code === 'ArrowDown') move(ARROW[code]); else return false; return true; }
+  if (typing && !pad) { if (code === 'Escape') goBack(t); else if (code === 'ArrowUp' || code === 'ArrowDown') move(ARROW[code]); else return false; return true; }
   const enter = code === 'KeyZ' || code === 'Enter' || code === 'Space';
   if ($('fade').classList.contains('on')) return enter; // 画面の切り替え中は、二重に決定しない
   if (t.keys?.({ code, repeat })) return true;
   if (ARROW[code]) move(ARROW[code]);
-  else if (code === 'Escape' || code === 'KeyX' || code === 'Backspace') { if (!repeat) t.back?.(); }
+  else if (code === 'Escape' || code === 'KeyX' || code === 'Backspace') { if (!repeat) goBack(t); }
   else if (enter) { if (repeat) return true; if (!t.node.contains(a)) focusFirst(t.node); else if (typing) kanaBoard(a); else a.click(); }
   else if (code === 'KeyQ' || code === 'KeyE') { if (!repeat) cycle(code === 'KeyQ' ? -1 : 1); }
   else return false;
@@ -129,7 +140,7 @@ export function press(code, repeat = false, pad = false) {
 export function initKeys() {
   addEventListener('keydown', (e) => { if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return; padMode(false); if (press(e.code, e.repeat)) e.preventDefault(); });
   addEventListener('pointermove', moved, true);
-  $('stage').addEventListener('contextmenu', (e) => { e.preventDefault(); top()?.back?.(); });
+  $('stage').addEventListener('contextmenu', (e) => { e.preventDefault(); goBack(top()); });
   // 余白を押しても、選択位置を失わないようにする
   $('stage').addEventListener('mousedown', (e) => { if (!e.target.closest('button, input, .scroll')) e.preventDefault(); });
 }
@@ -140,12 +151,12 @@ const toKata = (s) => s.replace(/[ぁ-ん]/g, (c) => String.fromCharCode(c.charC
 function kanaBoard(input) {
   let text = input.value, kind = 'kata'; const max = input.maxLength;
   const box = h('div', { class: 'win', style: 'left:90px;width:1100px;top:130px;gap:12px' });
-  const add = (c) => { if (text.length >= max) return toast(`名前は${max}文字までです。`); text += c; draw(); }, del = () => { text = text.slice(0, -1); draw(); };
+  const add = (c) => { if (text.length >= max) return deny(`名前は${max}文字までです。`); text += c; draw(); }, del = () => { text = text.slice(0, -1); draw(); };
   const done = () => { input.value = text; input.dispatchEvent(new Event('input')); close(); }, back = () => (text ? del() : close());
   const draw = () => paint(box, [
     h('div', { class: 'row sp' }, h('h2', { text: `名前　${text}${'＿'.repeat(max - text.length)}` }), tabs([['kata', 'カタカナ'], ['hira', 'ひらがな']], kind, (k) => { kind = k; draw(); })),
-    h('div', { class: 'kana' }, KANA.map((r) => [...(kind === 'kata' ? toKata(r) : r)].map((c, i) => (c === '　' ? h('span') : btn(c, () => add(c), { class: 'pad', k: `${r[0]}${i}` }))))),
-    h('div', { class: 'row' }, btn(['1文字消す', key('Esc', 'B')], back, { k: 'del' }), btn(['決定する', h('span', { class: 'key on-pad', text: 'X' })], done, { k: 'ok' })),
+    h('div', { class: 'kana' }, KANA.map((r) => [...(kind === 'kata' ? toKata(r) : r)].map((c, i) => (c === '　' ? h('span') : btn(c, () => add(c), { class: 'pad', k: `${r[0]}${i}`, se: 'tab' }))))),
+    h('div', { class: 'row' }, btn(['1文字消す', key('Esc', 'B')], back, { k: 'del', se: 'back' }), btn(['決定する', h('span', { class: 'key on-pad', text: 'X' })], done, { k: 'ok' })),
   ]);
-  open(box, { back, keys: (e) => { if (e.code !== 'PadX') return false; done(); return true; } }); draw(); box.querySelector('.kana button').focus({ preventScroll: true });
+  open(box, { back, keys: (e) => { if (e.code !== 'PadX') return false; done(); se('ok'); return true; } }); draw(); box.querySelector('.kana button').focus({ preventScroll: true });
 }

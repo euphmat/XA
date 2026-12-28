@@ -1,5 +1,6 @@
 // ゲームパッドの入力。機種とブラウザーの差を吸収し、キーボードと同じ操作名（code）に変換する
 import { press, layer, scrollPanel, padMode, toast } from './ui.js';
+import { wake } from './sound.js';
 
 const NINTENDO = /nintendo|pro controller|joy-?con|057e/i;
 const DIRS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -49,9 +50,12 @@ export const swapped = () => swap;
 export function toggleSwap() { swap = !swap; resync = true; try { localStorage.setItem(KEY, swap ? '1' : '0'); } catch { /* 今回の表示中のみ有効 */ } }
 
 /* ---- 監視 ---- */
+let mute = 0;
+/** ブラウザーによっては、コントローラーの操作だけでは音の再生を認めない。続けて失敗した場合に、1度だけ案内する */
+function sound() { if (mute < 3) wake().then((ok) => { if (!ok && ++mute === 3) toast('効果音を鳴らすには、画面を1度クリックするか、キーボードのキーを1度押してください。'); }); }
 const tracker = makeTracker((code, repeat) => {
   if (!document.hasFocus()) window.focus(); // 埋め込み表示で未選択の場合も、選択位置が表示されるようにする
-  padMode(true); press(code, repeat, true);
+  padMode(true); if (!repeat) sound(); press(code, repeat, true);
 }, layer);
 const dirs = new Map(); // 接続中のパッドの番号と、スティックの直前の向き
 export function initPad() {

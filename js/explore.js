@@ -10,6 +10,8 @@ import { FLOORS, ENEMIES, QUESTS } from './data.js';
 import { partyStrip, equipSheet, skillSheet, itemSheet, gearCard } from './panels.js';
 import { battle } from './fight.js';
 import { help } from './town.js';
+import { se, orElse, lootSound } from './sound.js';
+import { volumeSheet } from './volume.js';
 
 let cam = null, busy = false, anim = null, ui = null, dirty = true, last = -1;
 const angle = (d) => d * Math.PI / 2;
@@ -23,7 +25,7 @@ export function explore(first = false) {
     if (dirty || t - last > 140) { renderView(x, g, cam, t); last = t; dirty = false; }
   };
   const mini = h('canvas', { width: 176, height: 144, class: 'px', style: 'width:176px;height:144px' });
-  const mv = (t, fn, aria) => btn(t, fn, { class: 'pad', aria });
+  const mv = (t, fn, aria) => btn(t, fn, { class: 'pad', aria, se: null });
   ui = {
     mini, log: h('div', { class: 'log', style: 'display:none' }), strip: h('div'), prompt: h('div'), danger: h('div', { class: 'danger' }), rate: h('span', { class: 'sub' }), timer: 0,
   };
@@ -50,24 +52,28 @@ function say(text) { ui.log.textContent = text; ui.log.style.display = ''; clear
 const foes = () => app.g.run.foes.map((_, i) => D.foePos(app.g, i));
 function tween(b, ms, f0) { return new Promise((done) => { anim = { t: performance.now(), ms, a: { x: cam.x, y: cam.y, a: cam.a }, b, f0, f1: foes(), done }; }); }
 
-async function rotate(d) { if (busy) return; busy = true; D.turn(app.g, d); await tween({ x: cam.x, y: cam.y, a: cam.a + d * Math.PI / 2 }, 170); cam.a = angle(app.g.run.dir); busy = false; hud(); store(); }
+async function rotate(d) { if (busy) return; busy = true; se('turn'); D.turn(app.g, d); await tween({ x: cam.x, y: cam.y, a: cam.a + d * Math.PI / 2 }, 170); cam.a = angle(app.g.run.dir); busy = false; hud(); store(); }
 async function walk(side) {
   if (busy) return; busy = true;
-  const g = app.g, r = g.run, f0 = foes(), res = D.step(g, side, app.rng), to = { x: r.x, y: r.y, a: cam.a };
-  if (res.moved) { if (res.door) await fade(() => { cam.x = r.x; cam.y = r.y; dirty = true; hud(); }); else await tween(to, 190, f0); } else if (res.bump && !res.text && !res.battle) { const [dx, dy] = D.DIRS[(r.dir + side) % 4], o = { x: cam.x, y: cam.y }; await tween({ x: o.x + dx * .1, y: o.y + dy * .1, a: cam.a }, 60); await tween({ ...o, a: cam.a }, 70); }
+  const g = app.g, r = g.run, [dx, dy] = D.DIRS[(r.dir + side) % 4], next = D.cellAt(g, r.x + dx, r.y + dy), f0 = foes(), res = D.step(g, side, app.rng), to = { x: r.x, y: r.y, a: cam.a };
+  if (res.moved) { if (res.door) se(next === 'D' ? 'slab' : 'bush'); else se(next === ',' ? 'stone' : 'grass', { delay: .06, x: r.steps % 2 ? 140 : 180 }); } else if (res.opened) se('bush'); else if (!res.battle) se('bump');
+  if (res.moved) { if (res.door) await fade(() => { cam.x = r.x; cam.y = r.y; dirty = true; hud(); }); else await tween(to, 190, f0); } else if (res.bump && !res.text && !res.battle) { const o = { x: cam.x, y: cam.y }; await tween({ x: o.x + dx * .1, y: o.y + dy * .1, a: cam.a }, 60); await tween({ ...o, a: cam.a }, 70); }
   busy = false; hud(); if (res.text) say(res.text); store();
   if (res.battle) return meet(res.battle);
   warn();
 }
 /** 強敵が近い場合に知らせる */
 let warned = false;
-function warn() { const g = app.g, near = g.run.foes.some((f, i) => { if (!f.alive) return false; const p = D.foePos(g, i); return Math.abs(p.x - g.run.x) + Math.abs(p.y - g.run.y) <= 4; }); if (near && !warned) say('重い足音が聞こえます。強敵が近くにいます。'); warned = near; }
+function warn() { const g = app.g, near = g.run.foes.some((f, i) => { if (!f.alive) return false; const p = D.foePos(g, i); return Math.abs(p.x - g.run.x) + Math.abs(p.y - g.run.y) <= 4; }); if (near && !warned) { se('steps'); say('重い足音が聞こえます。強敵が近くにいます。'); } warned = near; }
 
 async function act() {
-  if (busy) return; const g = app.g, res = D.interact(g, app.rng); if (!res) return;
+  if (busy) return; const g = app.g, kind = D.facing(g)?.kind, res = D.interact(g, app.rng); if (!res) return;
   if (res.step) return walk(0);
-  if (res.exit) { if (await ask('獲得品を保持したまま、町へ戻りますか？', '町へ戻る', '探索を続ける')) home(); return; }
-  hud(); store(); if (res.text && !res.first) say(res.text);
+  if (res.exit) { se('ok'); if (await ask('獲得品を保持したまま、町へ戻りますか？', '町へ戻る', '探索を続ける', null)) { se('depart'); home(); } return; }
+  hud(); store();
+  if (kind === 'chest' || kind === 'special') { se('chest'); busy = true; await new Promise((ok) => setTimeout(ok, 420)); busy = false; se(res.gear.length ? lootSound(res.gear[0]) : 'item'); } // 蓋が開いてから、中身を表示する
+  else if (!res.battle) se(kind === 'gather' ? 'pluck' : kind === 'spring' ? 'spring' : res.first ? 'clear' : 'ok');
+  if (res.text && !res.first) say(res.text);
   if (res.gear?.length) await notice(res.gear.map((it) => gearCard(it)), { title: '装備を獲得しました', pic: 'm_chest' });
   if (res.first) await notice(res.text, { title: '地下1階　踏破', pic: 'm_stairs' });
   if (res.battle) meet(res.battle);
@@ -76,11 +82,11 @@ function home() { const g = app.g, l = g.run.loot; S.endRun(g); store(); fade(()
 
 async function meet(b) {
   busy = true; const g = app.g;
-  if (b.guard && !(await ask(`${ENEMIES.guardian.name}が行く手を阻んでいます。戦いますか？`, '戦う', '引き返す'))) { busy = false; return; }
+  if (b.guard && !((se('stare'), await ask(`${ENEMIES.guardian.name}が行く手を阻んでいます。戦いますか？`, '戦う', '引き返す', null)))) { busy = false; return; }
   let result = null;
-  await fade(() => {}, true); result = await battle(b.ids);
+  se(ENEMIES[b.ids[0]].boss ? 'menace' : 'encounter'); await fade(() => {}, true); result = await battle(b.ids);
   if (result === 'win') { if (b.foe !== undefined) g.run.foes[b.foe].alive = false; if (b.guard) g.floor.special = true; }
-  if (result === 'lose') { const l = S.loseRun(g); store(); await notice([h('p', { text: '隊は全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town(2)); return; }
+  if (result === 'lose') { se('lose'); const l = S.loseRun(g); store(); await notice([h('p', { text: '隊は全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town(2)); return; }
   if (result === 'flee' && b.foe !== undefined) retreat(b.foe);
   store(); fade(() => explore());
 }
@@ -88,16 +94,16 @@ async function meet(b) {
 function retreat(i) { const f = app.g.run.foes[i]; f.at = (f.at + 12) % 34; }
 
 function bigMap() {
-  if (busy) return; const c = h('canvas', { width: 588, height: 560, class: 'px', style: 'width:588px;height:560px' }), x = c.getContext('2d'); x.fillStyle = '#0a211b'; x.fillRect(0, 0, 588, 560); drawMap(x, app.g, 0, 0, 28);
+  if (busy) return; se('open'); const c = h('canvas', { width: 588, height: 560, class: 'px', style: 'width:588px;height:560px' }), x = c.getContext('2d'); x.fillStyle = '#0a211b'; x.fillRect(0, 0, 588, 560); drawMap(x, app.g, 0, 0, 28);
   const L = (k, t) => h('div', { class: 'row' }, h('span', { style: `width:22px;height:22px;background:${k};border:2px solid #17121f` }), t), end = () => close();
-  open(h('div', { class: 'win', style: 'left:180px;right:180px;top:50px;bottom:50px' }, h('div', { class: 'row', style: 'align-items:stretch;gap:24px;flex:1' }, c, h('div', { class: 'list grow' }, h('h2', { text: FLOORS[app.g.run.floor].name }), h('p', { class: 'gold', text: `踏破率 ${S.mapRate(app.g)}%` }), L('#ffffff', '入口'), L('#1b2a5a', '下り階段'), L('#f2c65c', '宝箱'), L('#f08ab4', '採取場所'), L('#4fd0e8', '泉'), L('#c98f5a', '扉'), L('#ff5a3c', '強敵'), h('p', { class: 'sub', style: 'margin-top:8px', text: '歩いた場所は、自動的に記録されます。' }), h('div', { style: 'margin-top:auto' }, plate('閉じる', end, { icon: 'm_prev', c: '#6c84a8' }))))), { back: end, keys: (e) => { if (e.code === 'KeyM' || e.code === 'PadY') { end(); return true; } return false; } });
+  open(h('div', { class: 'win', style: 'left:180px;right:180px;top:50px;bottom:50px' }, h('div', { class: 'row', style: 'align-items:stretch;gap:24px;flex:1' }, c, h('div', { class: 'list grow' }, h('h2', { text: FLOORS[app.g.run.floor].name }), h('p', { class: 'gold', text: `踏破率 ${S.mapRate(app.g)}%` }), L('#ffffff', '入口'), L('#1b2a5a', '下り階段'), L('#f2c65c', '宝箱'), L('#f08ab4', '採取場所'), L('#4fd0e8', '泉'), L('#c98f5a', '扉'), L('#ff5a3c', '強敵'), h('p', { class: 'sub', style: 'margin-top:8px', text: '歩いた場所は、自動的に記録されます。' }), h('div', { style: 'margin-top:auto' }, plate('閉じる', end, { icon: 'm_prev', c: '#6c84a8', se: 'back' }))))), { back: end, keys: (e) => { if (e.code === 'KeyM' || e.code === 'PadY') { end(); se('back'); return true; } return false; } });
 }
 function camp() {
-  if (busy) return; const g = app.g, end = () => { close(); hud(); }, P = S.party(g), act = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), l = g.run.loot, mats = Object.values(l.mats).reduce((a, b) => a + b, 0), sp = P.filter((c) => c.sp > 0).length;
+  if (busy) return false; se('open'); const g = app.g, end = () => { close(); hud(); }, P = S.party(g), act = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), l = g.run.loot, mats = Object.values(l.mats).reduce((a, b) => a + b, 0), sp = P.filter((c) => c.sp > 0).length;
   const big = (t, icon, c, fn, o = {}) => plate(t, fn, { kind: 'tile', icon, c, ...o }), got = (id, t, c) => h('div', { class: 'row', style: 'gap:10px' }, slot(id, { color: c }), t);
   open(h('div', { class: 'win', style: 'left:190px;width:900px;top:20px;gap:14px;padding:14px 24px 20px' }, h('h2', { class: 'cap', style: 'font-size:32px' }, icon('m_walk'), '探索メニュー'),
-    enter(h('div', { class: 'camp' }, big('道具・回復', 'm_bag', '#d0963c', () => itemSheet(() => { g.bag.bell--; close(); home(); }), { first: true }), big('装備', 'm_equip', '#5f9a4c', () => equipSheet(P)), big('スキル', 'm_skill', '#4c78d0', () => skillSheet(P, true), { badge: sp || null }), big('地図', 'm_map', '#a8804c', bigMap))),
-    enter(h('div', { class: 'camp three' }, plate('操作説明', help, { icon: 'm_help', c: '#6c7cb0' }), plate('中断する', () => { store(); fade(() => app.go.title()); }, { icon: 'm_suspend', c: '#8a6ab0' }), plate('探索に戻る', end, { icon: 'm_walk', c: '#4fa060' }))),
+    enter(h('div', { class: 'camp' }, big('道具・回復', 'm_bag', '#d0963c', () => itemSheet(() => { se('bell'); g.bag.bell--; close(); home(); }), { first: true }), big('装備', 'm_equip', '#5f9a4c', () => equipSheet(P)), big('スキル', 'm_skill', '#4c78d0', () => skillSheet(P, true), { badge: sp || null }), big('地図', 'm_map', '#a8804c', bigMap))),
+    enter(h('div', { class: 'camp' }, plate('音量設定', volumeSheet, { icon: 'm_sound', c: '#c08030' }), plate('操作説明', help, { icon: 'm_help', c: '#6c7cb0' }), plate('中断する', () => { store(); fade(() => app.go.title()); }, { icon: 'm_suspend', c: '#8a6ab0' }), plate('戻る', end, { icon: 'm_walk', c: '#4fa060', se: 'back' }))),
     h('div', { class: 'cols', style: 'grid-template-columns:330px 1fr' }, h('div', { class: 'box list', style: 'gap:6px' }, h('p', { style: 'color:#fff3cf', text: '今回の獲得品' }), got('m_gold', coins(l.gold), '#d0963c'), got('m_equip', `装備 ${l.gear.length}点`, '#5f9a4c'), got('m_deliver', `素材 ${mats}個`, '#a08850')),
-      h('div', { class: 'box list', style: 'gap:6px' }, h('p', { style: 'color:#fff3cf', text: '受注中の依頼' }), act.length ? act.slice(0, 3).map((k) => { const q = QUESTS[k], n = S.questProgress(g, k), u = q.kind === 'map' ? '%' : ''; return h('div', { class: 'row' }, questSlot(k), h('div', { class: 'grow' }, h('div', { class: 'row sp', style: 'font-size:21px;line-height:1.4' }, q.name, h('span', { class: n >= q.need ? 'gold' : 'sub', text: n >= q.need ? '報告可' : `${n}/${q.need}${u}` })), bar(n, q.need, 'exp'))); }) : h('p', { class: 'sub', text: 'ありません。' }), act.length > 3 && h('p', { class: 'sub', text: `ほか${act.length - 3}件` })))), { back: end, keys: (e) => { if (e.code !== 'PadX') return false; end(); return true; } });
+      h('div', { class: 'box list', style: 'gap:6px' }, h('p', { style: 'color:#fff3cf', text: '受注中の依頼' }), act.length ? act.slice(0, 3).map((k) => { const q = QUESTS[k], n = S.questProgress(g, k), u = q.kind === 'map' ? '%' : ''; return h('div', { class: 'row' }, questSlot(k), h('div', { class: 'grow' }, h('div', { class: 'row sp', style: 'font-size:21px;line-height:1.4' }, q.name, h('span', { class: n >= q.need ? 'gold' : 'sub', text: n >= q.need ? '報告可' : `${n}/${q.need}${u}` })), bar(n, q.need, 'exp'))); }) : h('p', { class: 'sub', text: 'ありません。' }), act.length > 3 && h('p', { class: 'sub', text: `ほか${act.length - 3}件` })))), { back: end, keys: (e) => { if (e.code !== 'PadX') return false; end(); se('back'); return true; } });
 }

@@ -7,6 +7,7 @@ import * as State from '../js/state.js';
 import { SKILLS, ENEMIES, ENEMY_ACTS } from '../js/data.js';
 import { derive } from '../js/chars.js';
 import { makeRng } from '../js/rng.js';
+import { listen } from '../js/sound.js';
 
 /* ---- 画面の代用品。描画の命令は受け流す ---- */
 const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
@@ -44,9 +45,9 @@ test('追加の属性損害にも、弱点と耐性の区別が付く', () => {
 /** 1ターン分を、毎秒60枚の間隔で最後まで再生する */
 async function run(P, B, ev, before) {
   const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; S.A.forEach((a, i) => Object.assign(a, before.a[i])); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
-  let end = false, fail = null, t = 1000; playTurn(S, ev, { say() {}, status() {}, nameOf: () => '' }).then(() => { end = true; }, (e) => { fail = e; });
+  const heard = []; listen((n) => heard.push(n)); let end = false, fail = null, t = 1000; playTurn(S, ev, { say() {}, status() {}, nameOf: () => '' }).then(() => { end = true; }, (e) => { fail = e; });
   for (let n = 0; n < 6000 && !end && !fail; n++) { S.frame(t += 1000 / 60); await null; await null; await null; await null; } if (fail) throw fail; assert.ok(end, '再生が終了しない');
-  for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } return { S, shown };
+  for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } listen(null); return { S, shown, heard };
 }
 const start = (P, B) => ({ a: P.map((c) => ({ hp: c.hp, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, ail: { ...f.ail } })) });
 
@@ -58,9 +59,10 @@ test('全スキル、敵の全技に専用の動きがあり、すべての損�
     const P = team(), B = makeBattle(P, [['wolf', 'beetle', 'mask'], ['moth', 'moth', 'wolf'], ['guardian'], ['stag']][n % 4]), rng = makeRng(n + 1), bag = { potion: 9 }; if (n < 8) B.foes.forEach((f) => { f.hp *= 5; f.max *= 5; }); // 敵の全技を確認するため、前半は長く戦わせる
     for (let k = 0; k < 4 && !B.over; k++) {
       const cmds = P.map((c, i) => { const id = plan[c.job][(k + n) % 4]; return c.hp <= 0 ? null : !id ? { type: 'attack', target: 0 } : id === 'guard' ? { type: 'guard' } : id === 'item' ? { type: 'item', id: 'potion', target: 1 } : { type: 'skill', id, target: SKILLS[id].target === 'ally' ? (i + 1) % 4 : 0 }; });
-      const before = start(P, B), ev = resolveTurn(B, cmds, rng, bag), { S, shown } = await run(P, B, ev, before), want = ev.filter((e) => ['dmg', 'heal', 'tp'].includes(e.t)).map((e) => e.val);
+      const before = start(P, B), ev = resolveTurn(B, cmds, rng, bag), { S, shown, heard } = await run(P, B, ev, before), want = ev.filter((e) => ['dmg', 'heal', 'tp'].includes(e.t)).map((e) => e.val);
       ev.forEach((e) => { if (e.t === 'act') { seen.add(e.skill || e.move || e.kind); used[e.kind] = 1; } });
       assert.deepEqual([...shown].sort((a, b) => a - b), [...want].sort((a, b) => a - b), '数字の過不足');
+      const times = (n) => heard.filter((x) => x === n).length, all = dmg(ev); assert.equal(times('crit'), all.filter((e) => e.crit).length, '会心の音'); assert.equal(times('seep'), all.filter((e) => e.poison).length, '毒の音'); assert.equal(times('vanish') + times('collapse'), ev.filter((e) => e.t === 'die').length, '倒れる音'); assert.ok(heard.length >= all.length + ev.filter((e) => e.t === 'act').length, '無音の行動');
       S.A.forEach((a, i) => { assert.equal(a.hp, P[i].hp); if (a.hp > 0) { assert.ok(Math.abs(a.ax) + Math.abs(a.ay) + a.alt < .01, `味方${i}が定位置に戻らない`); assert.equal(a.pose, null); assert.deepEqual(Object.keys(a.ail).sort(), Object.keys(P[i].ail).sort()); } });
       S.F.forEach((f, i) => { assert.equal(f.hp, B.foes[i].hp); assert.deepEqual(Object.keys(f.ail).sort(), Object.keys(B.foes[i].ail).sort()); if (f.hp > 0) assert.ok(Math.abs(f.ax) + Math.abs(f.ay) + f.alt < .01, `敵${i}が定位置に戻らない`); else assert.ok(f.hide); });
       assert.ok(S.dim < .01, '画面が暗いまま');
