@@ -9,7 +9,7 @@ export const PARTY_MAX = 4, ROSTER_MAX = 8, STASH_MAX = 60;
 export function newGame() {
   return {
     v: 1, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, seenShop: {},
-    quests: {}, kills: {}, flags: {}, floor: { seen: {}, walked: {}, shortcut: false, special: false }, run: null, speed: 1, last: {},
+    quests: {}, kills: {}, flags: {}, floor: { seen: {}, walked: {}, shortcut: false, special: false }, run: null, last: {},
   };
 }
 export function save(g) { try { localStorage.setItem(KEY, JSON.stringify(g)); return true; } catch { return false; } }

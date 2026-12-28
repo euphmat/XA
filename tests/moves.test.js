@@ -1,0 +1,75 @@
+// 戦闘の再生の検査：命中ごとの分割、数字の色、全スキルと敵の全技の再生
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { group, inkOf } from '../js/beats.js';
+import { makeBattle, resolveTurn } from '../js/battle.js';
+import * as State from '../js/state.js';
+import { SKILLS, ENEMIES, ENEMY_ACTS } from '../js/data.js';
+import { derive } from '../js/chars.js';
+import { makeRng } from '../js/rng.js';
+
+/* ---- 画面の代用品。描画の命令は受け流す ---- */
+const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
+globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
+const { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
+Object.assign(img, { allies: { width: 240 }, weapons: { width: 96 }, enemies: { width: 224 } });
+
+const team = (lv = 8) => {
+  const g = State.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
+  for (const c of P) { c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = SKILLS[k].max; const d = derive(c); c.hp = d.hp; c.tp = d.tp; } return P;
+};
+const dmg = (ev) => ev.filter((e) => e.t === 'dmg');
+
+test('多段攻撃は、1段ごとに命中が分かれる', () => {
+  const act = { t: 'act', side: 'f', i: 0, kind: 'attack' }, b = group([act, { t: 'dmg', side: 'a', i: 1, val: 5, hit: 0 }, { t: 'ail', side: 'a', i: 1, kind: 'poison' }, { t: 'dmg', side: 'a', i: 1, val: 6, hit: 1 }, { t: 'die', side: 'a', i: 1 }, { t: 'dmg', side: 'f', i: 0, val: 3, poison: true }, { t: 'end' }]);
+  assert.equal(b.length, 2); assert.deepEqual(b[0].beats.map((x) => x.events.map((e) => e.t)), [['dmg', 'ail'], ['dmg', 'die']]); assert.ok(b[1].tick && !b[1].act, '毒の損害は、行動とは別に扱う');
+});
+
+test('スキルに hits を指定すると、段数分の命中になる', () => {
+  SKILLS.power.hits = 3;
+  try { const P = team(), B = makeBattle(P, ['stag']), ev = resolveTurn(B, [{ type: 'skill', id: 'power', target: 0 }, null, null, null], makeRng(1)), seg = group(ev).find((s) => s.act?.skill === 'power'); assert.deepEqual(seg.beats.map((b) => b.hit), [0, 1, 2]); } finally { delete SKILLS.power.hits; }
+});
+
+test('弱点は赤、耐性は青、会心は黄で表示し、重なった場合も判別できる', () => {
+  assert.equal(inkOf({ weak: true }).tone, 'weak'); assert.equal(inkOf({ resist: true }).tone, 'resist'); assert.equal(inkOf({ crit: true }).tone, 'crit'); assert.equal(inkOf({}).tone, 'normal');
+  const both = inkOf({ crit: true, weak: true }); assert.equal(both.tone, 'crit'); assert.equal(both.rim, 'weak'); assert.deepEqual(both.labels.map(([t]) => t), ['会心', '弱点']);
+});
+
+test('追加の属性損害にも、弱点と耐性の区別が付く', () => {
+  const P = team(); P[0].equip.weapon.affixes = [{ id: 'efire', v: 9 }]; const B = makeBattle(P, ['stag']), ev = resolveTurn(B, [{ type: 'attack', target: 0 }, null, null, null], makeRng(2)), x = dmg(ev).find((e) => e.extra);
+  assert.equal(x.elem, 'fire'); assert.equal(x.weak, true);
+});
+
+/** 1ターン分を、毎秒60枚の間隔で最後まで再生する */
+async function run(P, B, ev, before) {
+  const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; S.A.forEach((a, i) => Object.assign(a, before.a[i])); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
+  let end = false, fail = null, t = 1000; playTurn(S, ev, { say() {}, status() {}, nameOf: () => '' }).then(() => { end = true; }, (e) => { fail = e; });
+  for (let n = 0; n < 6000 && !end && !fail; n++) { S.frame(t += 1000 / 60); await null; await null; await null; await null; } if (fail) throw fail; assert.ok(end, '再生が終了しない');
+  for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } return { S, shown };
+}
+const start = (P, B) => ({ a: P.map((c) => ({ hp: c.hp, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, ail: { ...f.ail } })) });
+
+test('全スキル、敵の全技に専用の動きがあり、すべての損害を表示して定位置へ戻る', async () => {
+  for (const id in SKILLS) if (SKILLS[id].type !== 'passive') assert.ok(MOVES[id], id); for (const id in ENEMY_ACTS) assert.ok(MOVES[id], id);
+  const seen = new Set(), used = {};
+  const plan = { swordsman: ['power', 'whirl', 'flame', null], guard: ['taunt', 'cover', 'smash', 'guard'], mage: ['fire', 'ice', 'volt', null], healer: ['heal', 'healall', 'venom', 'item'] };
+  for (let n = 0; n < 16; n++) {
+    const P = team(), B = makeBattle(P, [['wolf', 'beetle', 'mask'], ['moth', 'moth', 'wolf'], ['guardian'], ['stag']][n % 4]), rng = makeRng(n + 1), bag = { potion: 9 }; if (n < 8) B.foes.forEach((f) => { f.hp *= 5; f.max *= 5; }); // 敵の全技を確認するため、前半は長く戦わせる
+    for (let k = 0; k < 4 && !B.over; k++) {
+      const cmds = P.map((c, i) => { const id = plan[c.job][(k + n) % 4]; return c.hp <= 0 ? null : !id ? { type: 'attack', target: 0 } : id === 'guard' ? { type: 'guard' } : id === 'item' ? { type: 'item', id: 'potion', target: 1 } : { type: 'skill', id, target: SKILLS[id].target === 'ally' ? (i + 1) % 4 : 0 }; });
+      const before = start(P, B), ev = resolveTurn(B, cmds, rng, bag), { S, shown } = await run(P, B, ev, before), want = ev.filter((e) => ['dmg', 'heal', 'tp'].includes(e.t)).map((e) => e.val);
+      ev.forEach((e) => { if (e.t === 'act') { seen.add(e.skill || e.move || e.kind); used[e.kind] = 1; } });
+      assert.deepEqual([...shown].sort((a, b) => a - b), [...want].sort((a, b) => a - b), '数字の過不足');
+      S.A.forEach((a, i) => { assert.equal(a.hp, P[i].hp); if (a.hp > 0) { assert.ok(Math.abs(a.ax) + Math.abs(a.ay) + a.alt < .01, `味方${i}が定位置に戻らない`); assert.equal(a.pose, null); assert.deepEqual(Object.keys(a.ail).sort(), Object.keys(P[i].ail).sort()); } });
+      S.F.forEach((f, i) => { assert.equal(f.hp, B.foes[i].hp); assert.deepEqual(Object.keys(f.ail).sort(), Object.keys(B.foes[i].ail).sort()); if (f.hp > 0) assert.ok(Math.abs(f.ax) + Math.abs(f.ay) + f.alt < .01, `敵${i}が定位置に戻らない`); else assert.ok(f.hide); });
+      assert.ok(S.dim < .01, '画面が暗いまま');
+    }
+  }
+  for (const id of [...Object.keys(ENEMY_ACTS), 'power', 'whirl', 'flame', 'smash', 'taunt', 'cover', 'fire', 'ice', 'volt', 'venom', 'heal', 'healall', 'attack', 'item', 'guard']) assert.ok(seen.has(id), `未確認の行動: ${id}`);
+});
+
+test('蘇生と逃走も、最後まで再生できる', async () => {
+  const P = team(); P[0].hp = 0; const B = makeBattle(P, ['wolf']), before = start(P, B), ev = resolveTurn(B, [null, null, null, { type: 'skill', id: 'revive', target: 0 }], makeRng(4)), { S } = await run(P, B, ev, before); assert.equal(S.A[0].hp, P[0].hp);
+  for (const seed of [1, 2, 3, 4, 5, 6]) { const Q = team(), C = makeBattle(Q, ['beetle']), b = start(Q, C); await run(Q, C, resolveTurn(C, Q.map(() => ({ type: 'flee' })), makeRng(seed)), b); }
+});
