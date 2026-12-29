@@ -256,6 +256,6 @@ function dots(ch) {
 /** 画面と同じ書体の短い文字。暗い縁を付ける */
 export function word(text, tone) {
   const key = `w${text}${tone}`; if (glyphs[key]) return glyphs[key];
-  const l = [...text].map((ch) => (ch === ' ' ? null : dots(ch))), r = ink(l.length * 17 - 1, 18, (i, j) => i % 17 < 16 && l[Math.floor(i / 17)]?.[j * 16 + i % 17], INK[tone], null, 2);
+  const cols = [...text].flatMap((ch) => { const m = ch === ' ' ? null : dots(ch), n = /[!-~]/.test(ch) ? 8 : 16; return Array.from({ length: n + 1 }, (_, i) => (m && i < n ? [m, i] : null)); }), r = ink(cols.length - 1, 18, (i, j) => cols[i]?.[0][j * 16 + cols[i][1]], INK[tone], null, 2); // 半角の文字は、幅を半分にして詰める
   if (document.fonts.check('16px DotGothic16')) glyphs[key] = r; return r;
 }

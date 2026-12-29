@@ -2,7 +2,7 @@
 // 動きが滑らかになるよう、基準の画素の4倍の細かさで描画する。
 import { h } from './ui.js';
 import { img, W, CROWN, DOT, drawChar, drawFoe, foeBox, handOf, angleOf, shade } from './gfx.js';
-import { RAMP, ease, quarter, crackle, grain, drawPic, digit, word, glow } from './effects.js';
+import { RAMP, ease, quarter, crackle, grain, drawPic, digit, word } from './effects.js';
 import { isFront } from './rules.js';
 import { stageOf } from './buffs.js';
 import { derive } from './chars.js';
@@ -11,6 +11,8 @@ import { AIL_GRAIN } from './elem-fx.js';
 import { makeGlare, drift } from './glare.js';
 import { SPIRITS } from './spirits.js';
 import { drawTrap } from './trap-art.js';
+import { newHud, weaksOf, hudBox, drawHud } from './foe-hud.js';
+import { drawAura, drawFront, spark, warm } from './boost-fx.js';
 
 const FINE = 4, MARGIN = 8;
 /** 味方の定位置。枠の番号ごとの、体の左端と足元。前衛（0〜3）が左、後衛（4〜7）が右に並ぶ */
@@ -27,7 +29,7 @@ const pick = (v) => (Array.isArray(v) ? rnd(v[0], v[1]) : v);
 /** 1体分の表示の状態。x、y は定位置（体の左端と足元）、w と tall は体の幅と高さ、size は絵の枠の一辺、dx は立ち位置のずれ（滑らかに追従）、ax、ay、alt は演出による移動と高さ */
 class Unit {
   constructor(side, i, src, x, y, w, max, size = w, tall = 24) {
-    Object.assign(this, { side, i, src, x, y, w, max, size, tall, float: false, dx: 0, ox: { a: 46, f: -46 }[side] || 0, ax: 0, ay: 0, alt: 0, sx: 1, sy: 1, lean: 0, turn: 0, flip: 1, wa: undefined, pose: null, flash: 0, flashTone: '#ffffff', shake: 0, gone: 0, hide: false, front: false, trail: false, ghosts: [], ail: {}, mods: {}, stage: {}, next: {}, count: 0, last: -1e9, boost: 0, broken: false });
+    Object.assign(this, { side, i, src, x, y, w, max, size, tall, float: false, dx: 0, ox: { a: 46, f: -46 }[side] || 0, ax: 0, ay: 0, alt: 0, sx: 1, sy: 1, lean: 0, turn: 0, flip: 1, wa: undefined, pose: null, flash: 0, flashTone: '#ffffff', shake: 0, gone: 0, hide: false, front: false, trail: false, ghosts: [], ail: {}, mods: {}, stage: {}, next: {}, count: 0, last: -1e9, boost: 0, tier: 0, heat: 0, broken: false });
   }
   /** 足元の中央 */
   get cx() { return this.x + this.ox + this.ax + this.w / 2; }
@@ -45,25 +47,34 @@ const marks = (buff) => Object.fromEntries(Object.entries(buff).filter(([k]) => 
 /**
  * 戦闘の舞台を作成する。spots は、敵ごとの [足元の中央の x, y]。縦の座標は、地平線が約70、最も手前の足元が約135。
  * rows は表示する行数、foot は下端の座標（基準の画素数）。上端の座標は foot - rows になり、負の範囲には樹冠を描く
+ * known(敵, 属性) は、相性が判明しているかを返す。渡さない場合は、弱点とHPを表示しない
  */
-export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foot = 180, area = 0 } = {}) {
+export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foot = 180, area = 0, known = null } = {}) {
   const view = h('canvas', { width: W * FINE, height: rows * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false }), quiet = calm(), glare = makeGlare(view);
   // 背景。画面の揺れに備えて、周囲を MARGIN だけ広げる
   const back = h('canvas', { width: W + MARGIN * 2, height: CROWN + 180 + MARGIN * 2 }), b = back.getContext('2d'); back.width *= DOT; back.height *= DOT; b.imageSmoothingEnabled = false; b.scale(DOT, DOT); { const n = CROWN + 180, M = MARGIN; const f = bg.width / W, w = W + M * 2, B_ = back; b.drawImage(bg, 0, 0, 1, bg.height, 0, M, M, n); b.drawImage(bg, bg.width - 1, 0, 1, bg.height, W + M, M, M, n); b.drawImage(bg, 0, 0, W * f, n * f, M, M, W, n); b.drawImage(B_, 0, M * DOT, w * DOT, 1, 0, 0, w, M); b.drawImage(B_, 0, (n + M) * DOT - 1, w * DOT, 1, 0, n + M, w, M); }
 
+  const learned = (f) => weaksOf(f.e).filter((el) => known(f, el));
   const figure = (i, f, [x, y]) => { const size = f.e.size || 48, { w, h: tall } = foeBox[f.id] || { w: size * .8, h: size * .8 }; return new Unit('f', i, f, x - w / 2, y, w, f.max, size, tall); };
   const S = {
     B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows, quiet, // quiet は、揺れと閃光を抑える設定
     A: B.allies.map(({ slot, bp }, i) => Object.assign(new Unit('a', i, P[i], ...SEAT[slot], 16, derive(P[i]).hp), { slot, bp, hp: P[i].hp, tp: P[i].tp, ail: { ...P[i].ail } })),
-    F: B.foes.map((f, i) => Object.assign(figure(i, f, spots[i]), { hp: f.hp, float: !!f.e.float, shield: f.shield, guardMax: f.guardMax, broken: f.broken > 0 })),
+    F: B.foes.map((f, i) => Object.assign(figure(i, f, spots[i]), { hp: f.hp, float: !!f.e.float, shield: f.shield, guardMax: f.guardMax, broken: f.broken > 0, hud: known ? newHud(weaksOf(f.e), learned(f)) : newHud() })),
   };
   /** 強化と弱体の表示を、戦闘の状態に合わせる。mods は { 種類: 有利なら true } */
   S.modify = () => { S.A.forEach((a, i) => { a.mods = marks(B.allies[i].buff); a.stage = stages(B.allies[i].buff); }); S.F.forEach((f, i) => { f.mods = marks(B.foes[i].buff); f.stage = stages(B.foes[i].buff); }); };
+  /** 敵 u に属性 el が命中した瞬間の、弱点の表示。同じ種類の敵は、同時に判明する */
+  S.strike = (u, el) => { if (!u.hud?.weak?.includes(el)) return; u.hud.struck[el] = S.R; for (const f of S.F) if (f.src.id === u.src.id) unveil(f.hud, el); };
+  const unveil = (o, el) => { if (o.weak.includes(el) && !o.known.has(el)) { o.known.add(el); o.found[el] = S.R; } };
+  /** 弱点の表示を、戦闘の状態に合わせる。姿の変化で弱点が替わった場合と、討伐で相性が判明した場合に更新する */
+  S.survey = () => { if (known) S.F.forEach((f, i) => { f.hud.weak = weaksOf(B.foes[i].e); for (const el of learned(B.foes[i])) unveil(f.hud, el); }); };
   /** 味方 u を、枠 slot の定位置へ移す。ms が0の場合は、直ちに移す */
   S.seat = (u, slot, ms = 230) => { u.slot = slot; const [x, y] = SEAT[slot]; if (!ms) return Object.assign(u, { x, y }); u.pose = 'run'; u.trail = isFront(slot); return S.to(u, { x, y }, ms, ease.both).then(() => { u.trail = false; if (u.pose === 'run') u.pose = null; }); };
   /** 前衛の味方 */
   S.front = () => S.A.filter((a) => isFront(a.slot));
   /** 表示する行数を変更する */
+  /** 敵の足元の表示の範囲 */
+  S.badge = (u) => hudBox(u, foot);
   S.fit = (n) => { if (n === rows) return; rows = n; S.top = foot - n; view.height = n * FINE; };
   S.unit = (r) => (r.side === 'a' ? S.A : r.side === 's' ? S.Z : S.F)[r.i];
   /** 召喚獣を舞台に加える。src は battle.js の召喚獣。show が false の場合は、演出の側で hide を解除するまで表示しない */
@@ -102,10 +113,10 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
 
   /* ---- 数字と文字 ---- */
   /** 対象の頭上に、数字または文字を跳ね上げる。短い間隔で続く場合は、重ならない位置へずらす */
-  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false, dx = 0, below = false } = {}) => {
-    if (below) { u.under = S.T - (u.lastUnder ?? -9e3) < 620 ? u.under + 1 : 0; u.lastUnder = S.T; S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx)), y: Math.min(u.fy + 2, u.my + 15) + u.under % 3 * 10, digits: null, text: word(val, tone), fine: .5, labels: [], k: 1, ms: 880 }); return; } // ダメージの数字と重ならないように、下側に表示する
+  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false, dx = 0, lift = 0, below = false } = {}) => {
+    if (below) { u.under = S.T - (u.lastUnder ?? -9e3) < 620 ? u.under + 1 : 0; u.lastUnder = S.T; S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx)), y: Math.min(u.fy - 7, u.my + 13) - u.under % 3 * 9, digits: null, text: word(val, tone), fine: .5, labels: [], k: 1, ms: 880 }); return; } // ダメージの数字と重ならないように、足元の近くに表示する
     u.count = S.T - u.last < 620 ? u.count + 1 : 0; u.last = S.T; const n = u.count;
-    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + dx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
+    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + dx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - lift - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
     S.keep(340);
   };
   function drawNum(n) {
@@ -130,12 +141,12 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     if (u.hide) return; const live = u.hp > 0, stun = u.ail.stun && live, base = poseOf(u), pose = u.side === 'a' ? base : u.pose || (u.broken && live ? 'hurt' : null), rest = !u.pose && live, still = stun || u.ail.freeze || !live || u.broken && !u.pose, t = still ? 0 : now + u.i * 410, k = now / 1000 + u.i * 1.7 + (u.side === 'f' ? .8 : 0);
     u.low = base === 'kneel'; const twitch = stun && !quiet && (now + u.i * 330) % 900 < 190 ? (Math.floor(now / 33) % 2 ? .75 : -.75) : 0, hover = u.float && !stun ? Math.sin(k * 2.6) * 1.75 + 1.75 : 0;
     const sway = u.ail.poison && live && rest ? Math.sin(k * 2.1) * .055 : 0, cheer = u.pose === 'win' && u.cheer ? Math.abs(Math.sin(k * 5)) * 3 : 0, x = u.cx + twitch + (u.shake ? Math.sin(now / 11) * u.shake : 0), y = u.fy - u.alt - hover - cheer;
-    if (u.boost && live) { const r = 11 + u.boost * 3 + Math.sin(now / 90) * 1.5; glow(g, u.cx, u.my, r, '#ffb030', .3 + u.boost * .12); glow(g, u.cx, u.fy - 2, r * .8, '#fff0a0', .25 + u.boost * .08); }
+    drawAura(g, u, now);
     for (const t of u.ghosts) { const a = 1 - (S.T - t.t) / 190; if (a <= 0) continue; g.globalAlpha = a * .42; place(t.x, t.y, u); body(u, t.pose, u.side === 'a' ? TRAIL[u.src.job] || '#c8dcd0' : u.trailTone || '#a4b2a8', t.at, t.wa); g.restore(); } g.globalAlpha = 1;
     place(x, y, u, u.lean + sway); body(u, pose, null, t, u.wa);
     const tint = (tone, a) => { if (a > 0) { g.globalAlpha = Math.min(1, a); body(u, pose, tone, t, u.wa); g.globalAlpha = 1; } };
     if (!u.gone) { if (live) for (const n in u.ail) { const [tone, base, amp, speed] = AILS[n].tint; tint(tone, n === 'stun' && twitch ? .42 : base + amp * Math.sin(k * speed)); } if (live && u.broken) tint('#1c1238', .42 + .06 * Math.sin(k * 3)); if (u.side === 'a' && !isFront(u.slot)) tint('#0a1a18', .2); tint(u.flashTone, u.flash); }
-    g.restore();
+    g.restore(); drawFront(g, u, now);
   }
   function shadow(u) { if (u.hide) return; const w = u.side === 'a' ? (poseOf(u) === 'down' ? 12 : 7.5) : Math.round(u.w * .42 * (1 - u.gone * .9)), s = Math.max(2, w * (1 - Math.min(.55, u.alt / 90))); if (u.gone < 1) shade(g, u.cx, u.fy + (u.float ? 4 : -1), s); }
 
@@ -144,7 +155,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   function ailing(u) {
     if (u.hp <= 0 || u.hide || u.gone) return; const wide = u.side === 'a' ? 7 : u.w * .34, low = u.fy - u.alt;
     for (const k in u.ail) { const [big, small, make] = AIL_GRAIN[k] || []; if (make) every(u, k, u.big ? big : small, () => S.grain(make(u, wide, low))); }
-    if (u.boost) every(u, 'boost', 78 / u.boost, () => S.grain({ kind: 'streak', len: 5 + u.boost * 2, x: u.cx + rnd(-9, 9), y: u.fy + rnd(-4, 3), vy: rnd(-70, -36) - u.boost * 12, size: rnd(1, 1.6), ms: rnd(240, 460), ramp: RAMP.gold }));
+    if (u.boost) every(u, 'boost', 74 / u.boost, () => S.grain(spark(u)));
     if (u.broken) every(u, 'broken', 160, () => S.grain({ x: u.cx + rnd(-.4, .4) * u.w, y: u.top + rnd(0, u.tall * .5), vy: rnd(8, 26), gy: 60, size: rnd(1, 2), ms: rnd(300, 560), ramp: RAMP.guard }));
     if (u.mods.charge) every(u, 'charge', 80, () => S.grain({ x: u.cx + rnd(-9, 9), y: u.fy + rnd(-2, 3), vy: rnd(-60, -30), size: rnd(1, 2.5), ms: rnd(260, 480), ramp: RAMP.gold }));
     if (u.mods.enchant) every(u, 'enchant', 90, () => { const [x, y] = S.hand(u, rnd(3, 14)); S.grain({ x, y, vy: rnd(-34, -14), size: rnd(1.5, 3), end: .5, ms: rnd(180, 340), ramp: RAMP[u.infuse || 'fire'] }); });
@@ -157,13 +168,6 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
       const up = u.mods[k], name = `${up ? 'up' : 'down'}_${k}`, y0 = Math.sin(now / 300 + i * .8) * (up ? -.75 : .75), x = foe ? u.cx - (l.length - 1) * 4 + i * 8 : u.cx + 11 + Math.floor(i / 3) * 8, y = foe ? u.top - (high ? 17 : 7) : u.top + 2 + (i % 3) * 8;
       if (u.stage[k] > 1) drawPic(g, name, x, y + y0 + (up ? 3 : -3)); drawPic(g, name, x, y + y0);
     });
-  }
-  /** 敵の足元の左側に、残りのシールドの数を表示する。ブレイク中は、割れた盾と、頭上を回る星を表示する */
-  function drawShield(u, now) {
-    if (u.hp <= 0 || u.hide || u.gone || !u.guardMax) return; const x = Math.max(9, u.cx - Math.min(u.w, 90) * .5 - 1), y = Math.min(foot - 9, u.fy + 1);
-    if (u.broken) { drawPic(g, 'crack', x, y); const r = Math.min(20, 6 + u.w * .12); for (let i = 0; i < 4; i++) { const a = now / 260 + i * Math.PI / 2; drawPic(g, 'dizzy', u.cx + Math.cos(a) * r, Math.max(S.top + 5, u.top - 4) + Math.sin(a) * r * .3); } return; }
-    const pop = 1 + .5 * Math.max(0, 1 - (S.R - (u.chipped ?? -1e4)) / 180), d = [...String(u.shield)].map((n) => digit(+n, 'normal')), w = .625 * pop; drawPic(g, 'shield', x, y, 0, pop);
-    d.forEach((c, i) => g.drawImage(c, quarter(x + (i - (d.length - 1) / 2) * 5 * pop - c.width * w / 2), quarter(y - .5 - c.height * w / 2), c.width * w, c.height * w));
   }
   /** 召喚獣がとどまる残りのターン数。頭上に、小さな灯りを並べる */
   function drawTerm(u, now) { if (u.hide || u.leaving || u.gone) return; const n = u.hp, y = quarter(u.top - 5); for (let i = 0; i < n; i++) { const x = quarter(u.cx + (i - (n - 1) / 2) * 5), k = .75 + .25 * Math.sin(now / 300 - i); g.fillStyle = '#0a2420'; g.fillRect(x - 1.5, y - 1.5, 3, 3); g.globalAlpha = k; g.fillStyle = '#8cffe0'; g.fillRect(x - .75, y - .75, 1.5, 1.5); g.globalAlpha = 1; } }
@@ -181,7 +185,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     for (const t of S.ticks) if (S.T <= t.end) t.fn((S.T - t.t) / (t.end - t.t), step); S.ticks = S.ticks.filter((t) => S.T <= t.end);
     const units = [...S.F, ...S.A, ...S.Z.filter(Boolean)];
     for (const u of units) {
-      u.ox += (u.dx - u.ox) * (1 - Math.exp(-dt / 55)); if (Math.abs(u.dx - u.ox) < .1) u.ox = u.dx; if (u.side !== 'a' && step) act(u, step); ailing(u);
+      u.ox += (u.dx - u.ox) * (1 - Math.exp(-dt / 55)); if (Math.abs(u.dx - u.ox) < .1) u.ox = u.dx; if (u.side !== 'a' && step) act(u, step); warm(u, dt); ailing(u);
       if (u.trail && S.T - (u.mark || 0) > 26) { u.mark = S.T; u.ghosts.push({ x: u.cx, y: u.fy - u.alt, pose: u.side === 'a' ? poseOf(u) : u.pose, wa: u.wa, at: now + u.i * 410, t: S.T }); } u.ghosts = u.ghosts.filter((t) => S.T - t.t < 190);
     }
     for (const p of S.grains) { const s = step / 1000; p.vy += p.gy * s; const d = Math.exp(-p.drag * s); p.vx *= d; p.vy *= d; p.x += p.vx * s + (p.wave ? Math.sin((S.T - p.t) / 130 + p.ms) * p.wave * s : 0); p.y += p.vy * s; }
@@ -195,10 +199,11 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     if (on) glare.mark(); for (const e of S.fx) if (e.o.under) effect(e); for (const p of S.grains) if (p.under) grain(g, p, (S.T - p.t) / p.ms); if (on) glare.take();
     units.sort((p, q) => (p.front ? 1 : 0) - (q.front ? 1 : 0) || p.fy - q.fy); for (const u of units) drawUnit(u, now); if (area && !quiet) drift(g, area, now, S.top, foot, true);
     if (on) glare.mark(); for (const p of S.grains) if (!p.under) grain(g, p, (S.T - p.t) / p.ms); for (const e of S.fx) if (!e.o.under) effect(e); if (on) { glare.take(); g.save(); g.setTransform(FINE, 0, 0, FINE, 0, 0); glare.cast(g, 0, rows, quiet ? .5 : 1); g.restore(); }
-    for (const u of units) if (u.side === 's') drawTerm(u, now); else { drawAil(u, now); drawMods(u, now); if (u.side === 'f') drawShield(u, now); }
+    for (const u of units) if (u.side === 's') drawTerm(u, now); else { drawAil(u, now); drawMods(u, now); }
+    for (const u of units) if (u.side === 'f') drawHud(g, S, u, foot, now, dt);
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal'], [`${a.name}を消費`, 'down']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['真価', 'crit'], ['ブレイク延長', 'crit'], ['滞在延長', 'up'], ['行動遅延', 'down'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['ブースト3', 'up'], ['BP増加', 'crit'], ['庇護', 'crit'], ['身代わり', 'crit'], ...['闘気', '解析', '刻印'].flatMap((k) => [1, 2, 3].map((n) => [`${k}${n}`, k === '闘気' ? 'up' : 'down'])), ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal'], [`${a.name}を消費`, 'down']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['真価', 'crit'], ['ブレイク延長', 'crit'], ['滞在延長', 'up'], ['行動遅延', 'down'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['MAXブースト', 'weak'], ['庇護', 'crit'], ['身代わり', 'crit'], ...['闘気', '解析', '刻印'].flatMap((k) => [1, 2, 3].map((n) => [`${k}${n}`, k === '闘気' ? 'up' : 'down'])), ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
   S.modify(); return S;
 }

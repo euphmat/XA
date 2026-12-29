@@ -22,7 +22,7 @@ const RANK = { normal: [1, 1, 1, 1, 1, 1, 1], foe: [11.5, 1.5, 1.35, 1.25, 1, 20
 const SHIELD = { normal: (lv) => 2 + Math.floor(lv / 15), foe: (lv) => 6 + Math.floor(lv / 7), lord: (lv) => 9 + Math.floor(lv / 6), warden: (lv) => 6 + Math.floor(lv / 7) };
 /** 8人編成、ブレイク、ブーストを前提とした補正。HP、攻撃力（術を含む）、経験値、所持金の倍率 */
 const SCALE = {
-  hp: (lv, boss) => (boss ? 3.2 + Math.max(0, lv - 28) * .08 : lv < 16 ? 4.5 : lv < 40 ? 3.8 : 4.2),
+  hp: (lv, boss) => (boss ? 2.88 + Math.max(0, lv - 28) * .072 : lv < 16 ? 4.5 : lv < 40 ? 3.8 : 4.2),
   atk: (lv, boss) => (!boss ? 1.1 : lv < 8 ? 1.5 : lv < 40 ? 1.7 : 1.6),
   exp: (lv) => 1 + Math.min(.3, lv / 200), gold: (lv) => (lv < 20 ? 1.5 : 1.25),
 };

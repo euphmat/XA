@@ -86,6 +86,18 @@ test('ブーストすると、強化の期間が延び、最大では2段階分�
 test('発動しなかった場合と、防御や道具では、BPを消費しない', () => {
   const s = setup(EIGHT, { swordsman: { power: 1 } }), a = s.B.allies[0]; a.bp = 4; a.ref.tp = 0; s.act(a, { type: 'skill', id: 'power', target: 0, boost: 2 }); assert.equal(a.bp, 4); for (const cmd of [{ type: 'guard', boost: 3 }, { type: 'item', id: 'potion', target: 0, boost: 3 }]) { s.act(a, cmd); assert.equal(a.bp, 4, cmd.type); }
 });
+test('ブーストを使用すると、次のターンの1回だけ、BPが増加しない', () => {
+  const s = setup(EIGHT, { swordsman: { power: 1 } }), [a, b] = s.B.allies, bp = () => [a.bp, b.bp]; a.bp = b.bp = 2; s.act(a, { ...HIT, boost: 1 }); assert.ok(a.spent); assert.deepEqual(bp(), [1, 2]);
+  const [r] = of(s.pass(), 'rest'); assert.equal(r.list.find((x) => x.i === a.i).dry, true); assert.equal(r.list.find((x) => x.i === b.i).dry, undefined); assert.deepEqual(bp(), [1, 3]); assert.ok(!a.spent); s.pass(); assert.deepEqual(bp(), [2, 4], '次の次のターンからは、増加する');
+  s.act(a, { type: 'skill', id: 'power', target: 0, boost: 2 }); assert.deepEqual(bp(), [0, 4]); s.pass(); assert.deepEqual(bp(), [0, 5], '消費した数にかかわらず、増加しないのは1回'); s.pass(); assert.equal(a.bp, 1);
+});
+test('ブーストが発動しなかった場合は、次のターンもBPが増加する。後衛へ下がっても、増加しない状態は引き継ぐ', () => {
+  const s = setup(EIGHT, { swordsman: { power: 1 } }), a = s.B.allies[0]; a.bp = 2; a.ref.tp = 0; s.act(a, { type: 'skill', id: 'power', target: 0, boost: 2 }); assert.ok(!a.spent); s.pass(); assert.equal(a.bp, 3); for (const cmd of [{ type: 'guard', boost: 2 }, { type: 'item', id: 'potion', target: 0, boost: 2 }]) { a.bp = 2; s.act(a, cmd); assert.ok(!a.spent, cmd.type); }
+  a.bp = 3; s.act(a, { ...HIT, boost: 1 }); const m = s.B.allies.find((x) => x.slot === 4); [a.slot, m.slot] = [4, 0]; const was = m.bp; s.pass(); assert.equal(a.bp, 2); assert.equal(m.bp, was + 1);
+});
+test('ブーストを使用したターンでも、スキルの効果によるBPは得られる', () => {
+  const s = setup(['swordsman', null, null, null, 'dual', null, null, null], { dual: { tempo: 1 } }), [a, m] = s.B.allies; a.bp = 1; m.store.tempo = 13; s.act(a, { ...HIT, boost: 1 }); assert.ok(a.spent); assert.equal(a.bp, 1, '消費した後に、連撃の拍子で1を得る'); s.pass(); assert.equal(a.bp, 1);
+});
 
 /* ---- 習得レベルの節目 ---- */
 test('習得レベルの節目では、段数や範囲などが増え、説明に表示される', () => {

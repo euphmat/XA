@@ -24,7 +24,7 @@ const { app } = await import('../js/app.js'), { commands } = await import('../js
 function screen(last, rng = steady()) {
   const { B, line: [c] } = setup(['swordsman'], { swordsman: { power: 1 } }, ['stag'], rng), g = app.g = State.newGame(), box = new Node(); let told = null;
   if (last) g.last = { cmds: { [c.id]: last } }; g.bag = { potion: 3 };
-  const input = commands({ B, box, place: () => ({ x: 0, y: 0, w: 1, t: 1 }), onturn() {}, onpoint() {}, onboost() {}, ontrade() {}, tell: (t) => { told = t; } });
+  const input = commands({ B, box, place: () => ({ x: 0, y: 0, w: 1, t: 1 }), onturn() {}, onpoint() {}, onkeen() {}, onboost() {}, ontrade() {}, tell: (t) => { told = t; } });
   return { B, c, g, input,
     /** 味方の番の入力。k の選択肢を決定し、行動を返す。k がない場合は、選択肢だけを返す */
     async turn(k) { B.queue = [B.allies[0], B.foes[0]]; startTurn(B, rng); const order = input.ask(B.allies[0]), list = box.picks(); if (!k) return Promise.race([order, list]); list[k].on.click({ currentTarget: list[k] }); const cmd = await order; takeTurn(B, cmd, rng, g.bag); return cmd; },
@@ -59,4 +59,10 @@ test('攻撃、防御、スキル、アイテムは、「前回」から選び�
   for (const [last, text] of [[{ type: 'attack', target: 0 }, /攻撃（/], [{ type: 'guard' }, /防御$/], [{ type: 'skill', id: 'power', target: 0 }, /強撃（/], [{ type: 'item', id: 'potion', target: 0 }, /（swordsman0）/]]) {
     const s = screen(last); s.c.hp = 1; const list = await s.turn(); assert.match(s.told(list), text); assert.deepEqual(await s.turn('again'), last);
   }
+});
+
+test('操作中の味方のそばに、残りのBPと、あと何回ブーストできるかを表示する', async () => {
+  const at = async (bp) => { const s = screen(); s.B.allies[0].bp = bp; await s.turn(); return s.input; }, left = (i) => i.near.children[0].textContent, press = (i, code) => i.keys({ code }), lit = (i) => i.near.children[1].children.length;
+  const i = await at(2); assert.match(left(i), /あと2回$/); assert.ok(lit(i) >= 5); press(i, 'KeyE'); assert.match(left(i), /あと1回$/); press(i, 'KeyE'); assert.equal(left(i), 'BP不足'); press(i, 'KeyE'); assert.equal(left(i), 'BP不足', 'BPを超えて使用しない'); press(i, 'KeyQ'); assert.match(left(i), /あと1回$/);
+  const m = await at(5); assert.match(left(m), /あと3回$/); for (let k = 0; k < 3; k++) press(m, 'KeyE'); assert.equal(left(m), '最大');
 });
