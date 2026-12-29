@@ -1,8 +1,7 @@
 // 敵の足元の下側の表示。シールドの残り、HPバー、弱点の属性を、舞台の最も手前に描く
-import { img } from './gfx.js';
-import { MAP } from './icon-map.js';
 import { ELEMENT } from './elements.js';
-import { digit, drawPic, glow, quarter } from './effects.js';
+import { drawPic, glow, picture, quarter } from './effects.js';
+import { digit } from './numbers.js';
 
 /** 寸法（基準の画素数）。盾の幅、弱点の枠の一辺と間隔、HPバーの太さ、全体の高さ */
 const SHIELD = 14, TILE = 9.5, GAP = .75, BAR = 2.5, HIGH = 14;
@@ -28,11 +27,6 @@ export function hudBox(u, foot) {
 
 const cache = {}, clamp = (v) => Math.max(0, Math.min(1, v));
 const sheet = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return c; };
-/** 小さなアイコン（24ドット）を、k 倍に拡大した絵。整数倍でない場合は、大きく描いてから滑らかに縮める */
-const picture = (id, k) => (cache[`${id}${k}`] ||= (() => {
-  const [x, y] = MAP[id], up = k % 1 ? Math.ceil(k) * 2 : k, big = sheet(24 * up, 24 * up, (q) => { q.imageSmoothingEnabled = false; q.drawImage(img.icons, x * 2, y * 2, 24, 24, 0, 0, 24 * up, 24 * up); });
-  return up === k ? big : sheet(24 * k, 24 * k, (q) => { q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(big, 0, 0, 24 * k, 24 * k); });
-})());
 /** 弱点1つ分の枠。el を渡さない場合は「？」を表示する */
 const tile = (el) => (cache[`tile${el}`] ||= sheet(38, 38, (q) => {
   const tint = el ? ELEMENT[el].tint : '#76808a', f = q.createLinearGradient(0, 3, 0, 35); f.addColorStop(0, el ? '#2b323a' : '#23282e'); f.addColorStop(1, '#0c1014');
@@ -71,6 +65,6 @@ export function drawHud(g, S, u, foot, now, dt) {
     const hit = since(u.chipped, 200), last = !u.broken && u.shield === 1, beat = Math.sin(now / 150), k = 1 + hit * .4 + (last ? .05 * beat : 0), cx = x + SHIELD / 2 - .25, cy = y + HIGH / 2 - .25;
     if (u.broken) glow(g, cx, cy, 15, '#ffb030', .6 + beat * .2); else if (last) glow(g, cx, cy, 13, '#ff7a4a', .4 + .3 * beat); if (hit) glow(g, cx, cy, 17, '#bcd8ff', hit);
     g.drawImage(picture(u.broken ? 's_crack' : 's_shield', 3), cx - 9 * k, cy - 9 * k, 18 * k, 18 * k); if (u.broken) return;
-    const d = [...String(u.shield)].map((v) => digit(+v, last ? 'weak' : 'normal')), q = (d.length > 1 ? .82 : 1) * k; d.forEach((c, i) => g.drawImage(c, quarter(cx + (i - (d.length - 1) / 2) * STEP * q - c.width * q / 2), quarter(cy - .5 - c.height * q / 2), c.width * q, c.height * q));
+    const d = [...String(u.shield)].map((v) => digit(+v, last ? 'weak' : 'normal')), q = (d.length > 1 ? .82 : 1) * k; d.forEach((c, i) => g.drawImage(c, quarter(cx + (i - (d.length - 1) / 2) * STEP * q - c.width * q / 4), quarter(cy - .5 - c.height * q / 4), c.width * q / 2, c.height * q / 2));
   }
 }

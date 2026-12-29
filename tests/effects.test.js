@@ -19,7 +19,7 @@ globalThis.document = { createElement: element, getElementById: element }; globa
 const { img } = await import('../js/gfx.js'); Object.assign(img, { icons: { width: 832, height: 832 } });
 const E = await import('../js/effects.js'), { MAP } = await import('../js/icon-map.js'), { tones, fbm, paint } = await import('../js/paint.js');
 // 引数が (g, x, y, t, ...) の形ではない補助の関数
-const HELPERS = new Set(['clamp', 'mix', 'quarter', 'dot', 'disc', 'glow', 'line', 'jag', 'streak', 'puffs', 'grain', 'digit', 'word', 'drawPic', 'crackle', 'elemFx']);
+const HELPERS = new Set(['clamp', 'mix', 'quarter', 'dot', 'disc', 'glow', 'line', 'jag', 'streak', 'puffs', 'grain', 'picture', 'drawPic', 'crackle', 'elemFx']);
 const OPTIONS = { prop: { id: Object.keys(MAP)[0] }, orbits: { ramps: [E.RAMP.fire, E.RAMP.ice, E.RAMP.volt] }, rainbow: { x1: 90, y1: 70, ramps: [E.RAMP.fire, E.RAMP.ice, E.RAMP.volt] }, arrow: { ramp: E.RAMP.gold }, guillotine: { floor: 150 } };
 
 for (const file of ['effects', 'arts', 'arts-grand', 'elem-fx', 'arts-hunt', 'arts-soul']) test(`${file}.js の効果は、始まりから終わりまで正しく描ける`, async () => {
