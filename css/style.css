@@ -107,7 +107,7 @@ button.prompt { position: absolute; left: 50%; bottom: calc(var(--low) + 288px +
 .page > .body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); } .page > .head > * { flex: none; }
 .foot-bar { flex: none; height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 4px; font-size: var(--t4); color: var(--sub); }
 .tips { display: flex; gap: 20px; font-size: var(--t4); color: var(--sub); white-space: nowrap; } .tips > span { display: flex; align-items: center; gap: 7px; } .foot-bar .tips { margin-left: auto; }
-.codex-tabs { overflow-x: auto; scrollbar-width: none; } .codex-tabs .row { gap: 6px; } .codex-tabs button.tab { flex: none; padding: 4px 12px; font-size: var(--t4); }
+.codex-tabs .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } .codex-tabs button.tab { padding: 4px 6px; font-size: var(--t4); white-space: nowrap; }
 
 /* ---- 勝利後 ---- */
 .spoils { position: absolute; inset: 0; background: rgba(8, 12, 14, .55); }

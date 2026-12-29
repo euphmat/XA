@@ -165,8 +165,8 @@ test('装備によるLvの加算は、習得済みのスキルだけに働き、
     if (lack > 1) { lift(c, key, lack - 1); assert.equal(canLearn(c, id), false, `${id}：加算が1不足`); }
     lift(c, key, lack); assert.deepEqual(needs(c, id).filter((x) => x.gear).map((x) => [x.id, x.now]), [[key, need]]); assert.ok(learn(c, id), `${id}：加算あり`); assert.ok(readyOf(c).includes(id)); assert.equal(skillLevel(c, id), 1);
     // 装備を外すと使用できなくなり、習得した内容とSPは変わらない。再び装着すると使用できる
-    const was = copy([c.skills, c.sp]), had = readyOf(c); bare(c); assert.ok(!readyOf(c).includes(id) && !usableSkills(c).includes(id)); assert.equal(skillLevel(c, id), 0); assert.equal(derive(c).rank[id] || 0, 0); assert.match(changeText(c, had), /使用できません。$/); assert.equal(canLearn(c, id), false); assert.deepEqual(copy([c.skills, c.sp]), was);
-    const less = readyOf(c); lift(c, key, lack); assert.ok(readyOf(c).includes(id)); assert.match(changeText(c, less), /使用できます。$/); assert.equal(c.sp + Object.values(c.skills).reduce((a, b) => a + b, 0), sum);
+    const was = copy([c.skills, c.sp]), had = readyOf(c); bare(c); assert.ok(!readyOf(c).includes(id) && !usableSkills(c).includes(id)); assert.equal(skillLevel(c, id), 0); assert.equal(derive(c).rank[id] || 0, 0); assert.match(changeText(c, had), /使えません。$/); assert.equal(canLearn(c, id), false); assert.deepEqual(copy([c.skills, c.sp]), was);
+    const less = readyOf(c); lift(c, key, lack); assert.ok(readyOf(c).includes(id)); assert.match(changeText(c, less), /使えます。$/); assert.equal(c.sp + Object.values(c.skills).reduce((a, b) => a + b, 0), sum);
     // SPで条件を満たした後は、装備を外しても使用できる
     while (c.skills[key] < need) assert.ok(learn(c, key)); bare(c); assert.ok(readyOf(c).includes(id));
   }
