@@ -32,7 +32,7 @@ const none = (text) => h('p', { class: 'sub', style: 'padding:8px 12px', text })
 export function openMenu({ list, field = false, home, onclose }) {
   const g = app.g; let cur = 'item', inside = false, at = '', who = list[0], part = 'weapon', stage = null;
   const nav = h('div', { class: 'list', style: 'gap:8px' }), crew = h('div', { class: 'list', style: 'gap:8px' }), body = h('div', { class: 'body mbody' }), hint = h('span'), foot = h('div', { class: 'tips' }), purse = h('div', { class: 'row', style: 'gap:22px' });
-  const vol = volumeRow(), tell = (t) => () => { hint.textContent = t; };
+  const vols = [volumeRow('bgm'), volumeRow()], tell = (t) => () => { hint.textContent = t; };
   const end = () => { close(); onclose?.(); };
 
   /** 右側へ移る、または左側へ戻る */
@@ -139,7 +139,7 @@ export function openMenu({ list, field = false, home, onclose }) {
     return [
       sec('冒険の記録'), h('div', { class: 'facts' }, cell('m_title', '経過日数', `${g.day}日目`), cell('m_gold', '所持金', `${g.gold}G`), cell('m_stairs', '到達した階', `地下${g.depth}階`), cell('m_reg', '登録した冒険者', `${g.roster.length}/${S.ROSTER_MAX}人`), cell('m_quest', '達成した依頼', `${done}/${all}件`), cell('m_equip', '所持している装備', `${g.gear.length}/${S.STASH_MAX}点`), cell('s_cut', '倒した魔物', `${kills}体`), cell('s_ko', '討伐した強敵', `${big.filter((k) => g.kills[k]).length}/${big.length}種`)),
       sec('地図の踏破率'), h('div', { class: 'list', style: 'gap:12px;padding:4px 10px' }, Object.values(AREAS).filter((a) => a.from <= g.depth).map((a) => h('div', { class: 'row', style: 'font-size:18px;gap:14px' }, h('span', { style: 'width:150px', text: a.name }), h('div', { class: 'grow', style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:12px' }, Array.from({ length: 5 }, (_, i) => a.from + i).map((n) => { const v = n <= g.depth ? S.mapRate(g, n) : 0; return h('div', { style: n <= g.depth ? '' : 'opacity:.4' }, h('div', { class: 'row sp', style: 'font-size:15px;line-height:1.4' }, `地下${n}階`, h('span', { class: 'gold', text: n <= g.depth ? `${v}%` : '－' })), bar(v, 100, 'exp')); }))))),
-      sec('設定'), h('div', { class: 'list vol', style: 'gap:10px;justify-content:start' }, vol.node, swap),
+      sec('設定'), h('div', { class: 'list vol', style: 'gap:10px;justify-content:start' }, ...vols.map((v) => v.node), swap),
       h('p', { class: 'sub', style: 'padding:0 10px' }, S.canSave() ? '進行状況は、行動のたびに自動で保存されます。ブラウザーを閉じても、続きから再開できます。' : 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。'),
     ];
   }
@@ -154,7 +154,7 @@ export function openMenu({ list, field = false, home, onclose }) {
   open(box, {
     back: () => { if (!inside) return end(); if (stage === 'stock') { stage = null; body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); return; } enter(false); },
     resume: () => { store(); draw(); },
-    keys: (e) => { if (e.code === 'PadX') { end(); se('back'); return true; } if (inside && cur === 'record' && vol.keys(e)) return true; if (!inside && (e.code === 'ArrowRight' || e.code === 'KeyD') && !e.repeat) { nav.querySelector(`[data-k="${cur}"]`)?.click(); return true; } return false; },
+    keys: (e) => { if (e.code === 'PadX') { end(); se('back'); return true; } if (inside && cur === 'record' && vols.some((v) => v.keys(e))) return true; if (!inside && (e.code === 'ArrowRight' || e.code === 'KeyD') && !e.repeat) { nav.querySelector(`[data-k="${cur}"]`)?.click(); return true; } return false; },
   });
   see('item'); draw(); enter(false);
 }

@@ -15,7 +15,7 @@ const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'get
 const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
 globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
 const { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
-const sheet = (w, h) => ({ width: w, height: h }); Object.assign(img, { weapons: sheet(192, 4096), bg_battle: sheet(640, 600), hero: Object.fromEntries(Object.keys(JOBS).map((k) => [k, sheet(2048, 192)])), foe: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, sheet((e.size || 48) * 18, (e.size || 48) * 2)])) });
+const sheet = (w, h) => ({ width: w, height: h }); Object.assign(img, { weapons: sheet(192, 4096), back: { battle_1: sheet(640, 600) }, hero: Object.fromEntries(Object.keys(JOBS).map((k) => [k, sheet(2048, 192)])), foe: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, sheet((e.size || 48) * 18, (e.size || 48) * 2)])) });
 
 const team = (lv = 8) => {
   const g = State.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
