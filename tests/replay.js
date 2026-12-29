@@ -5,6 +5,7 @@ import { SPIRITS } from '../js/spirits.js';
 import { SKILLS, ENEMIES, JOBS } from '../js/data.js';
 import { derive } from '../js/chars.js';
 import { listen } from '../js/sound.js';
+import { SOUNDS } from '../js/sounds.js';
 
 /* ---- 画面の代用品。描画の命令は受け流す ---- */
 const CALLS = { getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) };
@@ -25,7 +26,7 @@ export async function run(P, B, ev, before) {
   const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; for (const z of before.z) S.enlist(z); for (const id of before.traps) S.lay(id); S.A.forEach((a, i) => { const { slot, ...o } = before.a[i]; Object.assign(a, o); S.seat(a, slot, 0); }); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
   const heard = []; listen((n) => heard.push(n)); let end = false, fail = null, t = 1000; playTurn(S, ev, { say() {}, status() {}, nameOf: () => '' }).then(() => { end = true; }, (e) => { fail = e; });
   for (let n = 0; n < 6000 && !end && !fail; n++) { S.frame(t += 1000 / 60); await null; await null; await null; await null; } if (fail) throw fail; assert.ok(end, '再生が終了しない');
-  for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } listen(null); return { S, shown, heard };
+  for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } listen(null); assert.deepEqual([...new Set(heard)].filter((n) => !SOUNDS[n]), [], '未定義の効果音'); return { S, shown, heard };
 }
 export const start = (P, B) => ({ a: P.map((c, i) => ({ hp: c.hp, bp: B.allies[i].bp, slot: B.allies[i].slot, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, shield: f.shield, broken: !!f.broken, ail: { ...f.ail } })), z: B.spirits.map((z) => ({ ...z })), traps: B.traps.map((t) => t.id) });
 

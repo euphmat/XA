@@ -14,7 +14,7 @@ const dir = new URL('../js/', import.meta.url), code = readdirSync(dir, { recurs
 test('音名から、正しい周波数を求める', () => { assert.equal(hz('A4'), 440); assert.ok(Math.abs(hz('C4') - 261.626) < .01); assert.ok(Math.abs(hz('Eb4') - 311.127) < .01); });
 
 test('画面で指定している効果音は、すべて定義済みで、使用しない定義も残っていない', () => {
-  const direct = [...code.matchAll(/\b(?:se|snd|orElse|later)\([^()]*?'([a-z]+\d?)'/g), ...code.matchAll(/\bse: '([a-z]+)'/g)].map((m) => m[1]); assert.ok(direct.length > 80);
+  const direct = [...code.matchAll(/\b(?:se|snd|orElse|later)\([^()]*?'([a-z]+\d?)'/g), ...code.matchAll(/\b(?:se|snd)\([^()',]*\? '[a-z]+\d?' : '([a-z]+\d?)'/g), ...code.matchAll(/\bse: '([a-z]+)'/g)].map((m) => m[1]); assert.ok(direct.length > 80);
   assert.deepEqual([...new Set(direct)].filter((k) => !SOUNDS[k]), []);
   assert.deepEqual(Object.keys(SOUNDS).filter((k) => !new RegExp(`'${k}'`).test(code)), []);
 });

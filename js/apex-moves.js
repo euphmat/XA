@@ -148,7 +148,7 @@ export const LOOKS = {
   },
   /** 獣の爪が、素早く2度、間を置いてもう1度裂く */
   async claw({ S, u, k, n, R, go }) {
-    if (await k.at(0, 60)) go(); for (let i = 0; i < n; i++) k.on(i, (t, l) => { const end = i === n - 1, a = i % 2 ? 40 : 140; for (const v of l) { S.show(claws, [v.cx, v.my], end ? 420 : 300, { r: end ? 36 : 25, n: end ? 4 : 3, a, ramp: R(i) }); S.burst(...at(v), end ? 12 : 6, { a: i % 2 ? 210 : -30, fan: 60, v: [70, 210], kind: 'streak', len: 8, ramp: R(i) }); } snd(end ? 'gash' : 'claw', t, { rate: 1.15 - (end ? .2 : 0), v: .8 }); });
+    if (await k.at(0, 60)) go(); for (let i = 0; i < n; i++) k.on(i, (t, l) => { const end = i === n - 1, a = i % 2 ? 40 : 140; for (const v of l) { S.show(claws, [v.cx, v.my], end ? 420 : 300, { r: end ? 36 : 25, n: end ? 4 : 3, a, ramp: R(i) }); S.burst(...at(v), end ? 12 : 6, { a: i % 2 ? 210 : -30, fan: 60, v: [70, 210], kind: 'streak', len: 8, ramp: R(i) }); } snd(end ? 'gash' : 'cut', t, { rate: 1.15 - (end ? .2 : 0), v: .8 }); });
     if (n > 1 && await k.at(n - 1, 190)) { u.pose = 'ready'; S.to(u, { wa: 60, lean: -.1 }, 100); snd('growl', k.main, { rate: 1.5, v: .5 }); } if (n > 1 && await k.at(n - 1, 60)) go();
   },
   /** 魂が使用者を離れ、弧を描いて敵を打つ */
