@@ -31,7 +31,7 @@ test('種類は、値、色、大きさから決まる', () => { assert.deepEqua
 const stage = () => { const S = { R: 0, top: 0, quiet: false }, N = makeNumbers(S, 320); return { S, N, hit: (u, val, o = {}) => N.push(u, val, { x: u.x, y: u.y, floor: 14, kind: kindOf(val, o.tone || 'normal', o.big), tone: 'normal', elem: 'fire', lead: 'fire', ...o }), wait: (ms) => { for (let t = 0; t < ms; t += 16) { S.R += 16; N.draw(context()); } } }; };
 const cross = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y + a.low > b.y - b.up && a.y - a.up < b.y + b.low;
 test('同じ対象に続けて命中しても、数字は重ならず、最新の数字が対象の最も近くに残る', () => {
-  for (const gap of [32, 70, 130, 260]) for (const o of [{}, { tone: 'weak', labels: [['弱点', 'weak']] }, { tone: 'crit', big: true, labels: [['会心', 'crit'], ['弱点', 'weak']] }]) {
+  for (const gap of [32, 70, 130, 260]) for (const o of [{}, { tone: 'weak', labels: [['弱点', 'weak']] }, { tone: 'crit', big: true, labels: [['クリティカル', 'crit'], ['弱点', 'weak']] }]) {
     const { S, hit, wait } = stage(), u = { side: 'f', x: 90, y: 96 }; for (let i = 0; i < 12; i++) { hit(u, 1234 + i * 777, { ...o, x: 90 + [0, 4, -4][i % 3] }); wait(gap); const l = S.nums.filter((n) => n.end - S.R > 260); assert.equal(l.at(-1)?.y ?? 96, 96); l.forEach((a, j) => l.slice(j + 1).forEach((b) => assert.ok(!cross(a, b), `間隔${gap}`))); assert.ok(l.filter((n) => n.tags.length).length <= 1); }
   }
 });

@@ -78,7 +78,7 @@ export function makeRite(K) {
     if (!foes().length || !alive(a)) return; const base = baseOf(s, lv) * k, whole = s.target === 'foes', plan = APEX[id], to = plan.to || (whole ? 'foes' : 'foe');
     const main = whole && to === 'foe' ? [...foes()].sort((p, q) => q.hp - p.hp)[0] : foeTarget(target), x = gather(a, plan, main), hits = x.h || [], magic = ['magic', 'summon'].includes(s.type) || !s.power && a.d.mat > a.d.atk, elem = x.cycle?.[0] || x.el || s.elem || JOBS[a.d.job].elem;
     const pick = () => { if (to === 'foes') return foes(); if (to === 'any') return [rng.pick(foes())]; if (to === 'rest') { const l = foes().filter((f) => f !== main); return l.length ? l : [main].filter(alive); } return [alive(main) ? main : foes()[0]]; };
-    push('act', { ...at(a), kind: 'cast', move: 'apex', apex: id, look: x.look, name: `真価「${x.name}」`, elem, all: to === 'foes', score: true, steps: hits.length, ...(x.cycle ? { cycle: x.cycle } : {}), ...(hits.length || x.weaken ? { target: at(main) } : { support: true }) });
+    push('act', { ...at(a), kind: 'cast', move: 'apex', apex: id, look: x.look, name: `MAXボーナス「${x.name}」`, elem, all: to === 'foes', score: true, steps: hits.length, ...(x.cycle ? { cycle: x.cycle } : {}), ...(hits.length || x.weaken ? { target: at(main) } : { support: true }) });
     const seen = new Set(), stats = { target: to === 'foes' ? 'foes' : 'foe', pierce: x.pierce, crit: x.crit, execute: x.execute }; let sum = 0;
     const blow = (f, pct, el, hit) => strike(a, f, { power: base * pct / 100, elem: el, magic, s: stats, lv, hit });
     hits.forEach((pct, i) => { tag(i); const el = x.cycle ? x.cycle[i % x.cycle.length] : x.el || s.elem || JOBS[a.d.job].elem; if (foes().length) for (const f of pick()) if (f && alive(f)) { const got = blow(f, pct, el, i); if (got) { sum += got; seen.add(f); taint(a, f, el); } } });
@@ -96,7 +96,7 @@ export function makeRite(K) {
     if (x.again && !a.sped && alive(a) && foes().length) { a.sped = a.extra = true; B.queue.splice(1, 0, a); push('again', at(a)); }
     tag();
     if (x.serve) for (const sp of spiritsOf(a)) if (foes().length) serve(sp, lingering(sp) * x.serve);
-    const m = mateOf(a), f = alive(main) ? main : foes()[0]; if (x.mate && m && alive(m) && f) { push('act', { ...at(m), kind: 'attack', name: '真価の連携', target: at(f), rear: true }); strike(m, f, { power: x.mate, elem: JOBS[m.d.job].elem, magic: m.d.mat > m.d.atk, auto: true }); }
+    const m = mateOf(a), f = alive(main) ? main : foes()[0]; if (x.mate && m && alive(m) && f) { push('act', { ...at(m), kind: 'attack', name: 'MAXボーナスの連携', target: at(f), rear: true }); strike(m, f, { power: x.mate, elem: JOBS[m.d.job].elem, magic: m.d.mat > m.d.atk, auto: true }); }
     if (x.spring && B.traps.length && foes().length) K.spring(alive(main) ? main : foes()[0]);
   };
   return { fuse, apex, play };

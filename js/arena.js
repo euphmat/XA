@@ -203,6 +203,6 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     numbers.draw(g);
   };
-  prime(['弱点耐性会心不屈治療復帰外れ回避再行動無効全能力上昇低下属性付与ブレイク延長真価滞在行動遅延MAXブースト0123456789庇護身代わり受け流し闘気解析刻印最大解除を消費宣告残りBP増加', ...Object.values(AILS).map((a) => a.name), ...Object.values(MODS).flatMap((m) => [m.up, m.down || ''])]); // 戦闘中の遅れを防ぐ
+  prime(['弱点耐性クリティカル不屈治療復活外れ回避再行動無効能力アップダウン属性ブレイク延長MAXボーナス召喚行動遅れブースト0123456789ラストガード身代わりパリィオーラアナライズマーク最大解除を消費宣告残りBP', ...Object.values(AILS).map((a) => a.name), ...Object.values(MODS).flatMap((m) => [m.up, m.down || ''])]); // 戦闘中の遅れを防ぐ
   S.modify(); return S;
 }
