@@ -11,6 +11,8 @@ const TONE = [null,
 /** 選択中の背景の暗さ、浮き上がる高さ */
 const DIM = [0, .16, .27, .4], LIFT = [0, 0, 0, 3];
 const POSE = [null, 'ready', 'ready', 'rise'];
+/** 闘気の高さ。少し浮く間は地面に残し、高く跳んだ時は体に追従する */
+const up = (alt, f) => Math.max(alt * f, alt - 9);
 /** 闘気の強さ（0〜3）を、段階に向けて滑らかに変える。描画の前に、毎フレーム呼び出す */
 export function warm(u, dt) { const to = u.hp > 0 && !u.hide ? u.boost : 0; if (to) u.tier = to; u.heat = (u.heat || 0) + (to - (u.heat || 0)) * (1 - Math.exp(-dt / (to ? 60 : 110))); if (!to && u.heat < .03) u.heat = 0; }
 
@@ -18,14 +20,14 @@ export function warm(u, dt) { const to = u.hp > 0 && !u.hide ? u.boost : 0; if (
 function gems(g, u, now, near) {
   const n = u.tier, r = 12 + n * 1.5, tone = TONE[n], k = Math.min(1, u.heat);
   for (let i = 0; i < n; i++) {
-    const a = now / 420 + i * Math.PI * 2 / n, s = Math.sin(a); if ((s > 0) !== near) continue; const x = quarter(u.cx + Math.cos(a) * r), y = quarter(u.fy - 6 - u.alt * .5 + s * r * .3), h = (2.6 + s * .5) * k;
+    const a = now / 420 + i * Math.PI * 2 / n, s = Math.sin(a); if ((s > 0) !== near) continue; const x = quarter(u.cx + Math.cos(a) * r), y = quarter(u.fy - 6 - up(u.alt, .5) + s * r * .3), h = (2.6 + s * .5) * k;
     lit(g, () => glow(g, x, y, 6, tone.halo, .8 * k)); for (const [m, c] of [[1.35, '#2a0c08'], [1, tone.ramp[1]], [.5, '#ffffff']]) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - h * m * 1.35); g.lineTo(x + h * m, y); g.lineTo(x, y + h * m * 1.35); g.lineTo(x - h * m, y); g.fill(); }
   }
 }
 /** 炎の形の闘気。縁が明るく、内側は透ける。front は、体の手前で裾だけを薄く重ねる */
 function plume(g, u, now, front) {
   const { heat } = u, k = Math.min(1, heat), high = 30 + heat * 8, tall = front ? 13 + heat * 2 : high, half = 10 + heat * 2.4, { ramp } = TONE[u.tier], t = now / 1000, seed = u.i * 3.7;
-  lit(g, () => paint(g, u.cx - half, u.fy + 4 - u.alt * .4 - tall, half * 2, tall, tones(ramp, { steps: 7, fade: .42, top: front ? .5 : .8 }), (X, Y) => {
+  lit(g, () => paint(g, u.cx - half, u.fy + 4 - up(u.alt, .4) - tall, half * 2, tall, tones(ramp, { steps: 7, fade: .42, top: front ? .5 : .8 }), (X, Y) => {
     const x = Math.abs(X - half) / half, y = (tall - Y) / high, big = fbm(X / 9 + seed, y * high / 17 + t * 1.9), fine = fbm(X / 4 + seed + 9, y * high / 8 + t * 3.4), base = Math.min(1, y * high / 7);
     const wide = Math.sqrt(1 - (1 - base) ** 2) * (.96 - y * .2), d = wide * (.42 + .95 * big) - x - Math.max(0, y - .42) * 1.25 * (1.35 - big) - Math.max(0, y - .78) * 3.4; if (d <= 0) return 0;
     const v = (d < .13 ? d / .13 : Math.max(.3, 1 - (d - .13) * 1.9)) * (.62 + .6 * fine) * (1 - y * .35) * k; return Math.min(1, front ? v * (1 - Math.min(1, y * high / tall)) * 1.1 : v);
