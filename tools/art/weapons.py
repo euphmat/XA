@@ -1,4 +1,4 @@
-# 武器：手の位置を中心(16,16)とし、斜め上・左向き・真上の3方向を描く
+# 手に持つ武器：手の位置を中心(16,16)とし、斜め上・左向き・真上の3方向を描く。画像（assets/weapons.png）は1単位を2ドットとし、64×64 の枠を横に3つ並べる
 from PIL import Image
 def col(h): return tuple(int(h[i:i+2],16) for i in(1,3,5))+(255,)
 WOOD=('#8a5a34','#5d3622');GOLD=('#f2c65c','#a0651f')
@@ -47,18 +47,18 @@ def weapon(k,d):
         if 0<=x<32 and 0<=y<32: im.putpixel((x,y),col(c))
     return im
 if __name__=='__main__':
-    from poses import P,K,pose
-    A=Image.new('RGBA',(len(K)*24,4*24))
-    for r,j in enumerate(P):
-        for c,k in enumerate(K): s=pose(j,k);A.paste(s,(c*24,r*24+24-s.height))
-    import json
+    import json,os
     from held import H,held
-    A.save('../../assets/allies.png');names=[*KINDS,*H];W=Image.new('RGBA',(96,32*len(names)))
-    for r,k in enumerate(names):
-        for c,d in enumerate(('diag','left','up')): W.paste((held if k in H else weapon)(k,d),(c*32,r*32))
-    W.save('../../assets/weapons.png')
-    # 素体の id と、画像上の行の対応。1〜3は素材ごとの絵、その他は held.py の絵。流用の割り当ては、アイコンと共通（gear_icons.py の HEIR）
+    from engine import twice
+    names=[*KINDS,*H];D3=os.path.join(os.path.dirname(os.path.abspath(__file__)),'held3d') # held3d/＜id＞.png（model/item.py が出力した立体の絵）がある武器は、その絵を使用する
+    # 素体の id と、描く関数の番号の対応。1〜3は素材ごとの絵、その他は held.py の絵。流用の割り当ては、アイコンと共通（gear_icons.py の HEIR）
     from gear_icons import HEIR
     art={**{t+str(i+1):f'{t}_{l}' for t in('sword','mace','staff','knife') for i,l in enumerate(('iron','fang','jade'))},**{u:t+'_relic' for u,t in(('gale','sword'),('warden','mace'),('firefly','staff'),('dew','knife'))},**{k:k for k in H}}
     row={k:names.index(v) for k,v in {**{k:v for k,v in art.items() if k not in{*HEIR,*HEIR.values()}},**{k:art[v] for k,v in HEIR.items() if v in art}}.items()}
-    open('../../js/weapon-map.js','w').write('// tools/art/weapons.py が出力した、assets/weapons.png 上の行。手作業では変更しない\nexport const WEAPON_ROW = '+json.dumps(row,separators=(',',':'))+';\n');print(len(names),row)
+    ids=[*row,*sorted(f[:-4] for f in os.listdir(D3) if f[:-4] not in row)];W=Image.new('RGBA',(192,64*len(ids)))
+    for r,k in enumerate(ids):
+        if os.path.exists(f'{D3}/{k}.png'): W.paste(Image.open(f'{D3}/{k}.png').convert('RGBA'),(0,r*64));continue
+        n=names[row[k]]
+        for c,d in enumerate(('diag','left','up')): W.paste(twice((held if n in H else weapon)(n,d)),(c*64,r*64))
+    W.save('../../assets/weapons.png',optimize=True)
+    open('../../js/weapon-map.js','w').write('// tools/art/weapons.py が出力した、assets/weapons.png 上の行。手作業では変更しない\nexport const WEAPON_ROW = '+json.dumps({k:r for r,k in enumerate(ids)},separators=(',',':'))+';\n');print(len(ids))

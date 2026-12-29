@@ -25,9 +25,9 @@ export async function playTurn(S, ev, ui) {
     const c = {
       S, u, act, ui, beats: seg.beats, count: seg.beats.length, chain: same(prev, act), target: (i = 0) => (seg.beats[i]?.side ? S.unit(seg.beats[i]) : act.target ? S.unit(act.target) : null),
       /** i 番目の命中を反映する */
-      hit(i = 0, o = {}) { const b = seg.beats[i]; if (!b || b.done) return; b.done = true; done++; applyBeat(S, b, u, act, ui, o); },
+      hit(i = 0, o = {}) { const b = seg.beats[i]; if (!b || b.done) return; b.done = true; done++; if (u.side === 'f' && u.pose === 'wind') u.pose = 'hit'; applyBeat(S, b, u, act, ui, o); },
     };
-    u.front = true; await (MOVES[act.skill || act.move] || MOVES[act.kind] || MOVES.wait)(c);
+    u.front = true; if (u.side === 'f' && act.kind !== 'wait' && act.kind !== 'stun') u.pose = 'wind'; await (MOVES[act.skill || act.move] || MOVES[act.kind] || MOVES.wait)(c);
     for (let i = 0; done < seg.beats.length && i < seg.beats.length; i++) if (!seg.beats[i].done) { c.hit(i); await S.wait(260); } // 動きの側で扱わなかった分も、必ず表示する
     if (!same(act, next)) home(S, u); await S.wait(130); u.front = false; await S.settle(same(act, next) ? 260 : 60);
   }
@@ -63,8 +63,8 @@ function damage(S, u, e, by, act, o) {
 }
 /** のけぞり */
 async function wince(S, u, n, away, toss = 0) {
-  const id = u.wince = (u.wince || 0) + 1, small = u.w > 40 ? .4 : 1; u.shake = Math.min(1.5, n * .2); if (u.side === 'a') u.pose = 'hurt'; S.to(u, { dx: away * n * small, lean: -.09 * small, sx: .94, sy: 1.05 }, 45); if (toss) S.to(u, { alt: toss }, 150).then(() => S.to(u, { alt: 0 }, 190, ease.in));
-  await S.wait(150); if (u.wince !== id) return; u.shake = 0; S.to(u, { lean: 0, sx: 1, sy: 1 }, 130); await S.wait(110); if (u.wince !== id) return; S.to(u, { dx: 0 }, 160); if (u.side === 'a' && u.pose === 'hurt') u.pose = null;
+  const id = u.wince = (u.wince || 0) + 1, small = u.big ? .4 : 1; u.shake = Math.min(1.5, n * .2); if (u.side === 'a' || !u.front) u.pose = 'hurt'; S.to(u, { dx: away * n * small, lean: -.09 * small, sx: .94, sy: 1.05 }, 45); if (toss) S.to(u, { alt: toss }, 150).then(() => S.to(u, { alt: 0 }, 190, ease.in));
+  await S.wait(150); if (u.wince !== id) return; u.shake = 0; S.to(u, { lean: 0, sx: 1, sy: 1 }, 130); await S.wait(110); if (u.wince !== id) return; S.to(u, { dx: 0 }, 160); if (u.pose === 'hurt') u.pose = null;
 }
 /** 強化と弱体。名称を表示し、上向き（下向き）の光を走らせる */
 function modify(S, u, mods) {
@@ -79,7 +79,7 @@ function dodge(S, u, e, by) {
   snd('evade', u); S.num(u, '回避', { tone: 'up' }); u.trail = true; const id = u.wince = (u.wince || 0) + 1, y = by ? 1 : 0; S.to(u, { dx: u.side === 'a' ? 13 : -13, alt: 5 + y }, 90).then(async () => { await S.wait(130); u.trail = false; if (u.wince === id) S.to(u, { dx: 0, alt: 0 }, 150); }); S.dust(u.cx - 4, u.fy, 4); S.show(gust, u, 260, { ramp: RAMP.jade });
 }
 async function perish(S, u) {
-  if (u.side === 'f') { S.keep(420); await S.wait(110); snd('vanish', u, { rate: u.w > 40 || S.B.foes[u.i].e.boss ? .7 : 1 }); u.ail = {}; S.to(u, { gone: 1.06 }, 560, ease.line).then(() => { u.hide = true; }); S.during(420, (t) => { if (Math.random() < .7) S.grain({ x: u.cx + rnd(-.4, .4) * u.w, y: u.fy - u.tall * (1 - t) + rnd(-4, 4), vx: rnd(-8, 8), vy: rnd(-46, -14), size: rnd(1, 2.5), ms: rnd(300, 620), ramp: RAMP.jade }); }); return; }
+  if (u.side === 'f') { S.keep(420); u.pose = 'hurt'; u.wince = (u.wince || 0) + 1; await S.wait(110); snd('vanish', u, { rate: u.big || S.B.foes[u.i].e.boss ? .7 : 1 }); u.ail = {}; S.to(u, { gone: 1.06 }, 560, ease.line).then(() => { u.hide = true; }); S.during(420, (t) => { if (Math.random() < .7) S.grain({ x: u.cx + rnd(-.4, .4) * u.w, y: u.fy - u.tall * (1 - t) + rnd(-4, 4), vx: rnd(-8, 8), vy: rnd(-46, -14), size: rnd(1, 2.5), ms: rnd(300, 620), ramp: RAMP.jade }); }); return; }
   S.keep(520); snd('collapse', u); u.wince = (u.wince || 0) + 1; u.shake = 0; u.pose = 'hurt'; await S.wait(170); u.pose = 'kneel'; await S.wait(190); u.ail = {}; u.pose = null; S.to(u, { dx: 0, lean: 0, sx: 1, sy: 1 }, 100); S.dust(u.cx, u.fy, 7); S.shake(1);
 }
 /** 状態異常にかかった瞬間 */
@@ -136,7 +136,7 @@ export const MOVES = {
   },
   async ice(c) {
     const { S, u } = c; await chant(c, RAMP.ice, 380); release(S, u); S.light('#bfe6ff', .16, 260); S.during(480, () => { for (let j = 0; j < 2; j++) S.grain({ kind: 'puff', x: rnd(20, 200), y: rnd(98, 134), vx: rnd(-70, -30), size: rnd(2, 4.5), ms: rnd(260, 520), ramp: RAMP.ice, under: true }); }); await S.wait(120);
-    for (let i = 0; i < c.count; i++) { const t = c.target(i); S.show(spikes, [t.cx, t.fy], 620, { h: t.tall * .7 + 14, w: t.w * .42, n: t.w > 40 ? 10 : 6 }); S.dust(t.cx, t.fy, 5, { ramp: RAMP.ice }); await S.wait(75); c.hit(i, { heavy: .4 }); S.wait(360).then(() => { snd('shatter', t); S.burst(t.cx, t.my + 4, 18, { v: [30, 110], gy: 190, ms: [300, 620], ramp: RAMP.ice, size: [1.5, 3.5] }); }); await S.wait(95); } lift(S); await S.wait(300);
+    for (let i = 0; i < c.count; i++) { const t = c.target(i); S.show(spikes, [t.cx, t.fy], 620, { h: t.tall * .7 + 14, w: t.w * .42, n: t.big ? 10 : 6 }); S.dust(t.cx, t.fy, 5, { ramp: RAMP.ice }); await S.wait(75); c.hit(i, { heavy: .4 }); S.wait(360).then(() => { snd('shatter', t); S.burst(t.cx, t.my + 4, 18, { v: [30, 110], gy: 190, ms: [300, 620], ramp: RAMP.ice, size: [1.5, 3.5] }); }); await S.wait(95); } lift(S); await S.wait(300);
   },
   async volt(c) {
     const { S, u } = c, t = c.target(); await chant(c, RAMP.volt, 330, .62); snd('spark', t, { v: .7 }); S.show((g, x, y, k, o, s) => crackle(g, x, y, t.w, 8, Math.floor(s / 50), RAMP.volt, 3), [t.cx, t.fy - 2], 190); release(S, u); await S.wait(170);
@@ -179,7 +179,7 @@ export const MOVES = {
   },
   twin: (c) => MOVES.bite(c),
   async horn(c) {
-    const { S, u } = c, t = c.target(), big = u.w > 40, [x, y] = reach(u, t, big ? 2 : -2); u.trailTone = big ? '#d6dcc0' : '#5fe0a8'; for (let i = 0; i < 2; i++) { S.to(u, { ax: -6 - i * 3, lean: .1 }, 90); snd('hoof', u, { rate: big ? .8 : 1.2 }); S.dust(u.cx - u.w * .3, u.fy, big ? 6 : 3); await S.wait(105); }
+    const { S, u } = c, t = c.target(), big = u.big, [x, y] = reach(u, t, big ? 2 : -2); u.trailTone = big ? '#d6dcc0' : '#5fe0a8'; for (let i = 0; i < 2; i++) { S.to(u, { ax: -6 - i * 3, lean: .1 }, 90); snd('hoof', u, { rate: big ? .8 : 1.2 }); S.dust(u.cx - u.w * .3, u.fy, big ? 6 : 3); await S.wait(105); }
     u.trail = true; snd('dash', u, { rate: big ? .7 : 1 }); S.during(200, () => S.dust(u.cx - u.w * .3, u.fy, 1)); await go(S, u, x, y, 215, ease.in); u.trail = false; S.to(u, { lean: -.16, turn: big ? -7 : -11 }, 80); S.show(arc, [t.cx - 2, t.my - 2], 270, { r: big ? 28 : 21, from: 110, to: -70, w: big ? 11 : 8, ramp: RAMP.bash, delay: -90 }); S.show(star, [t.cx, t.my], 230, { r: big ? 18 : 12 }); S.burst(t.cx, t.my, 10, { a: -90, fan: 120, v: [50, 140], ramp: RAMP.bash }); c.hit(0, { heavy: big ? 1.3 : .4, toss: big ? 30 : 11 }); await S.wait(120); S.to(u, { lean: 0, turn: 0 }, 140); await S.wait(150);
   },
   gore: (c) => MOVES.horn(c),

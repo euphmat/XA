@@ -2,7 +2,7 @@
 import { AFFIXES } from './affixes.js';
 import { isGood } from './skills.js';
 
-/** 対象を持つ付加性能の、合算に使用する名前。p+属性=損害、e+属性=通常攻撃の追加損害、r+属性=耐性、v+状態異常=その敵への損害、h+状態異常=通常攻撃での発生率、b+種族=その種族への損害 */
+/** 対象を持つ付加性能の、合算に使用する名前。p+属性=ダメージ、e+属性=通常攻撃の追加ダメージ、r+属性=耐性、v+状態異常=その敵へのダメージ、h+状態異常=通常攻撃での発生率、b+種族=その種族へのダメージ */
 export function fxKey(a) {
   switch (a.id) { case 'elem': return `p${a.el}`; case 'flat': return `e${a.el}`; case 'res': return `r${a.el}`; case 'vs': return `v${a.ail}`; case 'onhit': return `h${a.ail}`; case 'bane': return `b${a.race}`; default: return a.id; }
 }
@@ -20,7 +20,7 @@ export function convert(d) {
   return Object.assign(d, { def, hp, tp });
 }
 
-/** 与える損害の加算（%）。a は味方、f は敵。o: elem, plain（通常攻撃か）, wide（敵全体への攻撃か）, weak（弱点か） */
+/** 与えるダメージの加算（%）。a は味方、f は敵。o: elem, plain（通常攻撃か）, wide（敵全体への攻撃か）, weak（弱点か） */
 export function boost(B, a, f, o) {
   const { fx } = a.d, own = a.ref.hp / a.d.hp, left = f.hp / f.max; let n = fx[`p${o.elem}`] || 0;
   if (!PHYSICAL.includes(o.elem)) n += fx.pall || 0;
@@ -35,7 +35,7 @@ export function boost(B, a, f, o) {
 /** 敵の防御を無視する割合 */
 export const pierceOf = (a, own = 0) => Math.min(1, own + capped(a.d.fx, 'pierce') / 100);
 
-/** 味方が受ける損害の倍率。o: elem, magic。半減が発生した場合は block を true にする */
+/** 味方が受けるダメージの倍率。o: elem, magic。半減が発生した場合は block を true にする */
 export function taken(a, o, rng) {
   const { fx } = a.d, cut = (k, cap) => 1 - capped(fx, k, cap) / 100; let n = cut('dmgr') * cut(o.magic ? 'magr' : 'physr') * cut('resall') * cut(`r${o.elem}`, AFFIXES.res.cap);
   if (a.ref.hp <= a.d.hp * .5) n *= cut('low'); if (fx.reckless) n *= 1.12; if (fx.block && rng.chance(capped(fx, 'block') / 100)) { o.block = true; n *= .5; } return n;
@@ -46,5 +46,5 @@ export const lure = (a) => (1 + (a.d.fx.hate || 0) / 100) * (1 - capped(a.d.fx, 
 export function fitElem(a, f, elem) {
   if (!a.d.fx.adapt) return elem; let best = elem, top = f.e.mod[elem] ?? 1; for (const k in f.e.mod) if (f.e.mod[k] > top) { top = f.e.mod[k]; best = k; } return best;
 }
-/** 名前が pre で始まる効果の一覧。[[残りの名前, 値], ...]。属性ごとの追撃（s+属性）と、ターン終了時の損害（n+属性）に使用する */
+/** 名前が pre で始まる効果の一覧。[[残りの名前, 値], ...]。属性ごとの追撃（s+属性）と、ターン終了時のダメージ（n+属性）に使用する */
 export const each = (fx, pre, names) => names.filter((k) => fx[pre + k]).map((k) => [k, fx[pre + k]]);

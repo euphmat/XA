@@ -1,7 +1,7 @@
 // 固有効果の演出。発動の合図、属性の変化、倒れた敵から広がる効果。skill-moves.js のスキルの動きに重ねて使用する
 import { MAP } from './icon-map.js';
 import { lookOf } from './arcana.js';
-import { img } from './gfx.js';
+import { img, DOT } from './gfx.js';
 import { RAMP, ease, dot, glow, cut, star, ring, circle, flame, spikes, bolt, cloud, pillar, quarter, line } from './effects.js';
 import { blast, crack, flake } from './arts.js';
 import { snd, rnd, toss } from './motion.js';
@@ -14,7 +14,7 @@ export function flare(S, u, keys) {
     const { art, tint } = lookOf(u.src, key), [ix, iy] = MAP[art] || MAP.s_sp, n0 = MAP[art] && !art.startsWith('s_') ? 24 : 12, x = x0 + (i - (n - 1) / 2) * 20;
     S.show((g, X, Y, k) => {
       const pop = k < .16 ? ease.back(k / .16) : 1, y = Y - ease.out(k) * 5, w = 18 * pop, a = g.globalAlpha; if (w < 1) return; glow(g, X, y, 17, tint, .95 * (1 - k)); g.globalAlpha = a * (k > .72 ? (1 - k) / .28 : 1);
-      g.drawImage(img.icons, ix, iy, n0, n0, quarter(X - w / 2), quarter(y - w / 2), quarter(w) || 1, quarter(w) || 1); g.globalAlpha = a;
+      g.drawImage(img.icons, ix * DOT, iy * DOT, n0 * DOT, n0 * DOT, quarter(X - w / 2), quarter(y - w / 2), quarter(w) || 1, quarter(w) || 1); g.globalAlpha = a;
     }, [x, y0], 860);
     for (let j = 0; j < 9; j++) { const q = j / 9 * 6.283; S.grain({ x: x + Math.cos(q) * 7, y: y0 + Math.sin(q) * 7, vx: Math.cos(q) * 34, vy: Math.sin(q) * 34 - 6, drag: 2.6, size: 1.75, end: .5, ms: rnd(320, 560), ramp: ['#ffffff', '#fff6d8', tint, tint] }); }
   });
