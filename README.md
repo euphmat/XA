@@ -111,6 +111,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/command.js` | 戦闘の選択画面と、勝利後の結果の表示 |
 | `js/timeline.js` | 戦闘の行動順の表示 |
 | `js/arena.js`、`moves.js`、`skill-moves.js`、`grand-moves.js`、`motion.js`、`arts.js`、`arts-grand.js`、`effects.js` | 戦闘の描画（毎秒60枚を想定した時間基準の再生）、行動とスキルごとの動き（`grand-moves.js` は上級と秘奥義を中心とした追加分）、動きの部品、効果 |
+| `js/paint.js`、`glare.js` | 効果の絵を、画面の半画素ごとに濃淡を計算して描く道具（炎、煙、水、光など）。戦闘の舞台の仕上げ（効果の光のにじみと照り返し、領域ごとに漂う葉、雨、蛍など） |
 | `js/gfx.js`、`ui.js` | 描画と画面部品。`ui.js` の `plate` が、アイコン付きの選択肢です |
 | `js/view3d.js`、`js/maze/`、`view-plain.js` | 迷宮の表示。`view3d.js` が窓口と地図の描画、`maze/` が WebGL2 による立体の表示です。WebGL2 を使用できない環境では、`view-plain.js` の簡易表示へ自動的に切り替わります。構成と変更の手順は [js/maze/README.md](js/maze/README.md) にあります |
 | `js/elements.js`、`ails.js`、`elem-fx.js` | 属性と状態異常の定義、命中時と継続中の効果。属性を追加する場合は、`elements.js` の表に1行を加え、`tools/art/elem_icons.py` に印を作成します |
