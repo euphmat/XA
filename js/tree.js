@@ -44,9 +44,9 @@ export function skillSheet(list, field = false, who) {
   /* ---- 説明と実演 ---- */
   /** 現在と次の性能を、項目の名前で突き合わせる。節目により、項目が増える場合がある。[[項目, 現在, 次], ...] */
   function rows(now, next) { const m = new Map(); for (const [l, i] of [[now, 1], [next, 2]]) for (const [k, v] of l || []) { if (!m.has(k)) m.set(k, [k, '', '']); m.get(k)[i] = v; } return [...m.values()]; }
-  /** 節目と真価の一覧。lv は、装備の加算を含めたレベル。真価は、SPで最大まで習得した場合だけ発動する */
+  /** 節目とMAXボーナスの一覧。lv は、装備の加算を含めたレベル。MAXボーナスは、SPで最大まで習得した場合だけ発動する */
   function steps(id, lv) {
-    const s = SKILLS[id], x = apexText(id), l = Object.entries(GROWTH[id] || {}).map(([k, a]) => [`Lv${k}`, growthText(id, a).join('。'), lv >= +k]); if (x) l.push(['真価', [h('b', { text: x.name }), `　${x.text}`], s.fuse ? fused(c, id, has) : mastered(c, id), 'apex']);
+    const s = SKILLS[id], x = apexText(id), l = Object.entries(GROWTH[id] || {}).map(([k, a]) => [`Lv${k}`, growthText(id, a).join('。'), lv >= +k]); if (x) l.push(['MAX', [h('b', { text: x.name }), `　${x.text}`], s.fuse ? fused(c, id, has) : mastered(c, id), 'apex']);
     return l.length > 0 && h('div', { class: 'steps' }, l.map(([k, t, ok, cls]) => h('div', { class: `${ok ? 'ok' : ''} ${cls || ''}` }, h('em', { text: k }), h('span', { class: 'grow' }, t))), x && h('p', { class: 'small', text: `条件：${s.fuse ? '' : `SPでLv${s.max}まで習得、`}3段階のブースト` }));
   }
   /** この先の技と、必要なLv。名称は、ツリーの点線の縁の札で確認できるため、アイコンだけを1行に並べる */
@@ -63,7 +63,7 @@ export function skillSheet(list, field = false, who) {
     const word = st === 'dead' ? '前提のスキルのLvが不足しているため、使用できません。習得した内容は保持しています。' : art ? (st === 'max' ? '条件を満たしている間、SPなしで使用できます。' : '') : byGear ? '装備の加算で条件を満たしています。装備を外すと、使用できなくなります。' : '', shut = st !== 'dead' && !ready && !art && lockText(c, id);
     paint(side, [
       h('div', { class: 'who' }, h('div', { class: `top ${rankOf(id)}` }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'kind' }, art ? '合体技' : `${TIERS[s.tier].name}　${rear ? '後衛で発動' : s.type === 'passive' ? '常時発動' : '使用'}`, s.elem && s.type !== 'passive' && h('span', null, elem(s.elem), ELEMENTS[s.elem])))), box || h('div', { class: 'calm' }, icon(id, 4))),
-      h('div', { class: 'what' }, h('p', { class: 'desc', text: s.desc }), rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), s.when, s.once ? '（1ターンに1度）' : ''), notes.map((x) => h('p', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })),
+      h('div', { class: 'what' }, h('p', { class: 'desc', text: s.desc }), rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), s.when, s.once ? '（1ターンに1度）' : ''), notes.map((x) => h('p', { class: 'uniq-note', text: `ユニーク効果「${x.name}」：${x.text}` })),
         h('table', { class: 'fig' }, !art && h('tr', null, h('td'), h('td', { text: n ? lv(n) : '' }), h('td', { text: next ? lv(n + 1) : '' })), rows(now, next).map(([k, a, b]) => h('tr', null, h('td', { text: k }), h('td', { text: a }), h('td', { class: next && a !== b ? 'good' : '', text: b }))))),
       h('div', { class: 'plan' }, [steps(id, st === 'dead' ? 0 : has[id] || 0), ahead(id)].filter(Boolean)),
       h('div', { class: 'act' }, !art && h('div', { class: `now ${st}` }, h('span', null, 'Lv', h('b', { text: n }), plus > 0 && n > 0 && h('i', { text: `＋${plus}` }), h('small', { text: `/${s.max}` })), pips(n, s.max, n ? plus : 0)),
@@ -77,20 +77,20 @@ export function skillSheet(list, field = false, who) {
     const s = SKILLS[id], up = s.fuse || Object.keys(s.req || {}); for (const e of map.querySelectorAll('path')) { e.classList.toggle('to', e.dataset.to === id); e.classList.toggle('from', e.dataset.from === id); }
     for (const e of map.querySelectorAll('.node')) { const k = e.dataset.k; e.classList.toggle('root', up.includes(k)); e.classList.toggle('next', !!(SKILLS[k].req?.[id] || SKILLS[k].fuse?.includes(id))); }
   }
-  /** 小さな実演。選択が落ち着いてから始め、音を鳴らさずに繰り返す。真価を使用できる場合は、交互に表示する */
+  /** 小さな実演。選択が落ち着いてから始め、音を鳴らさずに繰り返す。MAXボーナスを使用できる場合は、交互に表示する */
   async function preview() {
     const mine = ++turn, box = side.querySelector('.mini'), id = cur; demo = null; if (!box) return; box.replaceChildren(h('span', { class: 'cue' }, '実演', key('R', 'Y'))); if (still()) return;
     await new Promise((r) => setTimeout(r, 380)); const here = c;
     for (let i = 0; mine === turn && here === c; i++) { const peak = i % 2 === 1 && mastered(c, id) && (!SKILLS[id].fuse || fused(c, id)), v = makeDemo(c, id, { rows: 220, foot: 160 }, peak); v.frame(performance.now()); demo = v; box.querySelector('.arena')?.remove(); box.prepend(v.view); voice.on = false; await v.play(); }
   }
-  /** 画面全体での実演。peak は、3段階のブーストと真価の実演から始める場合 */
+  /** 画面全体での実演。peak は、3段階のブーストとMAXボーナスの実演から始める場合 */
   function play(peak = false) {
     const id = cur, s = SKILLS[id]; if (!playable(s)) { deny('常時発動のスキルのため、実演はありません。'); return; }
     // 下端の説明欄を除いた範囲を、舞台とする。背景は最大 300 行のため、余りは説明欄に充てる
     const all = Math.round(stage.clientHeight / 4), rows = Math.min(300, all - 34), deck = all - rows, x = apexText(id);
     turn++; demo = null; voice.on = true; let busy = false; const view = h('div', { class: 'field', style: `bottom:${deck * 4}px` }), box = h('div', { class: 'demo' }, view), leave = () => { big = null; voice.on = true; close(); preview(); };
     const run = async (up) => { if (busy) return; busy = true; const v = makeDemo(c, id, { rows, foot: rows - 120 }, up); v.frame(performance.now()); big = v; view.replaceChildren(v.view); await v.play(); busy = false; };
-    box.append(h('div', { class: 'deck', style: `height:${deck * 4}px` }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: `技の実演　${s.name}` }), h('div', { class: 'sub', text: x ? `真価「${x.name}」は、最大まで習得したスキルを、3段階のブーストで使用すると発動します。` : s.desc })), h('div', { class: 'row', style: 'flex:none' }, btn(['もう一度', key('R', 'Y')], () => run(false), { class: 'tab', first: true, se: null }), x && btn(['真価を表示', key('F', 'X')], () => run(true), { class: 'tab', se: null }), btn(['戻る', key('Esc', 'B')], leave, { class: 'tab', se: 'back' }))));
+    box.append(h('div', { class: 'deck', style: `height:${deck * 4}px` }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: `技の実演　${s.name}` }), h('div', { class: 'sub', text: x ? `MAXボーナス「${x.name}」は、最大まで習得したスキルを、3段階のブーストで使用すると発動します。` : s.desc })), h('div', { class: 'row', style: 'flex:none' }, btn(['もう一度', key('R', 'Y')], () => run(false), { class: 'tab', first: true, se: null }), x && btn(['MAXボーナスを表示', key('F', 'X')], () => run(true), { class: 'tab', se: null }), btn(['戻る', key('Esc', 'B')], leave, { class: 'tab', se: 'back' }))));
     open(box, { back: leave, keys: (e) => { const k = { KeyR: 0, PadY: 0, KeyF: 1, PadX: 1 }[e.code]; if (k === undefined || e.repeat || k && !x) return false; run(!!k); return true; } }); run(peak);
   }
 
@@ -101,7 +101,7 @@ export function skillSheet(list, field = false, who) {
     for (const k of learnable()) if (!could.includes(k)) cardOf(k)?.classList.add('fresh'); // 新たに習得できるようになったスキルを知らせる
     const art = fusesOf(c.job).find((k) => !had.includes(k) && fused(c, k)), top = (c.skills[id] || 0) >= SKILLS[id].max;
     if (art) { se('levelup'); if (await ask(`${SKILLS[art].fuse.map((k) => `「${SKILLS[k].name}」`).join('と')}の条件を満たし、合体技「${SKILLS[art].name}」を使用できるようになりました。技の実演を表示しますか？`, '表示する', '閉じる')) { go(art); play(); } }
-    else { const text = changeText(c, had, id) || (top && APEX[id] ? `真価「${APEX[id].name}」が、3段階のブーストで発動するようになりました。` : ''); if (text) toast(text); }
+    else { const text = changeText(c, had, id) || (top && APEX[id] ? `MAXボーナス「${APEX[id].name}」が、3段階のブーストで発動するようになりました。` : ''); if (text) toast(text); }
   }
   /** 前提となっているため、Lvを下げられない理由。下げられる場合は false */
   const held = (id) => { const l = leaning(c, id).map((k) => `「${SKILLS[k].name}」`); return l.length > 0 && `${l.join('と')}の習得の条件となっているため、下げられません。`; };
@@ -140,7 +140,7 @@ export function skillSheet(list, field = false, who) {
     const mark = st === 'dead' ? h('span', { class: 'st dead', text: '使用不可' }) : s.fuse ? h('span', { class: `st ${st === 'max' ? 'full' : ''}`, text: st === 'max' ? '使用可' : `条件 ${parts(c, id, has).filter((x) => x.ok).length}/2` }) : st === 'can' && ready ? h('span', { class: 'st can', text: '習得可' }) : low ? h('span', { class: 'st wait' }, icon('s_lock', 1), `Lv${low.need}`) : h('span', { class: `st ${st === 'max' ? 'full' : ''}` }, st === 'max' ? 'MAX' : [h('b', { text: n }), !plus && `/${s.max}`], plus > 0 && h('i', { text: `＋${plus}` }));
     const feet = s.fuse ? h('span', { class: 'from' }, parts(c, id, has).map((x) => h('span', { class: x.ok ? 'ok' : '' }, icon(x.id, 1), `${x.now}/${x.need}`))) : pips(n, s.max, plus);
     const aria = `${s.name}${s.fuse ? '' : ` 習得レベル ${n}／${s.max}${plus ? `、装備により＋${plus}` : ''}`}${st === 'dead' ? ' 使用できません' : ready ? (n ? ' 強化できます' : ' 習得できます') : st === 'off' ? ' 条件が不足' : ''}`;
-    return btn([icon(id, large ? 3 : 2), h('span', { class: 'nm' }, h('span', { style: `--w:${emOf(s.name)}`, text: s.name })), mark, feet, s.elem && s.type !== 'passive' && elem(s.elem), n > 0 && ready && h('i', { class: 'up', title: '強化できます' }), gearNotes(c, d, id).length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(id),
+    return btn([icon(id, large ? 3 : 2), h('span', { class: 'nm' }, h('span', { style: `--w:${emOf(s.name)}`, text: s.name })), mark, feet, s.elem && s.type !== 'passive' && elem(s.elem), n > 0 && ready && h('i', { class: 'up', title: '強化できます' }), gearNotes(c, d, id).length > 0 && h('i', { class: 'gem star', title: 'ユニーク効果あり' })], () => pick(id),
       { class: `node ${rank} ${st} ${ready ? 'ready' : ''}`, k: id, first: id === cur, se: null, style: `left:${k.x}px;top:${+(k.y * 100).toFixed(2)}%;width:${w}px;height:${t}px`, aria, onsee: () => { if (cur !== id || !side.childNodes.length) show(id); } });
   }
   function links(z) {
@@ -157,7 +157,7 @@ export function skillSheet(list, field = false, who) {
     d = derive(c); has = d.has; const rank = titleOf(c), wide = list.length > 5, n = learnable().length;
     paint(head, [
       h('div', { class: 'sk-bar' }, list.length > 1 && key('Q', 'L'), h('div', { class: 'row crew', data: { cycle: 1 } }, list.map((x) => btn([slot(charFace(x, 2), { color: x === c ? '#f2c65c' : undefined }), (!wide || x === c) && h('span', { text: x.name }), x.sp > 0 && x !== c && h('i', { class: 'dot', title: '残りSPあり' })], () => { c = x; for (const k in last) delete last[k]; side.replaceChildren(); redraw(start()); show(cur); }, { class: 'tab', k: `c${x.id}`, pressed: x === c, aria: `${x.name} ${JOBS[x.job].name} Lv${x.lv} 残りSP ${x.sp}` }))), list.length > 1 && key('E', 'R'), h('span', { class: 'grow' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' })),
-      h('div', { class: 'sk-bar' }, h('span', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('span', { style: `color:${rank ? rank.path.color : 'var(--sub)'}`, text: rank ? rank.text : '駆け出し' }), h('span', { class: 'grow' }), btn(['元に戻す', key('U', 'X')], back, { class: 'tab', k: 'undo', se: null, off: c.log?.length ? false : NOTHING }), !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。合体技も使用できなくなります。「元に戻す」で、忘れる前の状態に戻せます。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); show(cur); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, v) => t + v, 0) > 0 ? false : 'SPを使用して習得したスキルはありません。' }),
+      h('div', { class: 'sk-bar' }, h('span', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('span', { style: `color:${rank ? rank.path.color : 'var(--sub)'}`, text: rank ? rank.text : 'ビギナー' }), h('span', { class: 'grow' }), btn(['元に戻す', key('U', 'X')], back, { class: 'tab', k: 'undo', se: null, off: c.log?.length ? false : NOTHING }), !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。合体技も使用できなくなります。「元に戻す」で、忘れる前の状態に戻せます。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); show(cur); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, v) => t + v, 0) > 0 ? false : 'SPを使用して習得したスキルはありません。' }),
         btn(['習得・強化', h('b', { text: n }), key('C', 'ZR')], () => leap(1), { class: `tab count ${n ? 'on' : ''}`, k: 'leap', se: null, aria: `習得または強化できるスキル ${n}種。次の候補を選択します` }), h('span', { class: `sp ${c.sp ? 'on' : ''}` }, icon('s_sp'), '残りSP', h('b', { text: c.sp }))),
     ]);
     cur = id; paint(map, [h('div', { class: 'tiers' }, BANDS.map((b) => { const [t, r] = bandAt(b), shut = c.lv < b.lv; return h('div', { class: shut ? 'shut' : '', style: `top:${t * 100}%;height:${r * 100}%` }, h('span', { text: b.name }), b.lv > 1 && h('small', { text: `Lv${b.lv}` }), shut && icon('s_lock', 1)); })), zones().slice(0, 3).map(zone), h('div', { class: 'extra' }, zones().slice(3).map((z, i) => zone(z, i + 3)))]);

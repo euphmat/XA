@@ -6,7 +6,7 @@ import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, skillTint, ITEM_T
 import { charFace } from './faces.js';
 import { portrait } from './gfx.js';
 import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, PATHS, FLOORS, AREAS, QUESTS, ENEMIES, RARITY } from './data.js';
-import { derive, expToNext, skillLevel, costOf, usableSkills, healPower, spentOn, titleOf, MAX_LEVEL } from './chars.js';
+import { derive, expToNext, skillLevel, costOf, usableSkills, readyOf, healPower, spentOn, titleOf, MAX_LEVEL } from './chars.js';
 import { skillOf } from './powers.js';
 import { gearName, gearColor, markText, rankOf, canEquip } from './items.js';
 import { effectOf, sourcesOf } from './arcana.js';
@@ -14,6 +14,7 @@ import * as S from './state.js';
 import { isFront } from './rules.js';
 import { gearCard, gearRank, affixRows, statTable, pickAlly, useItem, ails } from './panels.js';
 import { skillSheet } from './tree.js';
+import { changeText } from './skill-text.js';
 import { codexSheet, codexCount } from './codex.js';
 import { volumeRow } from './volume.js';
 import { swapped, toggleSwap } from './pad.js';
@@ -101,7 +102,7 @@ export function openMenu({ list, field = false, home, onclose }) {
   function equipPane() {
     const c = who, detail = h('div', { class: 'scroll grow' }), stock = h('div', { class: 'pane' }), pos = S.slotOf(g, c);
     const show = (it) => paint(detail, it ? gearCard(it, c, part) : none(`${SLOTS[part]}を装備していません。`));
-    const put = (uid) => { se(uid ? 'equip' : 'strip'); S.equip(g, c, part, uid); stage = null; save(); body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); };
+    const put = (uid) => { const had = readyOf(c); se(uid ? 'equip' : 'strip'); S.equip(g, c, part, uid); const news = changeText(c, had); if (news) toast(news); stage = null; save(); body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); };
     const goods = () => {
       const [name, by] = ORDER[view.order], [only, ok] = SIFT[view.sift], all = g.gear.filter((x) => GEAR[x.base].slot === part && canEquip(c.job, x)), l = all.filter(ok).sort((a, b) => by(b) - by(a) || rankOf(b) - rankOf(a)), onsee = () => { stage = 'stock'; };
       const list = long(l, (it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, onsee: () => { onsee(); show(it); }, right: gearRank(it) })); list.classList.add('stock');
@@ -141,7 +142,7 @@ export function openMenu({ list, field = false, home, onclose }) {
       h('div', { class: 'cols grow', style: 'grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr)' },
         h('div', { class: 'pane' }, sec('能力値'), statTable(c, false)),
         h('div', { class: 'pane', style: 'grid-row:1/3;grid-column:2' }, sec('装備と付加性能'), h('div', { class: 'scroll list', style: 'gap:8px' }, Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return btn([it ? gearSlot(it) : emptySlot(k), h('div', { class: 'grow' }, h('div', { style: `color:${it ? gearColor(it) : 'var(--sub)'}`, text: it ? gearName(it) : 'なし' }), h('div', { class: 'row sub', style: 'font-size:16px;gap:10px' }, n, it && gearRank(it)), it && h('div', { style: 'font-size:16px;line-height:1.4' }, markText(it) && h('div', { class: 'affix trait' }, h('i', { class: 'gem' }), h('span', { text: markText(it) })), affixRows(it, false), effectOf(it) && h('div', { class: 'uniq-note', style: 'font-size:16px', text: effectOf(it).text })))], () => change(k), { class: 'worn', k: `w${k}`, onsee: tell(`決定すると、${c.name}の「${n}」の装備を変更します。`) }); }))),
-        h('div', { class: 'pane' }, sec('習得済みのスキル', `${l.length}種`), l.length ? h('div', { class: 'scroll goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow', text: SKILLS[id].name }), h('span', { class: 'gold', text: `Lv${skillLevel(c, id, d)}` })))) : none('習得済みのスキルはありません。'))),
+        h('div', { class: 'pane' }, sec('習得済みのスキル', `${l.length}種`), l.length ? h('div', { class: 'scroll goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow', text: SKILLS[id].name }), skillLevel(c, id, d) ? h('span', { class: 'gold', text: `Lv${skillLevel(c, id, d)}` }) : h('span', { class: 'sub', text: '使用不可' })))) : none('習得済みのスキルはありません。'))),
     ];
   }
 

@@ -14,21 +14,21 @@ import { sumOf } from './rite.js';
 const pc = (v) => `${Math.round(v * 100)}%`, up = (v) => `＋${pc(v)}`, off = (v) => `−${pc(v)}`, sign = (v) => (v < 0 ? off(-v) : up(v));
 /** value を持つスキルの、値の意味と書式 */
 const VALUE = {
-  blade: ['物理の威力', up], lore: ['術の威力', up], chase: ['発生率', pc], armor: ['受けるダメージ', off], cover: ['受けるダメージ', off], spellward: ['受ける術のダメージ', off], oath: ['受けるダメージ', off], fortress: ['受けるダメージ', off], resolve: ['受けるダメージ', off],
-  counter: ['発生率', pc], endure: ['発生率', pc], calm: ['TP回復', String], care: ['HP回復', pc], revive: ['復帰時のHP', pc], miracle: ['復帰時のHP', pc], brewing: ['アイテムの回復量', up], lasting: ['期間の延長', (v) => `${v}ターン`],
-  fletch: ['物理の威力', up], ambi: ['物理の威力', up], scythelore: ['物理の威力', up], pact: ['術と召喚獣の威力', up], resonance: ['術の威力', up], soulguard: ['受けるダメージ', off], beastlore: ['召喚獣の効果', up], twinpact: ['同時に召喚できる数', (v) => `${v}体`], flurry: ['発生率', pc], counterstep: ['発生率', pc],
-  zeal: ['TP回復', String], parry: ['発生率', pc], bastion: ['HPとTPの回復', pc], insight: ['術防御力の無視', pc], prelude: ['毎ターンのHP回復', pc], genesis: ['復帰時のHP', pc],
+  blade: ['物理の威力', up], lore: ['魔法の威力', up], chase: ['発生率', pc], armor: ['受けるダメージ', off], cover: ['受けるダメージ', off], spellward: ['受ける魔法のダメージ', off], oath: ['受けるダメージ', off], fortress: ['受けるダメージ', off], resolve: ['受けるダメージ', off],
+  counter: ['発生率', pc], endure: ['発生率', pc], calm: ['TP回復', String], care: ['HP回復', pc], revive: ['復活時のHP', pc], miracle: ['復活時のHP', pc], brewing: ['アイテムの回復量', up], lasting: ['期間の延長', (v) => `${v}ターン`],
+  fletch: ['物理の威力', up], ambi: ['物理の威力', up], scythelore: ['物理の威力', up], pact: ['魔法と召喚獣の威力', up], resonance: ['魔法の威力', up], soulguard: ['受けるダメージ', off], beastlore: ['召喚獣の効果', up], twinpact: ['同時に召喚できる数', (v) => `${v}体`], flurry: ['発生率', pc], counterstep: ['発生率', pc],
+  zeal: ['TP回復', String], parry: ['発生率', pc], bastion: ['HPとTPの回復', pc], insight: ['魔法防御力の無視', pc], prelude: ['毎ターンのHP回復', pc], genesis: ['復活時のHP', pc],
 };
 export const FX = {
-  agip: '「速」', crit: '会心率', finish: '与えるダメージ', hpp: '最大HP', vstun: '与えるダメージ',
-  tpp: '最大TP', pheal: 'HPの回復量', toxin: '毒のダメージ', vpoison: '与えるダメージ', burnmul: '火傷のダメージ', bleedmul: '裂傷のダメージ', cursemul: '呪いのダメージ', ward: ['状態異常の防御率'], regen: ['毎ターンのHP回復'],
-  evade: ['物理攻撃の回避率'], costp: ['消費TPの軽減'], weakp: '弱点へのダメージ', critd: '会心のダメージ', pall: '属性のダメージ', killtp: ['敵を倒した際のTP回復', String], killhp: ['敵を倒した際のHP回復'], mf: 'レア装備の発見率', double: ['発生率'], ramp: 'ターンごとの威力', boss: '強敵へのダメージ', perail: '状態異常1種ごとの威力', rage: '与えるダメージ', leech: ['HPの吸収'], vbleed: '与えるダメージ', vcurse: '与えるダメージ',
-  defp: '防御力', matp: '術攻撃力', thorn: ['物理ダメージの反射'], healr: '受けるHPの回復量', thrifty: ['アイテムを消費しない確率'], flee: '逃走の成功率', crittp: ['会心時のTP回復', String],
+  agip: 'スピード', crit: 'クリティカル率', finish: '与えるダメージ', hpp: '最大HP', vstun: '与えるダメージ',
+  tpp: '最大TP', pheal: 'HPの回復量', toxin: '毒のダメージ', vpoison: '与えるダメージ', burnmul: 'やけどのダメージ', bleedmul: '出血のダメージ', cursemul: '呪いのダメージ', ward: ['状態異常の防御率'], regen: ['毎ターンのHP回復'],
+  evade: ['物理攻撃の回避率'], costp: ['消費TPの軽減'], weakp: '弱点へのダメージ', critd: 'クリティカルのダメージ', pall: '属性のダメージ', killtp: ['敵を倒した際のTP回復', String], killhp: ['敵を倒した際のHP回復'], mf: 'レア装備の発見率', double: ['発生率'], ramp: 'ターンごとの威力', boss: '強敵へのダメージ', perail: '状態異常1種ごとの威力', rage: '与えるダメージ', leech: ['HPの吸収'], vbleed: '与えるダメージ', vcurse: '与えるダメージ',
+  defp: '防御力', matp: '魔法攻撃力', thorn: ['物理ダメージの反射'], healr: '受けるHPの回復量', thrifty: ['アイテムを消費しない確率'], flee: '逃走の成功率', crittp: ['クリティカル時のTP回復', String],
   ...Object.fromEntries(Object.entries(ELEMENT).flatMap(([k, e]) => [[`p${k}`, `${e.name}のダメージ`], ...(e.ail ? [[e.ail[1], [`${AIL[e.ail[0]]}の発生率`]]] : [])])),
 };
 const MOD = {
-  might: ['威力', (v) => sign(v - 1)], aegis: ['受けるダメージ', (v) => sign(v - 1)], haste: ['「速」', (v) => sign(v - 1)], regen: ['毎ターンのHP回復', pc], evade: ['回避率', pc], charge: ['次の物理攻撃', (v) => `${v.toFixed(2)}倍`],
-  enchant: ['属性の追加ダメージ', pc], thorn: ['ダメージの反射', pc], surge: ['次の術', (v) => `${v.toFixed(2)}倍`], counter: ['反撃', () => '必ず発生'], veil: ['攻撃の無効化', (v) => `${Math.floor(v)}回`], crit: ['会心率', (v) => `＋${v}%`], deathless: ['HPの下限', String], mark: ['受ける攻撃の会心率', (v) => `＋${v}%`],
+  might: ['威力', (v) => sign(v - 1)], aegis: ['受けるダメージ', (v) => sign(v - 1)], haste: ['スピード', (v) => sign(v - 1)], regen: ['毎ターンのHP回復', pc], evade: ['回避率', pc], charge: ['次の物理攻撃', (v) => `${v.toFixed(2)}倍`],
+  enchant: ['属性の追加ダメージ', pc], thorn: ['ダメージの反射', pc], surge: ['次の魔法', (v) => `${v.toFixed(2)}倍`], counter: ['反撃', () => '必ず発生'], veil: ['攻撃の無効化', (v) => `${Math.floor(v)}回`], crit: ['クリティカル率', (v) => `＋${v}%`], deathless: ['HPの下限', String], mark: ['受ける攻撃のクリティカル率', (v) => `＋${v}%`],
 };
 /** 後衛スキルの数値の書式。REAR_TEXT の2番目の値に対応する */
 const REAR_FORM = { p: pc, x: pc, n: String, '+p': up, '-p': off, '+n%': (v) => `＋${v}%` };
@@ -82,7 +82,7 @@ export function boostText(s, n) {
   if (s.ail) o.push(`状態異常の確率＋${Math.round(BOOST.ail * n * 100)}%`); if (s.mods?.charge || s.mods?.surge) o.push(`次の威力${x(BOOST.hold)}`); if (s.turns && s.type !== 'guard') o.push(`期間＋${n}ターン`); if (helps && n >= BP.most) o.push('強化と弱体が2段階');
   return o.length ? `${o.join('、')}。` : '効果に変化はありません。';
 }
-/** スキルに影響を与えている固有効果の説明。c は冒険者、d は derive の結果。[{ key, name, text }] */
+/** スキルに影響を与えているユニーク効果の説明。c は冒険者、d は derive の結果。[{ key, name, text }] */
 export const gearNotes = (c, d, id) => skillOf(d, id).gear.map((key) => { const { name, text } = lookOf(c, key); return { key, name, text }; });
 export const needText = (x) => (x.lv ? `レベル ${x.need}` : `${SKILLS[x.id].name} Lv${x.need}`);
 /** 習得できない理由。習得できる場合は null */
@@ -99,13 +99,13 @@ export function changeText(c, had, except) {
   return `${lost.length ? `${names(lost)}は、条件を満たさなくなったため、使用できません。` : ''}${back.length ? `${names(back)}を使用できます。` : ''}`;
 }
 
-/* ---- 真価の説明 ---- */
+/* ---- MAXボーナスの説明 ---- */
 const WHOM = { self: '自分', mate: '真後ろの後衛', low: 'HPが最も少ない前衛', one: '対象の味方', front: '前衛全員', rear: '後衛全員', all: '味方全員' };
-const AIM = { foe: '対象', foes: '敵全体', rest: 'ほかの敵', any: '無作為に選んだ敵' };
+const AIM = { foe: '対象', foes: '敵全体', rest: 'ほかの敵', any: 'ランダムに選んだ敵' };
 const WHEN = { broken: '対象がブレイク中の場合', sick: '状態異常の敵がいる場合', low: '自分のHPが半分以下の場合', doom: '死の宣告を受けた敵がいる場合', trap: '罠を仕掛けている場合', spirit: '召喚獣がとどまっている場合' };
-/** 真価の内容の一部を、文の一覧に変換する。to は対象、el は属性の名前 */
+/** MAXボーナスの内容の一部を、文の一覧に変換する。to は対象、el は属性の名前 */
 function plan(x, to, el) {
-  const o = [], n = x.h?.length || 0, mods = (l) => Object.entries(l).map(([k, v]) => MOD[k][0] + MOD[k][1](v)).join('、'), extra = [x.crit && `会心率＋${x.crit}%`, x.pierce && `防御力を${pc(x.pierce)}無視`, x.execute && `HPが${x.execute.at * 10}割以下の敵には威力${x.execute.mul}倍`].filter(Boolean);
+  const o = [], n = x.h?.length || 0, mods = (l) => Object.entries(l).map(([k, v]) => MOD[k][0] + MOD[k][1](v)).join('、'), extra = [x.crit && `クリティカル率＋${x.crit}%`, x.pierce && `防御力を${pc(x.pierce)}無視`, x.execute && `HPが${x.execute.at * 10}割以下の敵には威力${x.execute.mul}倍`].filter(Boolean);
   if (n) o.push(`${AIM[to]}に、${el}${n > 1 ? `${n}連続の追撃` : '重い追撃'}${extra.length ? `（${extra.join('、')}）` : ''}`);
   if (x.pry) o.push(`シールドをさらに${x.pry}減少`); if (x.hold) o.push(`ブレイクが${x.hold}ターン延長`); if (x.ail) o.push(...Object.entries(x.ail).map(([k, v]) => `${pc(v)}の確率で${AIL[k]}`));
   if (x.weaken) o.push(`敵の${Object.entries(x.weaken).map(([k, v]) => `${k === 'might' ? '攻撃力' : k === 'aegis' ? '被ダメージ' : MOD[k][0]}${MOD[k][1](v)}`).join('、')}（${x.turns || 2}ターン）`); if (x.delay) o.push('敵の行動を後回しにする'); if (x.doom) o.push(`死の宣告が${x.doom}ターン早まる`);
@@ -114,7 +114,7 @@ function plan(x, to, el) {
   if (x.stay) o.push(`召喚獣のとどまる期間が${x.stay}ターン延長`); if (x.again) o.push('続けてもう1度行動'); if (x.serve) o.push('召喚獣が続いて行動'); if (x.mate) o.push('真後ろの後衛が続いて攻撃'); if (x.spring) o.push('仕掛けた罠が直ちに作動');
   return o;
 }
-/** 真価の名称と説明。真価を持たないスキルは null */
+/** MAXボーナスの名称と説明。MAXボーナスを持たないスキルは null */
 export function apexText(id) {
   const x = APEX[id], s = SKILLS[id]; if (!x) return null; const to = x.to || (s.target === 'foes' ? 'foes' : 'foe'), kind = x.el || s.elem, el = x.cycle ? '属性が変わる' : kind ? `${ELEMENT[kind].name}属性の` : '';
   const l = plan(x, to, el), [cond, more] = x.x || []; if (more) l.push(`${WHEN[cond]}、${plan(more, to, el).join('、')}`);
