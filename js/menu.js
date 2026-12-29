@@ -127,7 +127,7 @@ export function openMenu({ list, field = false, home, onclose }) {
     return [sec('スキルを習得する仲間', '決定すると、スキルツリーを表示します。'), h('div', { class: 'scroll cards' }, list.map((c) => {
       const t = titleOf(c);
       return btn([h('div', { class: 'row', style: 'gap:16px;width:100%' }, slot(charFace(c, 3)), h('div', { class: 'grow', style: 'text-align:left' }, h('div', { style: 'font-size: var(--t3);line-height:1.3', text: c.name }), h('div', { class: 'sub', text: `${JOBS[c.job].name}　Lv${c.lv}　${t ? t.text : 'ビギナー'}` })), h('div', { class: c.sp ? 'spare on' : 'spare' }, h('span', { text: '残りSP' }), h('b', { text: c.sp }))),
-        PATHS[c.job].map((p) => { const max = p.ids.reduce((a, id) => a + SKILLS[id].max, 0), n = spentOn(c, p); return h('div', { class: 'row road', style: `--c:${p.color}` }, h('span', { text: `${p.name}の道` }), h('div', { class: 'grow' }, h('div', { class: 'bar' }, h('i', { style: `width:${n / max * 100}%` }))), h('small', { text: `${n}/${max}` })); })],
+        PATHS[c.job].map((p) => { const max = p.ids.reduce((a, id) => a + SKILLS[id].max, 0), n = spentOn(c, p); return h('div', { class: 'row road', style: `--c:${p.color}` }, h('span', { text: p.name }), h('div', { class: 'grow' }, h('div', { class: 'bar' }, h('i', { style: `width:${n / max * 100}%` }))), h('small', { text: `${n}/${max}` })); })],
       () => skillSheet(list, field, c), { class: 'card', k: `k${c.id}`, first: c === who, se: 'open', onsee: () => { who = c; hint.textContent = `${c.name}のスキルツリーを表示します。`; } });
     }))];
   }
