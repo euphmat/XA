@@ -193,7 +193,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '霊鳥の羽が、白熱しています。以後、全体への大技を使用します。', acts: [['phoenix.wing', 3], ['phoenix.blaze', 2], ['phoenix.sun', 2]], mods: { might: 1.1 } }],
   },
   colossus: {
-    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [.7, .84, .68, 1.14, 1, .5], race: 'stone', size: 118, head: [58, 38], mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
+    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [.68, .81, .65, 1.14, 1, .5], race: 'stone', size: 118, head: [58, 38], mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
     phases: [{ at: .5, say: '守護者の核が、露わになりました。以後、受けるダメージが増加し、大技を使用します。', acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.core', 2]], mods: { aegis: 1.12, might: 1.12 } }],
   },
   hydra: {
@@ -205,7 +205,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '六枚の翼が、すべて開きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.judge', 2]], mods: { might: 1.12 } }],
   },
   dragon: {
-    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.2, 1.02, .97, .93, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { stab: 1.25, fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
+    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.14, 1.01, .96, .93, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { stab: 1.25, fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
     phases: [
       { at: .66, say: '古竜の体から、無数の根が伸び始めました。以後、毒の霧を使用します。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
       { at: .33, say: '琥珀の心臓が、激しく脈打っています。以後、攻撃力と「速」が上昇し、全体への大技を使用します。', acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2], ['heartbeat', 1], ['gathering', 2]], mods: { might: 1.15, haste: 1.2 } },
