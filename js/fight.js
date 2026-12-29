@@ -23,6 +23,13 @@ import { se } from './sound.js';
 import { bgm } from './music.js';
 import { dropLoot } from './loot.js';
 
+/** 敵1体の状態。HP、シールド、弱点は敵の足元に表示するため（foe-hud.js）、ここには、耐性と、受けている効果を示す。表示中の値（f）を優先する */
+export function foeCard(u, f) {
+  const mods = Object.entries(u.buff).filter(([k]) => MODS[k]), proof = resists(u);
+  return h('div', { class: f.hp > 0 ? '' : 'dead' }, slot(foeFace(u.id), { color: '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'n' }, h('span', { text: u.name }), u.e.boss && h('small', { text: u.e.lord ? '領域の主' : '強敵' })), h('div', { class: 'state' },
+    f.broken > 0 && h('span', { class: 'chip crack', title: '行動できず、受けるダメージが増加します', text: 'ブレイク' }), proof.length > 0 && h('span', { class: 'chip res' }, h('span', { class: 'lbl', text: '耐性' }), proof.map((k) => elem(k))), ails(f, true), f.lore ? h('span', { class: 'chip lore', title: `弱点から受けるダメージ＋${Math.round(u.lore.n * u.lore.v * 100)}%`, text: `解析${f.lore}` }) : null, f.brand ? h('span', { class: 'chip brand', title: '3つ揃うと、リーパーの「死の刻限」が発動します', text: `刻印${f.brand}` }) : null, mods.map(([k, b]) => { const good = isGood(k, b.v); return h('span', { class: `chip ${good ? 'res' : ''}`, text: `${good ? MODS[k].up : MODS[k].down || MODS[k].up}${stageOf(b) > 1 ? '×2' : ''}` }); }))));
+}
+
 /** 敵の数ごとの、足元の中央の位置。足元の下側の表示（foe-hud.js）が互いに重ならないように、手前と奥の2列に並べる */
 const SPOT = { 1: [[100, 126]], 2: [[130, 112], [62, 135]], 3: [[142, 112], [90, 137], [38, 112]], 4: [[140, 106], [102, 138], [62, 106], [24, 138]], 5: [[152, 106], [122, 138], [90, 106], [60, 138], [28, 106]] };
 /** 強敵とボスの位置。絵の枠の大きさごと */
@@ -48,12 +55,6 @@ export async function battle(ids) {
     /** 味方の状態。戦闘中の隊列（交代の結果）に合わせて並べる */
     const lineup = (on) => { const seats = []; S.A.forEach((a, i) => { seats[a.slot] = P[i]; }); return partyStrip(seats, { on: P[on], view: (c) => { const a = S.A[P.indexOf(c)]; return { hp: a.hp, tp: a.tp, ail: a.ail, bp: a.bp, use: a.dry ? 0 : a.boost, dry: a.dry, keep: a.keep }; } }); };
     const status = (on) => { strip.replaceChildren(lineup(on)); foes.replaceChildren(...S.F.map((f, i) => foeCard(B.foes[i], f))); pets.replaceChildren(...S.Z.filter((z) => z && z.hp > 0).map((z) => h('span', { class: 'chip res', text: `${z.src.name}　残り${z.hp}ターン` })), ...S.traps.map((t) => h('span', { class: 'chip', text: `罠　${SKILLS[t.id].name}` }))); };
-    /** 敵1体の状態。HP、シールド、弱点は敵の足元に表示するため（foe-hud.js）、ここには、耐性と、受けている効果を示す。表示中の値（f）を優先する */
-    function foeCard(u, f) {
-      const mods = Object.entries(u.buff).filter(([k]) => MODS[k]), proof = resists(u);
-      return h('div', { class: f.hp > 0 ? '' : 'dead' }, slot(foeFace(u.id), { color: '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'n' }, h('span', { text: u.name }), u.e.boss && h('small', { text: u.e.lord ? '領域の主' : '強敵' })), h('div', { class: 'state' },
-        f.broken && h('span', { class: 'chip crack', title: '行動できず、受けるダメージが増加します', text: 'ブレイク' }), proof.length > 0 && h('span', { class: 'chip res' }, h('span', { class: 'lbl', text: '耐性' }), proof.map((k) => elem(k))), ails(f, true), f.lore ? h('span', { class: 'chip lore', title: `弱点から受けるダメージ＋${Math.round(u.lore.n * u.lore.v * 100)}%`, text: `解析${f.lore}` }) : null, f.brand ? h('span', { class: 'chip brand', title: '3つ揃うと、リーパーの「死の刻限」が発動します', text: `刻印${f.brand}` }) : null, mods.map(([k, b]) => { const good = isGood(k, b.v); return h('span', { class: `chip ${good ? 'res' : ''}`, text: `${good ? MODS[k].up : MODS[k].down || MODS[k].up}${stageOf(b) > 1 ? '×2' : ''}` }); }))));
-    }
     const tell = (t) => { hint.replaceChildren(...[t].flat().filter(Boolean)); };
     /** 行動中の者。再生中、選択肢の代わりに左側へ表示する */
     let actor = null;
