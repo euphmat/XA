@@ -5,10 +5,9 @@ import { readFileSync } from 'node:fs';
 import { ATLAS, MAP } from '../js/icon-map.js';
 import { STAND_IN } from '../js/icons.js';
 import { ITEMS, MATERIALS, GEAR, SKILLS, FACILITIES, ELEMENTS } from '../js/data.js';
-import { inUse } from '../js/items.js';
 
 test('品物、技、施設、属性に、対応するアイコンがある', () => {
-  const need = [...[ITEMS, MATERIALS, SKILLS].flatMap(Object.keys), ...Object.keys(GEAR).filter((k) => inUse(GEAR[k])), ...FACILITIES.map((f) => `m_${f.id}`), ...Object.keys(ELEMENTS).map((k) => `s_${k}`)];
+  const need = [...[ITEMS, MATERIALS, SKILLS].flatMap(Object.keys), ...Object.keys(GEAR), ...FACILITIES.map((f) => `m_${f.id}`), ...Object.keys(ELEMENTS).map((k) => `s_${k}`)];
   assert.deepEqual(need.filter((k) => !MAP[k] && !MAP[STAND_IN[k]]), []);
 });
 test('画面で名前を指定しているアイコンが、対応表にある', () => {

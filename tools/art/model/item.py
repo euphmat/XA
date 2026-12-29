@@ -25,26 +25,26 @@ SUBSTANCE = dict(
 )
 SHAPES, ITEMS = {}, {}
 def shape(fn): SHAPES[fn.__name__] = fn; return fn
-def item(id, fn, sub, held=None, tilt=45, spin=0, pitch=0, icon=True, **o):
-    """品物の登録。sub は素材の名前、または Sub。held は、手に持った際の1単位の大きさ（基準画素。武器だけに指定する）、tilt はアイコンの傾き（度。0で直立）、spin は縦軸の周りの回転（度）、pitch は見下ろす角度（度。帽子や鉢など、上面を見せる品物に指定する）"""
-    ITEMS[id] = dict(fn=fn, sub=SUBSTANCE[sub] if isinstance(sub, str) else sub, held=held, tilt=tilt, spin=spin, pitch=pitch, icon=icon, o=o)
+def item(id, fn, sub, held=None, tilt=45, spin=0, pitch=0, icon=True, turns=(45, -90, 0), only=None, **o):
+    """品物の登録。sub は素材の名前、または Sub。held は、手に持った際の1単位の大きさ（基準画素。武器だけに指定する）、tilt はアイコンの傾き（度。0で直立）、spin は縦軸の周りの回転（度）、pitch は見下ろす角度（度。帽子や鉢など、上面を見せる品物に指定する）。turns は手に持つ絵の3方向の傾き、only はアイコンだけに適用する o"""
+    ITEMS[id] = dict(fn=fn, sub=SUBSTANCE[sub] if isinstance(sub, str) else sub, held=held, tilt=tilt, spin=spin, pitch=pitch, icon=icon, turns=turns, only=only or {}, o=o)
 
-def _build(q):
-    s = Stage(); s.R = np.random.RandomState(5); q['fn'](s, q['sub'], **q['o']); return s, [o for o in bpy.context.scene.objects if o.type == 'MESH']
+def _build(q, only=()):
+    s = Stage(); s.R = np.random.RandomState(5); q['fn'](s, q['sub'], **{**q['o'], **dict(only)}); return s, [o for o in bpy.context.scene.objects if o.type == 'MESH']
 def _place(objs, M):
     for o in objs: o.matrix_world = M
 def _bounds(objs, M): # 画面上の範囲（正投影）
     P = np.concatenate([np.array([v.co[:] for v in o.data.vertices]) for o in objs]); R = np.array(M); Q = P @ R[:3, :3].T + R[:3, 3]; return Q[:, 0].min(), Q[:, 0].max(), Q[:, 2].min(), Q[:, 2].max()
 def draw(id):
     """戻り値は (アイコン, 手に持つ絵の3枚)。どちらも変換後の (色, 不透明か)"""
-    q = ITEMS[id]; icon, held = None, None; rot = lambda a: Matrix.Rotation(math.radians(a), 4, 'Y'); s, objs = _build(q)
+    q = ITEMS[id]; icon, held = None, None; rot = lambda a: Matrix.Rotation(math.radians(a), 4, 'Y'); s, objs = _build(q, q['only'])
     if q['icon']:
         M = rot(q['tilt']) @ Matrix.Rotation(math.radians(q['pitch']), 4, 'X') @ Matrix.Rotation(math.radians(q['spin']), 4, 'Z'); a, b, c, d = _bounds(objs, M); k = 21.4 / max(b - a, d - c); T = Matrix.Translation((-(a + b) / 2 * k, 0, -(c + d) / 2 * k)) @ Matrix.Scale(k, 4) @ M; _place(objs, T)
         for i, (p, e, col, z) in enumerate(s.lamps): s.lamps[i] = ((np.array(T) @ np.append(p, 1))[:3], e * k * k, col, z * k)
         icon = paint(s.shoot(24, foot=12, tilt=0))[:2]
     if q['held']:
         held = []
-        for a in (45, -90, 0): s, objs = _build(q); _place(objs, rot(a) @ Matrix.Scale(q['held'], 4)); held.append(paint(s.shoot(32, foot=16, tilt=0))[:2])
+        for a in q['turns']: s, objs = _build(q); _place(objs, rot(a) @ Matrix.Scale(q['held'], 4)); held.append(paint(s.shoot(32, foot=16, tilt=0))[:2])
     return icon, held
 def make(id):
     t = time.time(); icon, held = draw(id)

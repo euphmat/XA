@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { JOBS, ENEMIES, GEAR } from '../js/data.js';
-import { inUse } from '../js/items.js';
 import { POSES, HANDS } from '../js/hero-map.js';
 import { WEAPON_ROW } from '../js/weapon-map.js';
 
@@ -19,5 +18,5 @@ test('全ての敵に、枠の大きさと一致する絵と、頭の位置が�
   }
 });
 test('全ての武器に、手に持つ絵がある', () => {
-  const rows = size('weapons')[1] / 64, all = [...Object.keys(GEAR).filter((k) => GEAR[k].slot === 'weapon' && inUse(GEAR[k]))]; assert.ok(all.length > 20); assert.deepEqual(all.filter((k) => !(WEAPON_ROW[k] < rows)), []);
+  const rows = size('weapons')[1] / 64, all = [...Object.keys(GEAR).filter((k) => GEAR[k].slot === 'weapon')]; assert.ok(all.length > 80); assert.deepEqual(all.filter((k) => !(WEAPON_ROW[k] < rows)), []);
 });
