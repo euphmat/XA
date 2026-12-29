@@ -79,9 +79,9 @@ export function choose(B, u, bag) {
   const tonic = ['tonic2', 'tonic'].find((k) => bag[k] > 0), dry = boss && tonic && a.ref.job === 'healer' && line.find((x) => x.ref.tp < x.d.tp * .12); if (dry) return item(tonic, dry.i);
   return bestHit(B, a)[1];
 }
-export const tally = { breaks: 0, boosts: 0, rear: 0, all: 0 };
+export const tally = { breaks: 0, boosts: 0, rear: 0, all: 0, by: {} }; // by は、後衛スキルごとの [発動回数, 与えたダメージ, 強敵との戦闘での発動回数, 同じくダメージ]
 export function fight(P, ids, rng, bag = {}) {
-  const B = makeBattle(P, ids, rng), note = (ev) => { for (const e of ev) { if (e.t === 'break') tally.breaks++; if (e.t === 'boost') tally.boosts++; if (e.t === 'act') tally.from = e.rear; if (e.t === 'dmg' && e.side === 'f') { tally.all += e.val; if (tally.from) tally.rear += e.val; } } };
+  const B = makeBattle(P, ids, rng), note = (ev) => { for (const e of ev) { if (e.t === 'break') tally.breaks++; if (e.t === 'boost') tally.boosts++; if (e.t === 'act') { tally.from = e.rear && e.skill; if (e.rear) { const b = tally.by[e.skill] ||= [0, 0, 0, 0]; b[0]++; if (B.foes.some((f) => f.e.boss)) b[2]++; } } if (e.t === 'dmg' && e.side === 'f') { tally.all += e.val; if (tally.from) { tally.rear += e.val; const b = tally.by[tally.from]; b[1] += e.val; if (B.foes.some((f) => f.e.boss)) b[3] += e.val; } } } };
   while (!B.over && B.turn <= 90) note(round(B, (a) => choose(B, a, bag), rng, bag)); return B;
 }
 
