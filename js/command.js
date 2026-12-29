@@ -16,6 +16,8 @@ import { mastered } from './rite.js';
 
 /** ブーストを1段階上げるごとの効果音。段階が上がるほど、高く、重くなる */
 const CHARGE = ['boost1', 'boost2', 'boost3'];
+/** 操作中の味方のそばの表示の大きさ（css/battle.css の .near と揃える）。幅は、最も右の敵と、最も左の味方の間（fight.js の SPOT と SUITE）に収まる値とする */
+const NEAR = { w: 136, h: 124 };
 const cost = (n) => h('span', { class: 'cost' }, h('small', { text: 'TP' }), String(n));
 /** 選択肢の1行。pic はアイコンの名前または要素、sub は名前の後に添える補足 */
 const opt = (name, onpick, { pic, sub, ...o } = {}) => btn([typeof pic === 'string' ? icon(pic, o.z || 2) : pic, h('span', { class: 't' }, name), sub], onpick, { ...o, class: `opt ${o.class || ''}` });
@@ -50,7 +52,7 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
   /** ブーストの操作。スキルや対象の一覧を開いている間も受け付ける */
   const boosting = (e) => { const d = { KeyE: 1, KeyQ: -1 }[e.code]; if (!hot || !d) return false; if (!e.repeat) hot.raise(d); return true; };
   const foes = () => B.foes.filter(alive);
-  const follow = () => { if (!hot || near.style.display) return; const p = place(hot.who); near.style.right = `${1280 - p.x * 4 + 8}px`; near.style.top = `${(p.y - p.t * .5) * 4 - 34}px`; };
+  const follow = () => { if (!hot || near.style.display) return; const p = place(hot.who); near.style.left = `${p.x * 4 - 8 - NEAR.w}px`; near.style.top = `${(p.y - p.t * .5) * 4 - NEAR.h / 2}px`; };
 
   function point(u) {
     onpoint(u); aim.style.display = u ? '' : 'none'; if (!u) return; const p = place(u);
@@ -137,7 +139,7 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
     const arm = skillOf(a.d, 'attack'), times = h('span', { class: 'times' }), step = (t, d, name, kb, pad) => h('button', { type: 'button', class: 'step', tabindex: -1, 'aria-label': name, onmousedown: (e) => e.preventDefault(), onclick: () => hot?.raise(d) }, key(kb, pad), t), minus = step('−', -1, 'ブーストを減らす', 'Q', 'L'), plus = step('＋', 1, 'ブーストを増やす', 'E', 'R');
     const paint = () => {
       const left = Math.min(BP.most, a.bp) - boost; near.className = `near${boost ? ` lv${boost}` : ''}`; times.textContent = boost ? `${(arm.hits || 1) * (1 + boost)}回` : '';
-      near.replaceChildren(h('div', { class: 'left' }, boost >= BP.most ? h('strong', { text: 'MAX' }) : boost || left ? h('span', { text: `ブースト${boost || ''}` }) : 'BP不足', left > 0 && h('span', null, 'あと', h('b', { text: left }), '回')), h('div', { class: 'steps' }, minus, pips(a.bp, boost, boost > 0), plus)); minus.classList.toggle('dim', !boost); plus.classList.toggle('dim', left <= 0);
+      near.replaceChildren(h('div', { class: 'left' }, boost >= BP.most ? h('strong', { text: 'MAX' }) : boost || left ? h('span', { text: `ブースト${boost || ''}` }) : 'BP不足', left > 0 && h('span', null, 'あと', h('b', { text: left }), '回')), pips(a.bp, boost, boost > 0), h('div', { class: 'steps' }, minus, plus)); minus.classList.toggle('dim', !boost); plus.classList.toggle('dim', left <= 0);
     };
     const raise = (d) => {
       if (a.numb) return deny('麻痺で行動できません。'); const n = boost + d, most = Math.min(BP.most, a.bp); if (n < 0) return; if (n > most) return deny(most < BP.most ? 'BPが不足しています。' : `ブーストは${BP.most}段階までです。`);
