@@ -54,3 +54,13 @@ export function scar(g, x, y, t, { a = 180, len = 90, w = 5, ramp = RAMP.bash, f
 export function hurry(g, x, y, t, { a = 180, n = 26, color = '#ffffff', r = 200, w = 1.6, clear = 26 }) {
   const A = a * RAD, c = Math.cos(A), s = Math.sin(A), al = g.globalAlpha; for (let i = 0; i < n; i++) { const o = ((i * 61) % n / n - .5) * r * 1.5, f = ((i * 37) % 17) / 17, p = ((t * 2.4 + f) % 1 - .5) * r * 2; if (Math.abs(o) < clear * (.6 + f)) continue; const L = 30 + f * 60; g.globalAlpha = al * Math.min(1, t * 8, (1 - t) * 4) * (.25 + f * .5); line(g, x + c * p - s * o, y + s * p + c * o, x + c * (p + L) - s * o, y + s * (p + L) + c * o, w * (.4 + f), color); } g.globalAlpha = al;
 }
+/** 闘気の大剣。(x, y) から (x1, y1) の向きへ、len の長さの光の刃が伸びる。wild は縁の揺らぎ */
+export function saber(g, x, y, t, { x1, y1, len = 70, w = 8, ramp = RAMP.cut, wild = 1 }, s = 0) {
+  const A = Math.atan2(y1 - y, x1 - x), h = ease.out3(clamp(t * 5)) * (1 - ease.in(clamp(t * 6 - 5))), W = w * 2.2, L = len * h; if (h < .05) return; glow(g, x + Math.cos(A) * L * .5, y + Math.sin(A) * L * .5, L * .55 + 6, ramp[2], .5 * h);
+  aimed(g, x, y, A, () => paint(g, 0, -W, L, W * 2, tones(ramp, { steps: 9, fade: .34 }), (u, v) => { const p = u / L, d = Math.abs(v - W), n = fbm(u * .07 - s / 90, v * .3 + 4), q = w * Math.min(1, p * 9) * (1 - p ** 5) * (.82 + .1 * Math.sin(u * .2)) * h; if (d < q * .42) return 1; return .84 * (1 - (d - q * .42) / (q * .55 + wild * 3.4 * n)) * (.5 + .7 * n) + .08; }));
+}
+/** 燕の形の光。a の向き（度）へ飛ぶ。翼は弓なりに反り、尾は二つに分かれる */
+export function martin(g, x, y, t, { size = 20, a = 180, ramp = RAMP.sky, flap = 0 }) {
+  const c = Math.cos(a * RAD), s = Math.sin(a * RAD), al = g.globalAlpha, o = Math.min(1, t * 6, (1 - t) * 4), P = (u, v) => [x + (u * c - v * s) * size, y + (u * s + v * c) * size], f = 1 + .16 * Math.sin(flap); if (o <= 0) return; glow(g, x, y, size * 1.5, ramp[2], .55 * o); g.globalAlpha = al * o;
+  for (const [z, k] of [[1.16, 3], [1, 2], [.72, 1], [.4, 0]]) { g.fillStyle = ramp[k]; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(...P(.62 * z, 0)); g.quadraticCurveTo(...P(.42 * z, d * .5 * f), ...P(-.42 * z, d * 1.25 * z * f)); g.quadraticCurveTo(...P(-.02, d * .46 * f), ...P(-.18, d * .1)); g.quadraticCurveTo(...P(-.6, d * .14), ...P(-1.12 * z, d * .42 * z)); g.quadraticCurveTo(...P(-.66, d * .06), ...P(-.36, 0)); g.closePath(); g.fill(); } } g.globalAlpha = al;
+}
