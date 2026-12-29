@@ -6,6 +6,7 @@ from skimage.measure import marching_cubes
 from scipy.spatial import cKDTree
 from kit3 import rgb, lin, noise3, smooth3, V3, rot_to
 
+HARD = False # True の場合、部品の色を混ぜずに塗り分ける（cel.py が設定する）
 class Clay:
     """k はつなぎ目の丸み。mat は材質名（dot.py の MATS）。group を分けた部品どうしは、つながらずに重なる"""
     def __init__(s, res=.36, k=1.2): s.res, s.k, s.P, s.cuts, s.T = res, k, [], [], [np.eye(4)]
@@ -66,7 +67,7 @@ class Clay:
             v, f, nr, _ = marching_cubes(D, 0, spacing=(h,) * 3); v = v + lo; nr = -nr if (nr * (v - v.mean(0))).sum() < 0 else nr
             W = np.zeros((len(v), len(P)), np.float32)
             for i, p in enumerate(P): W[:, i] = p['f'](v)
-            mi = W.argmin(1); w = np.exp(-(W - W.min(1, keepdims=True)) / np.maximum([p['k'] * .28 + .08 for p in P], .08)); w /= w.sum(1, keepdims=True); c = w @ np.array([p['col'] for p in P])
+            mi = W.argmin(1); w = np.exp(-(W - W.min(1, keepdims=True)) / np.maximum([p['k'] * .28 + .08 for p in P], .08)); w /= w.sum(1, keepdims=True); cols = np.array([p['col'] for p in P]); c = cols[mi] if HARD else w @ cols
             for p in s.cuts: # 掘り下げた面には、その部品の色を付ける
                 if p['g'] == g: q = np.clip(1 - np.abs(p['f'](v)) / (h * 1.2), 0, 1)[:, None]; c = c * (1 - q) + p['col'] * q
             names = sorted({p['mat'] for p in P}); ix = np.array([names.index(p['mat']) for p in P])[mi]; out.append((v, f, nr, c, names, ix))
@@ -100,5 +101,5 @@ def curve(pts, rad, sub=4):
         for t in np.arange(sub) / sub: Q.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)); R_.append(rad[i] + (rad[i + 1] - rad[i]) * t)
     return np.array(Q + [P[-1]]), np.array(R_ + [rad[-1]])
 def mixc(col, t):
-    if isinstance(col, (list,)): a = np.array([rgb(c) if isinstance(c, str) else c for c in col]); x = t * (len(a) - 1); i = min(int(x), len(a) - 2); return tuple(a[i] + (a[i + 1] - a[i]) * (x - i))
+    if isinstance(col, (list,)): a = np.array([rgb(c) if isinstance(c, str) else c for c in col]); x = t * (len(a) - 1); i = min(int(x), len(a) - 2); x = round(x) if HARD else x; return tuple(a[i] + (a[i + 1] - a[i]) * (x - i))
     return col
