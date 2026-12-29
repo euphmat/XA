@@ -16,7 +16,7 @@ export { ELEMENT, ELEMENTS, INFUSE } from './elements.js';
 export { AILS, AIL } from './ails.js';
 
 // base=レベル1の値、grow=1レベルごとの上昇、weapon=装備できる武器の種類、elem=通常攻撃の属性
-// ranged=後列でも威力が低下しない、plain=通常攻撃の内容（hits=段数、power=1段の威力、magic=術として扱う）、grip=武器の持ち方（gfx.js）
+// plain=通常攻撃の内容（hits=段数、power=1段の威力、magic=術として扱う）、grip=武器の持ち方（gfx.js）
 export const JOBS = {
   swordsman: {
     name: '剣士', row: 0, weapon: 'sword', elem: 'cut', armor: ['light', 'heavy'],
@@ -32,7 +32,7 @@ export const JOBS = {
   },
   mage: {
     name: '術師', row: 2, weapon: 'staff', elem: 'bash', armor: ['light'],
-    desc: '炎、氷、雷の術で弱点を突きます。打たれ弱いため、後列に適しています。',
+    desc: '炎、氷、雷の術で弱点を突きます。打たれ弱いため、後衛でBPを蓄え、好機に前へ出る戦い方に適しています。',
     base: { hp: 46, tp: 38, str: 5, vit: 6, int: 14, agi: 8, luk: 8 },
     grow: { hp: 6, tp: 4.6, str: .5, vit: .7, int: 2, agi: 1, luk: .8 },
   },
@@ -43,14 +43,14 @@ export const JOBS = {
     grow: { hp: 7, tp: 4, str: 1.1, vit: 1, int: 1.5, agi: 1, luk: 1 },
   },
   archer: {
-    name: 'アーチャー', row: 4, weapon: 'bow', elem: 'stab', armor: ['light'], ranged: true, grip: 'off',
-    desc: '弓で敵を射抜きます。後列からでも威力が低下しません。狙撃、属性の矢、罠のいずれかを極められます。',
+    name: 'アーチャー', row: 4, weapon: 'bow', elem: 'stab', armor: ['light'], grip: 'off',
+    desc: '弓で敵を射抜きます。後衛にいる間も、毎ターン援護射撃を行います。狙撃、属性の矢、罠のいずれかを極められます。',
     base: { hp: 54, tp: 25, str: 12, vit: 7, int: 7, agi: 12, luk: 12 },
     grow: { hp: 7.4, tp: 2.8, str: 1.65, vit: .85, int: .7, agi: 1.25, luk: 1.2 },
   },
   summoner: {
     name: 'サモナー', row: 5, weapon: 'tome', elem: 'light', armor: ['light'], plain: { magic: true, power: .75 },
-    desc: '精霊や幻獣を召喚します。召喚獣は数ターンの間とどまり、自動で行動します。打たれ弱いため、後列に適しています。',
+    desc: '精霊や幻獣を召喚します。召喚獣は数ターンの間とどまり、自動で行動します。呼び出した後は、後衛に下がっても行動を続けます。',
     base: { hp: 45, tp: 40, str: 5, vit: 6, int: 13, agi: 8, luk: 9 },
     grow: { hp: 5.9, tp: 4.9, str: .5, vit: .7, int: 1.9, agi: .95, luk: .9 },
   },

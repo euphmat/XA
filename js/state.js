@@ -215,8 +215,8 @@ export function loseRun(g) {
   return { gold: l.gold, gear: uids.size, mats: Object.values(l.mats).reduce((a, b) => a + b, 0) };
 }
 
-/** 報酬に関する効果は、値の高い順に4人分を合算する */
-const topFour = (all, k) => total([...all].sort((a, b) => (b.fx[k] || 0) - (a.fx[k] || 0)).slice(0, FRONT), k);
+/** 報酬と探索に関する効果は、値の高い順に4人分を合算する */
+export const topFour = (all, k) => total([...all].sort((a, b) => (b.fx[k] || 0) - (a.fx[k] || 0)).slice(0, FRONT), k);
 /** 良い装備の発見率の加算（%）。使用中の香の効果を含む */
 export const luckOf = (g) => topFour(party(g).map((c) => derive(c)), 'mf') + (scentOf(g.run)?.mf || 0);
 /** 勝利時の報酬 */

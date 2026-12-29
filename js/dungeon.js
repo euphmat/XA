@@ -2,7 +2,7 @@
 import { FLOORS, ENEMIES, ITEMS, MATERIALS } from './data.js';
 import { rollGear } from './items.js';
 import { findItem, scentOf } from './goods.js';
-import { gainLoot, luckOf, nextUid, party, jobsOf, floorState } from './state.js';
+import { gainLoot, luckOf, nextUid, party, jobsOf, floorState, topFour } from './state.js';
 import { derive } from './chars.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 北・東・南・西
@@ -179,7 +179,7 @@ export function step(g, side, rng) {
   return out;
 }
 /** 編成中の仲間の、付加性能の合計 */
-const fxOf = (g, k) => party(g).reduce((s, c) => s + (derive(c).fx[k] || 0), 0);
+const fxOf = (g, k) => topFour(party(g).map((c) => derive(c)), k);
 /** 遭遇する敵の組み合わせ。入口付近と、隊のレベルが低い間は、少数の敵だけが現れる */
 export function pickGroup(g, rng) {
   const P = party(g), lv = P.reduce((s, c) => s + c.lv, 0) / P.length, f = here(g), calm = f.near ? g.run.y >= f.near && (g.run.here ?? g.run.steps) < 25 : (g.run.here || 0) < 12;
