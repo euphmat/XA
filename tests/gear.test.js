@@ -127,7 +127,7 @@ test('防御、アイテム、攻撃の命中、ターンの終了に働く固�
 });
 test('全種類の固有効果を身に着けて、戦闘を最後まで進められる', () => {
   const rng = makeRng(21), jobs = Object.keys(JOBS), foes = Object.keys(ENEMIES), seen = new Set();
-  for (const key of Object.keys(ARCANA)) for (let n = 0; n < 6; n++) {
+  for (const key of Object.keys(ARCANA)) for (let n = 0; n < 6 || (n < 30 && ARCANA[key].alter && !seen.has(key)); n++) { // 発生が確率による効果は、発生するまで戦闘を追加する（最大30回）
     const team = Array.from({ length: 4 }, (_, i) => jobs[(i + n) % jobs.length]), must = ARCANA[key].job; if (must && !team.includes(must)) team[n % 4] = must; // 職業を限定する固有効果では、その職業を必ず編成する
     let mine = []; const P = team.map((j, i) => {
       const c = newChar(i + 1, j, j); c.lv = 60; for (const id in SKILLS) if (SKILLS[id].job === j) c.skills[id] = rng.int(0, SKILLS[id].max);
