@@ -139,7 +139,7 @@ export function scrollPanel(dy) {
   const l = [...(top()?.node.querySelectorAll('.scroll') || [])].filter((e) => e.scrollHeight > e.clientHeight + 1);
   (l.find((e) => !e.contains(document.activeElement)) || l[0])?.scrollBy(0, dy);
 }
-const TRIGGER = { PadZL: 'KeyQ', PadZR: 'KeyE' };
+const TRIGGER = { PadZL: 'KeyQ', PadZR: 'KeyE', PadMinus: 'PadY' };
 /** 取消。back が false を返した場合は、戻る先がないものとして音を鳴らさない */
 const goBack = (t) => { if (t?.back) orElse('back', t.back); };
 /** キーボードとコントローラーに共通の操作。処理した場合は true を返す */
@@ -153,12 +153,12 @@ export function press(code, repeat = false, pad = false) {
   else if (code === 'Escape' || code === 'KeyX' || code === 'Backspace') { if (!repeat) goBack(t); }
   else if (enter) { if (repeat) return true; if (!t.node.contains(a)) focusFirst(t.node); else if (typing) kanaBoard(a); else a.click(); }
   else if (code === 'KeyQ' || code === 'KeyE') { if (!repeat) cycle(code === 'KeyQ' ? -1 : 1); }
-  else if (TRIGGER[code]) return press(TRIGGER[code], repeat, pad); // 戦闘中の交代など、専用の用途がない画面では、L と R と同じ操作になる
+  else if (TRIGGER[code]) return press(TRIGGER[code], repeat, pad); // 戦闘中の交代など、専用の用途がない画面では、L と R、Y と同じ操作になる
   else return false;
   return true;
 }
 export function initKeys() {
-  addEventListener('keydown', (e) => { if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return; padMode(false); if (press(e.code, e.repeat)) e.preventDefault(); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) { if (press('Undo', e.repeat)) e.preventDefault(); return; } if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return; padMode(false); if (press(e.code, e.repeat)) e.preventDefault(); });
   addEventListener('pointermove', moved, true);
   $('stage').addEventListener('contextmenu', (e) => { e.preventDefault(); goBack(top()); });
   // 余白を押しても、選択位置を失わないようにする
