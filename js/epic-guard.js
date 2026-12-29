@@ -1,13 +1,13 @@
 // 盾兵の大技の動き。巨神の拳、大槌、巨岩、岩の巨人、大盾、世界樹を、構えから余韻まで連続した絵でつなぐ。書き方の規則は skill-moves.js と同じ
-import { RAMP, ease, clamp, mix, glow, disc, line, star, ring, rays, circle, spikes, barrier, pillar, arc, flame } from './effects.js';
-import { crack, sunburst, emblem, ribbon } from './arts.js';
+import { RAMP, ease, clamp, mix, glow, disc, line, star, ring, rays, circle, spikes, barrier, pillar } from './effects.js';
+import { crack, sunburst, emblem } from './arts.js';
 import { shards } from './arts-grand.js';
-import { nth, loop, course, swath, stark, sever, pyre, fault } from './arts-reaper.js';
+import { nth, loop, course, swath, stark, pyre, fault } from './arts-reaper.js';
 import { art, at, gate, shadow, shockwave, rushlines } from './arts-epic.js';
 import { rounds, right } from './scythe-moves.js';
 import { place, clear, chunks, converge, shades, focuslines, dissolve, trailOf } from './epic-kit.js';
 import { snd, rnd, go, lift } from './motion.js';
-import { PARTY, marks, center, each, gather, aura } from './skill-moves.js';
+import { PARTY, marks, center, each, aura } from './skill-moves.js';
 
 const GOLD = RAMP.gold, STONE = RAMP.stone, DUST = RAMP.dust, EARTH = RAMP.earth, TRAIL = trailOf(['#ffffff', '#fff0b0', '#f0a840', '#7a3c14']);
 /** 大槌が1回転する間の、頭の内側、中央、外側の位置。over の10コマの後に、rise を逆順でつなぐ */

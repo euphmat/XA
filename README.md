@@ -168,10 +168,10 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/powers.js` | 固有効果によるスキルの変化。画面と戦闘の両方で、変化後の定義（`skillOf`）を使用します |
 | `js/gear-moves.js` | 固有効果の演出 |
 | `js/skills-more.js` | アーチャー、サモナー、双剣士、リーパーのスキルと系統の定義。書式は `skills.js` と共通です |
-| `js/spirits.js`、`spirit-moves.js` | 召喚獣の定義（名前、絵の寸法、技の起点）と、サモナーの技、召喚獣の動き。絵は `assets/spirits/` にあります |
-| `js/archer-moves.js`、`dual-moves.js`、`reaper-moves.js` | アーチャー、双剣士、リーパーの技の動き。1つのスキルに、同名の関数が1つ対応します |
+| `js/spirits.js`、`spirit-moves.js` | 召喚獣の定義（名前、絵の寸法、技の起点）と、召喚の儀式の部品、竜王の動き。絵は `assets/spirits/` にあります |
+| `js/archer-moves.js` | 弓の技に共通する部品（引き絞り、発射、矢の飛び方、命中）と、奥義「天穿つ星弓」の土台となる動き |
 | `js/scythe-moves.js`、`arts-reaper.js`、`reaper-frames.js` | リーパーの大鎌の技（終焉の大鎌、黄泉送り、紅の大鎌、冥王降臨）の動きと、大鎌、死神、冥王の連続した絵の表示。絵は `assets/reaper/` にあります。`reaper-frames.js` は `tools/art/reaper/bake.js` が出力します |
-| `js/epic-moves.js`、`epic-*.js` | 作り直した大技の動き（構え、溜め、一撃、余韻）。職業ごとに1つのファイルがあり、同名の従来の動きを置き換えます。`epic.js` の `NEED` が技ごとに使用する絵の組、`epic-kit.js` が共通の部品、`arts-epic.js` が絵の表示、`arts-mage.js` が雷、氷、星の絵です。雲のように描画の重い背景は、`arts-epic.js` の `clouds` または `relay` で描き直しの回数を抑えます。絵は `assets/epic/` にあり、戦闘と技の実演の前に、使用する組だけを読み込みます。`epic-frames.js` は `tools/art/grand/bake.js` が出力します |
+| `js/epic-moves.js`、`epic-*.js` | 作り直した大技の動き（構え、溜め、一撃、余韻）。職業ごとに1つのファイルがあります。`epic.js` の `NEED` が技ごとに使用する絵の組、`epic-kit.js` が共通の部品、`arts-epic.js` が絵の表示、`arts-mage.js` が雷、氷、星の絵です。雲のように描画の重い背景は、`arts-epic.js` の `clouds` または `relay` で描き直しの回数を抑えます。絵は `assets/epic/` にあり、戦闘と技の実演の前に、使用する組だけを読み込みます。`epic-frames.js` は `tools/art/grand/bake.js` が出力します |
 | `js/arts-hunt.js`、`arts-soul.js`、`trap-art.js` | 上記の技で使用する効果の絵（矢、召喚陣、大鎌、亡者など）と、設置した罠の絵 |
 | `js/hit-sounds.js` | スキルと武器の命中音の割り当て |
 | `js/rules.js` | 隊列、弱点、ブレイク、BP、ブーストの基本の数値。戦闘の計算と画面の説明の両方で参照します |
@@ -204,7 +204,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/boost-fx.js` | ブーストの闘気と、発動の瞬間の演出 |
 | `js/spoils.js` | 勝利後の画面（報酬、獲得品、メンバーの成長） |
 | `js/timeline.js` | 戦闘の行動順の表示 |
-| `js/arena.js`、`moves.js`、`skill-moves.js`、`grand-moves.js`、`motion.js`、`arts.js`、`arts-grand.js`、`effects.js` | 戦闘の描画（毎秒60枚を想定した時間基準の再生）、行動とスキルごとの動き（`grand-moves.js` は上級と秘奥義を中心とした追加分）、動きの部品、効果 |
+| `js/arena.js`、`moves.js`、`skill-moves.js`、`grand-moves.js`、`motion.js`、`arts.js`、`arts-grand.js`、`effects.js` | 戦闘の描画（毎秒60枚を想定した時間基準の再生）、行動の再生と動きの部品、効果。`skill-moves.js` と `grand-moves.js` には、剣士と術師の一部の奥義の動きもあります |
 | `js/paint.js`、`glare.js` | 効果の絵を、画面の半画素ごとに濃淡を計算して描く道具（炎、煙、水、光など）。戦闘の舞台の仕上げ（効果の光のにじみと照り返し、領域ごとに漂う葉、雨、蛍など） |
 | `js/gfx.js`、`ui.js` | 描画と画面部品。`ui.js` の `plate` が、アイコン付きの選択肢です |
 | `js/view3d.js`、`js/maze/`、`view-plain.js` | 迷宮の表示。`view3d.js` が窓口と地図の描画、`maze/` が WebGL2 による立体の表示です。WebGL2 を使用できない環境では、`view-plain.js` の簡易表示へ自動的に切り替わります。構成と変更の手順は [js/maze/README.md](js/maze/README.md) にあります |

@@ -12,7 +12,7 @@ import { STEEL, GRUDGE, SPECTER, grim, grave, scaffold, wheat, dial, deathshead 
 import { drawFoe } from './gfx.js';
 import { snd, rnd, go } from './motion.js';
 import { center, marks, gather, aura } from './skill-moves.js';
-import { slip, sweep, line, sparks, bang, launch, hoist, leap, post, quake, still, split, spill, once, close, converge, pace, glint, blink } from './combo-kit.js';
+import { slip, sweep, line, sparks, bang, launch, hoist, post, quake, still, split, spill, once, close, converge, pace, glint, blink } from './combo-kit.js';
 import { raise, mow, soul } from './combo-arms.js';
 import { done, drop } from './combo-bow.js';
 import { along, streamer } from './combo-twin.js';

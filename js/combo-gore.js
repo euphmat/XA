@@ -1,15 +1,15 @@
 // 双剣士のスキルの動き（血華）。血の糸、影の顎、薔薇、紅い月と、技ごとに異なる闇と赤を扱う
-import { RAMP, TAU, ease, clamp, mix, glow, ring, star, orb } from './effects.js';
+import { RAMP, TAU, ease, clamp, mix, glow, ring, orb } from './effects.js';
 import { shockwave } from './arts-epic.js';
 import { crossed, moonrise } from './arts-hunt.js';
 import { gaze, gash, splash } from './arts-reaper.js';
 import { rounds, reapSoul } from './scythe-moves.js';
 import { fang, rip, wake } from './arts-edge.js';
 import { way } from './arts-cast.js';
-import { silk, haze, vine } from './arts-herb.js';
+import { haze, vine } from './arts-herb.js';
 import { maw } from './arts-spirit.js';
 import { thorn } from './arts-shield.js';
-import { GORE, NIGHT, dagger, shoal, peony, sickle, thread } from './arts-twin.js';
+import { GORE, NIGHT, dagger, peony, sickle, thread } from './arts-twin.js';
 import { snd, rnd, go } from './motion.js';
 import { center, marks, gather, aura, petals } from './skill-moves.js';
 import { slip, sweep, line, stab, sparks, bang, launch, hoist, leap, post, quake, still, whirling, split, spill, once, close, converge } from './combo-kit.js';

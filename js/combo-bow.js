@@ -11,13 +11,13 @@ import { way, cyclone } from './arts-cast.js';
 import { dart, gyre, reticle, brand, stitch, quill, mirror, heartbeat, HUNT, SPIRIT } from './arts-bow.js';
 import { falcon } from './arts-hunt.js';
 import { ARCHER, loose } from './archer-moves.js';
-import { snd, rnd, go, lift, toss } from './motion.js';
+import { snd, rnd, go, lift } from './motion.js';
 import { marks, center } from './skill-moves.js';
 import { rounds } from './scythe-moves.js';
 import { chunks } from './epic-kit.js';
 import { pace, sparks, bang, stab, line, launch, hoist, quake, still, converge, split, spill, once, bear, whirling } from './combo-kit.js';
 
-const W = RAMP.wind, GOLD = RAMP.gold, SKY = RAMP.sky, JADE = RAMP.jade, FIRE = RAMP.fire, POISON = RAMP.poison, FEATHER = ['#fff6dc', '#d8a860', '#8c5a34', '#2c1a1e'];
+const W = RAMP.wind, GOLD = RAMP.gold, SKY = RAMP.sky, JADE = RAMP.jade, FEATHER = ['#fff6dc', '#d8a860', '#8c5a34', '#2c1a1e'];
 export const drop = (S, id) => { S.fx = S.fx.filter((e) => e.o.id !== id); };
 export const tip = (u) => [u.cx - 13 * (u.flip < 0 ? -1 : 1), u.fy - u.alt - 12];
 /** 敵の体の、狙う位置 */

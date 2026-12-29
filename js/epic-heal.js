@@ -8,10 +8,10 @@ import { rainbow } from './arts-hunt.js';
 import { art, at, relay } from './arts-epic.js';
 import { bands, tones, paint, lit, fbm } from './paint.js';
 import { place, clear, converge, dissolve } from './epic-kit.js';
-import { snd, rnd, lift, soothe } from './motion.js';
+import { snd, rnd, lift } from './motion.js';
 import { PARTY, each } from './skill-moves.js';
 
-const HOLY = RAMP.holy, HEAL = RAMP.heal, GOLD = RAMP.gold, PINK = RAMP.pink, LIGHT = RAMP.light, JADE = RAMP.jade, WINE = ['#fffbe0', '#ffdc70', '#f0a030', '#8c4a18'];
+const HOLY = RAMP.holy, HEAL = RAMP.heal, GOLD = RAMP.gold, PINK = RAMP.pink, LIGHT = RAMP.light, WINE = ['#fffbe0', '#ffdc70', '#f0a030', '#8c4a18'];
 const hold = (S, fn, o = {}) => S.show(fn, [0, 0], 9e4, { id: 'epic', under: true, ...o }), still = 1e9;
 /** 決まった並びの乱数 */
 const pick = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };

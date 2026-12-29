@@ -7,14 +7,14 @@ import { rounds } from './scythe-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
 import { fang, rip, clout, coil, wake, scar, saber, martin } from './arts-edge.js';
 import { snd, rnd, go, lift } from './motion.js';
-import { center, marks, gather, aura, petals } from './skill-moves.js';
+import { center, marks, aura, petals } from './skill-moves.js';
 import { pace, post, slip, sweep, line, stab, sparks, bang, launch, hoist, leap, quake, still, glint, whirling, blink, converge, rest, split, spill, chainOf, once, arm, close, runner, swordplay, bear } from './combo-kit.js';
 
 const CUT = RAMP.cut, FIRE = RAMP.fire, WIND = RAMP.wind, GOLD = RAMP.gold, RED = RAMP.blood, SKY = RAMP.sky, PINK = RAMP.pink;
 /** 炎の飾り。命中のたびに、足元から火柱が立つ */
 const ember = (S, x, y, t) => { S.show(flame, [x, t.fy + 1], 460, { h: 30 + t.tall * .4, w: 7 + t.w * .12 }); S.burst(x, y, 9, { a: -90, fan: 150, v: [40, 130], kind: 'leaf', gy: -40, drag: 1.5, size: [2, 4], ms: [320, 640], ramp: FIRE }); };
 const bloom = (S, x, y) => S.burst(x, y, 12, { v: [30, 130], kind: 'leaf', drag: 1.6, gy: 26, size: [3, 5], ms: [480, 900], ramp: PINK });
-const K = swordplay(CUT), KF = swordplay(FIRE, ember, { r: 40 }), KP = swordplay(PINK, bloom);
+const K = swordplay(CUT), KF = swordplay(FIRE, ember, { r: 40 });
 const over = (c, list) => { rest(c.S, c.u, list || marks(c)); lift(c.S); };
 
 export const BLADE = {

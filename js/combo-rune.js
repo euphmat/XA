@@ -15,10 +15,10 @@ import { snd, rnd, go, jump, toss, lift } from './motion.js';
 import { marks, center } from './skill-moves.js';
 import { rounds } from './scythe-moves.js';
 import { chunks } from './epic-kit.js';
-import { sparks, stab, line, launch, hoist, quake, still, converge, split, spill, bear, leap } from './combo-kit.js';
+import { sparks, stab, line, launch, hoist, quake, still, converge, split, spill, bear } from './combo-kit.js';
 import { drop, tip, aimAt, stay, done, byX, pull, fire, bend, wing, lodge, thud, shift } from './combo-bow.js';
 
-const FIRE = RAMP.fire, ICE = RAMP.ice, VOLT = RAMP.volt, WIND = RAMP.wind, LIGHT = RAMP.light, JADE = RAMP.jade, POISON = RAMP.poison, SKY = RAMP.sky;
+const FIRE = RAMP.fire, ICE = RAMP.ice, VOLT = RAMP.volt, WIND = RAMP.wind, LIGHT = RAMP.light, JADE = RAMP.jade, POISON = RAMP.poison;
 /** 虹の7色。明るい、中間、濃い、の順 */
 const SPECTRUM = [['#ffd0c8', '#ff5a4a', '#c81e2e', '#5a0c1c'], ['#ffe0b8', '#ff9a3c', '#d85a14', '#5c2408'], ['#fff8c0', '#ffe04a', '#d8a012', '#5c4008'], ['#d8ffd0', '#5ae86a', '#1e9c4a', '#0a4420'], ['#d0f8ff', '#4ad8f0', '#1a8cc0', '#08385c'], ['#d0dcff', '#5a86ff', '#2a4ad8', '#101c60'], ['#f0d0ff', '#c06af0', '#7a2cc0', '#300c58']];
 const elemOf = (c, i, d = 'light') => c.beats[i]?.events[0]?.elem || d, rampOf = (e) => RAMP[e] || LIGHT;

@@ -1,18 +1,18 @@
 // 双剣士のスキルの動き（旋風）。風を踏み台とし、渦、壁、竜、翼と、技ごとに風の形を変える
-import { RAMP, TAU, ease, clamp, mix, glow, ring, star, gust } from './effects.js';
+import { RAMP, TAU, ease, clamp, mix, glow, ring, star } from './effects.js';
 import { shockwave } from './arts-epic.js';
 import { crossed } from './arts-hunt.js';
 import { rounds } from './scythe-moves.js';
 import { fang, rip, coil, wake } from './arts-edge.js';
 import { way, cyclone, drake } from './arts-cast.js';
-import { silk, wings, haze } from './arts-herb.js';
+import { silk, wings } from './arts-herb.js';
 import { GALE, galewall, shoal } from './arts-twin.js';
 import { snd, rnd, go, lift } from './motion.js';
-import { center, marks, gather, aura, petals } from './skill-moves.js';
-import { pace, post, slip, sweep, line, sparks, bang, launch, hoist, leap, quake, still, whirling, converge, split, spill, chainOf, once, close } from './combo-kit.js';
+import { center, marks, gather, aura } from './skill-moves.js';
+import { slip, line, sparks, launch, hoist, quake, still, whirling, converge, split, spill, chainOf, once, close } from './combo-kit.js';
 import { both } from './combo-arms.js';
 import { byX, done, drop, feathers } from './combo-bow.js';
-import { double, shine, sheathe, put, streamer, along, fly, disk, rise, hand } from './combo-twin.js';
+import { double, shine, sheathe, put, streamer, along, fly, disk, rise } from './combo-twin.js';
 
 const W = RAMP.wind, G = GALE, over = (c) => done(c, marks(c)), HUE = { ramp: W };
 /** 木の葉を巻き込んだ風の粒 */

@@ -5,15 +5,14 @@ import { HIT, WEAPON } from './hit-sounds.js';
 import { lookOf } from './arcana.js';
 import { elemHit, elemSound, onsetFx, tickFx } from './elem-fx.js';
 import { clock } from './arts-grand.js';
-import { RAMP, ease, dot, glow, arc, cut, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
+import { RAMP, ease, dot, glow, arc, star, ring, rays, fangs, circle, orb, flame, cloud, pillar, barrier, beam, gust, crackle, drawPic } from './effects.js';
 import { isFront } from './rules.js';
-import { ARTS, PARTY } from './skill-moves.js';
+import { ARTS } from './skill-moves.js';
 import { GRAND } from './grand-moves.js';
 import { EPIC_MOVES } from './epic-moves.js';
 import { ARCHER } from './archer-moves.js';
-import { SUMMONER, SPIRIT_MOVES } from './spirit-moves.js';
-import { DUAL } from './dual-moves.js';
-import { REAPER } from './reaper-moves.js';
+import { SPIRIT_MOVES } from './spirit-moves.js';
+import { SCYTHE } from './scythe-moves.js';
 import { REAR_MOVES, KEEPS, VOWS, sacrifice } from './rear-moves.js';
 import { AID, SIGNS } from './aid-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
@@ -41,7 +40,7 @@ import { REAPING } from './combo-reap.js';
 import { CURSING } from './combo-curse.js';
 import { DRAINING } from './combo-drain.js';
 import { unleash } from './boost-fx.js';
-import { snd, rnd, pic, reach, go, jump, rush, home, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
+import { snd, rnd, reach, go, jump, home, chant, release, lift, toss } from './motion.js';
 
 let serial = 0;
 /** 残りのHPとTPを反映する。命中は敵の並び順などで前後するため、計算上の順番（e.n）が新しい場合だけ更新する */
@@ -182,61 +181,6 @@ export const MOVES = {
   async attack(c) {
     const { S, u } = c; if (u.side === 'f') return MOVES.flap(c); if (c.target()) return plain(c);
   },
-  async power(c) {
-    const { S, u } = c, t = c.target(); snd('focus', u); u.pose = 'ready'; u.wa = 45; S.to(u, { ax: -8, sy: .92, sx: 1.05 }, 120); S.show(circle, u, 320, { foot: true, under: true, ramp: RAMP.cut, r: 14 });
-    S.during(230, () => { const [x, y] = S.hand(u, 12), a = rnd(0, 6.28); S.grain({ x: x + Math.cos(a) * 18, y: y + Math.sin(a) * 18, vx: -Math.cos(a) * 85, vy: -Math.sin(a) * 85, ms: 200, size: 2 }); }); S.show((g, x, y, k) => { const [X, Y] = S.hand(u, 14); star(g, X, Y, k, { r: 9, points: 4, ramp: RAMP.cut }); }, u, 260, { delay: 130 }); await S.wait(290);
-    const [x0, y0] = reach(u, t, -1); u.trail = true; u.sy = 1; u.sx = 1; u.pose = 'win'; u.wa = 30; S.to(u, { wa: 62, lean: -.12 }, 200); snd('leap', u); snd('sweep', u, { delay: .13 }); await jump(S, u, x0, y0, 250, 34, ease.both); u.trail = false;
-    for (let i = 0; i < c.count; i++) { const [x, y] = aim(u, c.target(i)); if (i) await swing(S, u, { back: 60, rise: i % 2 === 1 }); else { S.to(u, { wa: -128, lean: .22 }, 80); u.pose = 'strike'; await S.wait(26); } S.show(arc, [x + 9, y - 2], 330, { r: 34, from: -95, to: -260, w: 15, delay: -110 }); S.show(cut, [x - 5, y], 300, { a: 118, len: 64, w: 5, delay: -40 }); S.show(ring, [x - 5, t.fy], 340, { r: 32, flat: .3, under: true, ramp: RAMP.cut }); S.dust(x - 5, t.fy, 12); S.burst(x - 5, y, 18, { v: [70, 190], kind: 'streak', len: 9 }); S.light('#eafff6', .22, 130); c.hit(i, { heavy: 1.2 }); await S.wait(i < c.count - 1 ? 90 : 230); }
-  },
-  /** 敵の間を回転しながら駆け抜け、触れた順に命中させる */
-  async whirl(c) {
-    const { S, u } = c, first = c.target(); if (!first) return; const span = 105 * c.count + 330; if (!c.chain) { await rush(S, u, first, { ms: 210, gap: 5 }); u.pose = 'ready'; u.wa = 70; await S.to(u, { sy: .9, lean: -.12 }, 90); }
-    u.pose = 'strike'; u.wa = -90; u.lean = 0; u.sy = 1; u.trail = true; const fast = S.R; snd('spin', u, { rate: 620 / span }); S.show(whirl, u, span, { r: 25 }); S.during(span - 90, () => { u.flip = Math.cos((S.R - fast) / 26) >= 0 ? 1 : -1; if (Math.random() < .5) S.burst(u.cx, u.my + 4, 1, { r: 18, v: [20, 60], kind: 'streak', len: 6 }); if (Math.random() < .35) S.dust(u.cx, u.fy, 1); });
-    for (let i = 0; i < c.count; i++) { const t = c.target(i); await go(S, u, t.cx + 7, t.fy + 2, 95, ease.both); S.show(cut, [t.cx, t.my], 210, { a: 170 + i * 25, len: 46, w: 3.5, delay: -40 }); S.burst(t.cx, t.my, 9, { v: [60, 140], kind: 'streak', len: 6 }); c.hit(i, { heavy: .3 }); await S.wait(28); }
-    await go(S, u, u.cx - 8, u.fy, 140, ease.out); u.flip = 1; u.trail = false; S.dust(u.cx - 4, u.fy, 6); await S.wait(120);
-  },
-  async flame(c) {
-    const { S, u } = c, t = c.target(); u.pose = 'ready'; u.wa = 45; snd('kindle', u); S.to(u, { ax: -8 }, 120); S.to(S, { dim: .25 }, 160);
-    S.during(760, () => { const [x, y] = S.hand(u, rnd(3, 15)); for (let i = 0; i < 2; i++) S.grain({ x: x + rnd(-1, 1), y, vx: rnd(-6, 16), vy: rnd(-46, -14), size: rnd(2, 4), end: .5, ms: rnd(160, 340), ramp: RAMP.fire }); }); S.show((g) => { const [x, y] = S.hand(u, 10); glow(g, x, y, 17, '#e2502c', .7); }, u, 760); await S.wait(270);
-    await rush(S, u, t, { ms: 210 });
-    for (let i = 0; i < c.count; i++) { const v = c.target(i), [x, y] = aim(u, v); if (i && v !== c.target(i - 1)) await rush(S, u, v, { ms: 150 }); await swing(S, u, { back: 70, rise: i % 2 === 1 }); S.show(arc, [x + 8, y], 310, { r: 28, w: 13, ramp: RAMP.fire, delay: -100 }); S.show(flame, [x - 5, v.fy + 1], 520, { h: v.tall * .8 + 18, w: 13 }); S.burst(x - 5, y, 18, { a: -90, fan: 200, v: [40, 130], gy: 60, ms: [320, 640], ramp: RAMP.fire }); S.light('#ff9a3c', .2, 180); c.hit(i, { heavy: .7 }); await S.wait(i < c.count - 1 ? 90 : 210); } lift(S);
-  },
-  /** 盾を構えて体当たりする */
-  async smash(c) {
-    const { S, u } = c, t = c.target(); u.pose = 'ready'; await S.to(u, { ax: 6, lean: -.1, sy: .94 }, 130); u.sy = 1; await rush(S, u, t, { ms: 210, gap: 9 }); u.pose = 'strike'; u.bare = true; u.trail = true; snd('swing', u, { rate: .7 }); await S.to(u, { ax: u.ax - 12, lean: .26 }, 62, ease.in); u.trail = false;
-    for (let i = 0; i < c.count; i++) { const v = c.target(i), [x, y] = aim(u, v); if (i && v !== t) { if (i === 1) { S.show(ring, [t.cx, t.fy], 460, { r: 96, flat: .34, under: true, w: 6, ramp: RAMP.bash }); S.shake(3); } const [a, b] = [t.cx, t.fy - 6]; for (let k = 0; k < 5; k++) S.dust(a + (v.cx - a) * k / 5, b + (v.fy - b) * k / 5 + 5, 2); await S.wait(80); S.show(star, [v.cx, v.my], 300, { r: 19, turn: .4 }); S.burst(v.cx, v.my, 12, { v: [60, 150], ramp: RAMP.bash, kind: 'streak', len: 7 }); c.hit(i, { heavy: .7 }); await S.wait(i < c.count - 1 ? 30 : 200); continue; } if (i) { await S.to(u, { ax: u.ax + 10 }, 70); await S.to(u, { ax: u.ax - 10 }, 55, ease.in); } S.show(barrier, [x + 3, y], 260, { r: 17 }); S.show(star, [x - 3, y], 320, { r: 23, turn: .4, delay: -60 }); S.show(ring, [x - 3, y], 340, { r: 29, w: 4 }); S.burst(x - 3, y, 14, { a: 180, fan: 150, v: [70, 170], ramp: RAMP.bash, kind: 'streak', len: 8 }); S.dust(u.cx + 4, u.fy, 8); c.hit(i, { heavy: 1.1 }); await S.wait(i < c.count - 1 ? 90 : 190); } u.bare = false;
-  },
-  async fire(c) {
-    const { S, u } = c, n = c.count; await chant(c, RAMP.fire, 260); const from = S.hand(u, 16); S.show(orb, from, 260, { r: 6 }); await S.wait(250); release(S, u);
-    await Promise.all(c.beats.map(async (_, i) => { await S.wait(i * 105); const t = c.target(i), to = [t.cx, t.my]; snd('shot', u); await toss(S, [from[0] - 6, from[1] + 8], to, 250, 16, (g, x, y, k, s) => { orb(g, x, y, 1, { r: 4.5 }, s); for (let j = 0; j < 2; j++) S.grain({ x: x + rnd(-2, 2), y: y + rnd(-2, 2), vx: rnd(10, 50), vy: rnd(-22, 12), size: rnd(2, 4), end: .5, ms: rnd(160, 340), ramp: RAMP.fire }); }); S.show(flame, [t.cx, t.fy + 1], 620, { h: t.tall * .8 + 24, w: t.w * .28 + 8 }); S.show(ring, to, 320, { r: 26, ramp: RAMP.fire }); S.burst(...to, 20, { v: [40, 150], gy: 90, ms: [320, 680], ramp: RAMP.fire }); S.light('#ff8a3c', n > 1 ? .12 : .24, 200); c.hit(i, { heavy: .6 }); })); lift(S); await S.wait(300);
-  },
-  async ice(c) {
-    const { S, u } = c; await chant(c, RAMP.ice, 380); release(S, u); S.light('#bfe6ff', .16, 260); S.during(480, () => { for (let j = 0; j < 2; j++) S.grain({ kind: 'puff', x: rnd(20, 200), y: rnd(98, 134), vx: rnd(-70, -30), size: rnd(2, 4.5), ms: rnd(260, 520), ramp: RAMP.ice, under: true }); }); await S.wait(120);
-    for (let i = 0; i < c.count; i++) { const t = c.target(i); S.show(spikes, [t.cx, t.fy], 620, { h: t.tall * .7 + 14, w: t.w * .42, n: t.big ? 10 : 6 }); S.dust(t.cx, t.fy, 5, { ramp: RAMP.ice }); await S.wait(75); c.hit(i, { heavy: .4 }); S.wait(360).then(() => { snd('shatter', t); S.burst(t.cx, t.my + 4, 18, { v: [30, 110], gy: 190, ms: [300, 620], ramp: RAMP.ice, size: [1.5, 3.5] }); }); await S.wait(95); } lift(S); await S.wait(300);
-  },
-  async volt(c) {
-    const { S, u } = c, t = c.target(); await chant(c, RAMP.volt, 330, .62); snd('spark', t, { v: .7 }); S.show((g, x, y, k, o, s) => crackle(g, x, y, t.w, 8, Math.floor(s / 50), RAMP.volt, 3), [t.cx, t.fy - 2], 190); release(S, u); await S.wait(170);
-    for (let i = 0; i < c.count; i++) { const v = c.target(i); S.show(bolt, [v.cx, v.fy], 520, { w: 4 }); S.show(ring, [v.cx, v.fy], 380, { r: 36, flat: .3, under: true, ramp: RAMP.volt }); S.show((g, x, y, k, o, s) => crackle(g, x, y, v.w * 1.2, v.tall, Math.floor(s / 45), RAMP.volt, 4), v, 420, { delay: 120 }); S.burst(v.cx, v.fy - 2, 16, { a: -90, fan: 170, v: [60, 170], gy: 160, ramp: RAMP.volt, kind: 'streak', len: 7 }); S.light('#fff8d0', .34, 220); c.hit(i, { heavy: 1.3 }); await S.wait(i < c.count - 1 ? 130 : 330); } lift(S); await S.wait(80);
-  },
-  async venom(c) {
-    const { S, u } = c, t = c.target(); u.bare = true; u.pose = 'ready'; await S.to(u, { ax: -8, lean: -.12 }, 200); snd('cork', u); S.show(pic, [u.cx + 6, u.my - 8], 120, { name: 'bottle' }); await S.wait(110); u.pose = 'strike'; snd('swing', u, { rate: .85 }); S.to(u, { lean: .18, ax: -16 }, 90);
-    await toss(S, [u.cx - 9, u.my], [t.cx, t.my], 340, 34, (g, x, y, k) => { drawPic(g, 'bottle', x, y, -k * 9); if (Math.random() < .5) S.grain({ x, y, vy: rnd(5, 20), size: 1.5, ms: 260, ramp: RAMP.poison }); }); S.burst(t.cx, t.my, 14, { v: [40, 130], gy: 220, ramp: RAMP.guard, size: [1, 2] }); S.show(cloud, [t.cx, t.my + 3], 760, { r: t.w * .5 }); S.burst(t.cx, t.my, 12, { kind: 'bubble', v: [12, 46], drag: 2, gy: -30, size: [1, 3], ms: [420, 860], ramp: RAMP.poison }); c.hit(0); await S.wait(260); u.bare = false;
-  },
-  async heal(c) { const { S, u } = c, t = c.target() || u; await chant(c, RAMP.heal, 330, .2); snd('heal', t); soothe(S, t, true); await S.wait(210); c.hit(0); for (let i = 1; i < c.count; i++) { const v = c.target(i); S.wait(i * 70).then(async () => { await toss(S, [t.cx, t.my], [v.cx, v.my], 190, 12, (g, x, y) => { glow(g, x, y, 8, '#8fe06a', .8); S.grain({ kind: 'leaf', x, y, vy: rnd(5, 20), size: 3.5, end: 1.5, ms: 320, ramp: RAMP.heal }); }); soothe(S, v); c.hit(i); }); } await S.wait(260 + (c.count > 1 ? 190 + c.count * 70 : 0)); lift(S); },
-  async healall(c) { const { S, u } = c; await chant(c, RAMP.heal, 400, .28); snd('soothe', u); S.show(ring, PARTY, 520, { r: 58, flat: .8, ramp: RAMP.heal, w: 4 }); S.light('#d8ffb0', .14, 320); for (let i = 0; i < c.count; i++) { soothe(S, c.target(i)); S.wait(190).then(() => c.hit(i)); await S.wait(85); } await S.wait(380); lift(S); },
-  async revive(c) {
-    const { S, u } = c, t = c.target(); await chant(c, RAMP.holy, 380, .5); snd('revive', t); S.show(pillar, t, 960, { foot: true, w: 17, ramp: RAMP.holy }); S.show(circle, t, 960, { foot: true, under: true, r: 18, ramp: RAMP.holy }); S.during(700, () => { if (Math.random() < .4) S.grain({ kind: 'leaf', x: t.cx + rnd(-13, 13), y: t.fy - rnd(44, 80), vx: rnd(-6, 6), vy: rnd(26, 50), wave: 16, size: 4, end: 2, ms: rnd(600, 900), ramp: RAMP.holy }); }); await S.wait(420);
-    S.light('#fffbe0', .26, 320); c.hit(0); t.pose = 'kneel'; S.to(t, { alt: 7 }, 260).then(() => { t.pose = null; S.to(t, { alt: 0 }, 220, ease.in); }); await S.wait(420); lift(S);
-  },
-  async taunt(c) {
-    const { S, u } = c; u.pose = 'run'; await S.to(u, { ax: -20 }, 170); u.pose = 'win'; u.wa = 0;
-    for (let i = 0; i < 2; i++) { await S.to(u, { sy: 1.05, alt: 4 }, 70); S.to(u, { sy: .94, alt: 0 }, 60); await S.wait(60); snd('clang', u, { rate: 1 + i * .06 }); S.show(ring, [u.cx - 3, u.my], 380, { r: 34 + i * 14, w: 3.5, ramp: RAMP.bash }); S.show(star, [u.cx - 7, u.my], 200, { r: 10 }); S.dust(u.cx, u.fy, 5); S.shake(1.2); await S.wait(70); }
-    u.sy = 1; snd('rouse', S.F.find((f) => f.hp > 0)); for (const f of S.F) if (f.hp > 0) { S.show(pic, [f.cx + f.w * .15, f.top - 6], 560, { name: 'notice', pop: true }); S.to(f, { alt: 4 }, 80).then(() => S.to(f, { alt: 0 }, 90, ease.in)); } c.hit(0); await S.wait(420);
-  },
-  async cover(c) {
-    const { S, u } = c; u.pose = 'run'; await S.to(u, { ax: -16 }, 150); u.pose = 'cast'; snd('ward', u); S.show(circle, u, 720, { foot: true, under: true, ramp: RAMP.guard }); S.show(ring, u, 420, { r: 54, ramp: RAMP.guard }); S.light('#8fb0f0', .15, 260); await S.wait(160);
-    for (const a of S.front()) if (a.hp > 0) { S.show(barrier, a, 760, { r: 17 }); S.burst(a.cx, a.my, 5, { r: 12, v: [5, 24], ramp: RAMP.guard }); await S.wait(55); } c.hit(0); await S.wait(330); for (let i = 1; i < c.count; i++) { soothe(S, c.target(i)); c.hit(i); await S.wait(80); }
-  },
   async guard({ S, u }) { snd('brace', u); S.to(u, { sy: .92, sx: 1.05 }, 80); S.show(barrier, u, 460, { r: 15, ox: -6 }); S.burst(u.cx - 7, u.my, 6, { v: [12, 40], ramp: RAMP.guard }); await S.wait(260); S.to(u, { sy: 1, sx: 1 }, 110); },
   /** 麻痺して動けない */
   async stun(c) { const { S, u } = c; snd('spark', u); if (u.gone > 0 && u.hp > 0) S.to(u, { gone: 0 }, 200); u.shake = 1.5; S.show((g, x, y, t, o, s) => crackle(g, x, y, u.w * 1.2, u.tall, Math.floor(s / 45), RAMP.volt, 5), u, 480); S.show(ring, u, 380, { r: 21, ramp: RAMP.volt }); S.burst(u.cx, u.my, 12, { v: [40, 110], ramp: RAMP.volt, kind: 'streak', len: 6 }); u.flashTone = '#ffe04a'; u.flash = .8; S.to(u, { flash: 0 }, 420); S.num(u, '麻痺', { tone: 'volt' }); c.hit(0); await S.wait(440); u.shake = 0; },
@@ -291,12 +235,16 @@ export const MOVES = {
     S.during(330, (k) => { const X = x + (285 - x) * k; for (const h of [84, 104, 126]) if (Math.random() < .6) S.dust(X + rnd(-6, 6), h + rnd(-4, 4), 2, { v: [20, 60], ramp: Math.random() < .5 ? RAMP.dust : RAMP.stone }); }); await S.wait(200); for (let i = 0; i < c.count; i++) { S.dust(c.target(i).cx, c.target(i).fy, 7, { v: [20, 60] }); c.hit(i, { heavy: .4, toss: 10 }); await S.wait(70); } await S.wait(170);
   },
   async bloom(c) { const { S, u } = c; snd('bloom', u); S.to(S, { dim: .22 }, 200); S.during(620, () => { const a = S.R / 170 + rnd(-.4, .4); S.grain({ kind: 'leaf', x: u.cx + Math.cos(a) * u.w * .55, y: u.my + Math.sin(a) * 12, vy: rnd(-46, -18), size: 5, end: 2, ms: 560, ramp: RAMP.heal }); }); S.show(pillar, u, 760, { foot: true, w: u.w * .5 }); S.show(circle, u, 760, { foot: true, under: true, r: u.w * .55, ramp: RAMP.heal }); await S.wait(400); c.hit(0); await S.wait(300); lift(S); },
+  /** 専用の動きがない味方の術 */
+  async cast(c) {
+    const { S, u } = c, n = c.count; await chant(c, RAMP.fire, 260); const from = S.hand(u, 16); S.show(orb, from, 260, { r: 6 }); await S.wait(250); release(S, u);
+    await Promise.all(c.beats.map(async (_, i) => { await S.wait(i * 105); const t = c.target(i), to = [t.cx, t.my]; snd('shot', u); await toss(S, [from[0] - 6, from[1] + 8], to, 250, 16, (g, x, y, k, s) => { orb(g, x, y, 1, { r: 4.5 }, s); for (let j = 0; j < 2; j++) S.grain({ x: x + rnd(-2, 2), y: y + rnd(-2, 2), vx: rnd(10, 50), vy: rnd(-22, 12), size: rnd(2, 4), end: .5, ms: rnd(160, 340), ramp: RAMP.fire }); }); S.show(flame, [t.cx, t.fy + 1], 620, { h: t.tall * .8 + 24, w: t.w * .28 + 8 }); S.show(ring, to, 320, { r: 26, ramp: RAMP.fire }); S.burst(...to, 20, { v: [40, 150], gy: 90, ms: [320, 680], ramp: RAMP.fire }); S.light('#ff8a3c', n > 1 ? .12 : .24, 200); c.hit(i, { heavy: .6 }); })); lift(S); await S.wait(300);
+  },
   /** 専用の動きがない敵の術 */
   async magic(c) { const { S, u } = c; snd('hex', u); S.show(circle, u, 420, { foot: true, under: true, ramp: RAMP.jade }); await S.wait(320); for (let i = 0; i < c.count; i++) { S.show(star, c.target(i), 260, { ramp: RAMP[c.act.elem] || RAMP.bash }); c.hit(i); await S.wait(110); } await S.wait(140); },
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
-MOVES.cast = MOVES.fire;
-Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, BLADE, SHIELD, CAST, HERBAL, ARCHER, BOWS, RUNES, SUMMONER, SPIRIT_MOVES, SUMMONS, SPELLS, BEASTS, DUAL, DANCE, WINDS, GORES, REAPER, REAPING, CURSING, DRAINING, EPIC_MOVES, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, AID, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
+Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, BLADE, SHIELD, CAST, HERBAL, ARCHER, BOWS, RUNES, SPIRIT_MOVES, SUMMONS, SPELLS, BEASTS, DANCE, WINDS, GORES, SCYTHE, REAPING, CURSING, DRAINING, EPIC_MOVES, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, AID, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {

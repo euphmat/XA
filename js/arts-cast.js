@@ -1,5 +1,5 @@
 // 術の絵。宙に描く紋、火や水の竜、竜巻、氷の槍、雪の結晶、雷の球、磁石の柱。k は現れた割合（0〜1）、s は経過時間
-import { RAMP, TAU, ease, clamp, mix, disc, glow, line as stroke } from './effects.js';
+import { RAMP, TAU, clamp, mix, disc, glow, line as stroke } from './effects.js';
 
 const snap = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** 通過点をなめらかに結ぶ。戻り値の関数は、0から（点の数−1）までの位置を座標に変換する */

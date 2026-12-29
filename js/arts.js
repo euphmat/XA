@@ -1,6 +1,6 @@
 // 上級の技などに使用する、大きな効果の絵。座標と引数の規則は effects.js と同じ
 import { noise } from './gfx.js';
-import { RAMP, TAU, RAD, ease, clamp, mix, quarter, dot, disc, line, glow, crackle, jag, streak, puffs } from './effects.js';
+import { RAMP, TAU, RAD, ease, clamp, mix, quarter, dot, disc, line, glow, jag, streak, puffs } from './effects.js';
 import { paint, fbm, tones, aimed, dotted } from './paint.js';
 
 /** 現れて消えるまでの濃さ。a は現れる速さ、b は消え始める時点 */
@@ -131,20 +131,6 @@ export function storm(g, x, y, t, { w = 90, ramp = RAMP.storm, lit = 0 }, s) {
   faded(g, k, () => { for (let c = 0; c < 5; c++) { const a = -w * 1.2 + c * w * .48, L = P.filter(([u, , r]) => u + r > a && u - r < a + w * .48); if (L.length) { g.save(); g.beginPath(); g.rect(quarter(x + a), y - 70, quarter(w * .48), 90); g.clip(); puffs(g, x, y, L, m, s, 0, .06); g.restore(); } } });
   if (hot < 9) { glow(g, x + hot * w * .8, y - 8, 36, '#fff7a8', .9 * k); glow(g, x + hot * w * .8, y - 8, 70, ramp[0], .5 * k); streak(g, jag(x + hot * w * .8 - 14, y - 8, x + hot * w * .8 + 16, y - 3, 7, seed), 1.1, RAMP.volt); }
 }
-/** 雷の龍。雲から身をくねらせて (x, y) へ降りる */
-export function dragon(g, x, y, t, { ramp = RAMP.volt }, s) {
-  const P = (q) => [x + (1 - q) * 96 + Math.sin(q * 9.4) * 30 * (1 - q * .55), -18 + (y + 18) * q ** .92], head = Math.min(1, ease.both(clamp(t * 1.12)) * 1.02), n = 56, D = '#4a2c90', B = []; for (let i = n; i >= 0; i--) { const q = head - i * .0098; if (q >= 0) B.push([...P(q), 6 * Math.sin(Math.PI * (1 - i / n) ** .5 * .5 + .2) * (i < 3 ? .92 : 1), i]); } if (B.length < 2) return;
-  for (const [X, Y, , i] of B) if (i % 5 === 0) glow(g, X, Y, 20, ramp[3], .5); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [X, Y] of B) { x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
-  dotted(g, x, y, [x - x0 + 18, y - y0 + 18, x1 - x + 18, y1 - y + 18], (c) => {
-    c.translate(-x, -y); const run = (m, plus, col, o) => { c.strokeStyle = col; for (let j = 1; j < B.length; j++) { const [X, Y, r] = B[j], [u, v] = B[j - 1], a = Math.atan2(Y - v, X - u), dx = Math.sin(a) * r * o, dy = -Math.cos(a) * r * o; c.lineWidth = Math.max(.5, r * 2 * m + plus); c.beginPath(); c.moveTo(u + dx, v + dy); c.lineTo(X + dx, Y + dy); c.stroke(); } };
-    for (let j = 2; j < B.length - 3; j += 2) { const [X, Y, r] = B[j], [u, v] = B[j - 1], a = Math.atan2(Y - v, X - u); for (const [d, l, col] of [[1, 2.2, D], [1, 1.95, ramp[0]], [-1, 1.5, D]]) { c.fillStyle = col; c.beginPath(); c.moveTo(X + Math.cos(a) * r * .5, Y + Math.sin(a) * r * .5); c.lineTo(X + Math.cos(a - d * 2.1) * r * l, Y + Math.sin(a - d * 2.1) * r * l); c.lineTo(X - Math.cos(a) * r * .5, Y - Math.sin(a) * r * .5); c.fill(); } }
-    run(1, 1.5, D, 0); run(1, 0, '#c07a28', 0); run(.80, 0, ramp[2], .12); run(.42, 0, ramp[1], .36); run(.12, 0, ramp[0], .62); c.strokeStyle = '#b06a20'; c.lineWidth = .6; for (let j = 2; j < B.length - 2; j += 1) { const [X, Y, r] = B[j], [u, v] = B[j - 1], a = Math.atan2(Y - v, X - u); c.beginPath(); c.arc(X + Math.sin(a) * r * .1, Y - Math.cos(a) * r * .1, r * .62, a - 1.1, a + 1.1); c.stroke(); }
-    const [X, Y] = P(head), [u, v] = P(head - .02); c.translate(X, Y); c.rotate(Math.atan2(Y - v, X - u)); if (X < u) c.scale(1, -1); const F = (pts, col) => poly(c, pts, col), L = (a, b, d, e, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo((a + d) / 2 + 2, (b + e) / 2 - 2, d, e); c.stroke(); };
-    for (const [p, q] of [[-13, -15], [-18, -10]]) { L(-3, -5, p, q, 3, D); L(-3, -5, p, q, 1.8, ramp[1]); L(-3, -5.4, p, q, .7, ramp[0]); } for (const [a, b] of [[-14, -2], [-13, 5], [-10, 9]]) { F([[-5, -5], [a, b], [-4, 6]], D); F([[-4, -4], [a + 2, b], [-3, 5]], ramp[2]); }
-    F([[-7, 1], [5, 2], [13, 6], [12, 8.4], [2, 7.4], [-7, 6]], D); F([[-6, 2], [4, 3.2], [11.6, 6.4], [2, 6.2], [-6, 5]], ramp[2]); F([[-4, 1], [10, 1.4], [11, 5], [-3, 3]], '#7a1c30'); F([[-8, -6.6], [3, -7.4], [9, -5.6], [15.6, -4], [16.6, -.4], [4, 1.2], [-8, 2]], D); F([[-7, -5.4], [3, -6.2], [9, -4.4], [14.4, -3], [15, -1], [4, 0], [-7, 1]], ramp[2]); F([[-6, -4.8], [3, -5.4], [10, -3.4], [3, -3]], ramp[0]); F([[2, -5.4], [7, -6.8], [6, -4]], ramp[1]);
-    c.fillStyle = '#ffffff'; for (const q of [7, 10, 13]) F([[q, -.6], [q + 1.6, -.8], [q + .9, 2.4]], '#ffffff'); for (const q of [6, 9]) F([[q, 4.4], [q + 1.4, 4.8], [q + .7, 2.4]], '#ffffff'); c.beginPath(); c.fillStyle = '#d8302c'; c.arc(4, -3, 1.5, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.fillRect(4, -3.6, .7, .7); for (const w of [[1.4, D], [.7, ramp[0]]]) L(12, -3, 0 + Math.sin(s / 60) * 3, -15, ...w);
-  }); const [X, Y] = P(head); glow(g, X, Y, 32, ramp[1], .7); crackle(g, X, Y, 34, 30, Math.floor(s / 40), ramp, 3);
-}
 
 /* ---- 守り ---- */
 const SHIELD = [[0, -1], [.5, -.82], [.92, -.8], [.9, .1], [.56, .66], [0, 1], [-.56, .66], [-.9, .1], [-.92, -.8], [-.5, -.82]];
@@ -161,16 +147,6 @@ export function tower(g, x, y, t, { w = 15, h = 34 }) {
   const k = ease.back(clamp(t * 3.4)), f = t > .82 ? (1 - t) / .18 : 1, H = Math.round(h * k * f), X = Math.round(x - w / 2), Y = Math.round(y); if (H < 2) return; const [a, b, c, d] = RAMP.stone;
   g.fillStyle = '#17121f'; g.fillRect(X - 1, Y - H - 1, w + 2, H + 2); g.fillStyle = c; g.fillRect(X, Y - H, w, H); g.fillStyle = b; g.fillRect(X, Y - H, Math.round(w * .62), H); g.fillStyle = d; for (let j = 5; j < H; j += 5) { g.fillRect(X, Y - H + j, w, 1); for (let i = (j / 5 % 2) * 3 + 1; i < w; i += 6) g.fillRect(X + i, Y - H + j - 4, 1, 4); }
   g.fillStyle = a; g.fillRect(X, Y - H, w, 1); g.fillRect(X, Y - H, 1, H); for (let i = 0; i < 3; i++) { const u = X - 1 + i * Math.floor(w / 2 - 1); g.fillStyle = '#17121f'; g.fillRect(u - 1, Y - H - 5, 6, 5); g.fillStyle = b; g.fillRect(u, Y - H - 4, 4, 4); g.fillStyle = a; g.fillRect(u, Y - H - 4, 4, 1); }
-}
-let fistPic = null;
-/** 巨神の拳。真下へ打ち下ろす。(x, y) は拳の下端 */
-export function fist(g, x, y, t, { z = 1, alpha = 1 }) {
-  if (!fistPic) {
-    fistPic = document.createElement('canvas'); fistPic.width = 46; fistPic.height = 66; const q = fistPic.getContext('2d'), box = (X, Y, W, H, k) => { for (const [o, c] of [[0, '#3a1c14'], [1, k[2]], [2, k[1]]]) { q.fillStyle = c; q.fillRect(X + o + 1, Y + o, W - o * 2 - 2, H - o * 2); q.fillRect(X + o, Y + o + 1, W - o * 2, H - o * 2 - 2); } q.fillStyle = k[0]; q.fillRect(X + 3, Y + 2, Math.max(2, W * .34), Math.max(2, H * .3)); q.fillRect(X + 2, Y + 3, 2, H * .5); };
-    const A = ['#d8dcc8', '#9aa498', '#5a6468'], B = ['#f0f0dc', '#b4bcaa', '#6c7674']; box(6, -4, 34, 26, A); box(9, 14, 28, 14, A); box(5, 17, 36, 8, ['#ffffff', '#f2b84c', '#9a5a24']); box(4, 24, 38, 28, B); [0, 1, 2, 3].forEach((i) => box(3 + i * 10, 40, 11, 25 - Math.abs(i - 1.4) * 2.4 | 0, B)); box(1, 32, 13, 20, A); box(4, 44, 25, 9, B);
-    q.fillStyle = '#ffd86a'; for (const [X, Y, W, H] of [[22, 27, 2, 11], [18, 29, 10, 1], [16, 32, 14, 1], [19, 35, 8, 1], [12, 2, 1, 9], [12, 10, 5, 1], [33, 3, 1, 8], [29, 3, 5, 1], [22, 1, 2, 10], [8, 52, 1, 5], [18, 55, 1, 5], [28, 55, 1, 5], [38, 52, 1, 5]]) q.fillRect(X, Y, W, H); q.fillStyle = '#4a5458'; for (const [X, Y, W, H] of [[34, 28, 1, 6], [35, 33, 3, 1], [9, 26, 4, 1], [27, 13, 1, 4]]) q.fillRect(X, Y, W, H);
-  }
-  glow(g, x, y - 26 * z, 46 * z, '#ffc850', .6 * alpha); faded(g, alpha, () => g.drawImage(fistPic, quarter(x - 23 * z), quarter(y - 65 * z), 46 * z, 66 * z));
 }
 
 /* ---- 癒しと薬 ---- */
@@ -199,20 +175,6 @@ export function worldtree(g, x, y, t, { h = 120, ramp = RAMP.heal, seed = 3 }, s
 }
 /** 光る雫。(x, y) は中央 */
 export function drop(g, x, y, t, { r = 8, ramp = RAMP.heal }, s) { const R = r * ease.back(clamp(t * 4)); glow(g, x, y, R * 4, ramp[2], .9); for (const [q, c] of [[1.16, 3], [1, 2], [.76, 1]]) { disc(g, x, y + R * .2, R * q, ramp[c]); for (let j = 0; j < R * 1.5 * q; j++) { const w = R * q * .86 * (1 - j / (R * 1.5 * q)) ** 1.25; g.fillStyle = ramp[c]; g.fillRect(quarter(x - w), quarter(y - R * .3 * q - j), quarter(w * 2), 1); } } disc(g, x - R * .34, y - R * .02, R * .28, ramp[0]); dot(g, x + R * .4, y + R * .6 + Math.sin(s / 90) * .5, 1.5, ramp[0]); }
-/** 髑髏の霧。open は口の開き（0〜1） */
-export function skull(g, x, y, t, { r = 24, ramp = RAMP.poison }, s) {
-  const k = shown(t, 3, .72), R = r * (.5 + .5 * ease.out(clamp(t * 2))), open = R * (.10 + ease.both(clamp(t * 2.4 - .7)) * .42); if (k < .02) return; const X = x + Math.sin(s / 210) * 2, P = []; glow(g, X, y, R * 2.2, ramp[2], .4 * k);
-  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + s / 1300; P.push([Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.0 + R * .2, R * (.34 + noise(i, 2) * .22)]); } faded(g, .62 * k, () => puffs(g, X, y, P, tones(ramp, { steps: 6, fade: .7, top: .85 }), s, clamp(t * 1.6 - .8)));
-  const B = R * 1.08, T = R * 1.28, H = T + R * 1.3 + open, dk = '#1c0830';
-  faded(g, .94 * k, () => paint(g, X - B, y - T, B * 2, H, tones(ramp, { steps: 10, fade: .1 }), (u, v) => {
-    const a = (u - B) / R, b = (v - T) / R, q = Math.abs(a), d = Math.hypot(a, b + .18), jaw = b - open / R; let l = 0; // l は面の明るさ
-    if (d < 1) l = .56 - a * .20 - (b + .18) * .34 + (1 - d) * .22; if (b > .3 && b < .80 && q < .60 - (b - .3) * .16) l = Math.max(l, .44 - a * .18 - (b - .3) * .30); if (jaw > .80 && jaw < 1.16 && q < .50 - (jaw - .8) * .32) l = Math.max(l, .42 - a * .18 - (jaw - .8) * .5); if (!l) return 0;
-    if (b < .3 && q > .60 && b > -.1) l -= .14; l += (fbm(a * 2.4 + 3, b * 2.4 + 1) - .5) * .26; const crackle = Math.abs(a - .28 - fbm(5, b * 2.2) * .34 + .1); if (b < -.42 && b > -1.05 && crackle < .022) l *= .35;
-    if (b > .60 && b < .82 && Math.abs(((a * 4.6 + 50) % 1) - .5) > .40) l *= .3; if (jaw > .78 && jaw < .92 && Math.abs(((a * 5 + 50.5) % 1) - .5) > .40) l *= .3; if (d > .95 && b < .3) l *= .6; return Math.max(.12, l);
-  }));
-  faded(g, k, () => dotted(g, X, y, [B, T, B, H], (q) => { q.fillStyle = dk; for (const d of [-1, 1]) { q.beginPath(); q.ellipse(d * R * .41, R * .0, R * .29, R * .27, d * .25, 0, TAU); q.fill(); } q.beginPath(); q.moveTo(0, R * .18); q.lineTo(-R * .14, R * .44); q.lineTo(-R * .03, R * .38); q.lineTo(R * .03, R * .38); q.lineTo(R * .14, R * .44); q.fill(); }));
-  for (const d of [-1, 1]) { glow(g, X + d * R * .41, y + R * .02, R * .5, '#ff5ad0', k); disc(g, X + d * R * .41, y + R * .03, R * .1, '#ffd0f4'); }
-}
 /** 地面に咲く大輪の花。(x, y) は中央。open は開き具合を時間で決める */
 export function lotus(g, x, y, t, { r = 40, ramp = RAMP.nether, flat = .42 }, s) {
   const k = shown(t, 1.9, .82); if (k < .03) return; glow(g, x, y, r * 1.5 * k, ramp[2], .4); const top = 27 * (1 - k * .55) + r * flat + 6;

@@ -1,19 +1,19 @@
 // 術師のスキルの動き（奥義を除く）。宙に紋を描いて術を起こし、火、氷、水、雷を、それぞれ異なる形で操る
-import { RAMP, ease, clamp, mix, glow, ring, star, rays, circle, crackle, bolt, pillar, flame, disc } from './effects.js';
+import { RAMP, ease, clamp, mix, glow, ring, star, circle, crackle, flame, disc } from './effects.js';
 import { sunburst, comet, blast, iceblock } from './arts.js';
-import { surge, plume } from './arts-grand.js';
+import { surge } from './arts-grand.js';
 import { sigil } from './arts-hunt.js';
 import { zap, thunderhead, slivers } from './arts-mage.js';
-import { halo, pyre } from './arts-reaper.js';
-import { geyser, gleam } from './elem-fx.js';
+import { pyre } from './arts-reaper.js';
+import { geyser } from './elem-fx.js';
 import { art, shockwave, clouds } from './arts-epic.js';
-import { clout, coil, pierce, martin } from './arts-edge.js';
+import { clout, pierce, martin } from './arts-edge.js';
 import { crag } from './arts-shield.js';
 import { way, drake, cyclone, rune, icelance, crystal, plasma, pylon, smash } from './arts-cast.js';
 import { rounds } from './scythe-moves.js';
 import { chunks } from './epic-kit.js';
 import { snd, rnd, lift, toss } from './motion.js';
-import { PARTY, center, marks, aura } from './skill-moves.js';
+import { PARTY, center, marks } from './skill-moves.js';
 import { sparks, bang, launch, hoist, quake, still, converge, rest, split, spill, bear } from './combo-kit.js';
 
 const FIRE = RAMP.fire, ICE = RAMP.ice, VOLT = RAMP.volt, WATER = RAMP.water, FROST = ['#ffffff', '#c8f0ff', '#8cd0f0', '#4a88c8', '#28508c', '#142c54'];
