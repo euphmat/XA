@@ -169,7 +169,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/spirits.js`、`spirit-moves.js` | 召喚獣の定義（名前、絵の寸法、技の起点）と、サモナーの技、召喚獣の動き。絵は `assets/spirits/` にあります |
 | `js/archer-moves.js`、`dual-moves.js`、`reaper-moves.js` | アーチャー、双剣士、リーパーの技の動き。1つのスキルに、同名の関数が1つ対応します |
 | `js/scythe-moves.js`、`arts-reaper.js`、`reaper-frames.js` | リーパーの大鎌の技（終焉の大鎌、黄泉送り、紅の大鎌、冥王降臨）の動きと、大鎌、死神、冥王の連続した絵の表示。絵は `assets/reaper/` にあります。`reaper-frames.js` は `tools/art/reaper/bake.js` が出力します |
-| `js/epic-moves.js`、`epic-*.js` | 作り直した大技の動き（構え、溜め、一撃、余韻）。職業ごとに1つのファイルがあり、同名の従来の動きを置き換えます。`epic.js` の `NEED` が技ごとに使用する絵の組、`epic-kit.js` が共通の部品、`arts-epic.js` が絵の表示、`arts-mage.js` が雷、氷、星の絵です。絵は `assets/epic/` にあり、戦闘と技の実演の前に、使用する組だけを読み込みます。`epic-frames.js` は `tools/art/grand/bake.js` が出力します |
+| `js/epic-moves.js`、`epic-*.js` | 作り直した大技の動き（構え、溜め、一撃、余韻）。職業ごとに1つのファイルがあり、同名の従来の動きを置き換えます。`epic.js` の `NEED` が技ごとに使用する絵の組、`epic-kit.js` が共通の部品、`arts-epic.js` が絵の表示、`arts-mage.js` が雷、氷、星の絵です。雲のように描画の重い背景は、`arts-epic.js` の `clouds` または `relay` で描き直しの回数を抑えます。絵は `assets/epic/` にあり、戦闘と技の実演の前に、使用する組だけを読み込みます。`epic-frames.js` は `tools/art/grand/bake.js` が出力します |
 | `js/arts-hunt.js`、`arts-soul.js`、`trap-art.js` | 上記の技で使用する効果の絵（矢、召喚陣、大鎌、亡者など）と、設置した罠の絵 |
 | `js/hit-sounds.js` | スキルと武器の命中音の割り当て |
 | `js/rules.js` | 隊列、弱点、ブレイク、BP、ブーストの基本の数値。戦闘の計算と画面の説明の両方で参照します |
@@ -209,7 +209,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `tools/art/relief.py`、`parchment.py` | 画面部品の金具（枠、札の縁、見出しの飾り、アイコンの枠。出力先は `assets/ui/`）と、古地図の背景の生成元 |
 | `tools/art/model/` | 人物、敵、品物の絵の生成元（Python、Blender）。寸法、手順、部品の説明は [README](tools/art/model/README.md) にあります。`js/hero-map.js` は、人物の姿勢と手の位置の対応表です |
 | `tools/art/reaper/` | 大鎌、死神、冥王の連続した絵の生成元（Node.js。追加の導入は不要）。`node tools/art/reaper/bake.js` で、`assets/reaper/` と `js/reaper-frames.js` を出力します。姿勢は `poses.js`、大鎌の形は `scythe.js`、装束は `kits.js` で変更します |
-| `tools/art/grand/` | 大技に登場する巨大な腕、神槌、大盾、岩の巨人、大樹、雷神、竜、炎の巨人、氷の巨獣などの連続した絵の生成元（Node.js。追加の導入は不要）。`node tools/art/grand/bake.js [組の名前 ...]` で、`assets/epic/` と `js/epic-frames.js` を出力します。形の部品は `shape.js`、竜の体は `wyrm.js`、色は `mats.js`、絵の組は `sets/` にあります。絵の組を追加した場合は、`js/epic.js` の `NEED` に、使用する技を記載してください |
+| `tools/art/grand/` | 大技に登場する巨大な腕、神槌、大盾、岩の巨人、大樹、雷神、竜、炎の巨人、氷の巨獣、狩猟王、海竜、戦乙女、精霊王などの連続した絵の生成元（Node.js。追加の導入は不要）。`node tools/art/grand/bake.js [組の名前 ...]` で、`assets/epic/` と `js/epic-frames.js` を出力します。形の部品は `shape.js`、竜の体は `wyrm.js`、色は `mats.js`、絵の組は `sets/` にあります。絵の組を追加した場合は、`js/epic.js` の `NEED` に、使用する技を記載してください |
 | `tools/art/field/` | 戦闘の背景の生成元（Python、Blender）。領域ごとに通常用と主用の2枚。手順は [README](tools/art/field/README.md) にあります |
 | `tools/art/` | アイコンなどの生成元（Python、NumPy、Pillow）。このフォルダーで各スクリプトを実行すると、`assets/` に出力します。品物や技を追加した場合は、`icons.py`（装備は `gear_icons.py`、`gear_more.py`）に同じ名前の関数を追加し、`icons.py` を実行します。武器を追加した場合は、戦闘中に手に持つ絵を `held.py` に追加し、`weapons.py` を実行します |
 

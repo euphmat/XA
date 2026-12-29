@@ -13,21 +13,21 @@ import { PARTY, marks, center, each, allies, gather, aura } from './skill-moves.
 const right = (l) => [...l].sort((a, b) => b.cx - a.cx);
 const rounds = (c) => { const out = []; c.beats.forEach((_, i) => { const t = c.target(i), r = out.at(-1); if (!r || r.some((k) => c.target(k) === t)) out.push([i]); else r.push(i); }); return out; };
 /** 召喚獣の口（技の起点）。左向きに反転して表示しているため、左右を入れ替える */
-const mouth = (u, p = beastOf(u.src.id).mouth) => [u.cx + (u.size / 2 - p[0]) * (u.flip < 0 ? 1 : -1), u.fy - u.alt - u.size + p[1] + lowOf(u.src.id)];
+export const mouth = (u, p = beastOf(u.src.id).mouth) => [u.cx + (u.size / 2 - p[0]) * (u.flip < 0 ? 1 : -1), u.fy - u.alt - u.size + p[1] + lowOf(u.src.id)];
 /** 魔典の位置 */
-const book = (u) => [u.cx - 7, u.fy - u.alt - 13];
+export const book = (u) => [u.cx - 7, u.fy - u.alt - 13];
 /** 魔典を開き、力を集める */
-async function open(c, ramp, ms, { dim = .4, pose = 'cast', rate = 1 } = {}) {
+export async function open(c, ramp, ms, { dim = .4, pose = 'cast', rate = 1 } = {}) {
   const { S, u } = c; S.to(S, { dim }, 220); u.pose = pose; S.to(u, { ax: -9 }, 140); snd('chant', u, { rate }); S.show(sigil, u, ms + 420, { foot: true, under: true, r: 21, ramp }); S.show(pages, book(u), ms + 380, { ramp }); S.show((g, x, y, k) => glow(g, ...book(u), 8 + k * 10, ramp[2], .8), u, ms); gather(S, () => book(u), ms, ramp, 26, .7); await S.wait(ms);
 }
 const cast = (c, ramp) => { const { S, u } = c; u.pose = 'strike'; u.lean = .1; S.to(u, { lean: 0 }, 260); S.show(ring, book(u), 260, { r: 18, ramp }); };
 /** 召喚の共通部分。古い契約の解除を反映し、新しい召喚獣を、まだ見えない状態で舞台に加えて返す */
-async function call(c, ramp, ms = 460, o = {}) {
+export async function call(c, ramp, ms = 460, o = {}) {
   const { S, u } = c; let k = 0; for (; k < c.count && c.beats[k].events[0].t !== 'join'; k++) c.hit(k); if (k) await S.wait(320); if (k >= c.count) return null;
   await open(c, ramp, ms, { pose: 'summon', dim: .55, ...o }); const z = S.enlist(c.beats[k].events[0], false); snd('summon', z); S.show(sigil, [z.cx, z.fy], o.stay || 900, { r: Math.max(26, z.size * .42), ramp, under: true }); S.show(ring, [z.cx, z.fy], 420, { r: z.size * .7, flat: .36, under: true, ramp }); z.enter = () => c.hit(k); z.ox = 0; return z;
 }
 /** 召喚獣を白い影から実体に変える */
-const appear = (S, z, tone = '#ffffff', ms = 380) => { z.hide = false; z.flashTone = tone; z.flash = 1; S.to(z, { flash: 0 }, ms, ease.in); z.enter(); };
+export const appear = (S, z, tone = '#ffffff', ms = 380) => { z.hide = false; z.flashTone = tone; z.flash = 1; S.to(z, { flash: 0 }, ms, ease.in); z.enter(); };
 
 export const SUMMONER = {
   /* ==== 精霊 ==== */
