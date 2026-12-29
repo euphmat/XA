@@ -20,6 +20,7 @@ import { GEAR_MOVES, flare, reborn } from './gear-moves.js';
 import { ITEM_MOVES } from './item-moves.js';
 import { FUSE_MOVES } from './fuse-moves.js';
 import { FUSE_HUNT } from './fuse-hunt-moves.js';
+import { FUSE_EDGE } from './fuse-edge-moves.js';
 import { APEX_MOVES } from './apex-moves.js';
 import { snd, rnd, pic, reach, go, jump, rush, home, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
@@ -291,7 +292,7 @@ export const MOVES = {
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
 MOVES.cast = MOVES.fire;
-Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, ARCHER, SUMMONER, SPIRIT_MOVES, DUAL, REAPER, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, FUSE_MOVES, FUSE_HUNT, APEX_MOVES);
+Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, ARCHER, SUMMONER, SPIRIT_MOVES, DUAL, REAPER, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {

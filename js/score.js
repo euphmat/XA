@@ -31,7 +31,7 @@ export function perform(c, { score, ready = 300, rest = 300, ramp } = {}) {
   };
   slots.forEach((l, i) => { if (l.length) jobs.push((async () => { await until(t0 + score[i].t); await strike(i); })()); });
   const k = {
-    S, u, main, score, last, start: t0, has: (i) => !!slots[i]?.length, t: (i) => (slots[i]?.length ? unit(near(slots[i], unit)[0]) : main), all: (i) => near(slots[i] || [], unit).map(unit).filter((x) => x?.side === 'f'), mates: (i) => (slots[i] || []).map(unit).filter((x) => x && x.side !== 'f'),
+    S, u, main, score, last, start: t0, has: (i) => !!slots[i]?.length, t: (i) => { const l = near(slots[i] || [], unit).map(unit); return l.find((x) => x?.side === 'f') || l[0] || main; }, all: (i) => near(slots[i] || [], unit).map(unit).filter((x) => x?.side === 'f'), mates: (i) => (slots[i] || []).map(unit).filter((x) => x && x.side !== 'f'),
     on(i, fn) { hooks.push([i, fn]); return k; }, set(i, o) { tune[i] = { ...tune[i], ...o }; return k; },
     async at(i, before = 0) { if (last < i) return false; await until(t0 + score[i].t - before); return true; },
     /** 段 i の対象のうち、画面に残っている敵。段がない場合は、残っているすべての敵 */
