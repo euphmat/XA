@@ -14,7 +14,7 @@ import { GOODS, BAG_MAX } from './goods.js';
 import * as S from './state.js';
 import { gearName, gearColor, gearPrice, sellPrice, plainGear, canEquip } from './items.js';
 import { stall, stallPrice, buyStall, mysteryPrice, buyMystery } from './market.js';
-import { sheet, partyStrip, seating, gearCard, lootCard, gearRank, stars, statTable } from './panels.js';
+import { sheet, partyStrip, seating, gearCard, changeList, lootCard, gearRank, stars, statTable } from './panels.js';
 import { openMenu } from './menu.js';
 
 const NAMES = ['アオイ', 'レン', 'ナギ', 'ソラ', 'ミオ', 'カイ', 'ユズ', 'トウヤ', 'シオン', 'リク', 'ハル', 'イツキ', 'サクヤ', 'アキ', 'ルイ', 'コハク', 'ヒナタ', 'ツバサ', 'マコト', 'ユウキ', 'カエデ', 'スバル', 'ホタル', 'ミナト', 'チハヤ', 'アサヒ', 'シズク', 'ヒスイ', 'タマキ', 'ハヤテ', 'ミヤビ', 'イブキ', 'カナデ', 'ツムギ', 'ヨルカ', 'セツナ'];
@@ -22,7 +22,7 @@ const freeName = () => { const used = app.g.roster.map((c) => c.name); return ap
 
 /* ---- 町 ---- */
 /** 上端の見出し。町と施設で共通に使用する */
-const crown = (over, name, chips) => h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: over }), h('div', { class: 'big', text: name }), h('div', { class: 'rule' })), chips);
+const crown = (over, name, chips) => h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: over }), h('div', { class: 'big', text: name })), chips);
 /** 見出しの右側に並べる、日数、所持金、メニューのボタン */
 const purse = (box = h('div', { class: 'chips' })) => { box.replaceChildren(h('div', { text: `${app.g.day}日目` }), h('div', null, coins(app.g.gold)), menuBtn()); return box; };
 /** sel は、最初に選択する施設の id */
@@ -32,13 +32,13 @@ export function town(sel = 'gate') {
   const all = FACILITIES, first = Math.max(0, all.findIndex((f) => f.id === sel)), text = (f) => f.desc || (g.depth > 1 ? `樹海の探索に出発します。地下${g.depth}階まで到達しています。` : '地下1階「翠の回廊」の探索に出発します。');
   const label = h('span'), pin = h('div', { class: 'pin' }, label), about = h('div', { class: 'about' });
   let cur = all[first]; const state = () => JSON.stringify([g.party, g.gold, g.bag, S.party(g).map((c) => [c.hp, c.tp, c.sp]), hurt()]), was = state();
-  const see = (f) => { const [x, y] = spotOf(f.id).mark; cur = f; label.textContent = f.name; pin.style.left = `${x * 4}px`; pin.style.top = `${y * 4}px`; about.replaceChildren(h('b', { text: f.name }), h('span', { text: text(f) }), h('span', { class: 'gold', style: 'margin-left:auto', text: news(f.id).join('　') })); };
+  const see = (f) => { const [x, y] = spotOf(f.id).mark; cur = f; label.textContent = f.name; pin.style.left = `${x * 4}px`; pin.style.top = `${y * 4}px`; about.replaceChildren(h('b', { text: f.name }), h('span', { text: text(f) }), h('span', { class: 'r', text: news(f.id).join('　') })); };
   const go = (i) => { if (all[i].id === 'gate') depart(); else { se('door'); fade(() => facility(all[i])); } };
   const box = h('div', { class: 'places' }, all.map((f, i) => plate(f.short || f.name, () => go(i), { icon: `m_${f.id}`, c: THEME[f.id], badge: alertOf(f.id), sub: brief(f.id), k: f.id, onsee: () => see(f), first: i === first })));
   scene(h('div', null,
     all.map((f, i) => { const [x, y, w, z] = spotOf(f.id).box; return h('button', { type: 'button', class: 'spot', tabindex: -1, 'aria-hidden': 'true', style: `left:${x * 4}px;top:${y * 4}px;width:${w * 4}px;height:${z * 4}px`, onpointerenter: hover(() => { const b = box.querySelectorAll('button')[i]; if (b !== document.activeElement) { b.focus(); se('move'); } }), onclick: () => orElse('ok', () => go(i)) }); }),
     pin, crown('大樹の根元に広がる、冒険者の町', '根方の町', purse()),
-    h('div', { class: 'deck low' }, about, enter(box), partyStrip())), { back: menu, keys: menuKey, resume: () => { if (state() !== was) town(cur.id); } });
+    h('div', { class: 'deck low' }, about, enter(box)), partyStrip()), { back: menu, keys: menuKey, resume: () => { if (state() !== was) town(cur.id); } });
   see(all[first]); box.querySelectorAll('button')[first].focus();
 }
 /* 施設ごとの基調色、現在の状況、注意を促す印 */
@@ -98,15 +98,15 @@ function facility(f) {
   const leave = () => { se('door'); fade(() => town(f.id)); };
   const redraw = () => { purse(money); paint(cmds, [...MENU[f.id](redraw, (t) => { say.textContent = t; }), plate('町へ戻る', leave, { k: 'leave', icon: 'm_leave', c: '#6c84a8' })]); info.replaceChildren(...INFO[f.id]().flat().filter(Boolean)); strip.replaceChildren(partyStrip()); store(); };
   scene(h('div', null, crown('根方の町', f.name, money),
-    h('div', { class: 'deck' }, h('div', { class: 'main', style: 'grid-template-columns:420px minmax(0,1fr)' }, cmds,
-      h('div', { class: 'pane' }, h('div', { class: 'talk' }, slot(npcFace(f.npc), { color: THEME[f.id] }), h('div', { class: 'grow' }, h('div', { class: 'who-is', text: WHO[f.id] }), say)), info)), strip)), { back: leave, keys: menuKey, resume: redraw });
+    h('div', { class: 'deck room' }, h('div', { class: 'main', style: 'grid-template-columns:400px minmax(0,1fr);gap:32px' }, cmds,
+      h('div', { class: 'pane' }, h('div', { class: 'talk' }, slot(npcFace(f.npc), { color: THEME[f.id] }), h('div', { class: 'grow' }, h('div', { class: 'who-is', text: WHO[f.id] }), say)), info))), strip), { back: leave, keys: menuKey, resume: redraw });
   redraw(); enter(cmds);
 }
 /** 施設ごとの詳しい情報 */
 const line = (a, b, cls = '') => h('div', { class: 'row sp fact-line' }, h('span', { text: a }), h('span', { class: cls }, b));
 const INFO = {
   guild: () => { const l = roster(), P = S.party(app.g); return [sec('登録している冒険者', `${l.length}/${S.ROSTER_MAX}人　編成中 ${P.length}人`), h('div', { class: 'faces' }, l.map((c) => h('div', { class: P.includes(c) ? 'in' : '', title: c.name }, slot(charFace(c, 2, c.hp > 0 ? 'idle' : 'down'), { color: P.includes(c) ? '#f2c65c' : '#6f8a62' }), h('small', { text: `Lv${c.lv}` }))), !l.length && h('p', { class: 'sub', text: '登録している冒険者はいません。' }))]; },
-  shop: () => { const g = app.g, m = Object.entries(g.mats).filter(([, n]) => n > 0), next = S.lockedGoods(g).filter((d) => S.hinted(g, d)).slice(0, 2); return [sec('納品できる素材', m.length ? `合計 ${m.reduce((a, [k, n]) => a + MATERIALS[k].price * n, 0)}G` : ''), m.length ? h('div', { class: 'row', style: 'gap:6px;flex:none;height:42px;overflow:hidden;padding:2px 4px' }, m.slice(0, 15).map(([k, n]) => slot(k, { z: 1, color: '#a08850', count: n })), m.length > 15 && h('span', { class: 'sub', text: `ほか${m.length - 15}種` })) : h('p', { class: 'sub', style: 'padding:4px 8px;height:44px', text: '素材を所持していません。' }), sec('まもなく並ぶ品'), next.length ? h('ul', { class: 'grid2', style: 'gap:4px' }, next.map(lockRow)) : h('p', { class: 'sub', style: 'padding:4px 8px', text: '新しい素材を発見すると、品揃えが増えます。' })]; },
+  shop: () => { const g = app.g, m = Object.entries(g.mats).filter(([, n]) => n > 0), next = S.lockedGoods(g).filter((d) => S.hinted(g, d)).slice(0, 2); return [sec('納品できる素材', m.length ? `合計 ${m.reduce((a, [k, n]) => a + MATERIALS[k].price * n, 0)}G` : ''), m.length ? h('div', { class: 'row', style: 'gap:6px;flex:none;height:42px;overflow:hidden;padding:2px 4px' }, m.slice(0, 15).map(([k, n]) => slot(k, { z: 1, color: '#a08850', count: n })), m.length > 15 && h('span', { class: 'sub', text: `ほか${m.length - 15}種` })) : h('p', { class: 'sub', style: 'padding:4px 8px;height:44px', text: '素材を所持していません。' }), sec('まもなく並ぶ品'), next.length ? h('ul', { class: 'grid2', style: 'flex:none;gap:4px' }, next.map(lockRow)) : h('p', { class: 'sub', style: 'padding:4px 8px', text: '新しい素材を発見すると、品揃えが増えます。' })]; },
   inn: () => { const g = app.g, b = S.innBill(g); return [sec('ご請求の内訳'), h('div', { class: 'list', style: 'gap:2px;padding:0 10px' }, line('宿泊費', coins(b.base)), line(b.down.length ? `治療費　${b.down.map((c) => c.name).join('、')}` : '治療費　該当者なし', coins(b.cure)), line('合計', coins(b.total), 'total')), line('宿泊後の所持金', g.gold < b.base ? '不足しています' : coins(g.gold - b.pay), g.gold < b.total ? 'hot' : '')]; },
   tavern: () => { const g = app.g, l = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), done = Object.values(g.quests).filter((q) => q.state === 'done').length; return [sec('受注中の依頼', `達成済み ${done}/${Object.keys(QUESTS).length}件`), l.length ? h('div', { class: 'list', style: 'gap:8px;padding:2px 8px' }, l.slice(0, 5).map((k) => { const q = QUESTS[k], v = S.questProgress(g, k); return h('div', { class: 'row', style: 'gap:14px;font-size:18px' }, h('span', { style: 'width:300px', text: q.name }), h('div', { class: 'grow' }, bar(v, q.need, 'exp')), h('span', { class: v >= q.need ? 'gold' : 'sub', style: 'width:76px;text-align:right', text: v >= q.need ? '報告可' : `${v}/${q.need}${q.kind === 'map' ? '%' : ''}` })); })) : h('p', { class: 'sub', style: 'padding:4px 8px', text: '受注中の依頼はありません。掲示板から選択してください。' })]; },
 };
@@ -134,7 +134,7 @@ function formation(done) {
   let held = null; // {slot} または {id}
   sheet('メンバーの編成', (redraw) => {
     const g = app.g, seats = S.line(g), rest = roster().filter((c) => !g.party.includes(c.id)), info = h('div', { class: 'pane' }), who = (me) => (me.id ? roster().find((c) => c.id === me.id) : seats[me.slot]);
-    const rear = (c) => { const l = REAR[c.job].filter((id) => c.skills[id]); return [sec('後衛スキル', '後衛にいる間、きっかけに応じて発動します'), h('div', { class: 'goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow' }, SKILLS[id].name, h('small', { class: 'sub', style: 'display:block;font-size:14px;line-height:1.2', text: SKILLS[id].when })), h('span', { class: 'gold', text: `Lv${c.skills[id]}` }))), !l.length && h('p', { class: 'sub', text: '習得している後衛スキルはありません。' }))]; };
+    const rear = (c) => { const l = REAR[c.job].filter((id) => c.skills[id]); return [sec('後衛スキル', '後衛にいる間、きっかけに応じて発動します'), h('div', { class: 'goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow' }, SKILLS[id].name, h('small', { class: 'sub', style: 'display:block;font-size:16px;line-height:1.25', text: SKILLS[id].when })), h('span', { class: 'gold', text: `Lv${c.skills[id]}` }))), !l.length && h('p', { class: 'sub', text: '習得している後衛スキルはありません。' }))]; };
     const show = (c, i) => paint(info, c ? [sec(c.name, `${JOBS[c.job].name}　Lv${c.lv}`), h('div', { class: 'row', style: 'gap:18px;align-items:center' }, h('div', { class: 'pose' }, portrait(c, c.hp > 0 ? 'idle' : 'down', 6)), h('div', { class: 'grow' }, statTable(c))), h('div', { class: 'goods' }, Object.keys(SLOTS).map((k) => { const it = c.equip[k]; return h('div', null, it ? gearSlot(it, 1) : emptySlot(k, 1), h('span', { style: `color:${it ? gearColor(it) : 'var(--sub)'}`, text: it ? gearName(it) : 'なし' })); })), rear(c)] : [sec('空きの枠', i < FRONT ? '前衛' : '後衛'), h('p', { class: 'sub', style: 'padding:4px 10px', text: 'この枠と仲間を続けて選択すると、仲間がこの枠に移ります。' })]);
     const swap = (a, b) => { if (a.id && b.id) return false; if (a.id || b.id) return S.assign(g, a.slot ?? b.slot, who(a.id ? a : b)); const p = g.party; [p[a.slot], p[b.slot]] = [p[b.slot] ?? null, p[a.slot] ?? null]; return true; };
     const same = (a, b) => a.slot === b.slot && a.id === b.id;
@@ -156,11 +156,11 @@ function register(done) {
   let job = 'swordsman', look = 0, name = freeName(); const low = document.getElementById('stage').clientHeight < 1400; // 横長のウィンドウでは、舞台が低くなるため、職業の絵を小さく表示する
   const s = sheet('冒険者の登録', (redraw) => {
     const field = h('input', { type: 'text', id: 'name', maxlength: 8, value: name, 'aria-label': '名前', autocomplete: 'off', data: { k: 'name' }, oninput: (e) => { name = e.target.value; } }), j = JOBS[job];
-    return h('div', { class: 'pane', style: `grid-column:1/-1;gap:${low ? 5 : 16}px` }, sec('職業'), h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px 12px' }, Object.entries(JOBS).map(([k, x]) => btn([portrait({ job: k, look: k === job ? look : 0, equip: {} }, 'idle', low ? 4 : 6), h('span', { class: 'row', style: 'font-size:28px;gap:8px' }, icon(`${x.weapon}1`), x.name), h('span', { class: 'sub', style: 'font-size:16px', text: `登録 ${roster().filter((c) => c.job === k).length}人` })], () => { job = k; look = 0; redraw(); }, { class: 'card', k, pressed: k === job }))),
+    return h('div', { class: 'pane', style: `grid-column:1/-1;gap:${low ? 5 : 16}px` }, sec('職業'), h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px 12px' }, Object.entries(JOBS).map(([k, x]) => btn([portrait({ job: k, look: k === job ? look : 0, equip: {} }, 'idle', low ? 4 : 6), h('span', { style: 'font-size:24px;line-height:1.3', text: x.name })], () => { job = k; look = 0; redraw(); }, { class: 'card', k, pressed: k === job }))),
       h('div', { class: 'cols', style: 'flex:none;grid-template-columns:1fr 1.5fr' },
-        h('div', { class: 'pane' }, sec(`${j.name}の素質`), h('p', { class: 'sub', style: 'min-height:78px', text: j.desc }), TRAIT.map(([k, n, max]) => h('div', { class: 'row', style: `gap:12px;font-size:18px;line-height:${low ? 1.2 : 1.35}` }, h('span', { style: 'width:32px', text: n }), h('div', { class: 'grow' }, bar(j.base[k], max, k === 'tp' ? 'tp' : 'exp')), h('span', { class: 'gold', style: 'width:34px;text-align:right', text: j.base[k] })))),
-        h('div', { class: 'pane' }, sec('極められる3つの道'), PATHS[job].map((p) => h('div', { class: 'path', style: `--c:${p.color}` }, h('div', { class: 'row sp' }, h('b', { text: `${p.name}の道` }), h('span', { class: 'sub', text: p.text })), h('div', { class: 'row', style: 'gap:6px' }, p.ids.map((id) => skillSlot(id, SKILLS[id], { z: 1 }))))),
-          h('div', { class: 'path', style: '--c:#62d8c8;display:flex;align-items:center;gap:14px;padding:6px 14px' }, h('b', { text: '後衛スキル' }), h('span', { class: 'sub grow', text: '後衛で、きっかけに応じて発動' }), h('div', { class: 'row', style: 'gap:6px' }, REAR[job].map((id) => skillSlot(id, SKILLS[id], { z: 1 })))))),
+        h('div', { class: 'pane' }, sec(j.name, `登録済み ${roster().filter((c) => c.job === job).length}人`), h('p', { class: 'sub', style: 'min-height:78px', text: j.desc }), TRAIT.map(([k, n, max]) => h('div', { class: 'row', style: `gap:12px;font-size:18px;line-height:${low ? 1.2 : 1.35}` }, h('span', { style: 'width:32px', text: n }), h('div', { class: 'grow' }, bar(j.base[k], max, k === 'tp' ? 'tp' : 'exp')), h('span', { style: 'width:34px;text-align:right', text: j.base[k] })))),
+        h('div', { class: 'pane' }, sec('極められる3つの道'), PATHS[job].map((p) => h('div', { class: 'path', style: `--c:${p.color}` }, h('div', { class: 'row sp' }, h('b', { text: `${p.name}の道` }), h('span', { class: 'sub', text: p.text })), h('p', { class: 'sub', text: `${p.ids.slice(0, 4).map((id) => SKILLS[id].name).join('、')} など` }))),
+          h('div', { class: 'path', style: '--c:#8fd0c0' }, h('div', { class: 'row sp' }, h('b', { text: '後衛スキル' }), h('span', { class: 'sub', text: '後衛で、きっかけに応じて発動' })), h('p', { class: 'sub', text: REAR[job].map((id) => SKILLS[id].name).join('、') })))),
       h('div', { class: 'cols', style: 'flex:none;grid-template-columns:1fr 1.5fr' }, h('div', { class: 'pane' }, sec('外見'), h('div', { class: 'row' }, Array.from({ length: LOOKS }, (_, i) => btn(portrait({ job, look: i, equip: {} }, 'idle', 4), () => { look = i; redraw(); }, { class: 'card', k: `l${i}`, pressed: i === look, aria: `外見${i + 1}` })))),
         h('div', { class: 'pane' }, sec('名前'), h('div', { class: 'row' }, field, btn('別の名前', () => { name = freeName(); redraw(); }, { class: 'tab', k: 'rand', se: 'tab' })),
           plate('この内容で登録する', () => { const n = name.trim(); if (!n) return deny('名前を入力してください。'); const c = S.addChar(app.g, n, job, look); if (!c) return deny('これ以上は登録できません。'); store(); s.end(); se('join'); toast(`${c.name}を登録しました。${app.g.party.includes(c.id) ? 'メンバーに加わりました。' : '待機中です。'}`); }, { k: 'ok', icon: 'm_ok', c: '#4fa060', style: 'width:420px;margin-top:6px' }))));
@@ -170,7 +170,7 @@ function register(done) {
 /* ---- ショップ ---- */
 const needs = (d) => h('div', { class: 'need' }, Object.entries(d.unlock).map(([m, n]) => { const v = Math.min(n, app.g.given[m] || 0); return h('span', { class: v >= n ? 'good' : '' }, icon(m, 1), `${MATERIALS[m].name} ${v}/${n}`); }));
 const lockRow = (d) => h('li', { class: 'lock' }, slot(d.id, { cls: 'plain' }), h('div', { class: 'grow' }, h('div', { style: 'color:var(--sub)', text: d.name }), needs(d)));
-const lockHead = () => h('li', { class: 'row', style: 'gap:8px;color:#fff3cf' }, icon('m_deliver', 1), '納品後に並ぶ品');
+const lockHead = () => h('li', { class: 'row', style: 'gap:8px' }, icon('m_deliver', 1), '納品後に並ぶ品');
 /** 納品後に並ぶ品の一覧。未発見の素材を必要とする品は、件数だけを表示する */
 function lockList(lock) {
   if (!lock.length) return null; const seen = lock.filter((d) => S.hinted(app.g, d)), rest = lock.length - seen.length;
@@ -182,14 +182,14 @@ function buyItems(done) {
     const g = app.g, lock = S.lockedGoods(g).filter((d) => ITEMS[d.id] && ITEMS[d.id].group === tab), ids = S.shopItems(g).filter((k) => ITEMS[k].group === tab);
     return [h('div', { class: 'cols', style: `grid-template-columns:minmax(0,1.6fr)${lock.length ? ' minmax(0,1fr)' : ''};grid-template-rows:auto minmax(0,1fr);grid-column:1/-1` }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(GOODS).map(([k, n]) => [k, n, { heal: 'potion', attack: 'fireflask', aid: 'mightpill', field: 'bell' }[k]]), tab, (k) => { tab = k; redraw(); })),
       h('div', { class: 'list scroll' }, ids.map((id) => { const it = ITEMS[id], n = g.bag[id] || 0; return plate(it.name, () => { if (S.buyItem(g, id)) { se('coin'); store(); redraw(); } }, { icon: itemSlot(id), c: ITEM_TINT[id], sub: it.desc, k: id, right: h('span', { class: 'row', style: 'gap:18px' }, h('span', { class: 'sub', text: `所持 ${n}` }), coins(it.price)), off: g.gold < it.price ? '所持金が不足しています。' : n >= BAG_MAX ? 'これ以上は所持できません。' : false }); }), !ids.length && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'この分類の品は、まだ並んでいません。素材を納品すると、品揃えが増えます。' }), tab === 'attack' && ids.length > 0 && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'ダメージは、使用者のレベルに応じて増加します。' })),
-      lock.length > 0 && h('div', { class: 'box scroll' }, lockList(lock))), h('div', { style: 'grid-column:1/-1' }, partyStrip())];
-  }, { back: done, pic: 'potion', rows: 'minmax(0,1fr) auto' });
+      lock.length > 0 && h('div', { class: 'box scroll' }, lockList(lock)))];
+  }, { back: done, pic: 'potion' });
 }
 function buyGear(done) {
   let tab = 'weapon';
   sheet('装備の購入', (redraw) => {
     const g = app.g, info = h('div', { class: 'box scroll' }), all = S.shopGear(g).filter((k) => GEAR[k].slot === tab), mine = all.filter((k) => S.party(g).some((c) => canEquip(c.job, { base: k }))), ids = [...mine, ...all.filter((k) => !mine.includes(k))], lock = S.lockedGoods(g).filter((d) => d.slot === tab);
-    const show = (id) => { const it = plainGear(id, 0), gd = GEAR[id], P = S.party(g).filter((c) => (gd.slot === 'weapon' ? JOBS[c.job].weapon === gd.kind : gd.kind === 'any' || JOBS[c.job].armor.includes(gd.kind))); paint(info, [gearCard(it), P.map((c) => h('div', { class: 'box', style: 'margin-top:8px' }, h('p', { text: c.name }), gearCard(it, c).pop() || h('p', { class: 'sub', text: '変化はありません。' }))), !P.length && h('p', { class: 'sub', text: '装備できるメンバーがいません。' })]); };
+    const show = (id) => { const it = plainGear(id, 0), gd = GEAR[id], P = S.party(g).filter((c) => (gd.slot === 'weapon' ? JOBS[c.job].weapon === gd.kind : gd.kind === 'any' || JOBS[c.job].armor.includes(gd.kind))); paint(info, [gearCard(it), changeList(it, P)]); };
     if (ids[0]) show(ids[0]);
     return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(SLOTS).map(([k, n]) => [k, n, PIC[k]]), tab, (k) => { tab = k; redraw(); })), h('div', { class: 'list scroll' }, ids.map((id, i) => [mine.length < ids.length && (i === 0 && mine.length ? sec('メンバーが装備できる品') : i === mine.length && sec(i ? 'そのほかの品' : 'メンバーが装備できない品')), plate(GEAR[id].name, () => { if (S.buyGear(g, id)) { se('coin'); store(); redraw(); toast(`${GEAR[id].name}を購入しました。メニューの「装備」で装備できます。`); } }, { icon: gearSlot(plainGear(id, 0)), kind: 'slim', k: id, onsee: () => show(id), right: h('span', { class: 'row', style: 'gap:16px' }, stars(plainGear(id, 0), true), coins(GEAR[id].price)), off: g.gold < GEAR[id].price ? '所持金が不足しています。' : g.gear.length >= S.STASH_MAX ? '装備の所持数が上限に達しています。' : false })]), lockList(lock)), info);
   }, { back: done, pic: 'm_equip' });
@@ -200,7 +200,7 @@ function stallSheet(done) {
   const show = (it, title) => { store(); se('coin'); se(lootSound(it), { delay: .25 }); notice(lootCard(it), { title, pic: 'm_chest', width: 560 }); };
   sheet('掘り出し物', (redraw) => {
     const g = app.g, list = stall(g, app.rng), info = h('div', { class: 'box scroll' }), full = g.gear.length >= S.STASH_MAX && '装備の所持数が上限に達しています。', dear = (p) => full || (g.gold < p ? '所持金が不足しています。' : false);
-    const see = (it) => paint(info, [gearCard(it), S.party(g).filter((c) => canEquip(c.job, it)).map((c) => { const d = gearCard(it, c).pop(); return h('div', { class: 'box', style: 'margin-top:8px' }, h('p', { text: c.name }), d || h('p', { class: 'sub', text: '能力値の変化はありません。' })); })]);
+    const see = (it) => paint(info, [gearCard(it), changeList(it, S.party(g).filter((c) => canEquip(c.job, it)))]);
     const about = (k) => paint(info, [h('div', { class: 'row', style: 'gap:14px;margin-bottom:8px' }, slot(PIC[k], { z: 3, cls: 'void unknown' }), h('div', { class: 'grow' }, h('div', { style: 'font-size:26px;line-height:1.3', text: `未鑑定の${SLOTS[k]}` }), h('span', { class: 'sub', text: `所持金 ${g.gold}G` }))), h('p', { text: '購入すると鑑定が行われ、品名と性能が決まります。' }), h('ul', { style: 'margin-top:8px' }, h('li', { text: 'レア度は「良」以上です。' }), h('li', { text: '固有効果が付く場合もあります。' }), h('li', { text: `性能と価格は、到達した階（地下${g.depth}階）に応じて変わります。` }))]);
     const take = async (it) => { const p = stallPrice(it); if (!(await ask(`${gearName(it)}を${p.toLocaleString('en-US')}Gで購入します。よろしいですか？`, '購入する', 'やめる', null))) return; const got = buyStall(g, it.uid); if (!got) return; redraw(); show(got, '装備を購入しました'); };
     const draw = (k) => { const it = buyMystery(g, k, app.rng); if (!it) return; redraw(); show(it, `未鑑定の${SLOTS[k]}を鑑定しました`); };
