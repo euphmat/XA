@@ -1,5 +1,5 @@
 // 町の全景と施設の内観。灯りの揺らぎ、滝、煙、光の粒、選択中の建物の強調を重ねて描く
-import { img, W, H, DECK, DECK_TOWN, shade, drawChar, noise } from './gfx.js';
+import { img, W, H, DECK, DECK_TOWN, shade, drawChar, drawNpc, noise } from './gfx.js';
 import { SPOTS, LAMPS, SMOKE, SPORES, FALLS, ROOM_LAMPS } from './townscape-map.js';
 
 const FULL = 400, TAU = Math.PI * 2; // 絵の高さ（基準画素）。画面が低い場合は、上側を切り取る
@@ -71,15 +71,15 @@ function leaves(g, t) {
 
 /* ---- 画面ごとの描画 ---- */
 const under = (g, id) => g.drawImage(img[`bg_${id}`], 0, H - FULL, W, FULL);
-/** メンバーの整列。x は先頭の左端、y は足元 */
-function line(g, party, x, y, t) { party.forEach((c, i) => { const X = x + i * 18, Y = y + (i % 2) * 4; shade(g, X + 8, Y - 1, 7); drawChar(g, c, c.hp > 0 ? 'idle' : 'kneel', X, Y, (Math.floor(t / 280) + i) % 4 > 1); }); }
+/** メンバーの整列。x は先頭の中央、y は足元 */
+function line(g, party, x, y, t) { party.forEach((c, i) => { const X = x + i * 20, Y = y + (i % 2) * 4; shade(g, X, Y - 1, 7.5); drawChar(g, c, c.hp > 0 ? 'idle' : 'kneel', X, Y, { t: t + i * 410 }); }); }
 let held = null, from = 0;
 /** 町の全景。sel は選択中の施設（省略可）、party は広場に並ぶメンバー */
 export function drawTown(g, t, sel = null, party = []) {
   if (sel !== held) { held = sel; from = t; }
   under(g, 'town'); falls(g, t); smoke(g, t); if (sel) pick(g, sel, t, t - from);
   lamps(g, LAMPS, t); const s = SPOTS.gate; g.save(); g.globalCompositeOperation = 'screen'; glow(g, s.x + s.w / 2, H - s.y + s.h * .62, 42 + 3 * wave(t, 0, 3600), '#4affa8', .34 + .12 * wave(t, 0, 3600)); g.restore();
-  spores(g, t); line(g, party, W / 2 - 9 * party.length + 1, H - DECK_TOWN - 7, t); leaves(g, t); motes(g, t);
+  spores(g, t); line(g, party, W / 2 - 10 * (party.length - 1), H - DECK_TOWN - 7, t); leaves(g, t); motes(g, t);
 }
 /** 印を付ける位置と、マウスの当たり判定。画面の左上を原点とする基準画素 */
 export function spotOf(id) { const s = SPOTS[id]; return { mark: [s.top, Math.max(46, H - s.y - 3)], box: [s.x, H - s.y, s.w, s.h] }; }
@@ -87,8 +87,8 @@ export function spotOf(id) { const s = SPOTS[id]; return { mark: [s.top, Math.ma
 const DESK = 163; // 帳場の天板の高さ（絵の下端から）
 /** 施設の内観。npc は店員の番号、party は来店中のメンバー */
 export function drawRoom(g, id, t, npc = 0, party = []) {
-  under(g, id); const top = H - DESK; g.save(); g.beginPath(); g.rect(0, 0, W, top); g.clip(); g.drawImage(img.npcs, npc * 16, 0, 16, 24, 72, top - 19 - (Math.floor(t / 420) % 3 === 2 ? 1 : 0), 16, 24); g.restore();
-  line(g, party, 136, H - DECK - 6, t); lamps(g, ROOM_LAMPS[id] || [], t, .3);
+  under(g, id); const top = H - DESK; g.save(); g.beginPath(); g.rect(0, 0, W, top); g.clip(); drawNpc(g, npc, 80, top + 6, t); g.restore();
+  line(g, party, 146, H - DECK - 6, t); lamps(g, ROOM_LAMPS[id] || [], t, .3);
   if (id === 'inn') { const [x, y] = ROOM_LAMPS.inn.reduce((a, b) => (b[2] > a[2] ? b : a)); g.save(); g.globalCompositeOperation = 'screen'; glow(g, x, H - y, 46, '#ff8a3c', .22 + .08 * wave(t, 1, 300) + .06 * wave(t, 2, 170)); g.fillStyle = '#ffd070'; for (let i = 0; i < 7; i++) { const u = (t / (900 + 500 * noise(i, 5)) + noise(i, 6)) % 1; g.globalAlpha = (1 - u) * .9; g.fillRect(half(x - 7 + noise(i, 8) * 14 + Math.sin(u * 9 + i)), half(H - y + 4 - u * 20), .5, .5); } g.restore(); }
   motes(g, t, 16, DECK);
 }

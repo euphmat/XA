@@ -1,11 +1,11 @@
 // 敵の技の動き（地下2階以降）。enemies.js の ENEMY_ACTS と同じ名称で登録する。命中音は moves.js の HIT
 import { RAMP, ease, TAU, clamp, dot, disc, line, glow, arc, cut, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
+import { lowOf } from './gfx.js';
 import { snd, rnd, reach, go, jump, lift, toss } from './motion.js';
 
-/** 口や胸など、技の起点の位置。敵の絵の左上からの座標 */
-const SPOT = { frog: [27, 15], jelly: [15, 18], pitcher: [16, 9], wisp: [15, 17], owl: [15, 13], sentinel: [27, 6], knight: [28, 14], lizard: [28, 17], serpent: [24, 12], croc: [58, 36], bear: [46, 20], golem: [32, 31], lion: [54, 26], dragon: [88, 36] };
-const HEART = [55, 61], HORN = { lion: [48, 6], dragon: [80, 8] };
-const from = (u, p = SPOT[u.src.id] || [u.w / 2, u.w / 2]) => [u.cx - u.w / 2 + p[0], u.fy - u.alt - u.w + p[1]];
+/** 口や胸など、技の起点の位置。敵の絵の左上からの座標。enemies.js の mouth、または head */
+const HEART = [71, 93], HORN = { lion: [56, 22], dragon: [96, 40] };
+const from = (u, p = u.src.e.mouth || u.src.e.head || [u.size / 2, u.size / 2]) => [u.cx - u.size / 2 + p[0], u.fy - u.alt - u.size + p[1] + lowOf(u.src.id)];
 const each = async (c, gap, fn) => { for (let i = 0; i < c.count; i++) { fn(c.target(i), i); await c.S.wait(gap); } };
 const shut = (c) => { for (let i = 0; i < c.count; i++) c.hit(i); };
 /** 周囲の光を (x, y) へ吸い寄せる。at は位置を返す関数 */
@@ -32,7 +32,7 @@ function moon(g, x, y, t, { r = 9, ramp = RAMP.moon }, s) { const R = r * ease.b
 export const FOE_MOVES = {
   /* ---- 段階の変化 ---- */
   async awaken(c) {
-    const { S, u } = c, big = u.w > 64, ramp = big ? RAMP.amber : RAMP.blood, at = big ? () => from(u, HEART) : () => [u.cx, u.my]; S.to(u, { gone: 0 }, 120); S.to(S, { dim: big ? .6 : .4 }, 260); u.shake = 1.2; snd('gather', u, { rate: big ? .6 : .8 }); absorb(S, at, 560, ramp, big ? 70 : 46, big ? 4 : 2); await S.wait(620);
+    const { S, u } = c, big = u.huge, ramp = big ? RAMP.amber : RAMP.blood, at = big ? () => from(u, HEART) : () => [u.cx, u.my]; S.to(u, { gone: 0 }, 120); S.to(S, { dim: big ? .6 : .4 }, 260); u.shake = 1.2; snd('gather', u, { rate: big ? .6 : .8 }); absorb(S, at, 560, ramp, big ? 70 : 46, big ? 4 : 2); await S.wait(620);
     snd('roar', u, { rate: big ? .62 : .85, v: 1.2 }); u.flashTone = ramp[1]; u.flash = 1; S.to(u, { flash: 0 }, 700); S.light(ramp[1], big ? .5 : .3, 420); S.to(u, { lean: .08, sx: 1.05, sy: 1.04 }, 110); S.show(rays, at(), 620, { r: big ? 96 : 60, ramp }); roarOut(S, u, at(), ramp, big ? 4 : 2); S.show(pillar, u, 900, { foot: true, w: u.w * .42, ramp }); S.burst(...at(), big ? 44 : 24, { v: [60, 210], drag: 1.4, ms: [420, 900], ramp, kind: 'streak', len: 9 });
     shut(c); await S.wait(big ? 900 : 620); u.shake = 0; S.to(u, { lean: 0, sx: 1, sy: 1 }, 200); await lift(S);
   },

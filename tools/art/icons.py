@@ -1,8 +1,9 @@
-# アイコンの生成。立体の部品を組み合わせて24×24の限定色に変換し、1枚の画像（assets/icons.png）と対応表（js/icon-map.js）を出力する
-import math
+# アイコンの生成。立体の部品を組み合わせて描画し、1枚の画像（assets/icons.png）と対応表（js/icon-map.js）を出力する
+# 座標は 24×24 で指定し、画像は1単位を2ドットとする 48×48 で出力する。icons3d/＜id＞.png（model/item.py が出力した立体の絵）がある品物は、その絵を使用する
+import math, os
 import numpy as np
 from PIL import Image
-from engine import Scene, rgb
+from engine import Scene, rgb, twice
 
 R={ # 暗い色から明るい色の順
  'gold':'#5a2f1e #9a5a24 #d0923a #f2c65c #fff3b0','steel':'#2c3450 #55668c #8fa3c4 #c8d6ea #fbfeff','iron':'#1e2234 #363e5a #59688a #8596b6 #bccbe0',
@@ -18,7 +19,7 @@ R={ # 暗い色から明るい色の順
 R={k:v.split() for k,v in R.items()}
 
 class Ic(Scene):
-    SS=4
+    SS=8
     def __init__(s,n=24): super().__init__(n,n);s.zz=0;s.top=0;s.rm={};s.px=[];s.under=[]
     def m(s,k):
         if k not in s.rm: s.rm[k]=s.ramp(*(R[k] if k in R else [k]))
@@ -52,9 +53,9 @@ class Ic(Scene):
         for x,y,c in a: s.px.append((x,y,c))
     def star(s,x,y,c='#ffffff',n=1): s.dot((x,y,c),*[(x+a*k,y+b*k,c) for k in range(1,n+1) for a,b in((1,0),(-1,0),(0,1),(0,-1))])
     def out(s):
-        im=s.render(amb=.32,gain=.84);W=im.width
+        im=s.fine();W=s.w
         for x,y,c in s.px:
-            if 0<=x<W and 0<=y<W: im.putpixel((x,y),tuple(int(v) for v in rgb(c))+(255,))
+            if 0<=x<W and 0<=y<W: im.paste(tuple(int(v) for v in rgb(c))+(255,),(int(x*2),int(y*2),int(x*2)+2,int(y*2)+2))
         return im
 def cv(P,n=6,closed=True):
     """点を通る滑らかな曲線"""
@@ -800,21 +801,21 @@ def small(k):
     for y,r in enumerate(SMALL[k].split('\n')):
         for x,c in enumerate(r):
             if c!='.': im.putpixel((x,y),tuple(int(v) for v in rgb(C[c]))+(255,))
-    return im
-COLS=16
+    return twice(im)
+COLS,D3=16,os.path.join(os.path.dirname(os.path.abspath(__file__)),'icons3d')
 def build(only=None):
     out={}
     for k in ORDER:
         if only and k not in only: continue
+        if os.path.exists(f'{D3}/{k}.png'): out[k]=Image.open(f'{D3}/{k}.png').convert('RGBA');continue
         s=Ic();I[k](s);out[k]=s.out()
     return out
 if __name__=='__main__':
     import json
     import gear_icons,elem_icons,skill_icons,icons # 装備のアイコンと、属性の印を、部品と同じ登録先（モジュール icons）に加える
-    SMALL=icons.SMALL;small=icons.small;A=icons.build();n=len(A);rows=-(-n//COLS);sm=list(SMALL);sr=-(-len(sm)//32);W=Image.new('RGBA',(COLS*26,rows*26+sr*13));M={}
-    for i,k in enumerate(A): x,y=i%COLS*26+1,i//COLS*26+1;W.paste(A[k],(x,y));M[k]=[x,y]
-    for i,k in enumerate(sm): x,y=i%32*13,rows*26+i//32*13;W.paste(small(k),(x,y));M[k]=[x,y]
-    q=W.quantize(255,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE) if False else W
-    q.save('../../assets/icons.png')
-    open('../../js/icon-map.js','w').write('// tools/art/icons.py が出力した、assets/icons.png 上の位置。手作業では変更しない\n'+f'export const ATLAS = [{W.width}, {W.height}];\nexport const MAP = '+json.dumps(M,separators=(', ',':')).replace('"','')+';\n')
+    SMALL=icons.SMALL;small=icons.small;A=icons.build();n=len(A);rows=-(-n//COLS);sm=list(SMALL);sr=-(-len(sm)//32);W=Image.new('RGBA',(COLS*52,rows*52+sr*26));M={}
+    for i,k in enumerate(A): x,y=i%COLS*26+1,i//COLS*26+1;W.paste(A[k],(x*2,y*2));M[k]=[x,y]
+    for i,k in enumerate(sm): x,y=i%32*13,rows*26+i//32*13;W.paste(small(k),(x*2,y*2));M[k]=[x,y]
+    W.save('../../assets/icons.png',optimize=True)
+    open('../../js/icon-map.js','w').write('// tools/art/icons.py が出力した、assets/icons.png 上の位置（画像の2ドットを1とする）。手作業では変更しない\n'+f'export const ATLAS = [{W.width//2}, {W.height//2}];\nexport const MAP = '+json.dumps(M,separators=(', ',':')).replace('"','')+';\n')
     print(n,W.size)

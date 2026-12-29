@@ -79,7 +79,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | --- | --- |
 | `js/data.js` | 職業、アイテム、素材、依頼、施設のデータ |
 | `js/floors.js` | 階層の定義（地図、仕掛け、強敵の配置、出現する敵の組み合わせ）。記号の意味は、同じファイルの説明を参照してください |
-| `js/enemies.js`、`foe-moves.js` | 敵の能力、行動、段階の変化、戦利品と、地下2階以降の敵の技の動き。敵を追加する場合は、絵（`tools/art/foes.py`、`enemies.py`）、顔の位置（`faces.js` の `HEAD`）、技の動き、命中音（`moves.js` の `HIT`）も追加します。不足は自動検査が検出します |
+| `js/enemies.js`、`foe-moves.js` | 敵の能力、行動、段階の変化、戦利品と、地下2階以降の敵の技の動き。敵を追加する場合は、絵（`tools/art/model/foe.py`）と頭の位置（`head`）、技の動き、命中音（`moves.js` の `HIT`）も追加します。不足は自動検査が検出します |
 | `js/gear.js` | 装備、付加性能、固有装備の定義。固有効果の指定方法は、同じファイルの説明を参照してください |
 | `js/powers.js` | 固有装備によるスキルの変化。画面と戦闘の両方で、変化後の定義（`skillOf`）を使用します |
 | `js/gear-moves.js` | 固有効果の演出 |
@@ -100,7 +100,8 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `css/style.css` | 選択中の項目の表示には、`:focus` ではなく `.sel` を使用します（ウィンドウが前面にない間は、`:focus` が適用されないため） |
 | `js/pad.js` | コントローラーの入力。ブラウザーごとのボタン番号の差を吸収し、キーボードと同じ操作に変換します |
 | `tools/art/ornament.py`、`parchment.py` | 窓の枠（SVG）と、古地図の背景の生成元 |
-| `tools/art/` | ドット絵の生成元（Python、NumPy、Pillow）。このフォルダーで各スクリプトを実行すると、`assets/` に出力します。品物や技を追加した場合は、`icons.py`（装備は `gear_icons.py`）に同じ名前の関数を追加し、`icons.py` を実行します。武器を追加した場合は、戦闘中に手に持つ絵を `held.py` に追加し、`weapons.py` を実行します |
+| `tools/art/model/` | 人物、敵、品物の絵の生成元（Python、Blender）。寸法、手順、部品の説明は [README](tools/art/model/README.md) にあります。`js/hero-map.js` は、人物の姿勢と手の位置の対応表です |
+| `tools/art/` | アイコンなどの生成元（Python、NumPy、Pillow）。このフォルダーで各スクリプトを実行すると、`assets/` に出力します。品物や技を追加した場合は、`icons.py`（装備は `gear_icons.py`）に同じ名前の関数を追加し、`icons.py` を実行します。武器を追加した場合は、戦闘中に手に持つ絵を `held.py` に追加し、`weapons.py` を実行します |
 
 ## 素材
 
