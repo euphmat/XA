@@ -3,7 +3,7 @@ import { ENEMIES, FLOORS, GEAR, ITEMS, JOBS, MATERIALS, QUESTS, SKILLS } from '.
 import { REAR_SKILLS, REAR_RENAMED } from './skills-rear.js';
 import { derive, gainExp, newChar, restore, skillLevel, clampVitals } from './chars.js';
 import { canEquip, inUse, plainGear, rollGear, sellPrice } from './items.js';
-import { BAG_MAX, findItem, scentOf } from './goods.js';
+import { findItem, scentOf } from './goods.js';
 import { migrateGear } from './gear-migrate.js';
 import { total } from './gear-fx.js';
 import { FRONT, PARTY_MAX } from './rules.js';
@@ -11,7 +11,8 @@ import { FRONT, PARTY_MAX } from './rules.js';
 export { FRONT, PARTY_MAX };
 
 const KEY = 'xa-save-1';
-export const ROSTER_MAX = 30, STASH_MAX = 200;
+/** 登録できる冒険者の人数。アイテム、装備、素材の所持数には、上限を設けない */
+export const ROSTER_MAX = 30;
 
 export function newGame() {
   return {
@@ -62,6 +63,8 @@ function relearn(g) {
 const blank = () => ({ seen: {}, walked: {}, open: {}, lit: {}, beaten: {}, taken: {} });
 /** 階ごとの記録。seen=地図、walked=歩いた場所、open=開いた扉と抜け道、lit=灯籠、beaten=倒した番人と主、taken=特別な宝箱 */
 export const floorState = (g, n = g.run.floor) => (g.floors[n] ||= blank());
+/** 進行状況が保存されているか。保存に失敗した際に、保存領域を使用できない環境と、容量の不足とを区別する */
+export function hasSave() { try { return localStorage.getItem(KEY) !== null; } catch { return false; } }
 /** 保存領域を使用できるか */
 export function canSave() { try { localStorage.setItem(`${KEY}-test`, '1'); localStorage.removeItem(`${KEY}-test`); return true; } catch { return false; } }
 export function wipeSave() { try { localStorage.removeItem(KEY); } catch { /* 保存領域を使用できない環境 */ } }
@@ -120,9 +123,11 @@ export const shopGear = (g) => Object.keys(GEAR).filter((k) => sold(GEAR[k]) && 
 export const lockedGoods = (g) => [...Object.entries(ITEMS), ...Object.entries(GEAR).filter(([, d]) => sold(d))].filter(([, d]) => !unlocked(g, d) && Object.keys(d.unlock).every((m) => MATERIALS[m])).map(([id, d]) => ({ id, ...d }));
 /** 店の一覧に、品名と納品の条件を表示するか。深い階層の品は、素材を1種類でも入手した後に表示する */
 export const hinted = (g, d) => (d.rank || 1) <= 2 || Object.keys(d.unlock).some((m) => g.mats[m] !== undefined || g.given[m]);
-export function buyItem(g, id) { if (g.gold < ITEMS[id].price || (g.bag[id] || 0) >= BAG_MAX) return false; g.gold -= ITEMS[id].price; g.bag[id] = (g.bag[id] || 0) + 1; return true; }
-export function buyGear(g, id) { if (g.gold < GEAR[id].price || g.gear.length >= STASH_MAX) return false; g.gold -= GEAR[id].price; g.gear.push(plainGear(id, nextUid(g))); return true; }
+export function buyItem(g, id) { if (g.gold < ITEMS[id].price) return false; g.gold -= ITEMS[id].price; g.bag[id] = (g.bag[id] || 0) + 1; return true; }
+export function buyGear(g, id) { if (g.gold < GEAR[id].price) return false; g.gold -= GEAR[id].price; g.gear.push(plainGear(id, nextUid(g))); return true; }
 export function sellGear(g, uid) { const i = g.gear.findIndex((x) => x.uid === uid); if (i < 0 || g.gear[i].lock) return 0; const p = sellPrice(g.gear[i]); g.gear.splice(i, 1); g.gold += p; return p; }
+/** 装備をまとめて売却し、代金の合計を返す。保護中の品は対象としない */
+export function sellAll(g, list) { const l = new Set(list.filter((x) => !x.lock)); let sum = 0; g.gear = g.gear.filter((x) => { if (!l.has(x)) return true; sum += sellPrice(x); return false; }); g.gold += sum; return sum; }
 /** 素材を納品する。代金を受け取り、累計に応じて品揃えが増える。新しく並んだ品を返す */
 export function deliver(g, id, n = g.mats[id] || 0) {
   n = Math.min(n, g.mats[id] || 0); if (!n) return { gold: 0, fresh: [] };
@@ -195,20 +200,11 @@ export function gainLoot(g, l) {
   const r = g.run.loot;
   if (l.gold) { g.gold += l.gold; r.gold += l.gold; }
   for (const k in l.mats || {}) { g.mats[k] = (g.mats[k] || 0) + l.mats[k]; r.mats[k] = (r.mats[k] || 0) + l.mats[k]; }
-  for (const k in l.bag || {}) { const n = Math.max(0, Math.min(l.bag[k], BAG_MAX - (g.bag[k] || 0))); g.bag[k] = (g.bag[k] || 0) + n; r.bag[k] = (r.bag[k] || 0) + n; }
-  l.sold = 0; for (const it of l.gear || []) { discover(g, it); stow(g, r, it, l); }
+  for (const k in l.bag || {}) { g.bag[k] = (g.bag[k] || 0) + l.bag[k]; r.bag[k] = (r.bag[k] || 0) + l.bag[k]; }
+  for (const it of l.gear || []) { discover(g, it); g.gear.push(it); r.gear.push(it.uid); }
 }
 /** 固有効果の図鑑に登録する。最初に獲得した装備の uid を記録し、獲得時の「新発見」の表示に使用する */
 export function discover(g, it) { if (it.effect) (g.arcana ||= {})[it.effect.id] ??= it.uid; }
-/** 装備を所持品に加える。上限に達している場合は、価値の低い方を自動で売却する。保護中の品と、固有効果の付いた品は、売却の対象としない */
-function stow(g, r, it, l) {
-  const worth = (x) => (x.effect ? 1e9 : 0) + sellPrice(x);
-  if (g.gear.length >= STASH_MAX) {
-    const low = g.gear.filter((x) => !x.lock && !x.effect).sort((a, b) => worth(a) - worth(b))[0], out = low && worth(low) < worth(it) ? low : it, p = sellPrice(out); g.gold += p; l.sold++; if (out === it || r.gear.includes(out.uid)) r.gold += p; if (out === it) return;
-    g.gear.splice(g.gear.indexOf(out), 1);
-  }
-  g.gear.push(it); r.gear.push(it.uid);
-}
 /** 町へ帰還する。獲得品は保持する */
 export function endRun(g) { g.run = null; }
 /** 全滅。その探索での獲得品をすべて失う（装備中の品も含む）。経験値と地図は失わない */

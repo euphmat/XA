@@ -62,7 +62,7 @@ test('双剣士の通常攻撃は2回命中する', () => {
   assert.equal(of(setup('dual', {}).go({ type: 'attack', target: 0 }), 'dmg').filter((e) => !e.extra).length, 2);
 });
 test('敵の攻撃を回避した双剣士は、見切り返しで反撃する', () => {
-  let n = 0; for (let seed = 1; seed < 40; seed++) { const s = setup('dual', { counterstep: 5 }, ['wolf'], seed); s.a.buff.evade = { v: 1, turns: 9 }; s.a.taunt = 9; const ev = s.foe('bite'); if (of(ev, 'act').some((e) => e.name === '見切り返し')) { n++; assert.ok(sum(ev) > 0); } } assert.ok(n > 10, String(n));
+  let n = 0; for (let seed = 1; seed < 40; seed++) { const s = setup('dual', { counterstep: 5 }, ['wolf'], seed); s.a.buff.evade = { v: 1, turns: 9 }; s.a.taunt = 9; const ev = s.foe('bite'); if (of(ev, 'act').some((e) => e.name === 'カウンターステップ')) { n++; assert.ok(sum(ev) > 0); } } assert.ok(n > 10, String(n));
 });
 test('召喚獣の定義に、名称、絵の寸法、行動名があり、対応するスキルがある', () => {
   for (const [id, s] of Object.entries(SPIRITS)) { assert.ok(s.name && s.size && s.move && s.mouth && s.head, id); assert.ok(Object.values(SKILLS).some((k) => k.spirit === id), id); } assert.equal(Object.keys(JOBS).length, 8);

@@ -35,7 +35,7 @@ test('前提スキルは同じ系統の下位にあり、必要なレベルは�
 test('中級、上級、奥義は、必要なレベルに達するまで習得できない', () => {
   for (const job in JOBS) for (const p of PATHS[job]) {
     const c = hero(job, MAX_LEVEL); c.sp = 99; for (const id of p.ids) { const { lv } = TIERS[SKILLS[id].tier]; for (const k in SKILLS[id].req) while (c.skills[k] < SKILLS[id].req[k]) assert.ok(learn(c, k)); if (lv > 1) { c.lv = lv - 1; assert.equal(canLearn(c, id), false, id); assert.match(lockText(c, id), new RegExp(`レベル${lv}`)); c.lv = lv; } assert.ok(learn(c, id), id); c.lv = MAX_LEVEL; }
-    assert.match(titleOf(c).text, /極致$/);
+    assert.match(titleOf(c).text, /チャンピオン$/);
   }
 });
 test('レベルの上限までに得られるSPで、1つの系統をすべて極められる', () => { for (const job in JOBS) for (const p of PATHS[job]) assert.ok(p.ids.reduce((n, id) => n + SKILLS[id].max, 0) <= 2 + MAX_LEVEL); });
@@ -97,7 +97,7 @@ test('魔力充填は次の術の1回だけに働き、属性の付与は物理�
   use(2, 'embersoul'); const hits = of(use(0, 'power'), 'dmg'); assert.equal(hits.length, 2); assert.equal(hits[1].elem, 'fire');
 });
 test('返し棘は物理攻撃のダメージを反射し、朝露の備えは戦闘の開始時に働く', () => {
-  const { B, use, foe } = setup(['wolf']); use(1, 'spikes'); B.allies.forEach((a, i) => { if (i !== 1) a.ref.hp = 0; }); const ev = foe('bite'); assert.ok(ev.some((e) => e.t === 'act' && e.name === '返し棘') && ev.some((e) => e.t === 'dmg' && e.side === 'f'));
+  const { B, use, foe } = setup(['wolf']); use(1, 'spikes'); B.allies.forEach((a, i) => { if (i !== 1) a.ref.hp = 0; }); const ev = foe('bite'); assert.ok(ev.some((e) => e.t === 'act' && e.name === 'スパイクアーマー') && ev.some((e) => e.t === 'dmg' && e.side === 'f'));
   const g = State.newGame(); Object.keys(JOBS).slice(0, 4).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g); Object.assign(P[3].skills, { care: 3, prelude: 1 }); const N = makeBattle(P, ['wolf'], makeRng(1)); assert.ok(N.allies.every((a) => a.buff.regen?.turns === 3));
 });
 test('時の砂時計は、仲間を直ちに行動させ、1ターンに1回だけ使用できる', () => {

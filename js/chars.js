@@ -99,7 +99,7 @@ export const spentOn = (c, path) => path.ids.reduce((n, id) => n + (c.skills[id]
 /** 最も深く進んだ系統の称号。どの系統にも進んでいない場合は null */
 export function titleOf(c) {
   const [path, n] = PATHS[c.job].map((p) => [p, spentOn(c, p)]).sort((a, b) => b[1] - a[1])[0]; if (n < 3) return null;
-  return { path, text: `${path.name}の${c.skills[path.ids[9]] ? '極致' : c.skills[path.ids[8]] ? '皆伝' : n >= 18 ? '達人' : n >= 9 ? '使い手' : '見習い'}` };
+  return { path, text: `${path.name}${c.skills[path.ids[9]] ? 'チャンピオン' : c.skills[path.ids[8]] ? 'グランドマスター' : n >= 18 ? 'マスター' : n >= 9 ? 'エキスパート' : 'ルーキー'}` };
 }
 export function learn(c, id) {
   if (!canLearn(c, id)) return false;

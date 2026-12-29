@@ -1,7 +1,7 @@
 // ショップの「掘り出し物」。宿泊で日が替わるたびに入れ替わる品と、購入後に性能が決まる未鑑定品を扱う
 import { GEAR } from './data.js';
 import { rollGear, gearPrice, rankOdds, inUse } from './items.js';
-import { nextUid, jobsOf, discover, STASH_MAX } from './state.js';
+import { nextUid, jobsOf, discover } from './state.js';
 
 /** 並べる品の条件。先頭は、固有効果の付いた「本日の目玉」 */
 const STOCK = [{ minRarity: 2, unique: 1 }, { minRarity: 3, unique: .05 }, { minRarity: 3, unique: .05 }, { minRarity: 2, unique: .03 }, { minRarity: 2, unique: .03 }, { minRarity: 2, unique: .03 }];
@@ -20,7 +20,7 @@ export function stall(g, rng) {
   return g.market.list;
 }
 export function buyStall(g, uid) {
-  const l = g.market.list, i = l.findIndex((x) => x.uid === uid), p = i < 0 ? Infinity : stallPrice(l[i]); if (g.gold < p || g.gear.length >= STASH_MAX) return null;
+  const l = g.market.list, i = l.findIndex((x) => x.uid === uid), p = i < 0 ? Infinity : stallPrice(l[i]); if (g.gold < p) return null;
   g.gold -= p; const [it] = l.splice(i, 1); g.gear.push(it); discover(g, it); return it;
 }
 
@@ -32,6 +32,6 @@ export function mysteryPrice(g, slot) {
 }
 /** 未鑑定品を購入する。レア度は「良」以上で、固有効果が付く場合もある */
 export function buyMystery(g, slot, rng) {
-  const p = mysteryPrice(g, slot); if (g.gold < p || g.gear.length >= STASH_MAX) return null;
+  const p = mysteryPrice(g, slot); if (g.gold < p) return null;
   g.gold -= p; const it = rollGear(rng, nextUid(g), { level: g.depth, minRarity: 1, luck: 80, unique: .06, jobs: jobsOf(g), slot }); g.gear.push(it); discover(g, it); return it;
 }
