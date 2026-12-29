@@ -9,7 +9,7 @@ import { skillOf } from './powers.js';
 
 /**
  * queue は現在のターンで行動を終えていない者（先頭が、行動中の者）、next は次のターンの行動順（戦闘不能の者を含む）。
- * spirits はとどまっている召喚獣（最大2体。攻撃の対象にはならない）、traps は設置中の罠（先頭から順に作動する）
+ * spirits はとどまっている召喚獣（1人につき最大2体。攻撃の対象にはならない）、traps は設置中の罠（先頭から順に作動する）
  */
 export function makeBattle(party, enemyIds, rng, { canFlee = true } = {}) {
   const count = {}, total = {};
@@ -88,7 +88,7 @@ function perform(B, actor, cmd, rng, bag) {
   };
   const spiritsOf = (a) => B.spirits.filter((sp) => sp.owner === a);
   /** 召喚獣が去る */
-  const leave = (sp) => { sp.hp = 0; for (const k of ['spirits', 'queue', 'next']) B[k] = B[k].filter((x) => x !== sp); push('leave', at(sp)); };
+  const leave = (sp, tick) => { sp.hp = 0; for (const k of ['spirits', 'queue', 'next']) B[k] = B[k].filter((x) => x !== sp); push('leave', { ...at(sp), ...(tick ? { tick } : {}) }); };
   const hurt = (u, val, o = {}) => {
     val = Math.max(1, Math.round(val));
     let hp = Math.max(u.buff.deathless ? 1 : 0, hpOf(u) - val); if (u.side !== actor.side) dealt += val;
@@ -205,7 +205,7 @@ function perform(B, actor, cmd, rng, bag) {
       const marks = s.type !== 'debuff' ? [] : s.target === 'foes' ? foes() : [foeTarget(target)].filter(Boolean); push('act', { ...at(a), kind: 'cast', ...more, support: true, elem: s.elem, tp: a.ref.tp, hp: a.ref.hp, ...(marks.length ? { target: at(marks[0]), all: s.target === 'foes' } : {}) });
       for (const f of marks) { if (s.weaken) bless(f, s.weaken, lv, s.turns + (d.fx.last || 0)); for (const x in s.ail) { inflict(f, x, s.ail[x](lv), a); if (x === 'doom' && !f.ail.doom) push('miss', at(f)); } }
       if (s.type === 'trap') { B.traps = [...B.traps.filter((t) => t.id !== id), { a, id, lv }]; push('trap', { ...at(a), id, text: '罠を仕掛けました。' }); }
-      if (s.type === 'summon') { const most = Math.max(1, passive(a, 'twinpact')), same = spiritsOf(a).find((sp) => sp.id === s.spirit); if (same) leave(same); while (spiritsOf(a).length >= most) leave(spiritsOf(a)[0]); const sp = makeSpirit(a, s.spirit, id, lv, s.turns, [0, 1].find((i) => !B.spirits.some((x) => x.i === i)) ?? 2); sp.roll = rng.range(.85, 1.15); B.spirits.push(sp); B.next = inOrder([...B.next, sp]); push('join', { ...at(sp), id: sp.id, name: sp.name }); serve(sp, k); }
+      if (s.type === 'summon') { const most = Math.max(1, passive(a, 'twinpact')), same = spiritsOf(a).find((sp) => sp.id === s.spirit); if (same) leave(same); while (spiritsOf(a).length >= most) leave(spiritsOf(a)[0]); const sp = makeSpirit(a, s.spirit, id, lv, s.turns, [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !B.spirits.some((x) => x.i === i))); sp.roll = rng.range(.85, 1.15); B.spirits.push(sp); B.next = inOrder([...B.next, sp]); push('join', { ...at(sp), id: sp.id, name: sp.name, hp: sp.hp, max: sp.max }); serve(sp, k); }
       if (s.type === 'command') for (const sp of spiritsOf(a)) if (foes().length) serve(sp, s.boost(lv));
       if (s.type === 'heal') {
         const main = need && alive(need) ? need : allies().sort((x, y) => x.ref.hp / x.d.hp - y.ref.hp / y.d.hp)[0], list = s.target === 'allies' ? allies() : s.splash ? [main, ...allies().filter((u) => u !== main)] : [main];
@@ -355,7 +355,7 @@ function perform(B, actor, cmd, rng, bag) {
       for (const k in ail) if (--ail[k] <= 0) { delete ail[k]; if (!AILS[k].fate) push('recover', { ...at(u), kind: k }); else { hurt(u, u.side === 'a' ? u.d.hp * .6 : u.e.boss ? u.dot?.[k] || 1 : u.hp, { dot: k, elem: 'dark' }); if (!alive(u)) break; } }
       for (const k in u.buff) if (--u.buff[k].turns <= 0) delete u.buff[k];
     }
-    ripple(); for (const a of B.allies) a.again = a.sped = false; for (const sp of [...B.spirits]) if (--sp.hp <= 0) leave(sp);
+    ripple(); for (const a of B.allies) a.again = a.sped = false; for (const sp of [...B.spirits]) if (--sp.hp <= 0) leave(sp, true);
     B.turn++; B.queue = B.next.filter(alive); B.next = rollOrder(B, rng);
   }
 }

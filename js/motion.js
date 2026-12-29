@@ -13,7 +13,7 @@ export const pic = (g, x, y, t, o) => drawPic(g, o.name, x, y, (o.spin || 0) * t
 
 /* ---- 移動 ---- */
 /** 攻撃が届く位置。味方は敵の右側、敵は味方の左側に立つ */
-export const reach = (u, t, gap = 0) => (u.side === 'a' ? [t.cx + t.w * .3 + 11 + gap, t.fy + 1] : [t.cx - 6 - u.w * .4 - gap, t.fy + 1]);
+export const reach = (u, t, gap = 0) => (u.side !== 'f' ? [t.cx + t.w * .3 + (u.side === 'a' ? 11 : 4 + u.w * .4) + gap, t.fy + 1] : [t.cx - 6 - u.w * .4 - gap, t.fy + 1]);
 export const go = (S, u, x, y, ms, e = ease.both, more = {}) => S.to(u, { ax: x - (u.x + u.dx + u.w / 2), ay: y - u.y, ...more }, ms, e);
 export async function jump(S, u, x, y, ms, h, e = ease.line) { S.to(u, { alt: h }, ms * .5, ease.out).then(() => S.to(u, { alt: 0 }, ms * .5, ease.in)); await go(S, u, x, y, ms, e); }
 /** 味方が、対象の目前まで駆け寄る */
@@ -22,7 +22,7 @@ export async function rush(S, u, t, { ms = 230, gap = 0, trail = true } = {}) {
   await go(S, u, x, y, Math.max(90, Math.min(ms, far * 2.2)), ease.both); u.trail = false; u.lean = 0;
 }
 export function home(S, u) {
-  if (u.side === 'a' ? u.hp <= 0 : u.hide) return; const far = Math.hypot(u.ax, u.ay); u.trail = false; u.wa = undefined; u.flip = 1; u.turn = 0; u.wince = (u.wince || 0) + 1; u.bare = false; S.to(u, { sx: 1, sy: 1, lean: 0, dx: 0 }, 120);
+  if (u.side === 'a' ? u.hp <= 0 : u.hide || u.hp <= 0) return; const far = Math.hypot(u.ax, u.ay); u.trail = false; u.wa = u.wa2 = undefined; u.flip = u.side === 's' ? -1 : 1; u.turn = 0; u.wince = (u.wince || 0) + 1; u.bare = false; S.to(u, { sx: 1, sy: 1, lean: 0, dx: 0 }, 120);
   if (far < 2) { u.pose = null; S.to(u, { ax: 0, ay: 0, alt: 0 }, 60); return; }
   const ms = Math.min(300, 130 + far * .9); u.pose = u.side === 'a' && far > 20 ? 'ready' : null; S.to(u, { alt: Math.min(16, far * .12) }, ms * .5).then(() => S.to(u, { alt: 0 }, ms * .5, ease.in)); S.to(u, { ax: 0, ay: 0 }, ms, ease.both).then(() => { if (u.pose === 'ready') u.pose = null; }); S.keep(ms - 60);
 }
@@ -31,7 +31,7 @@ export async function swing(S, u, { back = 80, down = 62, rise = false } = {}) {
   u.pose = 'ready'; u.wa = rise ? -150 : 55; S.to(u, { wa: rise ? -165 : 78, lean: -.1, sx: 1.04, sy: .95 }, back); await S.wait(back); snd('swing', u, { rate: { guard: .8, mage: 1.1 }[u.src.job] });
   S.to(u, { wa: rise ? 40 : -118, lean: .17, sx: 1, sy: 1 }, down * 1.7, ease.out); if (!rise) { u.pose = 'win'; await S.wait(down * .35); } u.pose = 'strike'; await S.wait(down * .65);
 }
-export const aim = (u, t) => [t.cx + (u.side === 'a' ? 5 : -5), t.my];
+export const aim = (u, t) => [t.cx + (u.side !== 'f' ? 5 : -5), t.my];
 
 /* ---- 術と投てき ---- */
 /** 術の構え。陣を広げ、手元に力を集める */

@@ -27,9 +27,9 @@ export async function playTurn(S, ev, ui) {
     const c = {
       S, u, act, ui, beats: seg.beats, count: seg.beats.length, chain: same(prev, act), target: (i = 0) => (seg.beats[i]?.side ? S.unit(seg.beats[i]) : act.target ? S.unit(act.target) : null),
       /** i 番目の命中を反映する */
-      hit(i = 0, o = {}) { const b = seg.beats[i]; if (!b || b.done) return; b.done = true; done++; if (u.side === 'f' && u.pose === 'wind') u.pose = 'hit'; applyBeat(S, b, u, act, ui, o); },
+      hit(i = 0, o = {}) { const b = seg.beats[i]; if (!b || b.done) return; b.done = true; done++; if (u.side !== 'a' && u.pose === 'wind') u.pose = 'hit'; applyBeat(S, b, u, act, ui, o); },
     };
-    u.front = true; if (u.side === 'f' && act.kind !== 'wait' && act.kind !== 'stun') u.pose = 'wind'; await (MOVES[act.skill || act.move] || MOVES[act.kind] || MOVES.wait)(c);
+    u.front = true; if (u.side !== 'a' && act.kind !== 'wait' && act.kind !== 'stun') u.pose = 'wind'; await (MOVES[act.skill || act.move] || MOVES[act.kind] || MOVES.wait)(c);
     for (let i = 0; done < seg.beats.length && i < seg.beats.length; i++) if (!seg.beats[i].done) { c.hit(i); await S.wait(260); } // 動きの側で扱わなかった分も、必ず表示する
     if (!same(act, next)) home(S, u); await S.wait(130); u.front = false; await S.settle(same(act, next) ? 260 : 60);
   }
@@ -46,7 +46,7 @@ function applyBeat(S, b, by, act, ui, o) {
 }
 function react(S, e, by, act, ui, o) {
   const u = e.side ? S.unit(e) : null;
-  if (e.t === 'dmg') { impact(S, u, e, by, act); damage(S, u, e, by, act, o); } else if (e.t === 'heal') { if (o.extra) snd('heal', u, { v: .5, rate: 1.26 }); u.hp = e.hp; S.num(u, e.val, { tone: 'heal' }); if (o.extra) S.burst(u.cx, u.my, 8, { v: [6, 24], gy: -50, ramp: RAMP.heal, ms: [300, 600] }); } else if (e.t === 'tp') { u.tp = e.tp; S.num(u, e.val, { tone: 'heal', labels: [['TP', 'heal']] }); } else if (e.t === 'revive') { u.hp = e.hp; S.num(u, '復帰', { tone: 'heal' }); if (e.gear) { flare(S, u, [e.gear]); reborn(S, u); } } else if (e.t === 'again') { S.keep(420); if (e.gear) flare(S, u, [e.gear]); S.num(u, '再行動', { tone: 'up' }); S.show(ring, u, 420, { r: 24, flat: .36, foot: true, under: true, ramp: RAMP.gold }); } else if (e.t === 'ail') { u.ail[e.kind] = true; for (const k of e.wash || []) delete u.ail[k]; onset(S, u, e.kind); } else if (e.t === 'cure') { u.ail = {}; purify(S, u); } else if (e.t === 'mod') modify(S, u, e.mods, e.el); else if (e.t === 'miss') dodge(S, u, e, by); else if (e.t === 'buff' || e.t === 'msg') { ui.say(e.text); S.keep(420); } else if (e.t === 'die') { ui.fall?.(e); perish(S, u); } else if (e.t === 'recover') { snd('purge', u, { v: .6 }); delete u.ail[e.kind]; S.num(u, `${AILS[e.kind].name}解除`, { tone: 'heal' }); S.burst(u.cx, u.my, 6, { v: [6, 20], gy: -60, ramp: RAMP.heal }); }
+  if (e.t === 'dmg') { impact(S, u, e, by, act); damage(S, u, e, by, act, o); } else if (e.t === 'heal') { if (o.extra) snd('heal', u, { v: .5, rate: 1.26 }); u.hp = e.hp; S.num(u, e.val, { tone: 'heal' }); if (o.extra) S.burst(u.cx, u.my, 8, { v: [6, 24], gy: -50, ramp: RAMP.heal, ms: [300, 600] }); } else if (e.t === 'tp') { u.tp = e.tp; S.num(u, e.val, { tone: 'heal', labels: [['TP', 'heal']] }); } else if (e.t === 'revive') { u.hp = e.hp; S.num(u, '復帰', { tone: 'heal' }); if (e.gear) { flare(S, u, [e.gear]); reborn(S, u); } } else if (e.t === 'again') { S.keep(420); if (e.gear) flare(S, u, [e.gear]); S.num(u, '再行動', { tone: 'up' }); S.show(ring, u, 420, { r: 24, flat: .36, foot: true, under: true, ramp: RAMP.gold }); } else if (e.t === 'ail') { u.ail[e.kind] = true; for (const k of e.wash || []) delete u.ail[k]; onset(S, u, e.kind); } else if (e.t === 'cure') { u.ail = {}; purify(S, u); } else if (e.t === 'mod') modify(S, u, e.mods, e.el); else if (e.t === 'miss') dodge(S, u, e, by); else if (e.t === 'join') arrive(S, e); else if (e.t === 'leave') { if (u && !u.hide && !u.leaving) snd('vanish', u, { rate: 1.5, v: .5 }); S.dismiss(u); } else if (e.t === 'trap') S.lay(e.id); else if (e.t === 'buff' || e.t === 'msg') { ui.say(e.text); S.keep(420); } else if (e.t === 'die') { ui.fall?.(e); perish(S, u); } else if (e.t === 'recover') { snd('purge', u, { v: .6 }); delete u.ail[e.kind]; S.num(u, `${AILS[e.kind].name}解除`, { tone: 'heal' }); S.burst(u.cx, u.my, 6, { v: [6, 20], gy: -60, ramp: RAMP.heal }); }
   if (e.side === 'a') ui.status(by?.side === 'a' ? by.i : -1);
 }
 /** 命中音。弱点、耐性、会心、防御の音を重ねる */
@@ -62,6 +62,10 @@ function damage(S, u, e, by, act, o) {
   if (e.crit) { S.show(rays, u, 340, { r: 34 + heavy * 6 }); S.light('#fff3b0', .2, 150); } if (e.weak) S.burst(u.cx, u.my, 12, { v: [60, 150], ramp: RAMP.fire, kind: 'streak', len: 7 });
   if (act?.infuse) elemHit(S, u, act.infuse); const { shield } = e; if (shield) S.show(barrier, u, 300, { r: 15, ox: -7 });
   u.flashTone = '#ffffff'; u.flash = .9; S.to(u, { flash: 0 }, 110); S.shake((e.crit ? 2.6 : e.resist ? .5 : 1.3) + heavy * 1.6); S.stop((e.crit ? 95 : e.resist ? 25 : 48) + heavy * 24); wince(S, u, (e.resist || shield ? 3 : 6) + heavy * 4, away, o.toss);
+}
+/** 召喚獣の登場。演出の側で先に舞台へ加えた場合は、表示だけを行う */
+function arrive(S, e) {
+  const z = S.Z[e.i]?.src.id === e.id && !S.Z[e.i].leaving ? S.Z[e.i] : S.enlist(e); z.hide = false; z.hp = e.hp; S.keep(300); S.num(z, e.name, { tone: 'up' }); return z;
 }
 /** のけぞり */
 async function wince(S, u, n, away, toss = 0) {

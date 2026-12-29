@@ -1,5 +1,6 @@
 // 画像の読み込みと、人物・敵の描画
 import { JOBS, ENEMIES } from './data.js';
+import { SPIRITS } from './spirits.js';
 import { WEAPON_ROW } from './weapon-map.js';
 import { POSES, HANDS } from './hero-map.js';
 
@@ -19,7 +20,7 @@ export const img = { hero: {}, foe: {}, npc: [] };
 const load = (path) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error(`画像を読み込めませんでした: ${path}`)); i.src = `assets/${path}.png`; });
 export function loadImages(onProgress) {
   const jobs = [...FILES.map((f) => [f, (i) => { img[f] = i; }]), ...Object.keys(JOBS).map((k) => [`heroes/${JOBS[k].art || k}`, (i) => { img.hero[k] = i; }]), ...Array.from({ length: NPCS }, (_, n) => [`heroes/npc${n}`, (i) => { img.npc[n] = i; }])]; let done = 0;
-  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes(Object.keys(ENEMIES)).catch(() => {}); });
+  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes([...Object.keys(ENEMIES), ...Object.keys(SPIRITS)]).catch(() => {}); });
 }
 /** 敵の体の大きさ（基準の画素）。待機の1枚目の、透明ではない範囲から求める。w は幅、h は高さ、low は足元の下の余白 */
 export const foeBox = {};
@@ -27,6 +28,8 @@ function bounds(i) {
   const n = i.height, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; let l = n, r = 0, t = n, b = 0;
   for (let y = 0; y < n; y++) for (let k = 0; k < n; k++) if (d[(y * n + k) * 4 + 3]) { if (k < l) l = k; if (k > r) r = k; if (y < t) t = y; b = y; } return r < l ? null : { low: Math.max(0, (n - 1 - b) / DOT - 1), w: Math.min(n, 2 * Math.max(n / 2 - l, r - n / 2)) / DOT, h: (b + 1 - t) / DOT };
 }
+/** 敵、または召喚獣の定義 */
+export const beastOf = (id) => ENEMIES[id] || SPIRITS[id];
 export const lowOf = (id) => foeBox[id]?.low || 0;
 const waits = {};
 /** 敵の絵を読み込む。起動後に順次読み込み、戦闘の開始時に、使用する敵の分が揃うのを待つ */
@@ -90,7 +93,7 @@ export { noise };
 const IDLE = 6, ACT = { wind: 6, hit: 7, hurt: 8 };
 /** 敵を描く。(x, y) は足元の左端。o.t は時刻、o.pose は wind（溜め）、hit（攻撃）、hurt（負傷）。o.gone（0〜1）は消滅の進み、o.tone は単色の影絵 */
 export function drawFoe(g, id, x, y, o = {}) {
-  const src = img.foe[id], s = ENEMIES[id].size || 48; if (!src) return; const n = src.height, all = src.width / n, pace = 150 + s, k = o.pose in ACT && all > ACT[o.pose] ? ACT[o.pose] : all >= IDLE ? Math.floor((o.t || 0) / pace) % IDLE : 0; y += lowOf(id) - s;
+  const src = img.foe[id], s = beastOf(id).size || 48; if (!src) return; const n = src.height, all = src.width / n, pace = 150 + s, k = o.pose in ACT && all > ACT[o.pose] ? ACT[o.pose] : all >= IDLE ? Math.floor((o.t || 0) / pace) % IDLE : 0; y += lowOf(id) - s;
   if (o.gone) {
     if (tmp.width !== n) tmp.width = tmp.height = n; tq.clearRect(0, 0, n, n); tq.drawImage(src, k * n, 0, n, n, 0, 0, n, n); const d = tq.getImageData(0, 0, n, n), a = d.data;
     for (let p = 0; p < n * n; p++) {
