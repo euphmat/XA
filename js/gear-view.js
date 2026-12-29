@@ -38,6 +38,8 @@ const chief = (it) => Object.entries(it.stats).sort(([, a], [, b]) => b - a)[0];
 /** 一覧の右側に添える、主なステータスと、現在の装備との差。was は現在の装備 */
 export function gearGain(it, was) { const [k, v] = chief(it) || []; if (!k) return null; return h('span', { class: 'gv-gain', style: `--c:${STAT[k][1]}`, title: BASE_LABEL[k] }, mini(STAT[k][0]), h('b', { text: v }), was !== undefined && (diff(v - (was?.stats[k] || 0)) || h('span', { class: 'gv-diff sub', text: '±0' }))); }
 
+/** 名称の下に表示する1行。左に等級などを、右に主なステータスを並べる。label は先頭に添える部位、was は比較する現在の装備 */
+export const gearLine = (it, { label, marks = true, was } = {}) => h('span', { class: 'gv-line' }, label && h('span', { text: label }), gearRank(it, marks), gearGain(it, was));
 /** 店の一覧に添える、等級と基本性能。list の中で最も上昇する仲間の差を加える */
 export function gearBrief(it, list = []) {
   const [k, v] = chief(it) || [], best = k && Math.max(0, ...list.map((c) => v - (c.equip[GEAR[it.base].slot]?.stats[k] || 0)));

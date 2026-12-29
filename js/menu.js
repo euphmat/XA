@@ -13,7 +13,7 @@ import { effectOf, sourcesOf } from './arcana.js';
 import * as S from './state.js';
 import { isFront } from './rules.js';
 import { statTable, pickAlly, useItem, ails } from './panels.js';
-import { gearCard, gearRank, gearGain, affixRows, powerTable, powerScale } from './gear-view.js';
+import { gearCard, gearLine, gearRank, gearGain, affixRows, powerTable, powerScale } from './gear-view.js';
 import { skillSheet } from './tree.js';
 import { codexSheet, codexCount } from './codex.js';
 import { volumeRow } from './volume.js';
@@ -106,12 +106,12 @@ export function openMenu({ list, field = false, home, onclose }) {
     const put = (uid) => { se(uid ? 'equip' : 'strip'); S.equip(g, c, part, uid); stage = null; save(); body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); };
     const goods = () => {
       const [name, by] = ORDER[view.order], [only, ok] = SIFT[view.sift], all = g.gear.filter((x) => GEAR[x.base].slot === part && canEquip(c.job, x)), l = all.filter(ok).sort((a, b) => by(b) - by(a) || rankOf(b) - rankOf(a)), onsee = () => { stage = 'stock'; };
-      const list = long(l, (it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), k: `g${it.uid}`, sub: gearRank(it), right: gearGain(it, c.equip[part] || null), onsee: () => { onsee(); show(it); } })); list.classList.add('stock');
+      const list = long(l, (it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), k: `g${it.uid}`, sub: gearLine(it, { was: c.equip[part] || null }), onsee: () => { onsee(); show(it); } })); list.classList.add('stock');
       if (!l.length) list.append(none(all.length ? '条件に合う品を所持していません。' : '付け替えられる品を所持していません。'));
       paint(stock, [sec(`装備できる${SLOTS[part]}`, l.length < all.length ? `${l.length}点 / ${all.length}点` : `${l.length}点`), h('div', { class: 'row', style: 'gap:8px;padding:0 2px' }, btn(['並び順', h('b', { text: name })], () => { view.order = (view.order + 1) % ORDER.length; goods(); }, { class: 'tab sort', k: 'order', se: 'tab', onsee }), btn(['絞り込み', h('b', { text: only })], () => { view.sift = (view.sift + 1) % SIFT.length; goods(); }, { class: 'tab sort', k: 'sift', se: 'tab', onsee }), c.equip[part] && btn('装備を外す', () => put(null), { class: 'tab sort', k: 'off', onsee: () => { onsee(); show(c.equip[part], null); } })), list]);
       list.scrollTop = 0;
     };
-    const slots = Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return plate(h('span', { style: it ? `color:${gearColor(it)}` : 'color:var(--sub)', text: it ? gearName(it) : 'なし' }), () => { part = k; goods(); const f = stock.querySelector('.stock button'); if (f) f.focus({ preventScroll: true }); else deny('付け替えられる品を所持していません。'); }, { icon: it ? gearSlot(it) : emptySlot(k), c: '#5f9a4c', sub: h('span', { class: 'gv-rank' }, n, it && gearRank(it)), right: it && gearGain(it), k: `s${k}`, first: k === part, burst: false, onsee: () => { stage = null; if (part !== k) { part = k; goods(); } show(c.equip[k]); } }); });
+    const slots = Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return plate(h('span', { style: it ? `color:${gearColor(it)}` : 'color:var(--sub)', text: it ? gearName(it) : 'なし' }), () => { part = k; goods(); const f = stock.querySelector('.stock button'); if (f) f.focus({ preventScroll: true }); else deny('付け替えられる品を所持していません。'); }, { icon: it ? gearSlot(it) : emptySlot(k), c: '#5f9a4c', sub: it ? gearLine(it, { label: n, marks: false }) : n, k: `s${k}`, first: k === part, burst: false, onsee: () => { stage = null; if (part !== k) { part = k; goods(); } show(c.equip[k]); } }); });
     goods(); show(c.equip[part]);
     return [people(),
       h('div', { class: 'cols', style: 'flex:none;grid-template-columns:1fr 1fr' },

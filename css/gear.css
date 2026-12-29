@@ -26,6 +26,7 @@
 .gv-rank { display: inline-flex; align-items: center; gap: 10px; font-size: var(--t5); line-height: 1.4; white-space: nowrap; } .gv-rank .stars { font-size: var(--t4); } .gv-rank .rar:not(.tag) { color: var(--c); } .gv-marks { display: inline-flex; gap: 3px; }
 .gv-gain { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t4); } .gv-gain b { font-weight: 400; font-size: var(--t3); color: color-mix(in srgb, var(--c) 60%, #fff); } .gv-gain .gv-diff { min-width: 44px; text-align: right; }
 button.sel.plate :is(.gv-rank .rar, .gv-gain b, .gv-diff) { color: var(--on-acc) !important; }
+.gv-line { display: flex; align-items: center; gap: 10px; font-size: var(--t5); line-height: 1.3; white-space: nowrap; } .gv-line .gv-gain { margin-left: auto; } .gv-line .gv-gain b { line-height: 1.2; }
 .gv-brief { display: grid; gap: 3px; margin-top: 4px; } .gv-brief .affix { font-size: var(--t5); } .gv-brief .affix .v { font-size: var(--t4); }
 /* 仲間ごとの変化 */
 .swaps { margin-top: 16px; } .swap { display: grid; grid-template-columns: 8em minmax(0, 1fr); align-items: center; gap: 10px; min-height: 56px; padding: 4px; font-size: var(--t4); line-height: 1.4; border-top: 1px solid var(--hair); } .swap .who { display: flex; align-items: center; gap: 8px; } .swap p { display: flex; flex-wrap: wrap; gap: 2px 14px; } .swap p > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
