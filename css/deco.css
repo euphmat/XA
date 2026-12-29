@@ -78,3 +78,5 @@ input[type=text] { box-shadow: inset 0 0 0 2px var(--edge), inset 0 5px 0 rgba(0
 .scale { position: relative; height: 10px; margin: 8px 0 6px; background: #0a0f11; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .07); } .scale i { position: absolute; top: 0; bottom: 0; background: #4f9a5c linear-gradient(rgba(255, 255, 255, .42) 0 2px, transparent 2px); } .scale s { position: absolute; top: -5px; bottom: -5px; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 0 2px #0b1012; } .scale s.under { background: #ff8a68; }
 /* 後衛の欄は幅が狭いため、HPとTPはアイコンだけで示す */
 .member.rear .meter .term { font-size: 0; gap: 0; }
+/* 未到達の節目は、色を残して淡く表示する */
+.steps > div:not(.ok) .w { opacity: .72; }

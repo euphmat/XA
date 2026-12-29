@@ -85,7 +85,7 @@ export function arcanaScale(key) {
 /** ユニーク効果の説明。変化するスキルを並べ、c を渡すと、未習得のスキルを区別する */
 export function effectBox(it, c) {
   const u = effectOf(it), ids = touches(u), only = u.job && JOBS[u.job].name;
-  return h('div', { class: 'uniq-box', style: `--c:${u.tint}` }, h('div', { class: 'gv-uniq' }, arcanaSlot(u), h('div', { class: 'grow' }, h('div', { class: 'row sp' }, h('small', { text: 'ユニーク効果' }), only && h('span', { class: `tag ${c && c.job !== u.job ? 'ail' : ''}`, text: `${only}向け` })), h('b', { text: u.name }))), h('p', { text: u.text }),
+  return h('div', { class: 'uniq-box', style: `--c:${u.tint}` }, h('div', { class: 'gv-uniq' }, arcanaSlot(u), h('div', { class: 'grow' }, h('div', { class: 'row sp' }, h('small', { text: 'ユニーク効果' }), only && h('span', { class: `tag ${c && c.job !== u.job ? 'ail' : ''}`, text: `${only}向け` })), h('b', { text: u.name }))), h('p', { rich: u.text }),
     arcanaSpot(it),
     touchList(ids, (k) => c && SKILLS[k].job === c.job && !c.skills[k] && !u.grant?.[k]));
 }
