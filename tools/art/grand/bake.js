@@ -6,15 +6,15 @@ import { availableParallelism } from 'node:os';
 import { trace, cel, seen } from '../reaper/solid.js';
 import { png } from '../reaper/png.js';
 
-/* 絵の組。sets/ の各ファイルが { 名前: { frames: { コマ: (list) => 座標 }, mats, tilt, split, light, back } } を公開する */
+/* 絵の組。sets/ の各ファイルが { 名前: { frames: { コマ: (list) => 座標 }, mats, tilt, split, light, back, zoom（全体の縮小） } } を公開する */
 const SETS = {}; for (const f of readdirSync(new URL('sets/', import.meta.url)).sort()) Object.assign(SETS, (await import(`./sets/${f}`)).default);
 const SHEET = 1536, half = (v) => Math.round(v * 2) / 2, flat = (v) => Array.isArray(v[0]);
 
 /** 1コマを描き、余白を除いて返す。split の組は、番号が split 以上の部品を、別の層に分ける */
 function shot(set, name) {
-  const { frames, mats, tilt = 0, split, light, back } = SETS[set], list = [], e = frames[name](list) || {}, box = [1e3, 1e3, -1e3, -1e3];
+  const { frames, mats, tilt = 0, split, light, back, zoom: z = 1 } = SETS[set], raw = [], e = frames[name](raw) || {}, box = [1e3, 1e3, -1e3, -1e3], list = z === 1 ? raw : raw.map((g) => ({ ...g, x: g.x * z, y: g.y * z, z: g.z * z, r: g.r * z, f: (a, b, c) => g.f(a / z, b / z, c / z) * z, mat: (a, b, c, n) => g.mat(a / z, b / z, c / z, n) }));
   for (const g of list) { const [x, y] = seen([g.x, g.y, g.z], tilt); box[0] = Math.min(box[0], x - g.r); box[1] = Math.min(box[1], y - g.r); box[2] = Math.max(box[2], x + g.r); box[3] = Math.max(box[3], y + g.r); } const lim = e.box || [-190, -190, 190, 230]; for (const i of [0, 1]) { box[i] = Math.max(lim[i], Math.floor(box[i]) - 2); box[i + 2] = Math.min(lim[i + 2], Math.ceil(box[i + 2]) + 2); }
-  const L = light ? { light } : {}, o = trace(list, box, { tilt, ...L }), c = cel(o, mats, back ? { ...L, back } : L), point = (v) => { const [x, y] = seen(v, tilt); return [half(x), half(-y)]; };
+  const L = light ? { light } : {}, o = trace(list, box, { tilt, ...L }), c = cel(o, mats, back ? { ...L, back } : L), point = (v) => { const [x, y] = seen(v.map((q) => q * z), tilt); return [half(x), half(-y)]; };
   const cut = (keep) => { let [l, t, r, b] = [o.W, o.H, -1, -1]; for (let j = 0; j < o.H; j++) for (let i = 0; i < o.W; i++) { const k = j * o.W + i; if (c[k * 4 + 3] && keep(o.id[k])) { l = Math.min(l, i); r = Math.max(r, i); t = Math.min(t, j); b = Math.max(b, j); } } if (r < 0) return null; const w = r - l + 1, h = b - t + 1, d = new Uint8Array(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (t + j) * o.W + l + i; if (c[k * 4 + 3] && keep(o.id[k])) d.set(c.subarray(k * 4, k * 4 + 4), (j * w + i) * 4); } return { w, h, d, x: l + box[0] * 2, y: t - box[3] * 2 }; };
   const at = {}; for (const [k, v] of Object.entries(e)) if (k !== 'box' && v) at[k] = flat(v) ? v.map(point) : point(v); return { set, name, parts: split ? [cut((id) => id < split), cut((id) => id >= split)] : [cut(() => true)], at };
 }
