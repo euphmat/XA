@@ -4,7 +4,7 @@ import { img } from './gfx.js';
 import { MAP } from './icon-map.js';
 import { gearIcon } from './icons.js';
 import { RARITY } from './data.js';
-import { isFine } from './panels.js';
+import { isFine } from './gear-view.js';
 import { se, lootSound } from './sound.js';
 
 /** 装備1点の色。明るい順 */

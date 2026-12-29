@@ -8,6 +8,9 @@ import { affixRange } from '../js/affixes.js';
 import { ARCANA, arcanaRange, effectOf, fits, touches } from '../js/arcana.js';
 import { convertGear, migrateGear } from '../js/gear-migrate.js';
 import { WEAPON_ROW } from '../js/weapon-map.js';
+import { MAP } from '../js/icon-map.js';
+import { STAND_IN } from '../js/icons.js';
+import { STAT, affixArt } from '../js/gear-art.js';
 import { affixPool, affixText, gearName, gearPrice, inUse, isTop, makeEffect, makeGear, markText, pickEffect, plainGear, qualityOf, rangeOf, rankOf, rollGear, starOf } from '../js/items.js';
 import { costOf, derive, newChar, skillLevel, usableSkills } from '../js/chars.js';
 import { skillOf } from '../js/powers.js';
@@ -145,4 +148,10 @@ test('全種類の固有効果を身に着けて、戦闘を最後まで進め�
     assert.ok(B.over, `${key} の戦闘が終了しない`);
   }
   assert.deepEqual(Object.keys(ARCANA).filter((k) => ARCANA[k].alter && !seen.has(k)), [], '演出が発生しない固有効果');
+});
+test('装備の表示に使用するアイコンが、全ての能力値、付加性能、特性、固有効果にある', () => {
+  const rng = makeRng(23), miss = new Set(), seen = new Set(), check = (id) => { if (!MAP[id] && !MAP[STAND_IN[id]]) miss.add(id); };
+  for (const [id] of Object.values(STAT)) check(id); for (const g of Object.values(GEAR)) if (g.mark) check(affixArt(g.mark));
+  for (let i = 0; i < 9000; i++) { const it = rollGear(rng, i, { level: 1 + (i % 27), unique: .3, luck: 100 }); for (const a of it.affixes) { seen.add(a.id); check(affixArt(a)); } if (it.effect) check(effectOf(it).art); }
+  assert.deepEqual([...miss], []); assert.deepEqual(Object.keys(AFFIXES).filter((k) => AFFIXES[k].w !== 0 && !seen.has(k)), []);
 });
