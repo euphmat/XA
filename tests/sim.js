@@ -21,7 +21,7 @@ const PLAN = {
   dual: [['crossslash', 2], ['bladedance', 2], ['ambi', 3], ['keenedge', 2], ['bladedance', 5], ['whirldance', 2], ['afterblade', 3], ['ambi', 5], ['flurry', 2], ['hundred', 3], ['crescendo', 2], ['frenzy', 2], ['thousand', 3], ['hundred', 5], ['keenedge', 5], ['infinity', 3], ['frenzy', 5], ['nimble', 5], ['whirldance', 5], ['afterblade', 5]],
   reaper: [['reap', 2], ['crescentcut', 2], ['scythelore', 3], ['coldeye', 2], ['crescentcut', 5], ['guillotine', 2], ['nemesis', 2], ['scythelore', 5], ['soulsever', 3], ['gravedigger', 2], ['nemesis', 5], ['execution', 3], ['verdict', 2], ['soulsever', 5], ['coldeye', 5], ['apocalypse', 3], ['graveborn', 5], ['guillotine', 5]],
 };
-const magical = (job) => !!JOBS[job].plain?.magic, striker = (job) => job === 'swordsman' || (!magical(job) && !['guard', 'healer', 'mage'].includes(job));
+const magical = (job) => !!JOBS[job].plain?.magic, caster = (job) => job === 'mage' || magical(job), striker = (job) => job === 'swordsman' || (!magical(job) && !['guard', 'healer', 'mage'].includes(job));
 export function spend(c) { for (const [k, n] of PLAN[c.job]) while (c.sp && (c.skills[k] || 0) < n && learn(c, k)); }
 const score = (c) => { const d = derive(c), main = striker(c.job) ? d.atk * 2.4 : c.job === 'guard' ? d.atk * .7 : d.mat * 2.2; return main + d.def * 1.7 + d.mdf * 1.4 + d.hp * .4 + d.tp * .4 + d.agi * .4 + d.crit + Object.values(d.fx).reduce((s, v) => s + Math.min(20, +v || 0) * .5, 0) + Object.keys(d.alter).length * 4; };
 /** 所持品から、評価の高い装備を身に付け、残りを売却する */
@@ -90,7 +90,7 @@ export function campaign(seed, rate = 1, last = DEEPEST, log = () => {}, team = 
         S.battleRewards(g, B, rng); P.forEach(spend); const live = P.filter((c) => c.hp > 0), weak = live.some((c) => c.hp < derive(c).hp * .45), h = P[3], hd = derive(h);
         if (weak && h.hp > 0) for (let k = 0; k < 4 && h.skills.healall && h.tp > hd.tp * .2; k++) { h.tp -= skillCost(SKILLS.healall, h.skills.healall); for (const c of live) c.hp = Math.min(derive(c).hp, c.hp + (hd.mat * 1.15 + 8) * SKILLS.healall.power(h.skills.healall)); }
         if (spring && done > need * .4 && live.some((c) => c.hp < derive(c).hp * .5)) { spring = false; for (const c of live) { const d = derive(c); c.hp = Math.min(d.hp, c.hp + d.hp * .6); c.tp = Math.min(d.tp, c.tp + d.tp * .5); } }
-        if (done >= goal || live.length < 4 || live.some((c) => c.hp < derive(c).hp * .4) || h.tp < hd.tp * .15 || (magical(P[2].job) && P[2].tp < derive(P[2]).tp * .1)) break;
+        if (done >= goal || live.length < 4 || live.some((c) => c.hp < derive(c).hp * .4) || h.tp < hd.tp * .15 || (caster(P[2].job) && P[2].tp < derive(P[2]).tp * .1)) break;
       }
       S.endRun(g); prepare(g, rng);
     };
