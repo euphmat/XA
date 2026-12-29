@@ -1,7 +1,7 @@
 // 大技の絵。連続した絵（assets/epic、tools/art/grand で作成）を、拡大、傾き、影絵、地面での切り取りを加えて描く
 import { epic } from './epic.js';
 import { EPIC } from './epic-frames.js';
-import { RAMP, TAU, ease, clamp, mix, glow, disc, line } from './effects.js';
+import { RAMP, TAU, ease, mix, disc, line } from './effects.js';
 import { noise } from './gfx.js';
 import { storm } from './arts.js';
 

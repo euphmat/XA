@@ -1,5 +1,5 @@
 // 盾兵のスキルの動き（奥義を除く）。盾で受け、槌で砕く。守りの技は、盾、城壁、茨、金剛石を、出現から定着まで連続した絵で表示する
-import { RAMP, ease, clamp, mix, glow, line as stroke, ring, star, rays, circle, crackle, bolt, beam, pillar, flame } from './effects.js';
+import { RAMP, ease, clamp, mix, glow, line as stroke, ring, star, rays, crackle, bolt, beam, pillar, flame } from './effects.js';
 import { sunburst, comet, blast } from './arts.js';
 import { shards, plume } from './arts-grand.js';
 import { sigil } from './arts-hunt.js';
@@ -14,7 +14,7 @@ import { chunks } from './epic-kit.js';
 import { MACE } from './combo-plain.js';
 import { snd, rnd, go, lift, toss, pic } from './motion.js';
 import { PARTY, center, marks, aura } from './skill-moves.js';
-import { post, slip, sweep, line, stab, sparks, bang, launch, hoist, leap, quake, still, glint, whirling, converge, rest, split, spill, chainOf, once, close, runner, bear } from './combo-kit.js';
+import { post, sweep, line, stab, sparks, bang, launch, hoist, leap, quake, still, glint, converge, rest, split, spill, chainOf, close, runner, bear } from './combo-kit.js';
 
 const VOLT = RAMP.volt, SKY = RAMP.sky, GOLD = RAMP.gold, LIGHT = RAMP.light, RED = RAMP.blood, BASH = RAMP.bash, HEAL = RAMP.heal, EARTH = RAMP.earth;
 const over = (c, list) => { c.u.bare = false; rest(c.S, c.u, list || marks(c)); lift(c.S); };

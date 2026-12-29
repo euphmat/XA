@@ -1,6 +1,6 @@
 // サモナーの大技の動き。精霊王、天地創造、海竜、竜王、戦乙女を、構えから余韻まで連続した絵でつなぐ。書き方の規則は skill-moves.js と同じ
 import { RAMP, TAU, ease, clamp, mix, glow, star, ring, line, dot, disc, cut, orb, flame, bolt, pillar } from './effects.js';
-import { crack, blast, sunburst, tornado, storm, sea } from './arts.js';
+import { crack, blast, sunburst, tornado, sea } from './arts.js';
 import { surge, plume } from './arts-grand.js';
 import { geyser, boulders, slices, elemHit } from './elem-fx.js';
 import { nth, loop, stark, gaze, pyre } from './arts-reaper.js';

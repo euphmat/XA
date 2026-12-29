@@ -1,5 +1,5 @@
 // 双剣士の技の絵。剣の群れ、大輪の花、風の壁、三日月、血の糸
-import { RAMP, TAU, ease, clamp, mix, disc, glow } from './effects.js';
+import { TAU, ease, clamp, mix, disc, glow } from './effects.js';
 import { dotted } from './paint.js';
 
 const poly = (g, P, color) => { g.fillStyle = color; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };

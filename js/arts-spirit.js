@@ -1,7 +1,7 @@
 // サモナーと召喚獣の絵。床に開く召喚の門、半透明の獣、獣の紋章、霊の顎、光の鎖、岩、蝙蝠、羽の付いた槍、日蝕の光。k は現れた割合（0〜1）、s は経過時間
 import { RAMP, TAU, RAD, ease, clamp, mix, disc, glow, line as stroke } from './effects.js';
 import { paint, tones, dotted, fbm, lit } from './paint.js';
-import { beastOf, lowOf, drawFoe } from './gfx.js';
+import { beastOf, drawFoe } from './gfx.js';
 
 const snap = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const poly = (c, P, fill, edge, w = .75) => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
@@ -34,8 +34,6 @@ function mark(kind, p, q) {
 export function phantom(g, id, x, y, { z = 1, tone, alpha = 1, left = true, pose, turn = 0, aura, w = 1.5 } = {}, t = 0) {
   const n = `spirit.${id}`, size = beastOf(n)?.size; if (!size || alpha < .02) return; faded(g, alpha, () => { g.save(); g.translate(x, y - size * z * .42); g.rotate(turn * RAD); g.scale(left ? -z : z, z); const X = -size / 2, Y = size * .42, d = (o, dx = 0, dy = 0) => drawFoe(g, n, X + dx, Y + dy, { pose, t, ...o }); if (aura) { const a = g.globalAlpha; g.globalAlpha = a * .55; for (const [p, q] of [[-w, 0], [w, 0], [0, -w], [0, w]]) d({ tone: aura }, p / z, q / z); g.globalAlpha = a; } d(tone ? { tone } : {}); g.restore(); });
 }
-/** 召喚獣の中心の高さ */
-export const heartOf = (id, z = 1) => (beastOf(`spirit.${id}`)?.size || 60) * z * .42 - lowOf(`spirit.${id}`) * z;
 
 /** 獣の紋章。狼、鷲、牛の顔を、刃のような線で描く。k が進むと、中央から外側へ描かれる */
 const CREST = {

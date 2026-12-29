@@ -50,10 +50,6 @@ export function scar(g, x, y, t, { a = 180, len = 90, w = 5, ramp = RAMP.bash, f
   const h = ease.out3(clamp(t * 2.6)), k = clamp(t * 1.4 - .4), N = 14, A = a * RAD, at = (i) => { const p = i / N, m = (((i * 57 + seed * 29) % 13) / 13 - .5) * 15 * (i && i < N ? 1 : 0) * (1 - p * .4); return [x + Math.cos(A) * len * p - Math.sin(A) * m, y + (Math.sin(A) * len * p + Math.cos(A) * m) * flat]; };
   for (const [m, c, o] of [[1.9, '#140c10', .8], [1, ramp[2], 1 - k], [.5, ramp[0], 1 - k * 1.4]]) { if (o <= 0) continue; const al = g.globalAlpha; g.globalAlpha = al * o * (1 - k * .8); for (let i = 0; i < N * h; i++) { const p = at(i), q = at(i + 1); line(g, ...p, ...q, Math.max(.4, w * m * (1 - i / N) ** .7), c); } g.globalAlpha = al; }
 }
-/** 画面の端から端へ流れる線。突進や急降下の速さを示す。a は流れる向き（度） */
-export function hurry(g, x, y, t, { a = 180, n = 26, color = '#ffffff', r = 200, w = 1.6, clear = 26 }) {
-  const A = a * RAD, c = Math.cos(A), s = Math.sin(A), al = g.globalAlpha; for (let i = 0; i < n; i++) { const o = ((i * 61) % n / n - .5) * r * 1.5, f = ((i * 37) % 17) / 17, p = ((t * 2.4 + f) % 1 - .5) * r * 2; if (Math.abs(o) < clear * (.6 + f)) continue; const L = 30 + f * 60; g.globalAlpha = al * Math.min(1, t * 8, (1 - t) * 4) * (.25 + f * .5); line(g, x + c * p - s * o, y + s * p + c * o, x + c * (p + L) - s * o, y + s * (p + L) + c * o, w * (.4 + f), color); } g.globalAlpha = al;
-}
 /** 闘気の大剣。(x, y) から (x1, y1) の向きへ、len の長さの光の刃が伸びる。wild は縁の揺らぎ */
 export function saber(g, x, y, t, { x1, y1, len = 70, w = 8, ramp = RAMP.cut, wild = 1 }, s = 0) {
   const A = Math.atan2(y1 - y, x1 - x), h = ease.out3(clamp(t * 5)) * (1 - ease.in(clamp(t * 6 - 5))), W = w * 2.2, L = len * h; if (h < .05) return; glow(g, x + Math.cos(A) * L * .5, y + Math.sin(A) * L * .5, L * .55 + 6, ramp[2], .5 * h);

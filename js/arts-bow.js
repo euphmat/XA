@@ -2,7 +2,6 @@
 import { RAMP, TAU, RAD, ease, clamp, mix, disc, glow, line as stroke } from './effects.js';
 import { paint, tones, dotted, fbm, aimed } from './paint.js';
 
-const snap = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const poly = (c, P, fill, edge, w = .75) => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
 const faded = (g, a, draw) => { if (a <= .01) return; const o = g.globalAlpha; g.globalAlpha = o * Math.min(1, a); draw(); g.globalAlpha = o; };
 const INK = '#17121f';

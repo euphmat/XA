@@ -20,7 +20,7 @@ import { hoist, quake, sparks, bang, still, split, spill, bear } from './combo-k
 import { drop, byX, done } from './combo-bow.js';
 import { open, book } from './spirit-moves.js';
 
-const FIRE = RAMP.fire, WATER = RAMP.water, WIND = RAMP.wind, EARTH = RAMP.earth, LIGHT = RAMP.light, NETHER = RAMP.nether, DARK = RAMP.dark, BLACK = '#0c0418', PLUME = ['#ffffff', '#fff6d0', '#f0c868', '#a87430', '#4c2c10'];
+const FIRE = RAMP.fire, EARTH = RAMP.earth, LIGHT = RAMP.light, NETHER = RAMP.nether, DARK = RAMP.dark, BLACK = '#0c0418', PLUME = ['#ffffff', '#fff6d0', '#f0c868', '#a87430', '#4c2c10'];
 /** 尾を引いて曲がる光。h は軌道のふくらみ */
 const wisp = (S, f, to, h, ms, { r = 4, ramp = LIGHT, e = ease.in, tail = .42, w = r * 1.4 } = {}) => { const A = (bear(...f, ...to)[0] + 90) * RAD, at = (q) => { const z = Math.sin(q * Math.PI) * h; return [mix(f[0], to[0], q) + Math.cos(A) * z, mix(f[1], to[1], q) + Math.sin(A) * z]; }, p = { q: 0 }; S.show((g, x, y, k, o, s) => { const a = Math.max(0, p.q - tail); for (const [d, c] of [[1, ramp[2]], [.45, ramp[0]]]) { g.strokeStyle = c; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const [X, Y] = at(mix(a, p.q, i / 9)), [Z, W] = at(mix(a, p.q, (i + 1) / 9)); g.lineWidth = Math.max(.4, w * d * (i + 1) / 9); g.beginPath(); g.moveTo(X, Y); g.lineTo(Z, W); g.stroke(); } } orb(g, ...at(p.q), 1, { r, ramp }, s); }, [0, 0], ms); S.during(ms, () => { const [x, y] = at(p.q); S.grain({ x: x + rnd(-3, 3), y: y + rnd(-3, 3), vx: rnd(-20, 20), vy: rnd(-20, 20), size: rnd(1.5, 3), end: .5, ms: 280, ramp }); }); return S.to(p, { q: 1 }, ms, e); };
 /** 魔典から手を突き出し、術を放つ */

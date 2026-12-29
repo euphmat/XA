@@ -52,13 +52,6 @@ export function hands(g, x, y, t, { n = 5, h = 34, w = 20, ramp = ['#e0fff0', '#
     });
   }
 }
-/** 石の墓標。地面から突き上がる */
-export function tomb(g, x, y, t, { h = 46, w = 13, cross = false }) {
-  const k = ease.back(clamp(t * 4)), f = t > .82 ? (1 - t) / .18 : 1, H = h * k; if (H < 2) return; const [a, b, c, d] = ['#d8dce8', '#98a0b8', '#646c88', '#2c3048'];
-  faded(g, f, () => { if (cross) { for (const [o, m] of [['#14101e', 1.5], [c, 0], [b, -1.5]]) { g.fillStyle = o; g.fillRect(quarter(x - w * .22 - m), quarter(y - H - m), quarter(w * .44 + m * 2), quarter(H + m)); g.fillRect(quarter(x - w * .72 - m), quarter(y - H * .74 - m), quarter(w * 1.44 + m * 2), quarter(w * .42 + m * 2)); } return; }
-    for (const [o, m] of [['#14101e', 1.5], [c, 0], [b, -1.5]]) { g.fillStyle = o; for (let j = 0; j < H + m; j++) { const q = Math.max(0, (j - H + w) / w), W = (w + m) * (q > 0 ? Math.sqrt(Math.max(0, 1 - q * q)) : 1); if (W > .4) g.fillRect(quarter(x - W), quarter(y - j), quarter(W * 2), 1); } }
-    g.fillStyle = a; g.fillRect(quarter(x - w + 2), quarter(y - H * .72), 1.25, quarter(H * .66)); g.fillStyle = d; for (const [q, l] of [[.74, .5], [.6, .8], [.5, .62], [.4, .72]]) g.fillRect(quarter(x - w * l), quarter(y - H * q), quarter(w * l * 2), 1.25); g.fillStyle = '#5c8c4c'; for (let i = 0; i < 6; i++) g.fillRect(quarter(x - w + i * w * .36), quarter(y - 1 - noise(i, 4) * 6), 2.5, quarter(1 + noise(i, 4) * 6)); });
-}
 /** 冥府の川。y は水面の中央、h は川幅。人魂が流れる */
 export function river(g, x, y, t, { h = 56, ramp = ['#c8f4ff', '#5c98c8', '#2c4488', '#141c44'], lamp = ['#e8fdff', '#8cd8ff', '#70d8ff'] }, s) {
   const k = shown(t, 2.6, .86), H = h * k / 2; if (H < 1) return; sea(g, x, y, t, { top: y - H, h: H * 2, ramp }, s);

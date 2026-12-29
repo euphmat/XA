@@ -1,14 +1,14 @@
 // アーチャーの大技の動き。幽霊の狩猟団の突撃と、夜空から落ちる星を、構えから余韻まで連続した絵でつなぐ。書き方の規則は skill-moves.js と同じ
-import { RAMP, TAU, ease, clamp, mix, glow, star, ring, line, dot, disc, cut } from './effects.js';
+import { RAMP, TAU, ease, clamp, mix, glow, star, ring, dot, disc, cut } from './effects.js';
 import { crack, blast, sunburst } from './arts.js';
 import { nth, loop, stark, mist, gaze, halo } from './arts-reaper.js';
-import { arrow, sight } from './arts-hunt.js';
+import { sight } from './arts-hunt.js';
 import { starfield } from './arts-mage.js';
-import { art, at, shockwave, rushlines, gate, shadow } from './arts-epic.js';
+import { art, at, shockwave, rushlines, shadow } from './arts-epic.js';
 import { rounds } from './scythe-moves.js';
 import { place, clear, chunks, converge, shades, focuslines } from './epic-kit.js';
 import { draw, loose, fly } from './archer-moves.js';
-import { snd, rnd, go, lift } from './motion.js';
+import { snd, rnd, lift } from './motion.js';
 import { marks, center, aura } from './skill-moves.js';
 
 const HUNT = ['#f0fff8', '#8cf0c0', '#2f9c7c', '#123c40'], FOG = ['#4c8c84', '#2c5c60', '#183c48', '#0c2030'], NIGHT = ['#ffffff', '#fff0a8', '#7cb4ff', '#28408c'], GOLD = RAMP.gold;

@@ -1,9 +1,9 @@
 // 大技の動きに共通する部品。連続した絵の配置、岩の破片、光の集束など。書き方の規則は skill-moves.js と同じ
-import { RAMP, ease, clamp, glow, line } from './effects.js';
+import { RAMP } from './effects.js';
 import { art } from './arts-epic.js';
 import { tones } from './paint.js';
 import { drawChar, drawFoe } from './gfx.js';
-import { snd, rnd } from './motion.js';
+import { rnd } from './motion.js';
 
 /** 刃や槌の軌跡に使用する色の段階 */
 export const trailOf = (ramp, fade = .32) => tones(ramp, { steps: 6, fade });
@@ -23,5 +23,3 @@ export const shades = (S, u) => (g, foe = '#ffffff', hero = '#ffffff') => { for 
 export function focuslines(g, x, y, t, { n = 40, r0 = 60, r1 = 260, color = '#ffffff', w = 3, squash = .8 } = {}) { const A = g.globalAlpha; for (let i = 0; i < n; i++) { const b = i / n * 6.283 + (i * 7 % 5) * .03, q = r0 * (.8 + (i * 13 % 7) * .09), c = Math.cos(b), s = Math.sin(b) * squash; g.globalAlpha = A * (1 - t); g.fillStyle = color; g.beginPath(); g.moveTo(x + c * q, y + s * q); g.lineTo(x + c * r1 - s * w, y + s * r1 + c * w); g.lineTo(x + c * r1 + s * w, y + s * r1 - c * w); g.fill(); } g.globalAlpha = A; }
 /** 光の粒になって消える。p の不透明度を下げながら、box（幅、高さ）の範囲から粒を立ち上らせる */
 export function dissolve(S, p, ms, { w = 60, h = 80, ramp = RAMP.gold, up = [30, 90] } = {}) { S.during(ms, () => { for (let i = 0; i < 3; i++) S.grain({ x: p.x + rnd(-w, w), y: p.y - rnd(0, h), vx: rnd(-12, 12), vy: -rnd(...up), size: rnd(1.5, 3.5), end: .5, ms: rnd(420, 800), ramp }); }); return S.to(p, { a: 0 }, ms); }
-/** 重い一撃の共通の衝撃。音は呼び出し側で鳴らす */
-export function thump(S, x, y, k = 1) { S.dust(x, y, Math.round(16 * k), { v: [40, 130 * k] }); S.shake(3 + 5 * k); }
