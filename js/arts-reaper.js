@@ -33,8 +33,10 @@ export function still(g, set, name, x, y, { layer, tone, alpha = 1, flip = 1, re
 /* ---- 刃の軌跡 ---- */
 const curve = (a, b, c, d, k) => .5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * k * k + (3 * b - a - 3 * c + d) * k * k * k);
 /** 連続したコマの間を滑らかにつなぎ、番号 i（小数も可）での [根元, 中ほど, 切っ先] を求める関数を作る。wrap は一巡するコマ */
-export function track(set, name, n, wrap = false) {
-  const F = Array.from({ length: n }, (_, i) => { const f = spot(set, `${name}${i}`); return [f.root, f.mid, f.tip]; }), at = (i) => F[wrap ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))];
+export const track = (set, name, n, wrap = false) => course(Array.from({ length: n }, (_, i) => { const f = spot(set, `${name}${i}`); return [f.root, f.mid, f.tip]; }), wrap);
+/** 3点の組の並び F から、番号 i（小数も可）での3点を求める関数を作る */
+export function course(F, wrap = false) {
+  const n = F.length, at = (i) => F[wrap ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))];
   return (i) => { const j = Math.floor(i), k = i - j, L = [at(j - 1), at(j), at(j + 1), at(j + 2)]; return [0, 1, 2].map((p) => [0, 1].map((e) => curve(L[0][p][e], L[1][p][e], L[2][p][e], L[3][p][e], k))); };
 }
 const pads = []; let pad = 0, buf = new Float32Array(1), grit = null;

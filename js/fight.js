@@ -9,6 +9,8 @@ import { makeBattle, startTurn, takeTurn } from './battle.js';
 import { stored } from './rear-acts.js';
 import { stageOf } from './buffs.js';
 import { H, DECK_WAR, loadFoes, loadBack, loadReaper } from './gfx.js';
+import { loadEpic } from './epic.js';
+import { usableSkills } from './chars.js';
 import { ENEMIES, FLOORS, MODS, SKILLS, isGood } from './data.js';
 import { SPIRITS } from './spirits.js';
 import { line as seatsOf, party, battleRewards } from './state.js';
@@ -34,7 +36,7 @@ const FOOT = 148, rows = () => H - DECK_WAR;
 
 /** 戦闘を行い、'win' / 'lose' / 'flee' を返す */
 export async function battle(ids) {
-  const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(party(app.g).some((c) => c.job === 'summoner') ? [...ids, ...Object.keys(SPIRITS)] : ids), party(app.g).some((c) => c.job === 'reaper') && loadReaper()]); return new Promise((finish) => {
+  const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(party(app.g).some((c) => c.job === 'summoner') ? [...ids, ...Object.keys(SPIRITS)] : ids), party(app.g).some((c) => c.job === 'reaper') && loadReaper(), loadEpic(party(app.g).flatMap((c) => usableSkills(c)))]); return new Promise((finish) => {
     const g = app.g, B = makeBattle(seatsOf(g), ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), P = B.allies.map((a) => a.ref), spots = spotsFor(ids), { floor } = g.run;
     const S = makeArena(P, B, spots, back, { rows: rows(), foot: FOOT, area }), line = makeTimeline(B);
     const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), pets = h('div', { class: 'row wrap', style: 'gap:4px 6px' }), foes = h('div', { class: `foes ${ids.length > 3 ? 'tight' : ''}`, style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
