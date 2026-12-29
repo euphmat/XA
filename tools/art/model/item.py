@@ -13,7 +13,7 @@ import bpy
 from mathutils import Matrix
 from kit3 import *
 from clay import Clay
-from dot import Stage, dots, palette, strip, save
+from cel import Stage, paint, palette, strip, save
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..')
 
 class Sub:
@@ -29,23 +29,22 @@ def item(id, fn, sub, held=None, tilt=45, spin=0, pitch=0, icon=True, **o):
     """品物の登録。sub は素材の名前、または Sub。held は、手に持った際の1単位の大きさ（基準画素。武器だけに指定する）、tilt はアイコンの傾き（度。0で直立）、spin は縦軸の周りの回転（度）、pitch は見下ろす角度（度。帽子や鉢など、上面を見せる品物に指定する）"""
     ITEMS[id] = dict(fn=fn, sub=SUBSTANCE[sub] if isinstance(sub, str) else sub, held=held, tilt=tilt, spin=spin, pitch=pitch, icon=icon, o=o)
 
-LIGHT = dict(key=(3.4, '#fff4e0', (.55, .62, -.62)), fill=(.8, '#a8bcff', (-.8, .5, -.1)), rim=(2.6, '#d8e8ff', (-.5, -.6, -.45)), rim2=(1.6, '#ffe0b0', (.75, -.5, -.35)), sky=('#d8e4f8', '#4a4058', .9))
 def _build(q):
-    s = Stage(LIGHT); s.R = np.random.RandomState(5); q['fn'](s, q['sub'], **q['o']); return s, [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    s = Stage(); s.R = np.random.RandomState(5); q['fn'](s, q['sub'], **q['o']); return s, [o for o in bpy.context.scene.objects if o.type == 'MESH']
 def _place(objs, M):
     for o in objs: o.matrix_world = M
 def _bounds(objs, M): # 画面上の範囲（正投影）
     P = np.concatenate([np.array([v.co[:] for v in o.data.vertices]) for o in objs]); R = np.array(M); Q = P @ R[:3, :3].T + R[:3, 3]; return Q[:, 0].min(), Q[:, 0].max(), Q[:, 2].min(), Q[:, 2].max()
-def draw(id, spp=24):
+def draw(id):
     """戻り値は (アイコン, 手に持つ絵の3枚)。どちらも変換後の (色, 不透明か)"""
     q = ITEMS[id]; icon, held = None, None; rot = lambda a: Matrix.Rotation(math.radians(a), 4, 'Y'); s, objs = _build(q)
     if q['icon']:
         M = rot(q['tilt']) @ Matrix.Rotation(math.radians(q['pitch']), 4, 'X') @ Matrix.Rotation(math.radians(q['spin']), 4, 'Z'); a, b, c, d = _bounds(objs, M); k = 21.4 / max(b - a, d - c); T = Matrix.Translation((-(a + b) / 2 * k, 0, -(c + d) / 2 * k)) @ Matrix.Scale(k, 4) @ M; _place(objs, T)
         for i, (p, e, col, z) in enumerate(s.lamps): s.lamps[i] = ((np.array(T) @ np.append(p, 1))[:3], e * k * k, col, z * k)
-        icon = dots(s.shoot(24, foot=12, tilt=0, spp=spp), edge=.9, line=.45, sharp=.6)
+        icon = paint(s.shoot(24, foot=12, tilt=0))[:2]
     if q['held']:
         held = []
-        for a in (45, -90, 0): s, objs = _build(q); _place(objs, rot(a) @ Matrix.Scale(q['held'], 4)); held.append(dots(s.shoot(32, foot=16, tilt=0, spp=spp), edge=.7, line=.5, sharp=.6))
+        for a in (45, -90, 0): s, objs = _build(q); _place(objs, rot(a) @ Matrix.Scale(q['held'], 4)); held.append(paint(s.shoot(32, foot=16, tilt=0))[:2])
     return icon, held
 def make(id):
     t = time.time(); icon, held = draw(id)
@@ -59,11 +58,12 @@ def load():
 # ---- 部品 ----
 def blade(s, p, q, w, th, m, tip=2.6, w2=None, n=(0, -1, 0), ridge=True):
     """両刃の刀身。p は根元、q は切っ先、w は根元の幅の半分、w2 は先の幅、th は厚みの半分。m は素材"""
-    p, q, n = V3(*p), V3(*q), unit(V3(*n)); u = unit(q - p); v = np.cross(u, n); w2 = w if w2 is None else w2; e = q - u * tip; V, C = [], []; mc, ec = np.array(rgb(m.main[1])), np.array(rgb(m.edge[1]))
-    for c, r in ((p, w), (e, w2)): V += [c - v * r, c - v * r * .62 + n * th * .5, c + n * th, c + v * r * .62 + n * th * .5, c + v * r]; C += [ec, mc * 1.02, mc * .9, mc * .92, ec * .92]
-    V.append(q); C.append(ec); tri = [(i, i + 1, i + 6, i + 5) for i in range(4)]; F3 = [(5 + i, 6 + i, 10) for i in range(4)]; W, Cc, F, G = [], [], [], []
-    for f in tri: k = len(W); W += [V[a] for a in f]; Cc += [C[a] for a in f]; F.append((k, k + 1, k + 2, k + 3))
-    for f in F3: k = len(W); W += [V[a] for a in f]; Cc += [C[a] for a in f]; G.append((k, k + 1, k + 2))
+    p, q, n = V3(*p), V3(*q), unit(V3(*n)); u = unit(q - p); v = np.cross(u, n); w2 = w if w2 is None else w2; e = q - u * tip; V = []; mc, ec = np.array(rgb(m.main[1])), np.array(rgb(m.edge[1]))
+    for c, r in ((p, w), (e, w2)): V += [c - v * r, c - v * r * .62 + n * th * .5, c + n * th, c + v * r * .62 + n * th * .5, c + v * r]
+    V.append(q); tri = [(i, i + 1, i + 6, i + 5) for i in range(4)]; F3 = [(5 + i, 6 + i, 10) for i in range(4)]; W, Cc, F, G = [], [], [], []
+    T = [ec, mc * 1.04, mc * .82, mc * .68] # 左の刃、左の面、右の面、右の刃。面ごとに1色で塗り分ける
+    for i, f in enumerate(tri): k = len(W); W += [V[a] for a in f]; Cc += [T[i]] * 4; F.append((k, k + 1, k + 2, k + 3))
+    for i, f in enumerate(F3): k = len(W); W += [V[a] for a in f]; Cc += [T[i]] * 3; G.append((k, k + 1, k + 2))
     s.add(np.array(W), [np.array(F), np.array(G)], np.clip(np.array(Cc), 0, 1), m.main[0], smooth=False)
 def grip(s, a, b, r, m, wraps=5):
     """革を巻いた握り。a から b まで（z）"""
@@ -74,7 +74,7 @@ if __name__ == '__main__':
     if bad: sys.exit(f'登録がない品物: {" ".join(bad)}')
     if '-o' in A:
         W = Image.new('RGBA', (48 * 4 + 64 * 9, 192 * len(ids)), (58, 74, 70, 255))
-        for r, id in enumerate(ids): i, h = draw(id, 16); L = [(palette([i], 40)[0], 4)] if i else []; L += [(p, 3) for p in palette(h, 40)] if h else []; x = 0; [(W.alpha_composite(p.resize((p.width * k, p.height * k), 0), (x + j * 192, r * 192))) for j, (p, k) in enumerate(L)]
+        for r, id in enumerate(ids): i, h = draw(id); L = [(palette([i], 40)[0], 4)] if i else []; L += [(p, 3) for p in palette(h, 40)] if h else []; x = 0; [(W.alpha_composite(p.resize((p.width * k, p.height * k), 0), (x + j * 192, r * 192))) for j, (p, k) in enumerate(L)]
         W.save(A[A.index('-o') + 1])
     else:
         for id in ids or ITEMS:
