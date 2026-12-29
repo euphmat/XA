@@ -1,5 +1,5 @@
 // 命中音の割り当て。技（スキル、敵の技、召喚獣の行動、罠）ごとの、[効果音の名称, 高さ]。高さの既定値は1
-// 命中ごとに属性が変わるスキル（elems）は、属性の音（elements.js の sound）を使用するため、登録は不要
+// 命中ごとに属性が変わるスキル（elems）と、登録のない後衛スキル（後方からの詠唱、精霊の遣い）は、属性の音（elements.js の sound）を使用するため、登録は不要
 export const HIT = {
   rend: ['gash', .9], bossbane: ['slash', .75], voidblade: ['shatter', .7], windblade: ['slice'], tempest: ['slice', 1.15], flamespin: ['flare', 1.1], ragnarok: ['blast', .62],
   flashshield: ['gleam'], rockfall: ['rock', .7], cataclysm: ['quake', .72], supernova: ['blast', .55], waterfall: ['splash', .8], icicle: ['shatter', .95], iceage: ['shatter', .85],

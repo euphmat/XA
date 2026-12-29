@@ -95,7 +95,7 @@ const GUARDS = {
 /** 命中音。弱点、耐性、会心、防御の音を重ねる */
 function impact(S, u, e, by, act) {
   if (e.dot) return snd(AILS[e.dot].tick, u); if (e.extra || act?.move === 'halo' || act?.move === 'fling') return elemSound(e.elem || 'cut', u, { v: .8 }); if (act?.infuse) elemSound(act.infuse, u, { v: .7 });
-  const [name, rate = 1] = (SKILLS[act?.skill]?.elems && ELEMENT[e.elem] && [ELEMENT[e.elem].sound]) || HIT[act?.skill || act?.move] || soundOf(act?.move) || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
+  const [name, rate = 1] = ((SKILLS[act?.skill]?.elems || (SKILLS[act?.skill]?.type === 'rear' && !HIT[act.skill])) && ELEMENT[e.elem] && [ELEMENT[e.elem].sound]) || HIT[act?.skill || act?.move] || soundOf(act?.move) || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
   if (act?.skill === 'flame') snd('flare', u); if (act?.move === 'pebble') snd('hurt', u, { v: .6 }); if (e.resist) snd('dull', u); if (e.weak) snd('weak', u, { delay: .03 }); if (e.crit) snd('crit', u); if (shield) snd('block', u); if (e.endure) snd('ward', u, { delay: .12 });
 }
 function damage(S, u, e, by, act, o) {

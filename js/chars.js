@@ -87,8 +87,7 @@ export function learn(c, id) {
   c.skills[id] = (c.skills[id] || 0) + 1; c.sp--;
   return true;
 }
-/** 習得をやり直す */
-/** 習得したスキルをすべてSPに戻す。最初の後衛スキルのLv 1は、最初から習得しているため、戻さずに残す */
+/** 習得をやり直す。習得したスキルをすべてSPに戻す。最初の後衛スキルのLv 1は、最初から習得しているため、戻さずに残す */
 export function forget(c) { c.sp += Object.values(c.skills).reduce((a, b) => a + b, 0) - (c.skills[REAR[c.job]?.[0]] ? 1 : 0); c.skills = {}; firstRear(c); clampVitals(c); }
 
 export function gainExp(c, amount) {

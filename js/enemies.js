@@ -24,7 +24,7 @@ const SHIELD = { normal: (lv) => 2 + Math.floor(lv / 15), foe: (lv) => 6 + Math.
 const SCALE = {
   hp: (lv, boss) => (boss ? 3.2 + Math.max(0, lv - 28) * .08 : lv < 16 ? 4.5 : lv < 40 ? 3.8 : 4.2),
   atk: (lv, boss) => (!boss ? 1.1 : lv < 8 ? 1.5 : lv < 40 ? 1.7 : 1.6),
-  exp: (lv) => 1 + Math.min(.2, lv / 200), gold: (lv) => (lv < 20 ? 1.5 : 1.25),
+  exp: (lv) => 1 + Math.min(.3, lv / 200), gold: (lv) => (lv < 20 ? 1.5 : 1.25),
 };
 export const baseAt = (lv) => { const k = Math.max(1, BASE.findIndex((b) => b[0] >= lv)), a = BASE[k - 1], b = BASE[k], p = (lv - a[0]) / (b[0] - a[0]); return a.slice(1).map((v, i) => v + (b[i + 1] - v) * p); };
 
@@ -82,7 +82,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '大エイが、雲をまといました。以後、「速」が上昇し、上空からの攻撃を多用します。', acts: [['manta.wing', 3], ['manta.tail', 2], ['manta.rise', 2]], mods: { haste: 1.2 } }],
   },
   hermit: {
-    name: '廃塔の大宿借', lv: 25, rank: 'foe', r: [.62, .88, .47, 1.3, 1, .55], race: 'aqua', size: 106, head: [61, 73], mouth: [71, 86], mod: { ice: 1.25, volt: 1.35, bash: 1.25, cut: .8, stab: .9, water: .5 }, stun: .3, acts: [['hermit.claw', 3], ['hermit.tower', 2], ['hermit.hide', 1]], loot: 'towershell',
+    name: '廃塔の大宿借', lv: 25, rank: 'foe', r: [.62, .85, .46, 1.3, 1, .55], race: 'aqua', size: 106, head: [61, 73], mouth: [71, 86], mod: { ice: 1.25, volt: 1.35, bash: 1.25, cut: .8, stab: .9, water: .5 }, stun: .3, acts: [['hermit.claw', 3], ['hermit.tower', 2], ['hermit.hide', 1]], loot: 'towershell',
     phases: [{ at: .5, say: '背負った塔に、亀裂が入りました。以後、攻撃力が上昇し、受けるダメージが増加します。', acts: [['hermit.claw', 3], ['hermit.tower', 3]], mods: { might: 1.25, aegis: 1.15 } }],
   },
   kelpie: {
@@ -131,7 +131,7 @@ export const ENEMIES = {
     phases: [{ at: .4, say: '巨蟲が、周囲の根を喰い始めました。以後、HPを回復する技を使用します。', acts: [['rootworm.gulp', 3], ['rootworm.crawl', 2], ['rootworm.acid', 2], ['rootworm.feed', 1]], mods: { might: 1.12 } }],
   },
   arachne: {
-    name: '朽葉の織姫', lv: 41, rank: 'lord', r: [1.05, 1.06, 1.01, 1, 1.05, 1.1], race: 'insect', size: 156, head: [88, 61], mouth: [97, 114], mod: { fire: 1.4, stab: 1.15, ice: 1.1, cut: .8, earth: .7 }, stun: .2, suite: ['spider', 'spider'], acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 2]], loot: 'goldsilk',
+    name: '朽葉の織姫', lv: 41, rank: 'lord', r: [.92, 1.06, 1.01, 1, 1.05, 1.1], race: 'insect', size: 156, head: [88, 61], mouth: [97, 114], mod: { fire: 1.4, stab: 1.15, ice: 1.1, cut: .8, earth: .7 }, stun: .2, suite: ['spider', 'spider'], acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 2]], loot: 'goldsilk',
     phases: [
       { at: .66, say: '織姫が、子蜘蛛を呼び寄せました。以後、全体に毒を与える技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 1], ['arachne.brood', 2]], mods: { haste: 1.12 } },
       { at: .33, say: '広間の全ての糸が、金色に輝きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 1], ['arachne.weave', 1], ['arachne.brood', 2], ['arachne.loom', 2]], mods: { might: 1.12 } },
@@ -148,7 +148,7 @@ export const ENEMIES = {
   priest: { name: '影の神官', lv: 49, r: [.82, .5, 1.05, .75, 1.3, .95], race: 'spirit', size: 74, head: [39, 29], float: true, mod: { fire: 1.25, light: 1.5, bash: 1.2, dark: .2 }, acts: [['priest.bolt', 3], ['priest.prayer', 2], ['priest.hex', 1]], loot: 'shadowcloth' },
   armor: { name: '彷徨う古鎧', lv: 49, r: [1.12, 1.15, .3, 1.35, .8, .65], race: 'spirit', size: 86, head: [41, 29], mouth: [46, 33], mod: { light: 1.3, bash: 1.3, volt: 1.2, cut: .7, stab: .6, dark: .4 }, acts: [['armor.slash', 3], ['armor.cleave', 2]], loot: 'oldplate' },
   golem: {
-    name: '月影の巨像', lv: 43, rank: 'foe', r: [.85, .97, .82, 1.25, .95, .5], race: 'stone', size: 112, head: [64, 29], mouth: [70, 53], mod: { bash: 1.3, light: 1.3, water: 1.2, cut: .75, stab: .7, fire: .9, dark: .6 }, stun: .35, acts: [['fist', 3], ['tremor', 2], ['moongather', 2]], loot: 'moonheart',
+    name: '月影の巨像', lv: 43, rank: 'foe', r: [.65, .85, .71, 1.25, .95, .5], race: 'stone', size: 112, head: [64, 29], mouth: [70, 53], mod: { bash: 1.3, light: 1.3, water: 1.2, cut: .75, stab: .7, fire: .9, dark: .6 }, stun: .35, acts: [['fist', 3], ['tremor', 2], ['moongather', 2]], loot: 'moonheart',
     phases: [{ at: .5, say: '巨像の胸の月が、強く輝き始めました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['fist', 3], ['tremor', 2], ['moongather', 3]], mods: { aegis: .85 } }],
   },
   reaper: {
@@ -164,11 +164,11 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '獅身像の両目が、青白く輝きました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 2]], mods: { aegis: .88 } }],
   },
   nightmare: {
-    name: '夜駆けの黒馬', lv: 50, rank: 'foe', r: [.85, .88, .74, .95, 1, 1.4], race: 'spirit', size: 118, head: [75, 52], mouth: [83, 61], mod: { light: 1.45, bash: 1.1, ice: 1.1, dark: .3, fire: .8 }, stun: .3, acts: [['nightmare.hoof', 3], ['nightmare.gallop', 2], ['nightmare.terror', 2]], loot: 'nightmane',
+    name: '夜駆けの黒馬', lv: 50, rank: 'foe', r: [.75, .77, .64, .95, 1, 1.4], race: 'spirit', size: 118, head: [75, 52], mouth: [83, 61], mod: { light: 1.45, bash: 1.1, ice: 1.1, dark: .3, fire: .8 }, stun: .3, acts: [['nightmare.hoof', 3], ['nightmare.gallop', 2], ['nightmare.terror', 2]], loot: 'nightmane',
     phases: [{ at: .5, say: '黒馬のたてがみが、炎のように逆立ちました。以後、攻撃力と「速」が上昇します。', acts: [['nightmare.hoof', 3], ['nightmare.gallop', 3], ['nightmare.terror', 1]], mods: { might: 1.12, haste: 1.15 } }],
   },
   moonpriest: {
-    name: '月蝕の巫王', lv: 51, rank: 'lord', r: [1.08, .92, 1, .95, 1.1, 1], race: 'spirit', size: 162, head: [78, 61], mouth: [83, 68], float: true, mod: { dark: 1.4, bash: 1.15, earth: 1.25, light: .3 }, stun: .2, acts: [['moonpriest.full', 3], ['moonpriest.blade', 2]], loot: 'eclipsecrown',
+    name: '月蝕の巫王', lv: 51, rank: 'lord', r: [.84, .83, .9, .95, 1.1, 1], race: 'spirit', size: 162, head: [78, 61], mouth: [83, 68], float: true, mod: { dark: 1.4, bash: 1.15, earth: 1.25, light: .3 }, stun: .2, acts: [['moonpriest.full', 3], ['moonpriest.blade', 2]], loot: 'eclipsecrown',
     phases: [
       { at: .66, say: '月が、半分に欠けました。弱点が炎に変わり、以後、氷の技を使用します。', acts: [['moonpriest.half', 3], ['moonpriest.blade', 2], ['moonpriest.veil', 1]], mods: { haste: 1.12 }, mod: { fire: 1.4, bash: 1.15, volt: 1.25, ice: .2 } },
       { at: .33, say: '月蝕が始まりました。弱点が光に変わり、以後、闇の技と全体への大技を使用します。', acts: [['moonpriest.eclipse', 3], ['moonpriest.blade', 2], ['moonpriest.total', 2]], mods: { might: 1.12 }, mod: { light: 1.5, bash: 1.15, cut: 1.25, dark: .1 } },
@@ -185,7 +185,7 @@ export const ENEMIES = {
   diva: { name: '聖域の歌い手', lv: 58, r: [.98, .4, 1, .8, 1.25, 1], race: 'plant', size: 76, head: [38, 27], mouth: [43, 31], mod: { dark: 1.4, fire: 1.4, cut: 1.1, water: .6, light: .6 }, acts: [['diva.petals', 2], ['diva.lullaby', 2], ['diva.lament', 1]], loot: 'songpetal' },
   angel: { name: '金環の御使い', lv: 58, r: [1.14, .95, 1.03, .95, 1.2, 1.15], race: 'spirit', size: 92, head: [47, 31], mouth: [50, 36], float: true, mod: { bash: 1.25, dark: 1.5, stab: 1.1, light: .1 }, acts: [['angel.rain', 3], ['angel.halo', 2], ['angel.aegis', 1]], loot: 'goldhalo' },
   lion: {
-    name: '翠角の獅子', lv: 53, rank: 'foe', r: [1.17, 1.05, .88, 1, 1, 1.4], race: 'beast', size: 108, head: [71, 56], mouth: [81, 61], mod: { bash: 1.25, ice: 1.35, dark: 1.3, wind: .7, volt: .5 }, stun: .3, acts: [['pounce', 3], ['volley', 2], ['goldroar', 1]], loot: 'goldmane',
+    name: '翠角の獅子', lv: 53, rank: 'foe', r: [.82, .83, .69, 1, 1, 1.4], race: 'beast', size: 108, head: [71, 56], mouth: [81, 61], mod: { bash: 1.25, ice: 1.35, dark: 1.3, wind: .7, volt: .5 }, stun: .3, acts: [['pounce', 3], ['volley', 2], ['goldroar', 1]], loot: 'goldmane',
     phases: [{ at: .5, say: '獅子のたてがみに、雷光が走りました。以後、攻撃力と「速」が上昇します。', acts: [['pounce', 3], ['volley', 3], ['goldroar', 1]], mods: { haste: 1.2, might: 1.12 } }],
   },
   phoenix: {
@@ -193,11 +193,11 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '霊鳥の羽が、白熱しています。以後、全体への大技を使用します。', acts: [['phoenix.wing', 3], ['phoenix.blaze', 2], ['phoenix.sun', 2]], mods: { might: 1.1 } }],
   },
   colossus: {
-    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [1, 1.02, .82, 1.14, 1, .5], race: 'stone', size: 118, head: [58, 38], mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
+    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [.7, .84, .68, 1.14, 1, .5], race: 'stone', size: 118, head: [58, 38], mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
     phases: [{ at: .5, say: '守護者の核が、露わになりました。以後、受けるダメージが増加し、大技を使用します。', acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.core', 2]], mods: { aegis: 1.12, might: 1.12 } }],
   },
   hydra: {
-    name: '晶鱗の多頭竜', lv: 58, rank: 'foe', r: [1.17, 1.05, .97, 1.1, 1, .95], race: 'dragon', size: 118, head: [63, 68], mouth: [73, 72], mod: { dark: 1.35, volt: 1.2, stab: 1.1, ice: .7, water: .7, fire: .7 }, stun: .3, acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2]], loot: 'hydrahorn',
+    name: '晶鱗の多頭竜', lv: 58, rank: 'foe', r: [1.1, 1.03, .95, 1.1, 1, .95], race: 'dragon', size: 118, head: [63, 68], mouth: [73, 72], mod: { dark: 1.35, volt: 1.2, stab: 1.1, ice: .7, water: .7, fire: .7 }, stun: .3, acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2]], loot: 'hydrahorn',
     phases: [{ at: .5, say: '失われた首が、再び生え始めました。以後、HPを回復する技を使用します。', acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2], ['hydra.regrow', 1]], mods: { haste: 1.2 } }],
   },
   seraph: {
@@ -205,7 +205,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '六枚の翼が、すべて開きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.judge', 2]], mods: { might: 1.12 } }],
   },
   dragon: {
-    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.3, 1.03, .98, .93, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { stab: 1.25, fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
+    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.2, 1.02, .97, .93, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { stab: 1.25, fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
     phases: [
       { at: .66, say: '古竜の体から、無数の根が伸び始めました。以後、毒の霧を使用します。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
       { at: .33, say: '琥珀の心臓が、激しく脈打っています。以後、攻撃力と「速」が上昇し、全体への大技を使用します。', acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2], ['heartbeat', 1], ['gathering', 2]], mods: { might: 1.15, haste: 1.2 } },

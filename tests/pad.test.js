@@ -48,3 +48,9 @@ test('選択中の表示は、:focus に依存しない（ウィンドウが前�
   const { readFileSync, readdirSync } = await import('node:fs'), dir = new URL('../css/', import.meta.url);
   for (const f of readdirSync(dir)) assert.deepEqual(readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[^]*?\*\//g, '').match(/[^{};]*:focus(?!-visible)[^{]*\{(?! outline: none; \})/g), null, `${f}: 選択中の項目には .sel を使用してください`);
 });
+
+test('L と R、ZL と ZR は別の操作として通知し、処理しない画面では L と R に読み替える', async () => {
+  assert.deepEqual([4, 5, 6, 7].map((b) => readPad(pad(PRO, [b]), {})[0]), ['KeyQ', 'KeyE', 'PadZL', 'PadZR']);
+  const { readFileSync } = await import('node:fs'), read = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
+  assert.match(read('ui.js'), /TRIGGER = \{ PadZL: 'KeyQ', PadZR: 'KeyE' \}/); assert.match(read('command.js'), /'PadZR' \|\| e\.code === 'KeyC'/, '戦闘では、ZR で交代する');
+});

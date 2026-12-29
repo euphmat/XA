@@ -4,7 +4,7 @@ import { h, plate, key, hover, open, close, bar, enter, deny } from './ui.js';
 import { se, orElse } from './sound.js';
 import { icon, slot, elem, itemSlot, skillSlot, skillTint, weaponIcon, ITEM_TINT } from './icons.js';
 import { charFace, foeFace } from './faces.js';
-import { alive, fleeRate, trade, canTrade, mateOf } from './battle.js';
+import { alive, fleeRate, trade, mateOf } from './battle.js';
 import { ITEMS } from './data.js';
 import { BP, PARTY_MAX, isFront } from './rules.js';
 import { usableSkills, costOf } from './chars.js';
