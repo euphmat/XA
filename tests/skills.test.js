@@ -1,5 +1,6 @@
 // スキルの検査：階級とレベル、前提スキル、効果、強化と弱体、ツリーの配置
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeBattle, startTurn, takeTurn, modOf, alive, frontOf } from '../js/battle.js';
 import * as State from '../js/state.js';
@@ -88,4 +89,13 @@ test('返し棘は物理攻撃のダメージを反射し、朝露の備えは�
 });
 test('時の砂時計は、仲間を直ちに行動させ、1ターンに1回だけ使用できる', () => {
   const { B, use } = setup(['wolf']); const ev = use(3, 'hourglass', 0); assert.equal(of(ev, 'again').length, 1); assert.equal(B.queue[0], B.allies[0]); assert.equal(of(use(3, 'hourglass', 0), 'msg').length, 1);
+});
+
+test('スキル画面のクラス名は、ほかの画面の配置の指定と重複しない', () => {
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8'), DEMO = ['demo', 'deck', 'field'];
+  const used = new Set([...read('../js/tree.js').matchAll(/class: ['`]([^'`$]*)/g)].flatMap((m) => m[1].split(/\s+/)).filter((n) => n && !DEMO.includes(n))); assert.ok(used.size > 20 && used.has('sk-bar'));
+  for (const file of ['style', 'menu', 'kit']) for (const [, sel, body] of read(`../css/${file}.css`).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/position: *(absolute|fixed)|pointer-events: *none|display: *none/.test(body)) continue;
+    for (const s of sel.split(',')) { const m = /^\.([\w-]+)$/.exec(s.trim()); assert.ok(!m || !used.has(m[1]), `${file}.css の .${m?.[1]} が、スキル画面の配置に影響します`); }
+  }
 });
