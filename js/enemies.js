@@ -12,8 +12,8 @@ export { ENEMY_ACTS };
 
 /** レベルごとの基準値。[レベル, HP, 攻撃力, 防御力, 術防御力, 速, 経験値, 所持金]。間のレベルは、前後の値から求める */
 const BASE = [
-  [1, 66, 23, 8, 7, 10, 14, 9], [6, 182, 46, 18, 15, 14, 30, 20], [9, 285, 60, 25, 21, 17, 44, 30], [12, 360, 74, 32, 27, 19, 56, 40], [15, 515, 87, 39, 33, 21, 68, 50], [19, 545, 106, 47, 40, 24, 92, 62],
-  [26, 950, 144, 62, 54, 28, 115, 84], [31, 1720, 168, 73, 63, 31, 139, 100], [36, 2570, 210, 84, 73, 34, 148, 116], [42, 3320, 260, 97, 84, 38, 161, 135], [52, 5850, 340, 119, 102, 44, 215, 165], [60, 7420, 385, 137, 117, 49, 260, 190], [70, 8820, 445, 159, 137, 55, 330, 220],
+  [1, 66, 23, 8, 7, 10, 14, 9], [6, 182, 46, 18, 15, 14, 29, 20], [9, 285, 60, 25, 21, 17, 43, 30], [12, 360, 74, 32, 27, 19, 55, 40], [15, 515, 87, 39, 33, 21, 67, 50], [19, 545, 106, 47, 40, 24, 90, 62],
+  [26, 950, 144, 62, 54, 28, 113, 84], [31, 1720, 168, 73, 63, 31, 136, 100], [36, 2570, 210, 84, 73, 34, 141, 116], [42, 3320, 260, 97, 84, 38, 153, 135], [52, 5850, 340, 119, 102, 44, 205, 165], [60, 7420, 385, 137, 117, 49, 250, 190], [70, 8820, 445, 159, 137, 55, 315, 220],
 ];
 /** 区分ごとの倍率。項目の並びは BASE と同じ */
 const RANK = { normal: [1, 1, 1, 1, 1, 1, 1], foe: [11.5, 1.5, 1.35, 1.25, 1, 20, 34], lord: [19, 1.3, 1.5, 1.35, 1, 62, 92], warden: [10, 1.15, 1.35, 1.1, 1, 7.5, 13] };
@@ -44,11 +44,11 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '2つの頭が、同時に鎌首をもたげました。以後、「速」が上昇します。', acts: [['amphis.twinfang', 4], ['amphis.crush', 2], ['amphis.miasma', 2]], mods: { haste: 1.3 } }],
   },
   tiger: {
-    name: '翠牙の剣虎', lv: 16.5, rank: 'foe', r: [1.12, .92, .45, .95, .95, 1.4], race: 'beast', size: 108, head: [77, 65], mouth: [88, 73], mod: { fire: 1.35, dark: 1.2, wind: .7 }, stun: .3, acts: [['tiger.jadefang', 3], ['tiger.dash', 2], ['tiger.stalk', 1]], loot: 'jadefang',
+    name: '翠牙の剣虎', lv: 16.5, rank: 'foe', r: [1.06, .87, .43, .95, .95, 1.4], race: 'beast', size: 108, head: [77, 65], mouth: [88, 73], mod: { fire: 1.35, dark: 1.2, wind: .7 }, stun: .3, acts: [['tiger.jadefang', 3], ['tiger.dash', 2], ['tiger.stalk', 1]], loot: 'jadefang',
     phases: [{ at: .5, say: '剣虎の牙が、翠色に輝きました。以後、攻撃力が上昇します。', acts: [['tiger.jadefang', 3], ['tiger.dash', 2], ['tiger.stalk', 2]], mods: { might: 1.15 } }],
   },
   treelord: {
-    name: '翠冠の樹王', lv: 18, rank: 'lord', r: [.71, .77, .73, 1.05, .95, .8], race: 'plant', size: 160, head: [79, 69], mouth: [57, 121], mod: { fire: 1.4, cut: 1.15, dark: 1.1, water: .5, earth: .5, light: .8 }, stun: .2, suite: ['kodama', 'kodama'], acts: [['treelord.branch', 3], ['treelord.rootwave', 2], ['treelord.seeds', 2]], loot: 'kingbark',
+    name: '翠冠の樹王', lv: 18, rank: 'lord', r: [.65, .74, .7, 1, .95, .8], race: 'plant', size: 160, head: [79, 69], mouth: [57, 121], mod: { fire: 1.4, cut: 1.15, dark: 1.1, water: .5, earth: .5, light: .8 }, stun: .2, suite: ['kodama', 'kodama'], acts: [['treelord.branch', 3], ['treelord.rootwave', 2], ['treelord.seeds', 2]], loot: 'kingbark',
     phases: [
       { at: .66, say: '樹王が、大地の養分を吸収し始めました。以後、HPを回復する技を使用します。', acts: [['treelord.branch', 3], ['treelord.rootwave', 2], ['treelord.seeds', 2], ['treelord.drink', 2]], mods: { aegis: .92 } },
       { at: .33, say: '翠の樹冠が、強く輝き始めました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['treelord.branch', 3], ['treelord.rootwave', 2], ['treelord.seeds', 1], ['treelord.drink', 1], ['treelord.crown', 2]], mods: { might: 1.12 } },
@@ -122,7 +122,7 @@ export const ENEMIES = {
     phases: [{ at: .4, say: '巨蟲が、周囲の根を喰い始めました。以後、HPを回復する技を使用します。', acts: [['rootworm.gulp', 3], ['rootworm.crawl', 2], ['rootworm.acid', 2], ['rootworm.feed', 1]], mods: { might: 1.12 } }],
   },
   arachne: {
-    name: '朽葉の織姫', lv: 41, rank: 'lord', r: [1.1, 1.1, 1.04, 1, 1.05, 1.1], race: 'insect', size: 156, head: [88, 61], mouth: [97, 114], mod: { fire: 1.4, stab: 1.15, ice: 1.1, cut: .8, earth: .7 }, stun: .2, suite: ['spider', 'spider'], acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 2]], loot: 'goldsilk',
+    name: '朽葉の織姫', lv: 41, rank: 'lord', r: [1.05, 1.06, 1.01, 1, 1.05, 1.1], race: 'insect', size: 156, head: [88, 61], mouth: [97, 114], mod: { fire: 1.4, stab: 1.15, ice: 1.1, cut: .8, earth: .7 }, stun: .2, suite: ['spider', 'spider'], acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 2]], loot: 'goldsilk',
     phases: [
       { at: .66, say: '織姫が、子蜘蛛を呼び寄せました。以後、全体に毒を与える技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 1], ['arachne.brood', 2]], mods: { haste: 1.12 } },
       { at: .33, say: '広間の全ての糸が、金色に輝きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 1], ['arachne.weave', 1], ['arachne.brood', 2], ['arachne.loom', 2]], mods: { might: 1.12 } },
@@ -151,7 +151,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '双頭犬が、三日月の光を浴びました。以後、「速」が上昇し、全体への突進を行います。', acts: [['twinhound.fangs', 3], ['twinhound.frost', 2], ['twinhound.rush', 2]], mods: { haste: 1.2 } }],
   },
   sphinx: {
-    name: '月詠みの獅身像', lv: 49, rank: 'foe', r: [1.08, 1.22, 1.1, 1.2, 1.15, .6], race: 'stone', size: 112, head: [67, 52], mouth: [70, 57], mod: { bash: 1.3, dark: 1.25, water: 1.2, light: .4, cut: .75, stab: .7 }, stun: .3, acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 1]], loot: 'riddlestone',
+    name: '月詠みの獅身像', lv: 49, rank: 'foe', r: [.95, 1.15, 1.03, 1.03, 1.15, .6], race: 'stone', size: 112, head: [67, 52], mouth: [70, 57], mod: { bash: 1.3, dark: 1.25, water: 1.2, light: .4, cut: .75, stab: .7 }, stun: .3, acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 1]], loot: 'riddlestone',
     phases: [{ at: .5, say: '獅身像の両目が、青白く輝きました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 2]], mods: { aegis: .88 } }],
   },
   nightmare: {
@@ -184,7 +184,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '霊鳥の羽が、白熱しています。以後、全体への大技を使用します。', acts: [['phoenix.wing', 3], ['phoenix.blaze', 2], ['phoenix.sun', 2]], mods: { might: 1.1 } }],
   },
   colossus: {
-    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [1.1, 1.06, .85, 1.3, 1, .5], race: 'stone', size: 118, head: [58, 38], mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
+    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [1.03, 1.06, .85, 1.14, 1, .5], race: 'stone', size: 118, head: [58, 38], mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
     phases: [{ at: .5, say: '守護者の核が、露わになりました。以後、受けるダメージが増加し、大技を使用します。', acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.core', 2]], mods: { aegis: 1.12, might: 1.12 } }],
   },
   hydra: {
@@ -196,7 +196,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '六枚の翼が、すべて開きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.judge', 2]], mods: { might: 1.12 } }],
   },
   dragon: {
-    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.38, 1.06, 1.01, 1.05, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
+    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.3, 1.03, .98, .93, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
     phases: [
       { at: .66, say: '古竜の体から、無数の根が伸び始めました。以後、毒の霧を使用します。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
       { at: .33, say: '琥珀の心臓が、激しく脈打っています。以後、攻撃力と「速」が上昇し、全体への大技を使用します。', acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2], ['heartbeat', 1], ['gathering', 2]], mods: { might: 1.15, haste: 1.2 } },
