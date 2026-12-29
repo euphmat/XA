@@ -167,7 +167,7 @@ def amphis(s, p):
         i = np.arange(6, len(Q) - 6, 3); s.cards(Q[i] + V3(-5, 0, 2.4), np.tile((-.3, -.8, .6), (len(i), 1)), np.stack([-1 + 0 * i, R.uniform(-.8, .1, len(i)), R.uniform(.1, 1, len(i))], 1), 8.4, 3, np.array([rgb(q[1 + j % 3]) for j in range(len(i))]), droop=.25)
     for Q, z in ((Q0, 7), (Q1, 6.4)): i = np.arange(8, len(Q) - 2, 4); s.cards(Q[i] + V3(0, 0, z), np.tile((.1, -.6, .8), (len(i), 1)), np.stack([R.uniform(-1, .6, len(i)), R.uniform(-1, -.2, len(i)), R.uniform(.2, .9, len(i))], 1), 9, 3.2, np.array([rgb(LEAF[1 + j % 3]) for j in range(len(i))]), droop=.3)
     for j in (9, 19, 30): blossom(s, Q0[j] + V3(0, -5.4, 6), 4, (0, -.8, .7), ('#ffd8e8', '#fff4d8')[j % 2])
-    s.mark('head', HD[1][0] * .4 + HD[0][0] * .6); s.mark('mouth', HD[0][1](16, 0, -3))
+    s.mark('head', HD[0][0] + V3(3, 0, 1)); s.mark('mouth', HD[0][1](16, 0, -3))
 
 @foe(120, fit=True, foot=7, turn=-32, cx=3, zoom=1.12)
 def tiger(s, p):

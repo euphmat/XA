@@ -32,7 +32,7 @@ export const ENEMIES = {
   guardian: { name: '古の仮面', lv: 4, rank: 'warden', r: [1, 1, .92, 1, 1, .8], race: 'stone', size: 72, head: [40, 33], hold: true, float: true, mod: { cut: .85, bash: 1.25, volt: 1.4, light: 1.25, earth: .7 }, stun: .4, acts: [['pebble', 2], ['gaze', 1], ['ray', 2], ['crush', 2]], mats: [['shard', 1], ['relic', 1]], drop: { rarity: 2, unique: .3 } },
   stag: { name: '樹冠の大鹿', lv: 5, rank: 'foe', r: [.99, .86, .55, 1.2, .9, 1.05], race: 'beast', size: 112, head: [70, 49], mod: { fire: 1.4, ice: .8, dark: 1.25, water: .7 }, stun: .3, acts: [['gore', 3], ['stomp', 2], ['bloom', 1]], loot: 'antler' },
   hornet: {
-    name: '翡翠の女王蜂', lv: 7.5, rank: 'foe', r: [.92, .98, .6, .9, 1, 1.5], race: 'insect', size: 120, head: [77, 59], mouth: [28, 115], float: true, mod: { fire: 1.4, wind: 1.25, stab: 1.1, earth: .4 }, stun: .3, acts: [['hornet.sting', 3], ['hornet.swarm', 2], ['hornet.order', 1]], loot: 'queensting',
+    name: '翡翠の女王蜂', lv: 7.5, rank: 'foe', r: [.92, .98, .6, .9, 1, 1.5], race: 'insect', size: 126, head: [80, 59], mouth: [31, 115], float: true, mod: { fire: 1.4, wind: 1.25, stab: 1.1, earth: .4 }, stun: .3, acts: [['hornet.sting', 3], ['hornet.swarm', 2], ['hornet.order', 1]], loot: 'queensting',
     phases: [{ at: .5, say: '女王蜂の羽音が高まりました。以後、「速」が上昇し、毒針を全体に放ちます。', acts: [['hornet.sting', 3], ['hornet.swarm', 1], ['hornet.needles', 2]], mods: { haste: 1.25 } }],
   },
   ape: {
@@ -40,7 +40,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '大猿が激昂しました。以後、攻撃力が上昇し、全体への攻撃を行います。', acts: [['ape.pummel', 3], ['ape.boulder', 1], ['ape.quake', 2]], mods: { might: 1.15 } }],
   },
   amphis: {
-    name: '双頭の蔦大蛇', lv: 13.5, rank: 'foe', r: [.86, .95, .8, 1, 1, 1.05], race: 'beast', size: 100, head: [61, 41], mouth: [76, 58], mod: { ice: 1.35, fire: 1.25, water: .7, earth: .8 }, stun: .3, acts: [['amphis.twinfang', 3], ['amphis.crush', 2], ['amphis.miasma', 2]], loot: 'twinfang',
+    name: '双頭の蔦大蛇', lv: 13.5, rank: 'foe', r: [.86, .95, .8, 1, 1, 1.05], race: 'beast', size: 100, head: [65, 52], mouth: [76, 58], mod: { ice: 1.35, fire: 1.25, water: .7, earth: .8 }, stun: .3, acts: [['amphis.twinfang', 3], ['amphis.crush', 2], ['amphis.miasma', 2]], loot: 'twinfang',
     phases: [{ at: .5, say: '2つの頭が、同時に鎌首をもたげました。以後、「速」が上昇します。', acts: [['amphis.twinfang', 4], ['amphis.crush', 2], ['amphis.miasma', 2]], mods: { haste: 1.3 } }],
   },
   tiger: {
@@ -59,33 +59,33 @@ export const ENEMIES = {
   frog: { name: '水蛙', lv: 19, r: [1.05, .95, .75, .85, .9, .95], race: 'aqua', size: 58, head: [35, 32], mouth: [40, 34], mod: { volt: 1.5, wind: 1.2, ice: 1.2, fire: .8, water: .4 }, acts: [['tongue', 3], ['mudspit', 2]], loot: 'frogskin' },
   jelly: { name: '浮き海月', lv: 19, r: [.92, .6, .95, .6, 1.4, .75], race: 'aqua', size: 56, head: [32, 16], mouth: [31, 24], float: true, mod: { cut: 1.3, stab: 1.3, bash: .6, volt: 1.3, water: .4 }, acts: [['tentacle', 3], ['foam', 1]], loot: 'jelly' },
   dragonfly: { name: '大蜻蛉', lv: 19, r: [.82, 1.02, .5, .65, .85, 1.7], race: 'insect', size: 62, head: [45, 32], float: true, mod: { ice: 1.5, stab: 1.3, bash: 1.2, volt: 1.2, wind: .6, earth: .5 }, acts: [['dive', 3], ['circle', 1]], loot: 'wing' },
-  crab: { name: '苔甲の沢蟹', lv: 22, r: [1.05, 1, .4, 1.6, .85, .6], race: 'aqua', art: 'beetle', hue: 140, mod: { volt: 1.5, bash: 1.2, cut: .6, stab: .8, water: .4 }, acts: [['crab.pincer', 3], ['crab.froth', 1]], loot: 'crabshell' },
-  heron: { name: '霧鷺', lv: 22, r: [.85, 1.05, .8, .8, 1, 1.35], race: 'bird', art: 'owl', hue: 150, mod: { volt: 1.4, stab: 1.2, wind: .7, water: .6, earth: .8 }, acts: [['heron.bill', 3], ['heron.mist', 1]], loot: 'heronquill' },
-  eel: { name: '雷鰻', lv: 25, r: [.95, .95, .95, .85, 1, 1.1], race: 'aqua', art: 'serpent', hue: 170, float: true, mod: { earth: 1.5, stab: 1.2, wind: 1.1, volt: .2, water: .5 }, acts: [['eel.jaw', 3], ['eel.discharge', 2]], loot: 'voltfin' },
-  turtle: { name: '蓮亀', lv: 27, r: [1.3, .95, .5, 1.65, 1.1, .4], race: 'aqua', art: 'beetle', hue: -40, mod: { volt: 1.4, bash: 1.3, wind: 1.1, cut: .7, stab: .8, water: .4 }, acts: [['turtle.shell', 3], ['turtle.shelter', 2]], loot: 'lotusshell' },
-  nixie: { name: '霧の水精', lv: 27, r: [.75, .5, 1.05, .7, 1.4, 1.1], race: 'spirit', art: 'wisp', hue: 170, float: true, mod: { volt: 1.5, wind: 1.2, dark: 1.1, water: .2, ice: .6, fire: .8 }, acts: [['nixie.sphere', 3], ['nixie.frost', 2]], loot: 'mistdrop' },
+  crab: { name: '苔甲の沢蟹', lv: 22, r: [1.05, 1, .4, 1.6, .85, .6], race: 'aqua', size: 64, head: [38, 40], mouth: [39, 48], mod: { volt: 1.5, bash: 1.2, cut: .6, stab: .8, water: .4 }, acts: [['crab.pincer', 3], ['crab.froth', 1]], loot: 'crabshell' },
+  heron: { name: '霧鷺', lv: 22, r: [.85, 1.05, .8, .8, 1, 1.35], race: 'bird', size: 78, head: [46, 20], mouth: [61, 24], mod: { volt: 1.4, stab: 1.2, wind: .7, water: .6, earth: .8 }, acts: [['heron.bill', 3], ['heron.mist', 1]], loot: 'heronquill' },
+  eel: { name: '雷鰻', lv: 25, r: [.95, .95, .95, .85, 1, 1.1], race: 'aqua', size: 70, head: [46, 37], mouth: [54, 39], float: true, mod: { earth: 1.5, stab: 1.2, wind: 1.1, volt: .2, water: .5 }, acts: [['eel.jaw', 3], ['eel.discharge', 2]], loot: 'voltfin' },
+  turtle: { name: '蓮亀', lv: 27, r: [1.3, .95, .5, 1.65, 1.1, .4], race: 'aqua', size: 64, head: [47, 39], mouth: [54, 41], mod: { volt: 1.4, bash: 1.3, wind: 1.1, cut: .7, stab: .8, water: .4 }, acts: [['turtle.shell', 3], ['turtle.shelter', 2]], loot: 'lotusshell' },
+  nixie: { name: '霧の水精', lv: 27, r: [.75, .5, 1.05, .7, 1.4, 1.1], race: 'spirit', size: 52, head: [27, 13], mouth: [33, 25], float: true, mod: { volt: 1.5, wind: 1.2, dark: 1.1, water: .2, ice: .6, fire: .8 }, acts: [['nixie.sphere', 3], ['nixie.frost', 2]], loot: 'mistdrop' },
   croc: {
     name: '霧纏いの大鰐', lv: 20, rank: 'foe', r: [1.1, .96, .51, 1.1, .9, .85], race: 'aqua', size: 108, head: [74, 77], mouth: [86, 80], mod: { volt: 1.4, stab: 1.2, wind: 1.1, bash: .75, fire: .9, water: .4 }, stun: .3, acts: [['devour', 3], ['tailsweep', 2], ['submerge', 1]], loot: 'mistscale',
     phases: [{ at: .5, say: '大鰐が、霧の中で牙を剥きました。以後、「速」が上昇します。', acts: [['devour', 3], ['tailsweep', 2], ['submerge', 2]], mods: { haste: 1.25 } }],
   },
   manta: {
-    name: '雲水の大エイ', lv: 22.5, rank: 'foe', r: [.78, .98, .8, .9, 1.05, 1.2], race: 'aqua', art: 'croc', hue: 60, float: true, mod: { volt: 1.4, stab: 1.2, water: .4, earth: .6 }, stun: .3, acts: [['manta.wing', 3], ['manta.tail', 2], ['manta.rise', 1]], loot: 'cloudfin',
+    name: '雲水の大エイ', lv: 22.5, rank: 'foe', r: [.78, .98, .8, .9, 1.05, 1.2], race: 'aqua', size: 94, head: [68, 67], mouth: [74, 74], float: true, mod: { volt: 1.4, stab: 1.2, water: .4, earth: .6 }, stun: .3, acts: [['manta.wing', 3], ['manta.tail', 2], ['manta.rise', 1]], loot: 'cloudfin',
     phases: [{ at: .5, say: '大エイが、雲をまといました。以後、「速」が上昇し、上空からの攻撃を多用します。', acts: [['manta.wing', 3], ['manta.tail', 2], ['manta.rise', 2]], mods: { haste: 1.2 } }],
   },
   hermit: {
-    name: '廃塔の大宿借', lv: 25, rank: 'foe', r: [.64, .98, .47, 1.3, 1, .55], race: 'aqua', art: 'golem', hue: -40, mod: { volt: 1.35, bash: 1.25, cut: .8, stab: .9, water: .5 }, stun: .3, acts: [['hermit.claw', 3], ['hermit.tower', 2], ['hermit.hide', 1]], loot: 'towershell',
+    name: '廃塔の大宿借', lv: 25, rank: 'foe', r: [.64, .98, .47, 1.3, 1, .55], race: 'aqua', size: 106, head: [61, 73], mouth: [71, 86], mod: { volt: 1.35, bash: 1.25, cut: .8, stab: .9, water: .5 }, stun: .3, acts: [['hermit.claw', 3], ['hermit.tower', 2], ['hermit.hide', 1]], loot: 'towershell',
     phases: [{ at: .5, say: '背負った塔に、亀裂が入りました。以後、攻撃力が上昇し、受けるダメージが増加します。', acts: [['hermit.claw', 3], ['hermit.tower', 3]], mods: { might: 1.25, aegis: 1.15 } }],
   },
   kelpie: {
-    name: '水鏡の幻馬', lv: 27, rank: 'foe', r: [.95, 1.1, 1.01, .9, 1.15, 1.35], race: 'spirit', art: 'stag', hue: 140, mod: { volt: 1.4, wind: 1.25, water: .3, ice: .8 }, stun: .3, acts: [['kelpie.hoof', 3], ['kelpie.wave', 2], ['kelpie.mirage', 1]], loot: 'mirrorhoof',
+    name: '水鏡の幻馬', lv: 27, rank: 'foe', r: [.95, 1.1, 1.01, .9, 1.15, 1.35], race: 'spirit', size: 114, head: [82, 42], mouth: [91, 54], mod: { volt: 1.4, wind: 1.25, water: .3, ice: .8 }, stun: .3, acts: [['kelpie.hoof', 3], ['kelpie.wave', 2], ['kelpie.mirage', 1]], loot: 'mirrorhoof',
     phases: [{ at: .5, say: '幻馬のたてがみが、凍り付きました。以後、全体を凍結させる技を使用します。', acts: [['kelpie.hoof', 3], ['kelpie.wave', 2], ['kelpie.neigh', 2], ['kelpie.mirage', 1]], mods: { haste: 1.15 } }],
   },
   toad: {
-    name: '千年大蝦蟇', lv: 29, rank: 'foe', r: [1.2, 1, .7, 1, 1, .65], race: 'aqua', art: 'bear', hue: 70, mod: { fire: 1.3, volt: 1.25, water: .5, earth: .8 }, stun: .3, acts: [['toad.tongue', 3], ['toad.oil', 2], ['toad.crouch', 2]], loot: 'toadoil',
+    name: '千年大蝦蟇', lv: 29, rank: 'foe', r: [1.2, 1, .7, 1, 1, .65], race: 'aqua', size: 92, head: [43, 41], mouth: [65, 53], mod: { fire: 1.3, volt: 1.25, water: .5, earth: .8 }, stun: .3, acts: [['toad.tongue', 3], ['toad.oil', 2], ['toad.crouch', 2]], loot: 'toadoil',
     phases: [{ at: .5, say: '大蝦蟇の体が、大きく膨らみました。以後、攻撃力が上昇します。', acts: [['toad.tongue', 3], ['toad.oil', 1], ['toad.crouch', 3]], mods: { might: 1.15 } }],
   },
   jellyqueen: {
-    name: '霧海の女王', lv: 30, rank: 'lord', r: [.79, .66, .94, .9, 1.15, .9], race: 'aqua', art: 'dragon', hue: 170, float: true, mod: { wind: 1.35, cut: 1.2, dark: 1.1, bash: .7, volt: .7, water: .3 }, stun: .2, suite: ['jelly', 'jelly'], acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3]], loot: 'queenveil',
+    name: '霧海の女王', lv: 30, rank: 'lord', r: [.79, .66, .94, .9, 1.15, .9], race: 'aqua', size: 174, head: [94, 80], mouth: [96, 105], float: true, mod: { wind: 1.35, cut: 1.2, dark: 1.1, bash: .7, volt: .7, water: .3 }, stun: .2, suite: ['jelly', 'jelly'], acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3]], loot: 'queenveil',
     phases: [
       { at: .66, say: '女王が、水衣を広げました。以後、受けるダメージを軽減する技と、攻撃力を低下させる歌を使用します。', acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3], ['jellyqueen.veil', 1], ['jellyqueen.lullaby', 2]], mods: { haste: 1.15 } },
       { at: .33, say: '霧の中に、雷雲が立ち込めました。濡れている間は、雷のダメージが増加します。', acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3], ['jellyqueen.lullaby', 1], ['jellyqueen.storm', 2]], mods: { might: 1.12 } },
@@ -210,6 +210,5 @@ for (const e of Object.values(ENEMIES)) {
   const rank = (e.rank ||= 'normal'), [hp, atk, def, mdf, agi, exp, gold] = baseAt(e.lv).map((v, i) => v * RANK[rank][i]), [a, b, c, d, f, g] = e.r;
   Object.assign(e, { hp: r2(hp * a), atk: r2(atk * b), mat: r2(atk * c), def: r2(def * d), mdf: r2(mdf * f), agi: r2(agi * g), exp: r2(exp), gold: r2(gold) });
   if (rank !== 'normal') e.boss = true; if (rank === 'lord') e.lord = e.hold = true;
-  if (e.art) for (const k of ['size', 'head', 'mouth']) e[k] = ENEMIES[e.art][k];
   e.mats ||= [[e.loot, e.boss ? 1 : .55]]; if (e.boss) e.drop ||= { rarity: e.lord || e.lv > 30 ? 3 : 2, unique: e.lord ? .7 : .45 }; // drop は、必ず落とす装備の条件
 }

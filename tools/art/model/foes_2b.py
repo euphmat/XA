@@ -73,7 +73,7 @@ def eel(s, p):
     for r, q in ((19, '#8cd8e8'), (13, '#d8f8ff')): s.tube([(X - 8 + math.cos(a) * r * 1.2, math.sin(a) * r * .55, .8) for a in A], .8, q, 'glow', 5, 3)
     s.mark('head', hd); s.mark('mouth', H(10, 0, -1))
 
-@foe(80, fit=True, foot=7, turn=-32, tilt=16)
+@foe(84, fit=True, foot=13, turn=-32, tilt=16)
 def turtle(s, p):
     """蓮亀。甲羅の池に蓮を咲かせた、おだやかな大亀"""
     B = p.b * .5; X = -2 - p.wind * 3 + p.hit * 5 - p.hurt * 3; z = 15 + B - p.wind * 3; md, dk, bl, sh, rm = '#5c9c74', '#2f5c54', '#e4e4b0', '#8a6a48', '#c8a060'; c = Clay(.38, 1.2)
@@ -115,7 +115,7 @@ def nixie(s, p):
     lotus(s, H(-1.4, -3.8, 6), 3.4); s.ball(M(3.4, 0, 6.4), 1.2, '#ffe48c', 'gem', 8)
     s.ball(orb, 3.7 + p.wind * 1.4 + p.b * .2, wt, 'gem', 14); s.ball(orb + V3(1.2, -1.6, 1.4), 1.4, '#ffffff', 'glow', 8)
     for i in range(5): a = i * 1.26 + 2 * math.pi * p.t; s.ball(M(math.cos(a) * 14, math.sin(a) * 12, -2 + (i * 7 % 5) * 5 + p.wave(i * .2) * 1.4), 1.6 - i % 3 * .35, ('#8cd4f0', fm)[i % 2], 'gem', 8)
-    s.mark('head', hd); s.mark('mouth', orb)
+    s.mark('head', hd + V3(3, 0, -1)); s.mark('mouth', orb)
 
 @foe(150, fit=True, foot=22, turn=-40, tilt=24)
 def manta(s, p):
@@ -218,12 +218,12 @@ def toad(s, p):
     s.lathe([(13.4, 0, sl), (13, 1.8, sl), (8, 5, '#58706c'), (3, 10, '#58706c'), (1.4, 11, sl), (0, 11.4, sl)], sl, 'stone', M(0, 0, 13), (math.sin(math.radians(-8)), 0, 1), 4, False); s.ball(M(0, 0, 25.4), 1.9, sl, 'stone', 8); s.ball(M(2.6, 0, 7), 2.6, '#ffd46c', 'lamp', 10); s.ball(M(0, -4.4, 7), 2.6, '#ffd46c', 'lamp', 10)
     for x, y, h, r in ((3, -17, 38, 4.6), (-24, -10, 33, 4), (-3, -20.6, 32, 3.2)): b = V3(X + x, y, h + B * .6); s.tube([b, b + V3(-.4, -.8, r * 1.1)], [r * .34, r * .28], '#f4e6c4', 'bone', 8, 2); s.lathe([(0, r * .7, '#5cc8c0'), (r * .6, r * .54, '#5cc8c0'), (r, 0, '#2f8c94'), (r * .8, -.4, '#e8f8e0'), (0, -.4, '#e8f8e0')], '#5cc8c0', 'leaf', b + V3(-.4, -.8, r * 1.1), (-.1, -.3, 1), 16)
     lily(s, (X - 26, 6, z + 13), 7, up=(-.4, -.2, 1)); lotus(s, (X - 27, 3, z + 14), 5.4)
-    s.mark('head', (X + 18, 0, z + 14)); s.mark('mouth', (X + 34, 0, z + 5))
+    s.mark('head', (X + 15, -12, z + 17)); s.mark('mouth', (X + 34, 0, z + 5))
 
-@foe(184, fit=True, foot=12, turn=-40, tilt=7, cx=4, colors=64)
+@foe(192, fit=True, foot=20, turn=-40, tilt=7, cx=4, colors=64)
 def jellyqueen(s, p):
     """霧海の女王。光る傘を冠のように戴き、水衣のような長い触手をまとう、海月の女王"""
-    q = p.wave(0); X = -6 - p.wind * 4 + p.hit * 8 - p.hurt * 5; z = 107 + p.b * 2.4 + p.hit * -3; w = 41 + q * 2 + p.wind * 4 - p.hit * 3; h = 34 - q * 1.6; fm, lt, md, dk, pk, gd = '#f0faff', '#a8dcff', '#6ca0f0', '#4a48a8', '#ff9cd8', '#ffd86c'; f = p.wave; tl = p.hit * 8 - p.wind * 6; ax = V3(math.sin(math.radians(tl)) + .10, 0, 1)
+    q = p.wave(0); X = -6 - p.wind * 4 + p.hit * 8 - p.hurt * 5; z = 107 + p.b * 2.4 + p.hit * -3; w = 41 + q * 2 + p.wind * 4 - p.hit * 3; h = 34 - q * 1.6; fm, lt, md, dk, pk, gd = '#f0faff', '#a8dcff', '#6ca0f0', '#4a48a8', '#ff9cd8', '#ffd86c'; f = p.wave; tl = p.hit * 3 - p.wind * 6; ax = V3(math.sin(math.radians(tl)) + .10, 0, 1)
     prof = [(w * math.sin(a) * (1 + .04 * math.sin(a * 3)), h * math.cos(a), k) for a, k in zip(np.linspace(0, 1.66, 13), [fm] * 2 + ['#d0ecff'] * 2 + [lt] * 3 + ['#8cbcf8'] * 2 + [md] * 2 + ['#7c7ce4'] * 2)] + [(w * .94, -5, pk), (w * .8, -2, '#5a50b8'), (w * .4, 3, dk), (0, 4, dk)]
     s.lathe(prof, lt, 'glass', (X, 0, z), ax, 36); C = lambda *v: V3(X, 0, z) + rot_to((0, 0, 1), unit(ax)) @ np.array(v, float)
     n = 18
@@ -236,7 +236,7 @@ def jellyqueen(s, p):
     for i, a in enumerate(A): b = C(math.cos(a) * 13, math.sin(a) * 13, h - 2.6); d = unit(V3(math.cos(a) * .42, math.sin(a) * .42, 1)); L = 17 if i % 2 == 0 else 11; s.tube([b, b + d * L * .5, b + d * L], [2.6, 1.9, .2], [gd, '#fff4c0'], 'gold', 8, 3); i % 2 == 0 and s.ball(b + d * (L + .4), 1.7, '#7cf0ff', 'gem', 8)
     s.tube([C(math.cos(a) * 13.4, math.sin(a) * 13.4, h - 2.8) for a in np.linspace(0, 2 * math.pi, 17)], 2, gd, 'gold', 8, 2); s.gem(C(0, 0, h - 2), 4.6, 20, '#ff9cd8', ax, 6)
     # 女王の姿。傘の下に、顔と腕と水衣の胴がある
-    sk = '#e0f0ff'; o = V3(X + 7, 0, z - 41 + p.hit * -2); lean = p.hit * 14 - p.wind * 8 - p.hurt * 8; M = lambda *v: c_at(o[0], o[2], lean, v); c = Clay(.42, 1.6); R0 = (11, 11, 11.6); hd = M(1.4, 0, 15); H = joint(hd, -lean * .5 + p.hurt * 10)
+    sk = '#e0f0ff'; o = V3(X + 7, 0, z - 41 + p.hit * -8); lean = p.hit * 14 - p.wind * 8 - p.hurt * 8; M = lambda *v: c_at(o[0], o[2], lean, v); c = Clay(.42, 1.6); R0 = (11, 11, 11.6); hd = M(1.4, 0, 15); H = joint(hd, -lean * .5 + p.hurt * 10)
     c.ball(hd, R0, sk); c.limb([M(-1, 0, -8), M(0, 0, 3)], [4.4, 3.2], sk, k=.8); c.ball(M(-2, 0, -11), (6.6, 9, 7), '#8c84e8'); c.limb([M(-2.4, 0, -14), M(-3, 0, -26)], [6.4, 5], '#8c84e8')
     hand = []
     for y in (-1, 1): e = M(5 + p.hit * 9, y * (19 - p.hit * 3), -18 + p.wind * 16 + f(.2) * .8); hn = M(17 + p.hit * 16 - p.wind * 10, y * (23 - p.hit * 9), -12 + p.wind * 24 + f(.3 + y * .1) * 1.4); c.limb([M(-2, y * 8.4, -9), e, hn], [3.6, 2.9, 2.6], [sk, sk], k=.8); hand.append(hn); d = unit(hn - e); [c.rod(hn, hn + d * 5 + V3(0, t * 2, -.6 + p.wind * 2), 1.3, .5, sk, k=.4) for t in (-1, 0, 1)]

@@ -22,9 +22,9 @@
 
 1. `foes_＜領域＞.py` に、敵の id と同名の関数を追加します。見本は `foes_1.py` の `wolf`。`Pose` の `b`（呼吸）、`wave`（揺れ）、`wind`、`hit`、`hurt` を、体の位置へ反映します。体は +x を向けて組み立てます。
 2. 確認: `python3 foe.py wolf -p 0,6,7,8 -o /tmp/p.png`（0〜5 が待機、6 が溜め、7 が攻撃、8 が負傷。1枚 1〜3秒）
-3. 出力: `python3 foe.py wolf`（1体 5〜20秒）。`js/enemies.js` に登録済みの敵は、`size`、`head`（`s.mark('head', …)`）、`mouth`（技の起点。頭と異なる場合）が自動で書き換わります。未登録の場合は、表示された値を記入します。「枠からはみ出ています」と表示された場合は、`@foe` の `size`、`foot`、`cx`（左右の中心）を調整します。
+3. 出力: `python3 foe.py wolf`（1体 5〜20秒）。`js/enemies.js` に登録済みの敵は、`size`、`head`（`s.mark('head', …)`）、`mouth`（技の起点。頭と異なる場合）が自動で書き換わります。未登録の場合は、表示された値を記入します。「枠からはみ出ています」と表示された場合は、`@foe` の `size`、`foot`、`cx`（左右の中心）を調整します。`@foe(…, fit=True)` とした場合は、大きめの `size` を指定しておくと、9枚の絵がちょうど収まる大きさへ、出力の際に枠を縮小します。`zoom` は、組み立てた体全体の倍率です。
 
-見本: 獣 `wolf`、`bear`、`lion`、虫 `beetle`、`spider`、翅と翼 `moth`、`serpent`、石像 `golem`、鎧 `knight`、植物 `pitcher`、`treant`、灯り `wisp`、竜 `dragon`。毛（`fur`）、苔（`moss`）、目（`eye`）、牙と爪（`spikes`）、蔦（`vine`）、花（`blossom`）、炎（`flame`）、翅や布（`panel`）は `parts.py` に、朽葉の根窟、月影の祭殿、樹心の聖域の敵で共用する部品は `parts_b.py` にあります。画面から見た向きで部品を置く場合は `scr` を使用します。光は、画面の中央の上（敵から見て右上）から当たります。
+見本: 獣 `wolf`、`bear`、`lion`、虫 `beetle`、`spider`、翅と翼 `moth`、`serpent`、石像 `golem`、鎧 `knight`、植物 `pitcher`、`treant`、灯り `wisp`、竜 `dragon`。毛（`fur`）、苔（`moss`）、目（`eye`）、牙と爪（`spikes`）、蔦（`vine`）、花（`blossom`）、炎（`flame`）、翅や布（`panel`）は `parts.py` に、朽葉の根窟、月影の祭殿、樹心の聖域の敵で共用する部品は `parts_b.py` に、傾き、縞、とぐろ、人に近い顔の補助は `frame.py` にあります。画面から見た向きで部品を置く場合は `scr` を使用します。光は、画面の中央の上（敵から見て右上）から当たります。
 
 `js/enemies.js` の `boss`（強敵）と `lord`（階層の主）により、戦闘での位置と演出の大きさが変わります。
 
