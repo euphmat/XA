@@ -3,6 +3,7 @@ import { epic } from './epic.js';
 import { EPIC } from './epic-frames.js';
 import { RAMP, TAU, ease, clamp, mix, glow, disc, line } from './effects.js';
 import { noise } from './gfx.js';
+import { storm } from './arts.js';
 
 const snap = (v) => Math.round(v * 4) / 4;
 /** 1コマの位置の一覧。原点からの、手、目、先端など。名称は、絵ごとに tools/art/grand/sets で定める */
@@ -23,7 +24,7 @@ export function art(g, set, name, x, y, { layer, tone, lit, alpha = 1, flip = 1,
   if (floor !== undefined || ceil !== undefined) { const t = ceil ?? -200; g.beginPath(); g.rect(-60, t, 440, (floor ?? 260) - t); g.clip(); }
   g.translate(snap(x), snap(y)); if (a) g.rotate(a * Math.PI / 180); if (flip < 0 || z !== 1 || sx !== 1 || sy !== 1) g.scale(flip * z * sx, z * sy); g.imageSmoothingEnabled = z < .7; const L = f.p.length;
   for (let i = 0; i < L; i++) {
-    if (layer !== undefined && (L > 1 ? i !== layer : layer === 1)) continue; const p = f.p[i], [q, r, w, h, ox, oy] = p; g.globalAlpha = A * Math.min(1, alpha);
+    if (!f.p[i] || (layer !== undefined && (L > 1 ? i !== layer : layer === 1))) continue; const p = f.p[i], [q, r, w, h, ox, oy] = p; g.globalAlpha = A * Math.min(1, alpha);
     if (tone) g.drawImage(tinted(src, `${set}${name}${i}`, tone, p), 0, 0, w, h, ox / 2, oy / 2, w / 2, h / 2); else g.drawImage(src, q, r, w, h, ox / 2, oy / 2, w / 2, h / 2);
     if (lit && lit[1] > .01) { g.globalAlpha = A * Math.min(1, alpha) * Math.min(1, lit[1]); g.drawImage(tinted(src, `${set}${name}${i}`, lit[0], p), 0, 0, w, h, ox / 2, oy / 2, w / 2, h / 2); }
   }
@@ -48,3 +49,15 @@ export function gate(g, x, y, open, { r = 56, flat = .3, ramp = RAMP.gold, deep 
 }
 /** 地面に落ちる影。k が 1 に近いほど濃く、大きい */
 export function shadow(g, x, y, k, { r = 60, flat = .3, color = '#0a0814' } = {}) { if (k <= 0) return; const A = g.globalAlpha; g.save(); g.translate(x, y); g.scale(1, flat); for (const [q, o] of [[1.2, .25], [1, .3], [.78, .35]]) { g.globalAlpha = A * o * k; disc(g, 0, 0, r * q * (.6 + .4 * k), color); } g.restore(); g.globalAlpha = A; }
+const held = new Map();
+/**
+ * 動きの遅い背景を、every ミリ秒ごとに描き直し、その間は同じ絵を表示する。key は絵ごとの名前。範囲は左上が (l, t)、大きさが w × h。draw(q, s) は、元の座標のまま q に描く
+ */
+export function relay(g, key, [l, t, w, h], s, every, draw) {
+  let o = held.get(key); if (!o) { if (held.size > 11) held.delete(held.keys().next().value); held.set(key, o = { c: document.createElement('canvas'), n: null }); } const n = Math.floor(s / every), W = Math.ceil(w * 2), H = Math.ceil(h * 2);
+  if (o.c.width !== W || o.c.height !== H) { o.c.width = W; o.c.height = H; o.n = null; }
+  if (o.n !== n) { o.n = n; const q = o.c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.setTransform(2, 0, 0, 2, -l * 2, -t * 2); q.imageSmoothingEnabled = false; draw(q, n * every); }
+  const m = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(o.c, 0, 0, W, H, l, t, w, h); g.imageSmoothingEnabled = m;
+}
+/** 上空を覆う雲。描画の負荷を抑えるため、毎秒12回ほどの頻度で描き直す */
+export const clouds = (g, key, x, y, { w = 90, ramp }, s) => relay(g, `cloud-${key}`, [x - w * 1.35, y - 62, w * 2.7, 82], s, 84, (q, z) => storm(q, x, y, .5, { w, ramp }, z));
