@@ -1,5 +1,6 @@
 // 画像の読み込みと、人物・敵の描画
 import { JOBS, ENEMIES, AREAS } from './data.js';
+import { SPIRITS } from './spirits.js';
 import { WEAPON_ROW } from './weapon-map.js';
 import { POSES, HANDS } from './hero-map.js';
 
@@ -19,7 +20,7 @@ export const img = { hero: {}, foe: {}, npc: [], back: {} };
 export const load = (path) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error(`画像を読み込めませんでした: ${path}`)); i.src = `assets/${path}.png`; });
 export function loadImages(onProgress) {
   const jobs = [...FILES.map((f) => [f, (i) => { img[f] = i; }]), ...Object.keys(JOBS).map((k) => [`heroes/${JOBS[k].art || k}`, (i) => { img.hero[k] = i; }]), ...Array.from({ length: NPCS }, (_, n) => [`heroes/npc${n}`, (i) => { img.npc[n] = i; }])]; let done = 0;
-  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes(Object.keys(ENEMIES)).then(() => Promise.all(Object.keys(AREAS).flatMap((a) => [loadBack(a), loadBack(a, true)]))).catch(() => {}); });
+  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes([...Object.keys(ENEMIES), ...Object.keys(SPIRITS)]).then(() => Promise.all(Object.keys(AREAS).flatMap((a) => [loadBack(a), loadBack(a, true)]))).catch(() => {}); });
 }
 /** 領域（1〜5）の戦闘の背景を読み込む。boss は、領域の主との戦闘で使用する背景 */
 const backs = {};
@@ -30,11 +31,13 @@ function bounds(i) {
   const n = i.height, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; let l = n, r = 0, t = n, b = 0;
   for (let y = 0; y < n; y++) for (let k = 0; k < n; k++) if (d[(y * n + k) * 4 + 3]) { if (k < l) l = k; if (k > r) r = k; if (y < t) t = y; b = y; } return r < l ? null : { low: Math.max(0, (n - 1 - b) / DOT - 1), w: Math.min(n, 2 * Math.max(n / 2 - l, r - n / 2)) / DOT, h: (b + 1 - t) / DOT };
 }
+/** 敵、または召喚獣の定義 */
+export const beastOf = (id) => ENEMIES[id] || SPIRITS[id];
 export const lowOf = (id) => foeBox[id]?.low || 0;
 const waits = {};
-/** 色相を変えた複製。専用の絵が完成するまで、既存の絵を代用する敵に使用する */
-/** 敵の絵を読み込む。起動後に順次読み込み、戦闘の開始時に、使用する敵の分が揃うのを待つ */
-export const loadFoes = (ids) => Promise.all(ids.map((id) => (waits[id] ||= load(`foes/${id}`).then((i) => { img.foe[id] = i; foeBox[id] = bounds(i); }).catch((e) => { delete waits[id]; throw e; }))));
+const pathOf = (id) => (SPIRITS[id] ? `spirits/${id.slice(7)}` : `foes/${id}`);
+/** 敵と召喚獣の絵を読み込む。起動後に順次読み込み、戦闘の開始時に、使用する分が揃うのを待つ */
+export const loadFoes = (ids) => Promise.all(ids.map((id) => (waits[id] ||= load(pathOf(id)).then((i) => { img.foe[id] = i; foeBox[id] = bounds(i); }).catch((e) => { delete waits[id]; throw e; }))));
 
 /** 外見の数。色と髪型は、assets/heroes の各画像に、縦に並べて収録している */
 export const LOOKS = 3;
@@ -65,7 +68,7 @@ export function shade(g, x, y, w) {
   for (let j = -5; j <= 5; j++) { const u = Math.round(w * 2 * Math.sqrt(1 - (j / 5.5) ** 2)) / 2; g.fillRect(X - u, Y + j / 2, u * 2, .5); }
 }
 function drawArm(g, c, p, a, tone) {
-  const w = c.equip?.weapon, row = w && WEAPON_ROW[w.base]; if (row === undefined || !p) return;
+  const w = c.equip?.weapon, row = w && WEAPON_ROW[w.base]; if (row == null || !p) return;
   const still = { 45: 0, [-90]: 1, 0: 2 }[a], n = 32 * DOT, sx = (still ?? 2) * n, sy = row * n, src = tone ? toned(img.weapons, tone, sx, sy, n) : img.weapons, [x, y] = tone ? [0, 0] : [sx, sy];
   if (still !== undefined) g.drawImage(src, x, y, n, n, p[0] - 16, p[1] - 16, 32, 32);
   else { g.save(); g.translate(p[0], p[1]); g.rotate(a * Math.PI / 180); g.drawImage(src, x, y, n, n, -16, -16, 32, 32); g.restore(); }
@@ -81,7 +84,8 @@ export function drawChar(g, c, pose, x, y, o = {}) {
   const src = img.hero[c.job]; if (!src) return; const f = frameOf(pose, o.t), n = CELL * DOT, sx = COLUMN[f] * n, sy = Math.min(c.look || 0, LOOKS - 1) * n, H_ = HANDS[artOf(c)]?.[f] || [], grip = JOBS[c.job].grip || 'main', a = o.angle ?? ANGLE[pose], show = a !== undefined && !o.bare;
   g.save(); g.translate(x, y); if (show && grip !== 'off') drawArm(g, c, H_[0], a, o.tone);
   if (o.tone) g.drawImage(toned(src, o.tone, sx, sy, n), -CELL / 2, -FOOT, CELL, CELL); else g.drawImage(src, sx, sy, n, n, -CELL / 2, -FOOT, CELL, CELL);
-  if (show && grip !== 'main') drawArm(g, c, H_[1], o.angle2 ?? a, o.tone); g.restore();
+  // 弓は、弦が顔に重ならないよう、少し前に描く
+  if (show && grip !== 'main' && H_[1]) drawArm(g, c, grip === 'off' ? [H_[1][0] - 3, H_[1][1]] : H_[1], o.angle2 ?? a, o.tone); g.restore();
 }
 export const NPC_T = 340;
 /** 町の人を描く。(x, y) は足元の中央。右向き */
@@ -94,7 +98,7 @@ export { noise };
 const IDLE = 6, ACT = { wind: 6, hit: 7, hurt: 8 };
 /** 敵を描く。(x, y) は足元の左端。o.t は時刻、o.pose は wind（溜め）、hit（攻撃）、hurt（負傷）。o.gone（0〜1）は消滅の進み、o.tone は単色の影絵 */
 export function drawFoe(g, id, x, y, o = {}) {
-  const src = img.foe[id], s = ENEMIES[id].size || 48; if (!src) return; const n = src.height, all = src.width / n, pace = 150 + s, k = o.pose in ACT && all > ACT[o.pose] ? ACT[o.pose] : all >= IDLE ? Math.floor((o.t || 0) / pace) % IDLE : 0; y += lowOf(id) - s;
+  const src = img.foe[id], s = beastOf(id).size || 48; if (!src) return; const n = src.height, all = src.width / n, pace = 150 + s, k = o.pose in ACT && all > ACT[o.pose] ? ACT[o.pose] : all >= IDLE ? Math.floor((o.t || 0) / pace) % IDLE : 0; y += lowOf(id) - s;
   if (o.gone) {
     if (tmp.width !== n) tmp.width = tmp.height = n; tq.clearRect(0, 0, n, n); tq.drawImage(src, k * n, 0, n, n, 0, 0, n, n); const d = tq.getImageData(0, 0, n, n), a = d.data;
     for (let p = 0; p < n * n; p++) {

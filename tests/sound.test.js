@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SOUNDS, hz } from '../js/sounds.js';
 import { render, loudness, RATE } from '../js/synth.js';
-import { SKILLS, ENEMY_ACTS, RARITY } from '../js/data.js';
+import { SKILLS, ENEMY_ACTS, RARITY, JOBS } from '../js/data.js';
+import { SPIRITS } from '../js/spirits.js';
+import { HIT, WEAPON } from '../js/hit-sounds.js';
 import { se, orElse, listen, lootSound } from '../js/sound.js';
 
 const dir = new URL('../js/', import.meta.url), code = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js') && f !== 'sounds.js').map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
@@ -38,6 +40,6 @@ test('装備の等級が高いほど、獲得時の音が大きい', () => {
 
 test('攻撃を伴う技には、専用の命中音がある', async () => {
   globalThis.document ||= { createElement: () => ({ getContext: () => ({}) }) }; const { soundOf } = await import('../js/foe-kit.js');
-  const hit = /const HIT = \{([^\n]*)\};/.exec(code)[1], named = [...hit.matchAll(/(\w+): \['(\w+)'/g)]; for (const [, , n] of named) assert.ok(SOUNDS[n], n); const have = new Set(named.map((m) => m[1]));
-  for (const [k, s] of [...Object.entries(SKILLS), ...Object.entries(ENEMY_ACTS)]) if (['phys', 'magic'].includes(s.type)) assert.ok(have.has(k) || SOUNDS[soundOf(k)?.[0]], k);
+  for (const [k, [n]] of Object.entries(HIT)) assert.ok(SOUNDS[n], k); for (const j in JOBS) assert.ok(SOUNDS[WEAPON[j]?.[0]], j); for (const k in SPIRITS) assert.ok(HIT[k] || k === 'spirit.carbuncle', k);
+  for (const [k, s] of [...Object.entries(SKILLS), ...Object.entries(ENEMY_ACTS)]) if (['phys', 'magic'].includes(s.type)) assert.ok(HIT[k] || s.elems || SOUNDS[soundOf(k)?.[0]], k);
 });

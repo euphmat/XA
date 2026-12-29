@@ -42,7 +42,7 @@ export function codexSheet(done) {
     const count = (t) => { const l = all.filter((k) => groupOf(k) === t); return `${l.filter(has).length}/${l.length}`; };
     see(ids[0]);
     return [h('div', { class: 'row', style: 'grid-column:1/-1;gap:18px' }, h('span', null, '発見した効果　', h('b', { class: 'gold', style: 'font-weight:400;font-size:26px', text: n }), ` / ${total}種`), h('div', { class: 'grow' }, bar(n, total, 'exp'))),
-      h('div', { class: 'codex-tabs', style: 'grid-column:1/-1' }, tabs([...Object.keys(JOBS).map((j) => [j, JOBS[j].name]), ['all', '共通'], ['foe', '強敵']].map(([k, t]) => [k, `${t} ${count(k)}`]), tab, (k) => { tab = k; redraw(); })),
+      h('div', { class: 'codex-tabs', style: 'grid-column:1/-1' }, tabs([...Object.keys(JOBS).filter((j) => all.some((k) => groupOf(k) === j)).map((j) => [j, JOBS[j].name]), ['all', '共通'], ['foe', '強敵']].map(([k, t]) => [k, `${t} ${count(k)}`]), tab, (k) => { tab = k; redraw(); })),
       h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 470px;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'scroll grid2', style: 'align-content:start' }, ids.map((k) => { const a = codexOf(k), found = has(k); return plate(h('span', { style: found ? 'color:#ff8f7a' : 'color:var(--sub)', text: found ? a.name : '？？？' }), () => {}, { icon: found ? slot(a.art, { color: a.tint, cls: 'rare uniq' }) : shade(a), k: `a${k}`, se: null, burst: false, kind: 'slim', sub: a.slots.map((s) => SLOTS[s]).join('・'), onsee: () => see(k) }); })), info)];
   }, { back: done, pic: 'm_record', rows: 'auto auto minmax(0,1fr)', hint: '固有効果は、装備にごく稀に付いています。' });
 }

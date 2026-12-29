@@ -20,7 +20,7 @@ R={k:v.split() for k,v in R.items()}
 
 class Ic(Scene):
     SS=8
-    def __init__(s,n=24): super().__init__(n,n);s.zz=0;s.top=0;s.rm={};s.px=[];s.under=[]
+    def __init__(s,n=24): super().__init__(n,n);s.zz=0;s.top=0;s.rm={};s.px=[];s.under=[];s.lay=None
     def m(s,k):
         if k not in s.rm: s.rm[k]=s.ramp(*(R[k] if k in R else [k]))
         return s.rm[k]
@@ -56,6 +56,7 @@ class Ic(Scene):
         im=s.fine();W=s.w
         for x,y,c in s.px:
             if 0<=x<W and 0<=y<W: im.paste(tuple(int(v) for v in rgb(c))+(255,),(int(x*2),int(y*2),int(x*2)+2,int(y*2)+2))
+        if s.lay: im.alpha_composite(s.lay) # 召喚獣の肖像など、描画済みの絵を重ねる
         return im
 def cv(P,n=6,closed=True):
     """点を通る滑らかな曲線"""
@@ -812,7 +813,7 @@ def build(only=None):
     return out
 if __name__=='__main__':
     import json
-    import gear_icons,elem_icons,skill_icons,icons # 装備のアイコンと、属性の印を、部品と同じ登録先（モジュール icons）に加える
+    import gear_icons,elem_icons,skill_icons,job_icons,icons # 装備のアイコンと、属性の印を、部品と同じ登録先（モジュール icons）に加える
     SMALL=icons.SMALL;small=icons.small;A=icons.build();n=len(A);rows=-(-n//COLS);sm=list(SMALL);sr=-(-len(sm)//32);W=Image.new('RGBA',(COLS*52,rows*52+sr*26));M={}
     for i,k in enumerate(A): x,y=i%COLS*26+1,i//COLS*26+1;W.paste(A[k],(x*2,y*2));M[k]=[x,y]
     for i,k in enumerate(sm): x,y=i%32*13,rows*26+i//32*13;W.paste(small(k),(x*2,y*2));M[k]=[x,y]

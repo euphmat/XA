@@ -7,7 +7,8 @@ import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, startTurn, takeTurn } from './battle.js';
 import { H, DECK, loadFoes, loadBack } from './gfx.js';
-import { ENEMIES, FLOORS, MODS, isGood } from './data.js';
+import { ENEMIES, FLOORS, MODS, SKILLS, isGood } from './data.js';
+import { SPIRITS } from './spirits.js';
 import { party, battleRewards } from './state.js';
 import { partyStrip, ails, isFine } from './panels.js';
 import { commands, showResult, affinity } from './command.js';
@@ -30,13 +31,13 @@ const FOOT = 148, rows = () => H - DECK;
 
 /** 戦闘を行い、'win' / 'lose' / 'flee' を返す */
 export async function battle(ids) {
-  const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(ids)]); return new Promise((finish) => {
+  const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(party(app.g).some((c) => c.job === 'summoner') ? [...ids, ...Object.keys(SPIRITS)] : ids)]); return new Promise((finish) => {
     const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = spotsFor(ids), { floor } = g.run;
     const S = makeArena(P, B, spots, back, { rows: rows(), foot: FOOT }), line = makeTimeline(B);
-    const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), foes = h('div', { class: 'foes', style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
-    const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, hint, log), acting, cmd);
+    const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), pets = h('div', { class: 'row wrap', style: 'gap:4px 6px' }), foes = h('div', { class: 'foes', style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
+    const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, pets, hint, log), acting, cmd);
     const resize = () => S.fit(rows()); addEventListener('stagechange', resize);
-    const status = (on) => { strip.replaceChildren(partyStrip(P, on, S.A)); foes.replaceChildren(...S.F.map((f, i) => foeCard(B.foes[i], f))); };
+    const status = (on) => { strip.replaceChildren(partyStrip(P, on, S.A)); foes.replaceChildren(...S.F.map((f, i) => foeCard(B.foes[i], f))); pets.replaceChildren(...S.Z.filter((z) => z && z.hp > 0).map((z) => h('span', { class: 'chip res', text: `${z.src.name}　残り${z.hp}ターン` })), ...S.traps.map((t) => h('span', { class: 'chip', text: `罠　${SKILLS[t.id].name}` }))); };
     /** 敵1体の状況。表示中の値（f）を優先する */
     function foeCard(u, f) {
       const mods = Object.entries(u.buff).filter(([k]) => MODS[k]);
@@ -46,14 +47,14 @@ export async function battle(ids) {
     const tell = (t) => { hint.replaceChildren(...[t].flat().filter(Boolean)); };
     /** 行動中の者。再生中、選択肢の代わりに左側へ表示する */
     let actor = null;
-    const showActor = (u, text = '') => { actor = u; if (!u) return acting.replaceChildren(); const ally = u.side === 'a', who = (ally ? P : B.foes)[u.i]; acting.replaceChildren(h('div', { class: 'sec' }, `第${B.turn}ターン`), h('div', { class: 'row' }, slot(ally ? charFace(who, 4, S.A[u.i].hp > 0 ? 'idle' : 'down') : foeFace(who.id, 3), { color: ally ? '#4c78c0' : '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'sub', text: ally ? '味方の行動' : '敵の行動' }), h('div', { class: 'n', text: who.name }))), h('p', { text })); };
-    const say = (t) => { if (t && actor) showActor(actor, t.replace(`${(actor.side === 'a' ? P : B.foes)[actor.i].name}　`, '')); banner.style.display = t ? '' : 'none'; banner.textContent = t || ''; if (t) { log.prepend(h('li', { text: t })); while (log.children.length > 5) log.lastChild.remove(); } };
+    const showActor = (u, text = '') => { actor = u; if (!u) return acting.replaceChildren(); const ally = u.side === 'a', beast = u.side === 's', who = beast ? u : (ally ? P : B.foes)[u.i]; acting.replaceChildren(h('div', { class: 'sec' }, `第${B.turn}ターン`), h('div', { class: 'row' }, slot(ally ? charFace(who, 4, S.A[u.i].hp > 0 ? 'idle' : 'down') : foeFace(who.id, 3), { color: ally ? '#4c78c0' : beast ? SPIRITS[who.id].tint : '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'sub', text: ally ? '味方の行動' : beast ? '召喚獣の行動' : '敵の行動' }), h('div', { class: 'n', text: who.name }))), h('p', { text })); };
+    const say = (t) => { if (t && actor) showActor(actor, t.replace(`${actor.name}　`, '')); banner.style.display = t ? '' : 'none'; banner.textContent = t || ''; if (t) { log.prepend(h('li', { text: t })); while (log.children.length > 5) log.lastChild.remove(); } };
     app.draw = (_, now) => S.frame(now);
 
     /* ---- 再生 ---- */
     async function play(ev) {
-      await playTurn(S, ev, { say, status, fall: line.fall, nameOf: (u) => (u.side === 'a' ? P : B.foes)[u.i].name });
-      S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = { ...P[i].ail }; }); S.F.forEach((f, i) => { f.hp = B.foes[i].hp; f.ail = { ...B.foes[i].ail }; }); S.modify(); status(-1); await S.wait(120);
+      await playTurn(S, ev, { say, status, fall: line.fall, nameOf: (u) => (u.side === 's' ? S.unit(u).src : (u.side === 'a' ? P : B.foes)[u.i]).name });
+      S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = { ...P[i].ail }; }); S.F.forEach((f, i) => { f.hp = B.foes[i].hp; f.ail = { ...B.foes[i].ail }; }); S.gather(); S.modify(); status(-1); await S.wait(120);
     }
 
     /* ---- 入力 ---- */
