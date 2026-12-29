@@ -25,7 +25,7 @@ export function makeBattle(party, enemyIds, rng, { canFlee = true } = {}) {
   enemyIds.forEach((id) => { total[id] = (total[id] || 0) + 1; });
   const B = {
     turn: 1, canFlee, over: null, spirits: [], traps: [], from: null, aim: [],
-    allies: party.map((c, slot) => [c, slot]).filter(([c]) => c).map(([c, slot], i) => ({ side: 'a', i, slot, ref: c, name: c.name, d: derive(c), bp: BP.start, saves: 0, store: {}, used: {}, numb: false, taunt: 0, guard: 0, cover: 0, safe: false, endured: false, reborn: false, again: false, buff: {} })),
+    allies: party.map((c, slot) => [c, slot]).filter(([c]) => c).map(([c, slot], i) => ({ side: 'a', i, slot, ref: c, name: c.name, d: derive(c), bp: BP.start, spent: false, saves: 0, store: {}, used: {}, numb: false, taunt: 0, guard: 0, cover: 0, safe: false, endured: false, reborn: false, again: false, buff: {} })),
     foes: enemyIds.map((id, i) => {
       const e = ENEMIES[id], n = count[id] = (count[id] || 0) + 1;
       return { side: 'f', i, id, e, name: e.name + (total[id] > 1 ? 'ABCD'[n - 1] : ''), hp: e.hp, max: e.hp, ail: {}, buff: {}, shield: e.shield, guardMax: e.shield, broken: 0 };
@@ -379,7 +379,7 @@ function perform(B, actor, cmd, rng, bag) {
   if (cmd && actor.numb) cmd = { type: 'stun' }; actor.numb = false; const entered = cmd && B.from && B.from !== actor && isFront(actor.slot) ? B.from : null; if (entered) { sup.swapped(actor, entered); sup.flush(); } B.from = null;
   if (cmd?.type === 'stun') { push('act', { ...at(actor), kind: 'stun', name: '麻痺' }); push('msg', { text: actor.plan ? `${actor.name}は麻痺し、溜めていた力を失いました。` : `${actor.name}は麻痺して動けません。` }); if (actor.plan) relax(actor); } else if (actor.side === 'f') { if (!B.traps.length || !spring(actor)) foeAct(actor); } else if (actor.side === 's') serve(actor, lingering(actor)); else if (cmd && foes().length) {
     const up = ['attack', 'skill'].includes(cmd.type) ? Math.max(0, Math.min(cmd.boost || 0, BP.most, actor.bp)) : 0; zest = sup.release(actor, cmd); const had = ev.length; if (up) { actor.bp -= up; push('boost', { ...at(actor), val: up, bp: actor.bp }); }
-    allyAct(actor, cmd, up); hand = null; if (up) { if (ev.slice(had).some((e) => e.t === 'act' && e.kind === 'fail')) { actor.bp += up; ev.splice(had, 1); } else sup.boosted(actor, up); } // 発動しなかった場合は、BPを戻す
+    allyAct(actor, cmd, up); hand = null; if (up) { if (ev.slice(had).some((e) => e.t === 'act' && e.kind === 'fail')) { actor.bp += up; ev.splice(had, 1); } else { actor.spent = true; sup.boosted(actor, up); } } // 発動しなかった場合は、BPを戻す
   }
   if (B.over === 'flee') { push('end', { result: 'flee' }); return ev; }
   hand = null; if (cmd && actor.side === 'a') sup.turned(actor); sup.flush();
@@ -395,12 +395,13 @@ function perform(B, actor, cmd, rng, bag) {
   }
   /** 戦闘不能に伴う隊列の変化、敵が倒れた後の効果、後衛スキルを、連鎖が終わるまで処理する */
   function settle() { do { step(); ripple(); sup.flush(); } while (sup.waiting() || fallen.length); step(); }
-  /** ターンの開始時の、後衛の回復と、全員のBPの増加 */
+  /** ターンの開始時の、後衛の回復と、BPの増加。前のターンにブーストを使用した者は、BPが増加しない（dry） */
   function rest() {
     const list = crew().map((u) => {
       if (!isFront(u.slot)) { u.ref.hp = Math.min(u.d.hp, u.ref.hp + Math.round(u.d.hp * REST.hp)); u.ref.tp = Math.min(u.d.tp, u.ref.tp + Math.max(1, Math.round(u.d.tp * REST.tp))); }
-      u.bp = Math.min(BP.max, u.bp + BP.gain); return { i: u.i, hp: u.ref.hp, tp: u.ref.tp, bp: u.bp };
+      const dry = u.spent; if (!dry) u.bp = Math.min(BP.max, u.bp + BP.gain); return { i: u.i, hp: u.ref.hp, tp: u.ref.tp, bp: u.bp, ...(dry ? { dry } : {}) };
     });
+    for (const u of B.allies) u.spent = false;
     push('rest', { list });
   }
   /** 前衛が倒れた列で、真後ろの後衛が前へ出る */

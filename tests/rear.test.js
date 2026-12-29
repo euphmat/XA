@@ -51,12 +51,12 @@ test('以前の版で習得した後衛スキルは外れ、使用したSPと、
 test('すべての後衛スキルを習得した戦闘でも、連鎖は必ず終わり、数値と隊列に異常がない', () => {
   const all = Object.fromEntries(Object.keys(JOBS).map((job) => [job, Object.fromEntries(REAR[job].map((id) => [id, SKILLS[id].max]))])), seen = new Set(); all.summoner.salamander = 1; all.swordsman.power = 1; all.mage.fire = 1;
   for (let seed = 1; seed <= 40; seed++) {
-    const rng = makeRng(seed), jobs = Object.keys(JOBS), s = setup([...jobs.slice(seed % 8), ...jobs.slice(0, seed % 8)], all, ['wolf', 'boar', 'vinesnake'], rng, { hp: 4000 }); for (const a of s.B.allies) a.ref.hp = a.d.hp;
+    const rng = makeRng(seed), jobs = Object.keys(JOBS), s = setup([...jobs.slice(seed % 8), ...jobs.slice(0, seed % 8)], all, ['wolf', 'boar', 'vinesnake'], rng, { hp: 9000 }); for (const a of s.B.allies) a.ref.hp = a.d.hp;
     for (let n = 0; n < 160 && !s.B.over; n++) { const wait = startTurn(s.B, rng); if (wait) continue; const a = s.B.queue[0]; let cmd = null; if (a.side === 'a') { if (rng.chance(.3)) trade(s.B); const id = Object.keys(s.B.queue[0].ref.skills).find((k) => ['salamander', 'power', 'fire'].includes(k)), foe = s.B.foes.findIndex(alive); cmd = rng.chance(.15) ? { type: 'guard' } : id && rng.chance(.5) ? { type: 'skill', id, target: foe, boost: rng.int?.(0, 3) || 0 } : { type: 'attack', target: foe, boost: rng.chance(.4) ? 2 : 0 }; }
       const ev = takeTurn(s.B, cmd, rng, { potion: 9 }); assert.ok(ev.length < 400); for (const e of ev) { if (e.rear) seen.add(e.skill); for (const k of ['val', 'hp', 'tp']) if (k in e) assert.ok(Number.isFinite(e[k]), `${e.t} ${k}`); }
       assert.equal(new Set(s.B.allies.map((x) => x.slot)).size, 8); for (const x of s.B.allies) assert.ok(x.ref.hp >= 0 && x.ref.hp <= x.d.hp && x.bp >= 0 && x.bp <= 5); }
   }
-  assert.ok(seen.size >= 22, `発動した種類: ${seen.size}`);
+  assert.ok(seen.size >= 23, `発動した種類: ${seen.size}`);
 });
 
 /* ---- 剣士 ---- */

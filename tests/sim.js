@@ -43,12 +43,12 @@ export function dress(g) {
 
 /* ---- 戦闘の判断 ---- */
 const HEAL = ['potion4', 'potion3', 'potion2', 'potion'];
-/** a が使用できる攻撃のうち、評価の最も高いもの。[評価, 行動]。評価は、与えるダメージに、シールドを減らす価値を加え、BPの消費を差し引いた値 */
+/** a が使用できる攻撃のうち、評価の最も高いもの。[評価, 行動]。評価は、与えるダメージに、シールドを減らす価値を加え、BPの消費と、使用した次のターンに増加しない分を差し引いた値 */
 function bestHit(B, a) {
   const foes = B.foes.filter(alive), boss = foes.some((f) => f.e.boss), d = a.d, tp = a.ref.tp, rich = boss || tp > d.tp * .45 || foes.length > 1, plain = JOBS[a.ref.job], magicPlain = magical(a.ref.job);
   const base = (f, magic) => Math.max(3, (magic ? d.mat : d.atk) * .95 - (magic ? f.e.mdf : f.e.def) * .5), out = [0, { type: 'guard' }];
   const worth = (f, p, elem, magic, hits) => { const m = matchup(f.e.mod, elem), one = base(f, magic), dmg = one * p * m * (f.broken ? BREAK.mul : 1) * (1 + (d.fx[`p${elem}`] || 0) / 100); return Math.min(f.hp, dmg) + (m > 1 && !f.broken && dmg < f.hp ? Math.min(hits, f.shield) * one * .3 + (hits >= f.shield ? one * 1.5 : 0) : 0); };
-  const put = (v, n, f, cmd) => { const cost = n * base(f, magicPlain) * (f.broken || a.bp >= 4 ? .15 : boss ? .75 : .4); if (v - cost > out[0] * 1.02) { out[0] = v - cost; out[1] = { ...cmd, boost: n }; } };
+  const put = (v, n, f, cmd) => { const lose = n && a.bp < BP.max ? BP.gain : 0, cost = (n + lose) * base(f, magicPlain) * (f.broken || a.bp >= BP.max ? .15 : boss ? .75 : .4); if (v - cost > out[0] * 1.02) { out[0] = v - cost; out[1] = { ...cmd, boost: n }; } };
   const s0 = skillOf(d, 'attack'), top = Math.min(BP.most, a.bp), able = usableSkills(a.ref, d);
   for (let n = 0; n <= top; n++) {
     for (const f of foes) put(worth(f, (s0.power?.(1) ?? 1) * (s0.hits || 1) * (1 + n), plain.elem, magicPlain, (s0.hits || 1) * (1 + n)), n, f, { type: 'attack', target: f.i });

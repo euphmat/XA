@@ -37,22 +37,22 @@ function gauge(c, key, v, max, cls) {
   put(); if (!tr.done()) { if (!watch.length) requestAnimationFrame(animate); watch.push(() => { if (!num.isConnected) return false; put(); return !tr.done(); }); }
   return [h('div', { class: `q ${cls ? 't' : ''}` }, icon(cls ? 's_tp' : 's_hp'), h('em', { text: cls ? 'TP' : 'HP' }), num, h('small', { text: `/${max}` })), line];
 }
-/** BPの印。n は現在の値、use はこれから消費する分 */
-export const pips = (n, use = 0) => h('span', { class: 'bp', role: 'img', 'aria-label': `BP ${n}${use ? `（${use}を消費）` : ''}`, title: `BP ${n}（最大${BP.max}）` }, Array.from({ length: BP.max }, (_, i) => h('i', { class: i >= n ? '' : i >= n - use ? 'use' : 'on' })));
+/** BPの印。n は現在の値、use はこれから消費する分。dry は、次のターンにBPが増加しないことを示し、次に増加するはずの印に斜線を引く */
+export const pips = (n, use = 0, dry = false) => { const halt = dry && n - use < BP.max, note = `BP ${n}${use ? `（${use}を消費）` : ''}${halt ? '。次のターンは増加しません' : ''}`; return h('span', { class: `bp${use ? ` lv${use}` : ''}`, role: 'img', 'aria-label': note, title: note }, Array.from({ length: BP.max }, (_, i) => h('i', { class: i >= n ? (halt && i === n ? 'halt' : '') : i >= n - use ? 'use' : 'on' }))); };
 /** 後衛スキルが蓄えている値の印。[スキルの id, 値, 上限] */
 const keepChip = ([id, v, top]) => { const text = `${SKILLS[id].keep[1]} ${id === 'backlash' ? `${v}%` : `${v}/${top}`}`; return h('span', { class: `chip keep ${v >= top ? 'full' : ''}`, title: `${SKILLS[id].name}　${text}`, 'aria-label': text }, icon(id), String(v)); };
 /**
  * メンバーの状態。上段が前衛、下段が後衛で、上下に並ぶ2人が交代の組になる。seats は8つの枠（空いている枠は null）。
- * on は強調する仲間。view(仲間) を渡すと、戦闘の再生中の値（hp、tp、ail、bp、use、keep）を優先する。keep は、後衛スキルが蓄えている値（rear-acts.js の stored）
+ * on は強調する仲間。view(仲間) を渡すと、戦闘の再生中の値（hp、tp、ail、bp、use、dry、keep）を優先する。keep は、後衛スキルが蓄えている値（rear-acts.js の stored）
  */
 export function partyStrip(seats = line(app.g), { on = null, view = null } = {}) {
   return h('div', { class: 'party' }, Array.from({ length: PARTY_MAX }, (_, i) => {
     const c = seats[i], front = isFront(i); if (!c) return h('div', { class: `pc void ${front ? '' : 'rear'}` }, h('span', { class: 'sub', text: front ? '前衛　空き' : '後衛　空き' }));
     const d = derive(c), v = view?.(c) || c, { hp, tp } = v, low = hp > 0 && hp <= d.hp * .25, short = !front || c.name.length > 4, state = ails(v, short || many(v)), color = hp <= 0 ? '#5a6078' : low ? '#d8503c' : c === on ? '#f2c65c' : front ? '#6f8a62' : '#4f7c8c';
-    const face = slot(charFace(c, front ? 3 : 2, hp <= 0 ? 'down' : 'idle'), { color, z: front ? 3 : 2 }), points = view && pips(v.bp, v.use), extra = hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 && !view ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null;
+    const face = slot(charFace(c, front ? 3 : 2, hp <= 0 ? 'down' : 'idle'), { color, z: front ? 3 : 2 }), dry = !!(v.dry || v.use), points = view && pips(v.bp, v.use, dry), extra = hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 && !view ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null;
     const name = h('span', { text: c.name }), state_ = h('span', { class: 'row', style: 'gap:3px;flex:none' }, hp > 0 && v.keep?.map(keepChip), extra), cls = `pc ${c === on ? 'on' : ''} ${hp <= 0 ? 'ko' : low ? 'low' : ''}`;
     if (front) return h('div', { class: cls }, h('div', { class: 'face' }, face, h('span', { class: 'lv', text: `Lv${c.lv}` }), h('span', { class: 'job', text: JOBS[c.job].name })),
-      h('div', null, h('div', { class: 'n' }, name, state_), gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), points ? h('div', { class: 'pts' }, h('em', { text: 'BP' }), points) : bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
+      h('div', null, h('div', { class: 'n' }, name, state_), gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), points ? h('div', { class: 'pts' }, h('em', { text: 'BP' }), points, v.dry && hp > 0 && h('span', { class: 'halted', title: 'ブーストを使用したため、次のターンはBPが増加しません', text: '増加なし' })) : bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
     return h('div', { class: `${cls} rear` }, h('div', { class: 'face' }, face), h('div', null, h('div', { class: 'n' }, name, state_, points || h('span', { class: 'job', title: JOBS[c.job].name, text: `Lv${c.lv}` })), h('div', { class: 'two' }, h('div', null, gauge(c, 'hp', hp, d.hp, '')), h('div', null, gauge(c, 'tp', tp, d.tp, 'tp')))));
   }));
 }

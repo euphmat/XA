@@ -3,7 +3,7 @@
 /** 前衛の人数。編成の枠は、0〜3が前衛、4〜7が後衛。同じ列（枠の番号の差が4）の2人が、交代の組になる */
 export const FRONT = 4;
 export const PARTY_MAX = FRONT * 2;
-/** BP。start は戦闘開始時、gain は毎ターンの増加、most は1度に消費できる上限 */
+/** BP。start は戦闘開始時、gain は毎ターンの増加、most は1度に消費できる上限。ブーストを使用した次のターンは、gain による増加がない（スキルや装備による獲得は有効） */
 export const BP = { start: 1, gain: 1, max: 5, most: 3 };
 /** 弱点を突いた際の、ダメージの倍率 */
 export const WEAK = 1.3;
