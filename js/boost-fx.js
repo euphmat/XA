@@ -58,7 +58,7 @@ export function charge(S, u, n) {
 export async function unleash(S, u, n) {
   const peak = n > 2, { ramp, halo } = TONE[n]; u.boost = u.tier = n; u.heat = Math.max(u.heat || 0, n * .8); u.pose = POSE[n]; snd(peak ? 'boostmax' : 'boostgo', u, peak ? {} : { rate: .92 + n * .08 });
   if (peak) { S.to(S, { dim: .5 }, 90); S.to(u, { alt: 6 }, 130); await S.wait(130); } else S.to(S, { dim: DIM[n] }, 60);
-  u.pose = 'rise'; S.num(u, peak ? 'MAXブースト' : `ブースト${n}`, { tone: peak ? 'weak' : 'up', lift: 15 }); u.flashTone = peak ? '#ffffff' : ramp[1]; u.flash = .8; S.to(u, { flash: 0 }, 190);
+  u.pose = 'rise'; S.num(u, peak ? 'MAXブースト' : `ブースト${n}`, { tone: peak ? 'weak' : 'up', icon: 'bp', lift: 15 }); u.flashTone = peak ? '#ffffff' : ramp[1]; u.flash = .8; S.to(u, { flash: 0 }, 190);
   for (let i = 0; i < n + 1; i++) S.show(ring, u, 360 + i * 40, { r: 22 + i * (peak ? 17 : 11), flat: .34, foot: true, under: true, w: 3 + (peak ? 1.5 : 0), ramp, delay: i * 50 });
   S.show(pillar, u, peak ? 560 : 420, { foot: true, under: true, w: 9 + n * 5, ramp }); S.burst(u.cx, u.fy, 9 + n * 9, { a: -90, fan: 90, v: [70, 150 + n * 45], kind: 'streak', len: 8, ramp }); S.dust(u.cx, u.fy, 4 + n * 3, { v: [20, 40 + n * 20] });
   if (peak) { S.show(rays, u, 460, { r: 62, ramp, under: true }); S.show(ring, u, 420, { r: 58, w: 4, ramp: RAMP.gold, under: true }); S.shake(4); S.light('#fff2d8', .3, 150); S.light(halo, .13, 420); S.stop(60); }

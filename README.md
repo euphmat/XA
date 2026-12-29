@@ -206,6 +206,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/command.js` | 戦闘の選択肢と、操作中の仲間のそばの表示（残りのBP、ブーストできる回数） |
 | `css/battle.css` | 戦闘の画面の表示 |
 | `js/foe-hud.js` | 敵の足元の表示（シールド、HP、弱点）。位置は `hudBox` で求め、`tests/foe-hud.test.js` で重なりを検査します |
+| `js/numbers.js` | 戦闘中の数字と短い文字（ダメージ、回復、弱点の札など）。塗りの色と左のアイコンで属性を、縁の色、大きさ、動きで種類を表します。色は `HUE`（属性）と `INK`（種類）、動きは `motion`、短い文字の書体は `FACES` で決め、`tests/numbers.test.js` で検査します |
 | `js/boost-fx.js` | ブーストの闘気と、発動の瞬間の演出 |
 | `js/spoils.js` | 勝利後の画面（報酬、戦利品、メンバーの成長） |
 | `js/timeline.js` | 戦闘の行動順の表示 |
@@ -213,7 +214,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/paint.js`、`glare.js` | 効果の絵を、画面の半画素ごとに濃淡を計算して描く道具（炎、煙、水、光など）。戦闘の舞台の仕上げ（効果の光のにじみと照り返し、エリアごとに漂う葉、雨、蛍など） |
 | `js/gfx.js`、`ui.js` | 描画と画面部品。`ui.js` の `plate` が、アイコン付きの選択肢です |
 | `js/view3d.js`、`js/maze/`、`view-plain.js` | 迷宮の表示。`view3d.js` が窓口と地図の描画、`maze/` が WebGL2 による立体の表示です。WebGL2 を使用できない環境では、`view-plain.js` の簡易表示へ自動的に切り替わります。構成と変更の手順は [js/maze/README.md](js/maze/README.md) にあります |
-| `js/elements.js`、`ails.js`、`elem-fx.js` | 属性と状態異常の定義、命中時と継続中の効果。属性を追加する場合は、`elements.js` の表に1行を加え、`tools/art/elem_icons.py` に印を作成します |
+| `js/elements.js`、`ails.js`、`elem-fx.js` | 属性と状態異常の定義、命中時と継続中の効果。属性を追加する場合は、`elements.js` の表に1行、`numbers.js` の `HUE` にダメージの色を加え、`tools/art/elem_icons.py` に印を作成します |
 | `js/icons.js`、`faces.js`、`icon-map.js` | アイコンと顔の表示。`icon-map.js` は `tools/art/icons.py` が出力します |
 | `js/sounds.js` | 効果音の定義（音の部品の組み合わせ、大きさ、残響） |
 | `js/synth.js`、`sound.js`、`volume.js` | 効果音の合成（画面に依存しない計算）、再生、音量の設定 |

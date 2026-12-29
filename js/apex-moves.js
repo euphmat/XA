@@ -178,7 +178,7 @@ const mend = (S, k, i) => { for (const v of k.mates(i)) { S.burst(v.cx, v.fy - 1
 
 /** 導入。足元に金の輪が開き、体が一瞬輝く */
 async function enter(S, u, ramp) {
-  snd('gleam', u, { rate: .82 }); snd('summon', u, { rate: 1.5, v: .5 }); S.num(u, '真価', { tone: 'crit', big: true }); u.flashTone = '#fff4c0'; u.flash = .9; S.to(u, { flash: 0 }, 240);
+  snd('gleam', u, { rate: .82 }); snd('summon', u, { rate: 1.5, v: .5 }); S.num(u, '真価', { tone: 'crit', big: true, icon: 'new' }); u.flashTone = '#fff4c0'; u.flash = .9; S.to(u, { flash: 0 }, 240);
   S.show(ring, u, 420, { r: 34, flat: .36, w: 5, foot: true, under: true, ramp: GOLD }); S.show(sigil, foot(u), 760, { r: 24, flat: .36, n: 8, ramp: GOLD, under: true }); S.show(star, [u.cx, u.fy - u.alt - 13], 260, { r: 30, points: 4, ramp: GOLD }); S.burst(u.cx, u.fy - 4, 10, { a: -90, fan: 60, v: [40, 140], gy: -20, ramp }); await S.wait(110);
 }
 export const APEX_MOVES = {

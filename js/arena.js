@@ -2,7 +2,8 @@
 // 動きが滑らかになるよう、基準の画素の4倍の細かさで描画する。
 import { h } from './ui.js';
 import { img, W, CROWN, DOT, drawChar, drawFoe, foeBox, handOf, angleOf, shade } from './gfx.js';
-import { RAMP, ease, quarter, crackle, grain, drawPic, digit, word } from './effects.js';
+import { RAMP, ease, quarter, crackle, grain, drawPic } from './effects.js';
+import { makeNumbers, kindOf, prime } from './numbers.js';
 import { isFront } from './rules.js';
 import { stageOf } from './buffs.js';
 import { derive } from './chars.js';
@@ -114,20 +115,16 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   S.light = (color, a, ms) => { S.flashes.push({ color, a: quiet ? a * .3 : a, ms, t: S.R }); };
 
   /* ---- 数字と文字 ---- */
-  /** 対象の頭上に、数字または文字を跳ね上げる。短い間隔で続く場合は、重ならない位置へずらす */
-  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false, dx = 0, lift = 0, below = false } = {}) => {
-    if (below) { u.under = S.T - (u.lastUnder ?? -9e3) < 620 ? u.under + 1 : 0; u.lastUnder = S.T; S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx)), y: Math.min(u.fy - 7, u.my + 13) - u.under % 3 * 9, digits: null, text: word(val, tone), fine: .5, labels: [], k: 1, ms: 880 }); return; } // ダメージの数字と重ならないように、足元の近くに表示する
-    u.count = S.T - u.last < 620 ? u.count + 1 : 0; u.last = S.T; const n = u.count;
-    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + dx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - lift - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
-    S.keep(340);
+  const numbers = makeNumbers(S, W);
+  /**
+   * 対象の頭上に、数字または文字を表示する。短い間隔で続く場合は、最新の数字を対象の近くに置き、古い数字を上へ送る。字形、色、動きは numbers.js
+   * tone は種類、rim は会心と重なった弱点（耐性）、elem は属性、icon は左に置くアイコン、labels は札 [[文字, 種類]]、below は、ダメージの数字と重ならない足元の近くへの表示
+   */
+  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false, dx = 0, lift = 0, below = false, elem = null, icon = null } = {}) => {
+    const kind = kindOf(val, tone, big), o = { kind, tone, rim, labels, big, elem, lead: icon || elem, floor: S.top + (S.top ? 40 : 26) };
+    if (below) { u.under = S.T - (u.lastUnder ?? -9e3) < 620 ? u.under + 1 : 0; u.lastUnder = S.T; numbers.push(u, val, { ...o, still: true, x: u.cx, y: Math.min(u.fy - 7, u.my + 13) - u.under % 3 * 11 }); return; }
+    u.count = S.T - u.last < 620 ? u.count + 1 : 0; u.last = S.T; numbers.push(u, val, { ...o, got: u.side === 'a' && ['normal', 'weak', 'resist', 'crit'].includes(kind), x: u.cx + dx + (u.slot == null ? 0 : isFront(u.slot) ? -3 : 3) + [0, 4, -4, 2, -2][u.count % 5], y: u.my - 2 - lift }); S.keep(340);
   };
-  function drawNum(n) {
-    const s = S.R - n.t, u = s / n.ms, fade = u > .8 ? (1 - u) / .2 : 1; g.globalAlpha = Math.max(0, fade);
-    const pop = n.k * (n.k > 1 ? 1 + .45 * Math.max(0, 1 - s / 110) : 1), hop = (d) => { const q = s - d; return q < 0 ? 5 : q < 260 ? -Math.sin(q / 260 * Math.PI) * 10 : q < 390 ? -Math.sin((q - 260) / 130 * Math.PI) * 3.5 : 0; };
-    if (n.digits) { const step = 7 * pop, w = (n.digits.length - 1) * step; n.digits.forEach((c, i) => { if (s >= i * 24) g.drawImage(c, quarter(n.x - w / 2 + i * step - c.width * pop / 2), quarter(n.y + hop(i * 24) - c.height * pop / 2), c.width * pop, c.height * pop); }); } else if (n.text) g.drawImage(n.text, quarter(n.x - n.text.width * n.fine / 2), quarter(n.y + hop(0) * .7 - n.text.height * n.fine / 2), n.text.width * n.fine, n.text.height * n.fine);
-    if (n.labels.length) { const w = n.labels.reduce((a, c) => a + c.width / 2 - 1, 0), top = n.y - 7 * n.k - 6 + Math.min(0, hop(12)); let x = n.x - w / 2; for (const c of n.labels) { g.drawImage(c, quarter(x), quarter(top - c.height / 4), c.width / 2, c.height / 2); x += c.width / 2 - 1; } }
-    g.globalAlpha = 1;
-  }
 
   /* ---- 人物 ---- */
   const poseOf = (u) => u.pose || (u.hp <= 0 ? 'down' : u.hp < u.max * .25 || u.ail.stun ? 'kneel' : 'idle');
@@ -191,7 +188,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
       if (u.trail && S.T - (u.mark || 0) > 26) { u.mark = S.T; u.ghosts.push({ x: u.cx, y: u.fy - u.alt, pose: u.side === 'a' ? poseOf(u) : u.pose, wa: u.wa, at: now + u.i * 410, t: S.T }); } u.ghosts = u.ghosts.filter((t) => S.T - t.t < 190);
     }
     for (const p of S.grains) { const s = step / 1000; p.vy += p.gy * s; const d = Math.exp(-p.drag * s); p.vx *= d; p.vy *= d; p.x += p.vx * s + (p.wave ? Math.sin((S.T - p.t) / 130 + p.ms) * p.wave * s : 0); p.y += p.vy * s; }
-    S.grains = S.grains.filter((p) => S.T - p.t < p.ms); S.fx = S.fx.filter((e) => S.T - e.t < e.ms); S.nums = S.nums.filter((n) => S.R - n.t < n.ms); S.flashes = S.flashes.filter((f) => S.R - f.t < f.ms); S.shakes *= Math.exp(-dt / 75); S.punch *= Math.exp(-dt / 110);
+    S.grains = S.grains.filter((p) => S.T - p.t < p.ms); S.fx = S.fx.filter((e) => S.T - e.t < e.ms); S.flashes = S.flashes.filter((f) => S.R - f.t < f.ms); S.shakes *= Math.exp(-dt / 75); S.punch *= Math.exp(-dt / 110);
 
     const a = S.shakes > .2 ? S.shakes : 0, sx = quarter(Math.sin(now / 13) * a), sy = quarter(Math.cos(now / 17) * a * .8);
     g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; if (S.punch > .002) { const z = 1 + S.punch, X = W * .42, Y = rows * .62; g.translate(X, Y); g.scale(z, z); g.translate(-X, -Y); } if (S.cam.z > 1.001) { const { x, y, z } = S.cam, X = Math.max(0, Math.min(W, x)), Y = Math.max(0, Math.min(rows, y - S.top)); g.translate(X, Y); g.scale(z, z); g.translate(-X, -Y); } g.translate(sx, sy - S.top); g.drawImage(back, -MARGIN, -CROWN - MARGIN, W + MARGIN * 2, CROWN + 180 + MARGIN * 2);
@@ -204,8 +201,8 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     for (const u of units) if (u.side === 's') drawTerm(u, now); else { drawAil(u, now); drawMods(u, now); }
     for (const u of units) if (u.side === 'f') drawHud(g, S, u, foot, now, dt);
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
-    for (const n of S.nums) drawNum(n);
+    numbers.draw(g);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal'], [`${a.name}を消費`, 'down']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['真価', 'crit'], ['ブレイク延長', 'crit'], ['滞在延長', 'up'], ['行動遅延', 'down'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['MAXブースト', 'weak'], ['庇護', 'crit'], ['身代わり', 'crit'], ...['闘気', '解析', '刻印'].flatMap((k) => [1, 2, 3].map((n) => [`${k}${n}`, k === '闘気' ? 'up' : 'down'])), ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  prime(['弱点耐性会心不屈治療復帰外れ回避再行動無効全能力上昇低下属性付与ブレイク延長真価滞在行動遅延MAXブースト0123456789庇護身代わり受け流し闘気解析刻印最大解除を消費宣告残りBP増加', ...Object.values(AILS).map((a) => a.name), ...Object.values(MODS).flatMap((m) => [m.up, m.down || ''])]); // 戦闘中の遅れを防ぐ
   S.modify(); return S;
 }
