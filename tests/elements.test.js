@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ELEMENT, ELEMENTS, INFUSE, AIL_FX, FOE_MOD } from '../js/elements.js';
+import { ELEMENT, ELEMENTS, INFUSE, AIL_FX } from '../js/elements.js';
 import { AILS } from '../js/ails.js';
 import { ENEMIES, JOBS, SKILLS } from '../js/data.js';
 import { MAP } from '../js/icon-map.js';
@@ -32,7 +32,7 @@ test('すべての属性に、色、アイコン、命中の効果、命中音�
     assert.ok(FX[`p${k}`], k); if (e.kind !== 'arms') assert.ok(e.tone, k); if (e.ail) { assert.ok(AILS[e.ail[0]], k); assert.ok(FX[e.ail[1]], k); assert.equal(AIL_FX[e.ail[1]], e.ail[0]); }
   }
   for (const j in JOBS) assert.ok(ELEMENT[JOBS[j].elem], j); for (const k in SKILLS) if (SKILLS[k].elem) assert.ok(ELEMENT[SKILLS[k].elem], k);
-  for (const k in ENEMIES) for (const el in ENEMIES[k].mod) assert.ok(ELEMENT[el], `${k}.${el}`); for (const k in FOE_MOD) assert.ok(ENEMIES[k], k);
+  for (const k in ENEMIES) for (const el in ENEMIES[k].mod) assert.ok(ELEMENT[el], `${k}.${el}`);
 });
 
 test('すべての状態異常に、説明、アイコン、色、音、頭上の印がある', () => {

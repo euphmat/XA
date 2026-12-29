@@ -119,14 +119,14 @@ test('全種類の固有効果を身に着けて、戦闘を最後まで進め�
   const rng = makeRng(21), jobs = Object.keys(JOBS), foes = Object.keys(ENEMIES), seen = new Set();
   for (const key of Object.keys(ARCANA)) for (let n = 0; n < 6; n++) {
     let mine = []; const P = Array.from({ length: 4 }, (_, i) => jobs[(i + n) % jobs.length]).map((j, i) => {
-      const c = newChar(i + 1, j, j); c.lv = 24; for (const id in SKILLS) if (SKILLS[id].job === j) c.skills[id] = rng.int(0, SKILLS[id].max);
+      const c = newChar(i + 1, j, j); c.lv = 60; for (const id in SKILLS) if (SKILLS[id].job === j) c.skills[id] = rng.int(0, SKILLS[id].max);
       const base = Object.keys(GEAR).filter((k) => fits(key, GEAR[k]) && (GEAR[k].slot === 'weapon' ? JOBS[j].weapon === GEAR[k].kind : GEAR[k].kind === 'any' || JOBS[j].armor.includes(GEAR[k].kind)));
       if (base.length) { const id = rng.pick(base), it = makeGear(rng, 9, id, { rarity: 2, effect: key, jobs: [j] }); c.equip[GEAR[id].slot] = it; mine.push(...touches(effectOf(it))); } const d = derive(c); c.hp = d.hp; c.tp = d.tp; return c; });
     const B = makeBattle(P, [rng.pick(foes), rng.pick(foes), rng.pick(foes)], rng), bag = { potion: 9 };
     for (let t = 0; t < 500 && !B.over; t++) {
       const a = B.queue[0]; let ev = startTurn(B, rng);
       if (!ev) {
-        const able = a.side === 'a' ? usableSkills(a.ref, a.d).filter((id) => a.ref.tp >= costOf(a.ref, id, a.d)) : [], own = able.filter((id) => mine.includes(id)), id = rng.pick(own.length && rng.chance(.7) ? own : able.length ? able : [null]), s = id && skillOf(a.d, id), tgt = s?.target === 'dead' ? B.allies.findIndex((x) => !alive(x)) : s?.other ? B.allies.findIndex((x) => x !== a && alive(x)) : s?.target === 'ally' ? a.i : 0;
+        const able = a.side === 'a' ? usableSkills(a.ref, a.d).filter((id) => a.ref.tp >= costOf(a.ref, id, a.d)) : [], own = able.filter((id) => mine.includes(id)), id = rng.chance(.25) ? null : rng.pick(own.length && rng.chance(.7) ? own : able.length ? able : [null]), s = id && skillOf(a.d, id), tgt = s?.target === 'dead' ? B.allies.findIndex((x) => !alive(x)) : s?.other ? B.allies.findIndex((x) => x !== a && alive(x)) : s?.target === 'ally' ? a.i : 0;
         ev = takeTurn(B, a.side === 'f' ? null : rng.chance(.1) ? { type: 'item', id: 'potion', target: a.i } : rng.chance(.08) ? { type: 'guard' } : id && tgt >= 0 ? { type: 'skill', id, target: tgt } : { type: 'attack', target: 0 }, rng, bag);
       }
       for (const e of ev) { assert.ok(!('val' in e) || Number.isFinite(e.val), `${key} ${JSON.stringify(e)}`); for (const k of [e.gear, e.slain].flat()) if (k) { assert.ok(ARCANA[k], `${key} ${k}`); seen.add(k); } if (e.gear) assert.ok([e.gear].flat().every(Boolean), key); } for (const x of B.allies) assert.ok(x.ref.hp >= 0 && x.ref.hp <= x.d.hp && x.ref.tp >= 0 && x.ref.tp <= x.d.tp, key);

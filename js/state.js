@@ -11,7 +11,7 @@ export const PARTY_MAX = 4, ROSTER_MAX = 30, STASH_MAX = 200;
 
 export function newGame() {
   return {
-    v: 1, gearV: 2, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, seenShop: {},
+    v: 1, gearV: 2, mapV: 2, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, seenShop: {},
     quests: {}, kills: {}, flags: {}, floors: {}, depth: 1, run: null, last: {},
   };
 }
@@ -25,7 +25,19 @@ export function migrate(g) {
   }
   g.depth ||= g.flags.stairs ? 2 : 1; // 発見済みの階段の先から出発できる
   if (g.run) { g.run.past ||= {}; g.run.here ??= g.run.steps; }
+  if ((g.mapV || 1) < 2) deepen(g);
   return migrateGear(g);
+}
+/** 5階までの版で保存した進行状況を、25階の版に移す。以前の2〜5階の地図は、各領域に移設した階の記録として引き継ぐ。到達した階の番号は変わらない */
+const MOVED = { 2: 6, 3: 11, 4: 16, 5: 25 };
+function deepen(g) {
+  g.mapV = 2; const old = g.floors, { run } = g, deep = (g.depth || 1) > 1; g.floors = old[1] ? { 1: old[1] } : {};
+  for (const n in MOVED) { if (old[n]) g.floors[MOVED[n]] = old[n]; if (g.flags[`stairs${n}`]) g.flags[`stairs${MOVED[n]}`] = 1; }
+  for (const n in MOVED) if (!Object.values(MOVED).includes(+n)) delete g.flags[`stairs${n}`];
+  if (run) { // 1階の探索は、そのまま再開できる。2階以降の探索は、獲得品を保持したまま終了する
+    run.past = {}; for (const k of ['opened', 'used']) run[k] = Object.fromEntries(Object.entries(run[k] || {}).filter(([at]) => !at.includes(':'))); if (run.floor > 1) g.run = null;
+  }
+  if (deep) g.flags.news25 = run && !g.run ? 2 : 1; // 初回の再開時に表示する案内。2=探索を終了した場合
 }
 const blank = () => ({ seen: {}, walked: {}, open: {}, lit: {}, beaten: {}, taken: {} });
 /** 階ごとの記録。seen=地図、walked=歩いた場所、open=開いた扉と抜け道、lit=灯籠、beaten=倒した番人と主、taken=特別な宝箱 */
@@ -98,9 +110,8 @@ export function innBill(g) {
 /** 宿泊する。支払える範囲で治療したうえで、全員を回復する。宿泊費が不足している場合は false */
 export function stayInn(g) { const b = innBill(g); if (g.gold < b.base) return false; g.gold -= b.pay; for (const c of b.able) c.hp = 1; g.roster.forEach(restore); g.day++; return true; }
 
-/** 階で入手できる装備の水準 */
-const gradeOf = (floor) => FLOORS[floor].gear ?? FLOORS[floor].level;
-const jobsOf = (g) => party(g).map((c) => c.job);
+/** 編成中の職業 */
+export const jobsOf = (g) => party(g).map((c) => c.job);
 
 /* ---- 依頼 ---- */
 export function questProgress(g, id) {
@@ -112,7 +123,7 @@ export function questProgress(g, id) {
   return g.flags[q.flag] ? 1 : 0;
 }
 /** 掲示板に並ぶ依頼。到達した階に応じて増える */
-export const openQuests = (g) => Object.keys(QUESTS).filter((id) => (QUESTS[id].floor || 1) <= g.depth);
+export const openQuests = (g) => Object.keys(QUESTS).filter((id) => (QUESTS[id].floor || 1) <= g.depth || g.quests[id]);
 export function acceptQuest(g, id) { if (!g.quests[id]) g.quests[id] = { state: 'active', base: QUESTS[id].kind === 'kill' ? g.kills[QUESTS[id].enemy] || 0 : 0 }; }
 export function reportQuest(g, id, rng) {
   const q = QUESTS[id], s = g.quests[id];
@@ -121,16 +132,16 @@ export function reportQuest(g, id, rng) {
   s.state = 'done'; g.gold += q.gold;
   for (const k in q.items || {}) g.bag[k] = (g.bag[k] || 0) + q.items[k];
   let gear = null;
-  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: gradeOf(q.floor || 1) + 1, minRarity: q.gear, jobs: jobsOf(g) }); g.gear.push(gear); }
+  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: (q.floor || 1) + 1, minRarity: q.gear, jobs: jobsOf(g) }); g.gear.push(gear); }
   return { gold: q.gold, items: q.items || {}, gear };
 }
 
 /* ---- 探索 ---- */
-const rooms = {};
-/** 踏破率。立ち入ることのできる床のうち、歩いた場所の割合 */
+const rooms = {}, ROOM = /[.,*↑→↓←1-9]/;
+/** 踏破率。立ち入ることのできる床のうち、歩いた場所の割合。滑る床と崩れる床は、すべてを歩くことが難しいため、対象外とする */
 export function mapRate(g, floor = 1) {
-  const all = (rooms[floor] ||= FLOORS[floor].map.join('').replace(/[^.,*↑→↓←1-9]/g, '').length);
-  return Math.min(100, Math.floor(Object.keys(g.floors[floor]?.walked || {}).length / all * 100));
+  const { map } = FLOORS[floor], all = (rooms[floor] ||= [...map.join('')].filter((c) => ROOM.test(c)).length);
+  return Math.min(100, Math.floor(Object.keys(g.floors[floor]?.walked || {}).filter((k) => { const [x, y] = k.split(','); return ROOM.test(map[y]?.[x]); }).length / all * 100));
 }
 const spawn = (n) => FLOORS[n].foes.map((x) => ({ enemy: x.enemy, at: x.at || 0, alive: true }));
 /** 探索を開始する。floor は出発する階 */
@@ -138,9 +149,9 @@ export function startRun(g, floor = 1) {
   g.run = { floor, ...FLOORS[floor].start, steps: 0, here: 0, danger: 0, foes: spawn(floor), past: {}, opened: {}, used: {}, loot: { gold: 0, mats: {}, bag: {}, gear: [] } };
   g.depth = Math.max(g.depth || 1, floor);
 }
-/** 階段で別の階へ移る。探索の獲得品と、各階の強敵の状態は引き継ぐ。初めて到達した階の場合は true を返す */
-export function moveFloor(g, n) {
-  const r = g.run, up = n < r.floor; r.past[r.floor] = r.foes; Object.assign(r, { floor: n, ...FLOORS[n][up ? 'back' : 'start'], here: 0, danger: 0, foes: r.past[n] || spawn(n) });
+/** 階段で別の階へ移る。探索の獲得品と、各階の強敵の状態は引き継ぐ。at は、床が崩れて落ちた場合の到着位置 {x, y, dir}。初めて到達した階の場合は true を返す */
+export function moveFloor(g, n, at) {
+  const r = g.run, up = n < r.floor; r.past[r.floor] = r.foes; Object.assign(r, { floor: n, ...(at || FLOORS[n][up ? 'back' : 'start']), here: 0, danger: 0, foes: r.past[n] || spawn(n) });
   const first = n > g.depth; g.depth = Math.max(g.depth, n); return first;
 }
 export function gainLoot(g, l) {
@@ -170,13 +181,13 @@ export const luckOf = (g) => total(party(g).map((c) => derive(c)), 'mf') + (scen
 /** 勝利時の報酬 */
 export function battleRewards(g, B, rng) {
   const P = party(g), live = P.filter((c) => c.hp > 0), all = P.map((c) => derive(c)), sum = (k) => total(all, k), jobs = jobsOf(g);
-  const level = gradeOf(g.run.floor), parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, bag: {}, gear: [], ups: [] }, luck = luckOf(g);
+  const { floor } = g.run, parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, bag: {}, gear: [], ups: [] }, luck = luckOf(g);
   for (const f of B.foes) {
     const e = f.e; out.exp += e.exp; out.gold += Math.round(e.gold * rng.range(.8, 1.2)); g.kills[f.id] = (g.kills[f.id] || 0) + 1;
     for (const [m, p] of e.mats) if (rng.chance(p * parts)) out.mats[m] = (out.mats[m] || 0) + 1;
-    if (rng.chance(e.boss ? .6 : .05)) { const k = findItem(rng, level); out.bag[k] = (out.bag[k] || 0) + 1; }
-    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: e.drop.level || level + 1, minRarity: e.drop.rarity, luck, unique: e.drop.unique, from: f.id, jobs }));
-    else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level, luck, unique: .015, from: f.id, jobs }));
+    if (rng.chance(e.boss ? .6 : .05)) { const k = findItem(rng, floor); out.bag[k] = (out.bag[k] || 0) + 1; }
+    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: floor + (e.lord ? 2 : 1), minRarity: e.drop.rarity, luck, unique: e.drop.unique, from: f.id, jobs }));
+    else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level: floor, luck, unique: .015, from: f.id, jobs }));
   }
   out.gold = Math.round(out.gold * (1 + sum('goldp') / 100)); gainLoot(g, out);
   for (const c of live) {

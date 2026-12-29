@@ -23,8 +23,8 @@ def note(id, size, marks):
     """js/enemies.js に登録済みの敵であれば、size、head、mouth を書き換える。未登録の場合は値を表示する"""
     m = {k: [round(v) for v in marks[k]] for k in marks}; txt = f"size: {size}" + ''.join(f", {k}: {m[k]}" for k in ('head', 'mouth') if k in m); path = f'{ROOT}/js/enemies.js'
     with open(path, 'r+') as f:
-        fcntl.flock(f, fcntl.LOCK_EX); s = f.read(); r = re.compile(r"(\n  %s: \{.*?)size: \d+(, head: \[[^\]]*\])?(, mouth: \[[^\]]*\])?" % id, re.S); n = r.sub(lambda q: q[1] + txt, s, 1)
-        if r.search(s) and s[:s.index(f'\n  {id}: {{')].count('export const') == n[:n.index(f'\n  {id}: {{')].count('export const'): f.seek(0); f.truncate(); f.write(n)
+        fcntl.flock(f, fcntl.LOCK_EX); s = f.read(); e = re.search(r"\n  %s: \{\s*name: [^\n]*" % id, s); line = e and re.sub(r"art: '\w+'(, hue: -?\d+)?|size: \d+(, head: \[[^\]]*\])?(, mouth: \[[^\]]*\])?", txt, e[0], count=1) # art は、代用していた絵の指定
+        if e and txt in line: f.seek(0); f.truncate(); f.write(s.replace(e[0], line))
         else: print(f"  js/enemies.js に追加してください: {txt}")
     rest = {k: v for k, v in m.items() if k not in ('head', 'mouth')}; rest and print(f"  {rest}")
 def load():

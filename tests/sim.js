@@ -1,21 +1,21 @@
-// 難易度の確認用（自動検査の対象外）。簡易な判断で、地下1階から5階の主までを通しで進め、各階の到達レベル、全滅の回数、強敵の勝率を集計する。
-// 使用方法: node tests/sim.js [試行回数] [踏破の割合（1=すべての床を探索、.6=寄り道が少ない場合）]
+// 難易度の確認用（自動検査の対象外）。簡易な判断で、地下1階から最下層の主までを通しで進め、各階の到達レベル、全滅の回数、強敵の勝率を集計する。
+// 使用方法: node tests/sim.js [試行回数] [踏破の割合（1=すべての床を探索、.6=寄り道が少ない場合）] [何階まで進めるか]
 import { makeBattle, alive, skillCost } from '../js/battle.js';
 import { round } from './round.js';
 import * as S from '../js/state.js';
-import { SKILLS, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS, SLOTS } from '../js/data.js';
+import { SKILLS, DEEPEST, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS, SLOTS } from '../js/data.js';
 import { derive, learn, restore } from '../js/chars.js';
 import { skillOf } from '../js/powers.js';
-import { pickGroup } from '../js/dungeon.js';
+import { GATHER, pickGroup } from '../js/dungeon.js';
 import { rollGear, canEquip, sellPrice, plainGear } from '../js/items.js';
 import { makeRng } from '../js/rng.js';
 
 /* ---- 育成。[スキル, 目標のレベル] の順に習得する ---- */
 const PLAN = {
-  swordsman: [['power', 2], ['flame', 1], ['blade', 2], ['twinslash', 2], ['whirl', 1], ['power', 5], ['blade', 5], ['vital', 2], ['guardbreak', 2], ['charge', 1], ['deathblow', 5], ['whirl', 3], ['vital', 5], ['flame', 3], ['charge', 3], ['chase', 5]],
-  guard: [['taunt', 1], ['smash', 1], ['armor', 3], ['cover', 3], ['armor', 5], ['endure', 1], ['ward', 2], ['cover', 5], ['spellward', 5], ['prayer', 2], ['oath', 5], ['stamina', 5], ['resolve', 3]],
-  mage: [['fire', 1], ['volt', 1], ['ice', 1], ['calm', 1], ['lore', 2], ['fire', 2], ['firestorm', 2], ['volt', 2], ['icelance', 1], ['lore', 5], ['kindling', 2], ['explosion', 2], ['pyre', 5], ['chain', 2], ['calm', 3], ['firestorm', 5], ['ice', 3]],
-  healer: [['heal', 3], ['healall', 1], ['revive', 1], ['care', 2], ['healall', 3], ['cheer', 1], ['mind', 3], ['purify', 1], ['grace', 5], ['healall', 5], ['care', 5], ['cheer', 3], ['revive', 2], ['mind', 5]],
+  swordsman: [['power', 2], ['flame', 1], ['blade', 2], ['twinslash', 2], ['whirl', 1], ['power', 5], ['blade', 5], ['vital', 2], ['guardbreak', 2], ['charge', 2], ['deathblow', 2], ['cleave', 5], ['whirl', 2], ['heaven', 3], ['deathblow', 5], ['vital', 5], ['rend', 2], ['bossbane', 5], ['voidblade', 3], ['zeal', 5], ['chase', 5], ['footwork', 3], ['parry', 3]],
+  guard: [['taunt', 1], ['smash', 1], ['armor', 3], ['cover', 3], ['armor', 5], ['endure', 1], ['ward', 2], ['cover', 5], ['spellward', 5], ['prayer', 2], ['oath', 5], ['fortress', 3], ['stamina', 5], ['sanctuary', 3], ['bastion', 5], ['resolve', 3], ['sturdy', 5], ['flashshield', 2], ['purelight', 2], ['yggward', 3]],
+  mage: [['fire', 1], ['volt', 1], ['ice', 1], ['calm', 1], ['lore', 2], ['fire', 2], ['firestorm', 2], ['volt', 2], ['icelance', 1], ['lore', 5], ['kindling', 2], ['explosion', 2], ['pyre', 5], ['chain', 2], ['calm', 3], ['meteorfire', 3], ['sun', 3], ['explosion', 5], ['manafont', 3], ['meteorfire', 5], ['embersoul', 2], ['burnlore', 2], ['supernova', 3], ['insight', 5], ['calm', 5], ['chain', 5]],
+  healer: [['heal', 3], ['healall', 1], ['revive', 1], ['care', 2], ['healall', 3], ['cheer', 1], ['mind', 3], ['purify', 2], ['grace', 5], ['rain', 3], ['healall', 5], ['care', 5], ['miracle', 3], ['cheer', 3], ['rain', 5], ['mind', 5], ['revive', 2], ['antibody', 3], ['judgment', 2], ['bloomveil', 2], ['genesis', 3], ['cheer', 5]],
 };
 export function spend(c) { for (const [k, n] of PLAN[c.job]) while (c.sp && (c.skills[k] || 0) < n && learn(c, k)); }
 const score = (c) => { const d = derive(c), main = c.job === 'swordsman' ? d.atk * 2.4 : c.job === 'guard' ? d.atk * .7 : d.mat * 2.2; return main + d.def * 1.7 + d.mdf * 1.4 + d.hp * .4 + d.tp * .4 + d.agi * .4 + d.crit + Object.values(d.fx).reduce((s, v) => s + Math.min(20, +v || 0) * .5, 0) + Object.keys(d.alter).length * 4; };
@@ -28,16 +28,17 @@ export function dress(g) {
 }
 
 /* ---- 戦闘の判断 ---- */
+const HEAL = ['potion4', 'potion3', 'potion2', 'potion'];
 export function choose(B, a, bag) {
   const foes = B.foes.filter(alive), boss = foes.some((f) => f.e.boss), d = a.d, tp = a.ref.tp, rich = boss || tp > d.tp * .45 || foes.length > 1;
   const can = (id) => a.ref.skills[id] && tp >= skillCost(SKILLS[id], a.ref.skills[id]), low = B.allies.filter(alive).sort((x, y) => x.ref.hp / x.d.hp - y.ref.hp / y.d.hp), hurt = low.filter((x) => x.ref.hp < x.d.hp * .6), dead = B.allies.find((x) => !alive(x)), sk = (id, target) => ({ type: 'skill', id, target }), item = (id, target) => ({ type: 'item', id, target });
   if (foes.some((f) => f.plan && ENEMY_ACTS[f.plan].target === 'all') && !(a.ref.job === 'guard' && can('cover')) && !(a.ref.job === 'healer' && hurt.length > 1)) return { type: 'guard' }; // 大技の予告を受けて、守りを固める
   if (a.ref.job === 'healer') {
     if (dead && can('revive')) return sk('revive', dead.i); if (dead && boss && bag.salts > 0) return item('salts', dead.i);
-    if (hurt.length > 1 && can('healall')) return sk('healall'); if (hurt.length && can('heal')) return sk('heal', low[0].i); if (boss && bag.tonic > 0) { const dry = B.allies.filter(alive).filter((x) => x.ref.tp < x.d.tp * .15 && x.ref.job !== 'swordsman')[0]; if (dry) return item('tonic', dry.i); }
-    if (hurt.length) for (const id of ['potion2', 'potion']) if (bag[id] > 0) return item(id, low[0].i); if (boss && can('cheer') && !a.buff.might) return sk('cheer');
+    for (const id of ['miracle', 'rain', 'healall']) if (hurt.length > (id === 'miracle' ? 2 : 1) && can(id) && (id !== 'miracle' || low.filter((x) => x.ref.hp < x.d.hp * .4).length > 1)) return sk(id); if (hurt.length && can('heal')) return sk('heal', low[0].i); const tonic = ['tonic2', 'tonic'].find((k) => bag[k] > 0); if (boss && tonic) { const dry = B.allies.filter(alive).filter((x) => x.ref.tp < x.d.tp * .15 && x.ref.job !== 'swordsman')[0]; if (dry) return item(tonic, dry.i); }
+    if (hurt.length) for (const id of HEAL) if (bag[id] > 0) return item(id, low[0].i); if (boss && can('cheer') && !a.buff.might) return sk('cheer');
   }
-  if (a.ref.job !== 'healer' && boss && low[0].ref.hp < low[0].d.hp * .3 && bag.potion2 > 0 && a.ref.job === 'guard') return item('potion2', low[0].i);
+  if (a.ref.job !== 'healer' && boss && low[0].ref.hp < low[0].d.hp * .3 && HEAL.some((k) => bag[k] > 0) && a.ref.job === 'guard') return item(HEAL.find((k) => bag[k] > 0), low[0].i);
   if (a.ref.job === 'guard') { const big = foes.some((f) => f.plan); if (boss && (big || B.turn % 3 === 0) && can('cover')) return sk('cover'); if (boss && !a.taunt && !big && can('taunt')) return sk('taunt'); }
   let best = null, top = 0; const est = (f, p, elem, magic, crit = 0) => Math.max(3, (magic ? d.mat : d.atk) * .95 - (magic ? f.e.mdf : f.e.def) * .5) * p * (f.e.mod[elem] ?? 1) * (1 + (d.fx[`p${elem}`] || 0) / 100 + crit);
   for (const f of foes) { const v = Math.min(f.hp, est(f, 1, a.ref.job === 'guard' ? 'bash' : 'cut')); if (v > top) { top = v; best = { type: 'attack', target: f.i }; } }
@@ -55,22 +56,26 @@ function prepare(g, rng) {
   for (const c of S.party(g)) for (const slot of Object.keys(SLOTS)) { // 所持金の範囲で、店の品のうち評価の高いものを購入する
     const was = c.equip[slot], base = score(c); let best = null, top = base * 1.02; for (const id of S.shopGear(g)) { const e = GEAR[id]; if (e.slot !== slot || e.price > g.gold * .5 || !canEquip(c.job, { base: id })) continue; c.equip[slot] = plainGear(id, 0); const v = score(c); if (v > top) { top = v; best = id; } } c.equip[slot] = was; if (best && S.buyGear(g, best)) S.equip(g, c, slot, g.gear.at(-1).uid);
   }
-  dress(g); for (const [id, n] of [['potion', 4], ['bell', 1], ['potion2', 5], ['salts', 2], ['tonic', 3]]) if (S.unlocked(g, ITEMS[id])) while ((g.bag[id] || 0) < n && g.gold > ITEMS[id].price * 3) S.buyItem(g, id);
+  dress(g); for (const [id, n] of [['potion', 4], ['bell', 1], ['potion2', 5], ['potion3', 5], ['potion4', 5], ['salts', 2], ['tonic', 3], ['tonic2', 3]]) if (S.unlocked(g, ITEMS[id])) while ((g.bag[id] || 0) < n && g.gold > ITEMS[id].price * 3) S.buyItem(g, id);
   for (const c of S.party(g)) { spend(c); restore(c); }
 }
+const troopOf = (id) => [id, ...(ENEMIES[id].suite || [])];
 /** 現在の隊が、万全の状態で強敵に挑んだ場合の勝率 */
-export function odds(g, id, n = 24) { let w = 0, t = 0; for (let k = 0; k < n; k++) { const P = structuredClone(S.party(g)); P.forEach(restore); const B = fight(P, [id], makeRng(k * 77 + 5), { ...g.bag }); if (B.over === 'win') { w++; t += B.turn; } } return [w / n, t / (w || 1)]; }
+export function odds(g, id, n = 24) { let w = 0, t = 0; for (let k = 0; k < n; k++) { const P = structuredClone(S.party(g)); P.forEach(restore); const B = fight(P, troopOf(id), makeRng(k * 77 + 5), { ...g.bag }); if (B.over === 'win') { w++; t += B.turn; } } return [w / n, t / (w || 1)]; }
 
-export function campaign(seed, rate = 1, log = () => {}) {
+export function campaign(seed, rate = 1, last = DEEPEST, log = () => {}) {
   const rng = makeRng(seed), g = S.newGame(), out = []; for (const [n, j] of [['剣', 'swordsman'], ['盾', 'guard'], ['術', 'mage'], ['薬', 'healer']]) S.addChar(g, n, j, 0); prepare(g, rng);
-  for (const n of Object.keys(FLOORS).map(Number)) {
-    const f = FLOORS[n], text = f.map.join(''), cells = text.replace(/[^.,*1-9]/g, '').length, chests = (text.match(/c/g) || []).length, need = cells * 2.1 * rate, strong = [f.guard, ...new Set(f.foes.map((x) => x.enemy)), f.boss].filter(Boolean);
+  for (const n of Object.keys(FLOORS).map(Number).filter((k) => k <= last)) {
+    const f = FLOORS[n], text = f.map.join(''), cells = text.replace(/[^.,*1-9]/g, '').length, chests = (text.match(/c/g) || []).length, picks = Object.keys(GATHER).flatMap((k) => Array(text.split(k).length - 1).fill(GATHER[k].list[0][0])), need = cells * 2.1 * rate, strong = [f.guard, ...new Set(f.foes.map((x) => x.enemy)), f.boss].filter(Boolean);
     let done = 0, sorties = 0, wipes = 0, fights = 0, got = 0; const row = { floor: n, from: lvOf(g), bosses: {} };
     const sortie = (goal) => { // 1回の探索。消耗したら、鈴で町へ戻る
       sorties++; S.startRun(g, n); g.run.steps = g.run.here = 0; if (n === 1) g.run.y = f.start.y; let left = Math.min(done, cells) * .25, spring = text.includes('f'); let step = 0;
       for (;;) {
         const go = rng.int(9, 13); step += go; g.run.steps += go; g.run.here += go; if (step > 25) g.run.y = 5; if (left > 0) left -= go; else done += go;
-        while (got < chests && done / need > (got + 1) / (chests + 1)) { got++; if (rng.chance(.72)) S.gainLoot(g, { gear: [rollGear(rng, S.nextUid(g), { level: f.gear ?? f.level, minRarity: rng.chance(.7) ? 1 : 0, unique: .03, from: 'chest', jobs: S.party(g).map((c) => c.job) })] }); S.gainLoot(g, { gold: Math.round(rng.int(20, 60) * (.5 + f.level * .5)), bag: { potion2: 1 }, mats: { herb: 2, ...(n === 2 ? { lotus: 1 } : n === 4 ? { moonstone: 1 } : {}) } }); }
+        while (got < chests && done / need > (got + 1) / (chests + 1)) { // 宝箱と採取
+          got++; if (rng.chance(.72)) S.gainLoot(g, { gear: [rollGear(rng, S.nextUid(g), { level: n, minRarity: rng.chance(.7) ? 1 : 0, unique: .03, from: 'chest', jobs: S.jobsOf(g) })] }); S.gainLoot(g, { gold: Math.round(rng.int(20, 60) * (.8 + f.level * .22 + f.level * f.level * .012)), bag: { potion2: 1 } });
+          for (let k = 0; k < Math.ceil(picks.length / chests); k++) S.gainLoot(g, { mats: { [rng.pick(picks)]: 2 } });
+        }
         const P = S.party(g), B = fight(P, pickGroup(g, rng), rng, g.bag); fights++;
         if (B.over !== 'win') { wipes++; S.loseRun(g); prepare(g, rng); return; }
         S.battleRewards(g, B, rng); P.forEach(spend); const live = P.filter((c) => c.hp > 0), weak = live.some((c) => c.hp < derive(c).hp * .45), h = P[3], hd = derive(h);
@@ -83,7 +88,7 @@ export function campaign(seed, rate = 1, log = () => {}) {
     while (done < need) sortie(need); row.to = lvOf(g);
     for (const id of strong) { // 強敵。勝率が5割に満たない場合は、その階で鍛えてから挑む
       const o = odds(g, id), first = { lv: lvOf(g), rate: o[0], turns: o[1] }; let p = o[0], extra = 0; while (p < .5 && extra < 40) { sortie(done + 60); extra++; p = odds(g, id, 16)[0]; }
-      row.bosses[id] = { ...first, at: lvOf(g), extra }; S.startRun(g, n); for (let k = 0; k < 9; k++) { const P = S.party(g), B = fight(P, [id], rng, g.bag); if (B.over === 'win') { S.battleRewards(g, B, rng); break; } for (const c of P) { c.hp = 1; restore(c); } } S.endRun(g); prepare(g, rng);
+      row.bosses[id] = { ...first, at: lvOf(g), extra }; S.startRun(g, n); for (let k = 0; k < 9; k++) { const P = S.party(g), B = fight(P, troopOf(id), rng, g.bag); if (B.over === 'win') { S.battleRewards(g, B, rng); break; } for (const c of P) { c.hp = 1; restore(c); } } S.endRun(g); prepare(g, rng);
     }
     Object.assign(row, { sorties, wipes, fights, gold: g.gold, leave: lvOf(g) }); out.push(row); log(row, g);
   }
@@ -91,11 +96,11 @@ export function campaign(seed, rate = 1, log = () => {}) {
 }
 
 if (process.argv[1]?.endsWith('sim.js')) {
-  const N = +process.argv[2] || 6, rate = +process.argv[3] || 1, runs = []; for (let s = 1; s <= N; s++) runs.push(campaign(s, rate).out);
+  const N = +process.argv[2] || 6, rate = +process.argv[3] || 1, runs = []; for (let s = 1; s <= N; s++) runs.push(campaign(s, rate, +process.argv[4] || DEEPEST).out);
   const avg = (fn) => runs.reduce((t, r) => t + fn(r), 0) / N, f1 = (v) => v.toFixed(1);
   console.log(`試行 ${N}回、踏破の割合 ${rate}`);
   for (let i = 0; i < runs[0].length; i++) {
-    console.log(`地下${i + 1}階: 到達 Lv${f1(avg((r) => r[i].from))} → 探索後 Lv${f1(avg((r) => r[i].to))}　探索 ${f1(avg((r) => r[i].sorties))}回　戦闘 ${f1(avg((r) => r[i].fights))}回　全滅 ${f1(avg((r) => r[i].wipes))}回　所持金 ${Math.round(avg((r) => r[i].gold))}G`);
+    console.log(`地下${i + 1}階: 到達 Lv${f1(avg((r) => r[i].from))}（目安 ${FLOORS[i + 1].level}） → 探索後 Lv${f1(avg((r) => r[i].to))}　探索 ${f1(avg((r) => r[i].sorties))}回　戦闘 ${f1(avg((r) => r[i].fights))}回　全滅 ${f1(avg((r) => r[i].wipes))}回　所持金 ${Math.round(avg((r) => r[i].gold))}G`);
     for (const id in runs[0][i].bosses) { const b = (k) => avg((r) => r[i].bosses[id][k]); console.log(`　　${ENEMIES[id].name}: 初回の勝率 ${Math.round(b('rate') * 100)}%（Lv${f1(b('lv'))}、${f1(b('turns'))}ターン）　追加の鍛錬 ${f1(b('extra'))}回 → 挑戦時 Lv${f1(b('at'))}`); }
   }
 }

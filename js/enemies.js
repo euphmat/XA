@@ -1,129 +1,215 @@
-// 敵の定義。能力、行動、段階の変化、戦利品
+// 敵の定義。能力、行動、段階の変化、戦利品。技の定義は foe-acts.js
 //
-// 絵は assets/foes/＜id＞.png（tools/art/model/foe.py が出力）。size は枠の一辺（基準の画素。通常の敵 60、強敵 108、階層の主 160 が目安）、head は枠の左上から見た頭の中心、mouth は技の起点（省略時は head）。mod は属性ごとの倍率（1 より大きい=弱点、小さい=耐性）
-// acts は [行動, 選ばれやすさ]。mats は [素材, 入手率]。drop は必ず落とす装備の条件（level を省くと、階の番号+1）
-// boss は強敵とボス、lord は階層の主、hold は逃走できない敵
-// phases は、HPの割合が at 以下になった際の変化。{ at, say（表示する文）, acts（以後の行動）, mods（永続の強化） }
+// 能力値は「レベルごとの基準値（BASE）× 区分の倍率（RANK）× 敵ごとの比率（r）」で求める。難易度の全体の調整は BASE と RANK、敵ごとの個性は r で行う。
+// lv: 基準とするレベル（出現する階の到達レベルが目安）　r: [HP, 攻撃力, 術攻撃力, 防御力, 術防御力, 速] の比率　race: 種族（装備の特効の対象）
+// 絵は assets/foes/＜id＞.png（tools/art/model/foe.py が出力）。size は枠の一辺（基準の画素。通常の敵 60、FOE 108、領域の主 160 が目安）、head は枠の左上から見た頭の中心、mouth は技の起点（省略時は head）
+// mod は属性ごとの倍率（1 より大きい=弱点、小さい=耐性）。acts は [行動, 選ばれやすさ]。loot は落とす素材（通常の敵は55%、FOEとボスは必ず）
+// boss は FOE とボス、lord は領域の主、hold は逃走できない敵、suite は主に付き従う敵、rise は倒れた後に一度だけ復活する際の、HPの割合と文
+// phases は、HPの割合が at 以下になった際の変化。{ at, say（表示する文）, acts（以後の行動）, mods（永続の強化）, mod（属性の倍率の変更） }
+import { ENEMY_ACTS } from './foe-acts.js';
 
-import { FOE_MOD } from './elements.js';
+export { ENEMY_ACTS };
+
+/** レベルごとの基準値。[レベル, HP, 攻撃力, 防御力, 術防御力, 速, 経験値, 所持金]。間のレベルは、前後の値から求める */
+const BASE = [
+  [1, 66, 23, 8, 7, 10, 14, 9], [6, 182, 46, 18, 15, 14, 29, 20], [9, 285, 60, 25, 21, 17, 43, 30], [12, 360, 74, 32, 27, 19, 55, 40], [15, 515, 87, 39, 33, 21, 67, 50], [19, 545, 106, 47, 40, 24, 90, 62],
+  [26, 950, 144, 62, 54, 28, 113, 84], [31, 1720, 168, 73, 63, 31, 132, 100], [36, 2570, 210, 84, 73, 34, 167, 116], [42, 3320, 260, 97, 84, 38, 205, 135], [52, 5850, 340, 119, 102, 44, 285, 165], [60, 7420, 385, 137, 117, 49, 340, 190], [70, 8820, 445, 159, 137, 55, 435, 220],
+];
+/** 区分ごとの倍率。項目の並びは BASE と同じ */
+const RANK = { normal: [1, 1, 1, 1, 1, 1, 1], foe: [11.5, 1.5, 1.35, 1.25, 1, 20, 34], lord: [19, 1.3, 1.5, 1.35, 1, 62, 92], warden: [10, 1.15, 1.35, 1.1, 1, 7.5, 13] };
+export const baseAt = (lv) => { const k = Math.max(1, BASE.findIndex((b) => b[0] >= lv)), a = BASE[k - 1], b = BASE[k], p = (lv - a[0]) / (b[0] - a[0]); return a.slice(1).map((v, i) => v + (b[i + 1] - v) * p); };
 
 export const ENEMIES = {
-  /* ---- 地下1階　翠の回廊 ---- */
-  wolf: { name: '苔狼', size: 54, head: [40, 20], hp: 66, atk: 22, def: 8, mat: 5, mdf: 6, agi: 13, exp: 15, gold: 9, mod: { fire: 1.5 }, acts: [['bite', 3], ['twin', 1]], mats: [['fang', .5], ['mossfur', .3]] },
-  beetle: { name: '翡翠甲虫', size: 52, head: [38, 34], mouth: [43, 24], hp: 80, atk: 23, def: 15, mat: 5, mdf: 6, agi: 5, exp: 17, gold: 12, mod: { cut: .7, bash: 1.4, ice: 1.4 }, acts: [['horn', 3], ['harden', 1]], mats: [['shell', .55]] },
-  mask: { name: '苔むした石面', size: 52, head: [29, 24], float: true, hp: 72, atk: 18, def: 15, mat: 21, mdf: 10, agi: 7, exp: 19, gold: 14, mod: { cut: .75, bash: 1.4, volt: 1.5 }, acts: [['pebble', 3], ['gaze', 1]], mats: [['shard', .55]] },
-  moth: { name: '燐粉蝶', size: 60, head: [32, 27], float: true, hp: 50, atk: 19, def: 5, mat: 19, mdf: 10, agi: 16, exp: 15, gold: 10, mod: { fire: 1.5, volt: 1.2 }, acts: [['flap', 2], ['powder', 1]], mats: [['dust', .55]] },
-  guardian: { name: '古の仮面', hold: true, size: 72, head: [40, 33], float: true, boss: true, hp: 1250, atk: 38, def: 19, mat: 35, mdf: 13, agi: 10, exp: 150, gold: 200, mod: { cut: .85, bash: 1.25, volt: 1.4 }, stun: .4, acts: [['pebble', 2], ['gaze', 1], ['ray', 2], ['crush', 2]], mats: [['shard', 1], ['relic', 1]], drop: { rarity: 2, unique: .3 } },
-  stag: { name: '樹冠の大鹿', size: 112, head: [70, 49], boss: true, hp: 1900, atk: 56, def: 26, mat: 36, mdf: 16, agi: 14, exp: 340, gold: 350, mod: { fire: 1.4, ice: .8 }, stun: .3, acts: [['gore', 3], ['stomp', 2], ['bloom', 1]], mats: [['antler', 1]], drop: { rarity: 2, unique: .45 } },
-
-  /* ---- 地下2階　霧雨の水郷 ---- */
-  frog: { name: '水蛙', size: 58, head: [35, 32], mouth: [40, 34], hp: 195, atk: 34, def: 14, mat: 26, mdf: 14, agi: 13, exp: 34, gold: 18, mod: { volt: 1.5, ice: 1.2, fire: .8 }, acts: [['tongue', 3], ['mudspit', 2]], mats: [['frogskin', .55]] },
-  jelly: { name: '浮き海月', size: 56, head: [32, 16], mouth: [31, 24], float: true, hp: 166, atk: 22, def: 10, mat: 34, mdf: 24, agi: 10, exp: 36, gold: 20, mod: { cut: 1.3, bash: .6, volt: 1.3 }, acts: [['tentacle', 3], ['foam', 1]], mats: [['jelly', .55]] },
-  dragonfly: { name: '大蜻蛉', size: 62, head: [45, 32], float: true, hp: 150, atk: 37, def: 11, mat: 20, mdf: 13, agi: 24, exp: 34, gold: 18, mod: { ice: 1.5, bash: 1.2 }, acts: [['dive', 3], ['circle', 1]], mats: [['wing', .55]] },
-  croc: { name: '霧纏いの大鰐', size: 108, head: [74, 77], mouth: [86, 80], boss: true, hp: 3300, atk: 72, def: 38, mat: 44, mdf: 24, agi: 13, exp: 760, gold: 620, mod: { volt: 1.4, bash: .75, fire: .9 }, stun: .3, acts: [['devour', 3], ['tailsweep', 2], ['submerge', 1]], phases: [{ at: .5, say: '大鰐が、霧の中で牙を剥きました。', acts: [['devour', 3], ['tailsweep', 2], ['submerge', 2]], mods: { haste: 1.25 } }], mats: [['mistscale', 1]], drop: { rarity: 2, unique: .45 } },
-
-  /* ---- 地下3階　朽葉の根窟 ---- */
-  pitcher: { name: '蜜壺草', size: 60, head: [36, 37], mouth: [33, 25], hp: 300, atk: 46, def: 20, mat: 44, mdf: 24, agi: 10, exp: 40, gold: 28, mod: { fire: 1.5, cut: 1.2, volt: .8 }, acts: [['dissolve', 2], ['vine', 3]], mats: [['nectar', .55]] },
-  spider: { name: '琥珀蜘蛛', size: 64, head: [43, 41], mouth: [45, 45], hp: 265, atk: 50, def: 20, mat: 36, mdf: 18, agi: 22, exp: 39, gold: 26, mod: { fire: 1.4, bash: 1.3, ice: 1.1 }, acts: [['venomfang', 3], ['web', 2]], mats: [['silk', .55]] },
-  treant: { name: '朽木の古株', size: 64, head: [33, 36], mouth: [34, 44], hp: 420, atk: 52, def: 32, mat: 30, mdf: 20, agi: 6, exp: 45, gold: 32, mod: { fire: 1.6, cut: 1.1, bash: .8, ice: .8 }, acts: [['mallet', 3], ['takeroot', 1]], mats: [['heartwood', .55]] },
-  bear: { name: '紅葉熊', size: 104, head: [58, 35], mouth: [68, 41], boss: true, hp: 4900, atk: 94, def: 46, mat: 50, mdf: 32, agi: 17, exp: 900, gold: 950, mod: { fire: 1.4, ice: .9 }, stun: .3, acts: [['rend', 3], ['bearhug', 2], ['bellow', 1]], phases: [{ at: .4, say: '紅葉熊が、怒りに毛を逆立てています。', acts: [['rend', 4], ['bearhug', 2], ['leafstorm', 2]], mods: { might: 1.2, haste: 1.2 } }], mats: [['redclaw', 1]], drop: { rarity: 2, unique: .45 } },
-
-  /* ---- 地下4階　月影の祭殿 ---- */
-  wisp: { name: '幽灯', size: 60, head: [34, 32], float: true, hp: 335, atk: 30, def: 24, mat: 60, mdf: 38, agi: 19, exp: 50, gold: 38, mod: { ice: 1.5, fire: .3, cut: .8, bash: .8 }, acts: [['ghostfire', 3], ['lanterns', 1]], mats: [['soulember', .55]] },
-  owl: { name: '月読みの夜梟', size: 64, head: [36, 22], float: true, hp: 375, atk: 62, def: 26, mat: 54, mdf: 34, agi: 26, exp: 52, gold: 38, mod: { volt: 1.4, fire: 1.2, ice: .7 }, acts: [['feathers', 2], ['frostwind', 2], ['talon', 2]], mats: [['plume', .55]] },
-  sentinel: { name: '祭殿の石兵', size: 64, head: [33, 19], hp: 490, atk: 68, def: 48, mat: 34, mdf: 26, agi: 9, exp: 57, gold: 44, mod: { bash: 1.4, volt: 1.2, cut: .7, fire: .8 }, acts: [['spear', 3], ['shieldup', 1]], mats: [['rune', .55]] },
-  golem: { name: '月影の巨像', size: 112, head: [64, 29], mouth: [70, 53], boss: true, hp: 5700, atk: 105, def: 66, mat: 86, mdf: 40, agi: 9, exp: 1250, gold: 1400, mod: { bash: 1.3, cut: .75, fire: .9 }, stun: .35, acts: [['fist', 3], ['tremor', 2], ['moongather', 2]], phases: [{ at: .5, say: '巨像の胸の月が、強く輝き始めました。', acts: [['fist', 3], ['tremor', 2], ['moongather', 3]], mods: { aegis: .85 } }], mats: [['moonheart', 1]], drop: { rarity: 3, unique: .45 } },
-
-  /* ---- 地下5階　樹心の聖域 ---- */
-  knight: { name: '白亜の守人', size: 66, head: [33, 22], hp: 640, atk: 80, def: 54, mat: 48, mdf: 38, agi: 15, exp: 58, gold: 54, mod: { volt: 1.3, bash: 1.2, cut: .85 }, acts: [['lance', 3], ['hymn', 1]], mats: [['whitebranch', .55]] },
-  lizard: { name: '晶蜥蜴', size: 62, head: [44, 42], mouth: [51, 44], hp: 580, atk: 78, def: 46, mat: 64, mdf: 42, agi: 17, exp: 54, gold: 50, mod: { bash: 1.4, fire: 1.3, ice: .3 }, acts: [['crystalfang', 3], ['icebreath', 2]], mats: [['prism', .55]] },
-  serpent: { name: '翼蛇', size: 76, head: [52, 30], mouth: [59, 32], float: true, hp: 510, atk: 76, def: 36, mat: 72, mdf: 40, agi: 30, exp: 56, gold: 52, mod: { ice: 1.4, cut: 1.2, volt: .3 }, acts: [['thunderbolt', 2], ['constrict', 3]], mats: [['skyfeather', .55]] },
-  lion: { name: '翠角の獅子', size: 108, head: [71, 56], mouth: [81, 61], boss: true, hp: 8000, atk: 130, def: 62, mat: 108, mdf: 54, agi: 32, exp: 1500, gold: 1900, mod: { ice: 1.35, volt: .5 }, stun: .3, acts: [['pounce', 3], ['volley', 2], ['goldroar', 1]], phases: [{ at: .5, say: '獅子のたてがみに、雷光が走りました。', acts: [['pounce', 3], ['volley', 3], ['goldroar', 1]], mods: { haste: 1.2, might: 1.12 } }], mats: [['goldmane', 1]], drop: { rarity: 3, unique: .45 } },
-  dragon: {
-    name: '樹心の古竜', size: 162, head: [111, 64], mouth: [125, 73], boss: true, lord: true, hold: true, hp: 10800, atk: 117, def: 70, mat: 98, mdf: 58, agi: 20, exp: 4500, gold: 5000, mod: { fire: 1.35, ice: .8, volt: .9 }, stun: .2,
-    acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]],
+  /* ---- 地下1〜5階　翠の回廊 ---- */
+  wolf: { name: '苔狼', lv: 1, r: [1, 1, .23, 1, .9, 1.3], race: 'beast', size: 54, head: [40, 20], mod: { fire: 1.5, stab: 1.2 }, acts: [['bite', 3], ['twin', 1]], mats: [['fang', .5], ['mossfur', .3]] },
+  beetle: { name: '翡翠甲虫', lv: 1, r: [1.2, 1.05, .23, 1.9, .9, .5], race: 'insect', size: 52, head: [38, 34], mouth: [43, 24], mod: { cut: .7, stab: .8, bash: 1.4, ice: 1.4 }, acts: [['horn', 3], ['harden', 1]], loot: 'shell' },
+  mask: { name: '苔むした石面', lv: 1, r: [1.1, .82, .95, 1.9, 1.4, .7], race: 'stone', size: 52, head: [29, 24], float: true, mod: { cut: .75, stab: .75, bash: 1.4, volt: 1.5, earth: .7 }, acts: [['pebble', 3], ['gaze', 1]], loot: 'shard' },
+  moth: { name: '燐粉蝶', lv: 1, r: [.76, .86, .86, .6, 1.4, 1.6], race: 'insect', size: 60, head: [32, 27], float: true, mod: { fire: 1.5, volt: 1.2, wind: 1.3, earth: .5 }, acts: [['flap', 2], ['powder', 1]], loot: 'dust' },
+  vinesnake: { name: '蔦蛇', lv: 7, r: [1.09, .95, .5, .9, 1, 1.15], race: 'beast', art: 'serpent', hue: -60, mod: { fire: 1.4, ice: 1.3, cut: 1.1, water: .7, earth: .8 }, acts: [['vinesnake.fang', 3], ['vinesnake.coil', 2]], loot: 'snakeskin' },
+  mantis: { name: '青鎌の蟷螂', lv: 10, r: [1.01, 1.12, .4, .9, .9, 1.4], race: 'insect', art: 'dragonfly', hue: 70, mod: { fire: 1.4, stab: 1.2, wind: .7 }, acts: [['mantis.sickle', 3], ['mantis.flurry', 2]], loot: 'scythe' },
+  boar: { name: '根牙の猪', lv: 10, r: [1.43, 1.08, .3, 1.15, .8, .7], race: 'beast', art: 'wolf', hue: -70, mod: { fire: 1.3, cut: 1.2, earth: .6 }, acts: [['boar.tusk', 3], ['boar.paw', 2]], loot: 'tusk' },
+  kodama: { name: '木霊', lv: 13, r: [.79, .7, .95, .8, 1.4, 1.1], race: 'spirit', art: 'moth', hue: 90, float: true, mod: { fire: 1.5, dark: 1.3, earth: .6, light: .6, water: .7 }, acts: [['kodama.echo', 3], ['kodama.sprout', 2], ['kodama.bless', 1]], loot: 'spiritnut' },
+  guardian: { name: '古の仮面', lv: 4, rank: 'warden', r: [1, 1, .92, 1, 1, .8], race: 'stone', size: 72, head: [40, 33], hold: true, float: true, mod: { cut: .85, bash: 1.25, volt: 1.4, light: 1.25, earth: .7 }, stun: .4, acts: [['pebble', 2], ['gaze', 1], ['ray', 2], ['crush', 2]], mats: [['shard', 1], ['relic', 1]], drop: { rarity: 2, unique: .3 } },
+  stag: { name: '樹冠の大鹿', lv: 5, rank: 'foe', r: [.99, .86, .55, 1.2, .9, 1.05], race: 'beast', size: 112, head: [70, 49], mod: { fire: 1.4, ice: .8, dark: 1.25, water: .7 }, stun: .3, acts: [['gore', 3], ['stomp', 2], ['bloom', 1]], loot: 'antler' },
+  hornet: {
+    name: '翡翠の女王蜂', lv: 7.5, rank: 'foe', r: [.92, .98, .6, .9, 1, 1.5], race: 'insect', art: 'stag', hue: 40, float: true, mod: { fire: 1.4, wind: 1.25, stab: 1.1, earth: .4 }, stun: .3, acts: [['hornet.sting', 3], ['hornet.swarm', 2], ['hornet.order', 1]], loot: 'queensting',
+    phases: [{ at: .5, say: '女王蜂の羽音が高まりました。以後、「速」が上昇し、毒針を全体に放ちます。', acts: [['hornet.sting', 3], ['hornet.swarm', 1], ['hornet.needles', 2]], mods: { haste: 1.25 } }],
+  },
+  ape: {
+    name: '苔背の大猿', lv: 10.5, rank: 'foe', r: [.94, .95, .38, 1, .9, .85], race: 'beast', art: 'bear', hue: 60, mod: { fire: 1.35, stab: 1.2, earth: .7 }, stun: .3, acts: [['ape.pummel', 3], ['ape.boulder', 2], ['ape.drum', 1]], loot: 'mossback',
+    phases: [{ at: .5, say: '大猿が激昂しました。以後、攻撃力が上昇し、全体への攻撃を行います。', acts: [['ape.pummel', 3], ['ape.boulder', 1], ['ape.quake', 2]], mods: { might: 1.15 } }],
+  },
+  amphis: {
+    name: '双頭の蔦大蛇', lv: 13.5, rank: 'foe', r: [.86, .95, .8, 1, 1, 1.05], race: 'beast', art: 'croc', hue: -50, mod: { ice: 1.35, fire: 1.25, water: .7, earth: .8 }, stun: .3, acts: [['amphis.twinfang', 3], ['amphis.crush', 2], ['amphis.miasma', 2]], loot: 'twinfang',
+    phases: [{ at: .5, say: '2つの頭が、同時に鎌首をもたげました。以後、「速」が上昇します。', acts: [['amphis.twinfang', 4], ['amphis.crush', 2], ['amphis.miasma', 2]], mods: { haste: 1.3 } }],
+  },
+  tiger: {
+    name: '翠牙の剣虎', lv: 16.5, rank: 'foe', r: [1.12, .92, .45, .95, .95, 1.4], race: 'beast', art: 'lion', hue: 50, mod: { fire: 1.35, dark: 1.2, wind: .7 }, stun: .3, acts: [['tiger.jadefang', 3], ['tiger.dash', 2], ['tiger.stalk', 1]], loot: 'jadefang',
+    phases: [{ at: .5, say: '剣虎の牙が、翠色に輝きました。以後、攻撃力が上昇します。', acts: [['tiger.jadefang', 3], ['tiger.dash', 2], ['tiger.stalk', 2]], mods: { might: 1.15 } }],
+  },
+  treelord: {
+    name: '翠冠の樹王', lv: 18, rank: 'lord', r: [.71, .77, .73, 1.05, .95, .8], race: 'plant', art: 'dragon', hue: 60, mod: { fire: 1.4, cut: 1.15, dark: 1.1, water: .5, earth: .5, light: .8 }, stun: .2, suite: ['kodama', 'kodama'], acts: [['treelord.branch', 3], ['treelord.rootwave', 2], ['treelord.seeds', 2]], loot: 'kingbark',
     phases: [
-      { at: .66, say: '古竜の体から、無数の根が伸び始めました。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
-      { at: .33, say: '琥珀の心臓が、激しく脈打っています。', acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2], ['heartbeat', 1], ['gathering', 2]], mods: { might: 1.15, haste: 1.2 } },
+      { at: .66, say: '樹王が、大地の養分を吸収し始めました。以後、HPを回復する技を使用します。', acts: [['treelord.branch', 3], ['treelord.rootwave', 2], ['treelord.seeds', 2], ['treelord.drink', 2]], mods: { aegis: .92 } },
+      { at: .33, say: '翠の樹冠が、強く輝き始めました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['treelord.branch', 3], ['treelord.rootwave', 2], ['treelord.seeds', 1], ['treelord.drink', 1], ['treelord.crown', 2]], mods: { might: 1.12 } },
     ],
-    mats: [['amberheart', 1]], drop: { level: 15, rarity: 3, unique: .7 },
+  },
+
+  /* ---- 地下6〜10階　霧雨の水郷 ---- */
+  frog: { name: '水蛙', lv: 19, r: [1.05, .95, .75, .85, .9, .95], race: 'aqua', size: 58, head: [35, 32], mouth: [40, 34], mod: { volt: 1.5, wind: 1.2, ice: 1.2, fire: .8, water: .4 }, acts: [['tongue', 3], ['mudspit', 2]], loot: 'frogskin' },
+  jelly: { name: '浮き海月', lv: 19, r: [.92, .6, .95, .6, 1.4, .75], race: 'aqua', size: 56, head: [32, 16], mouth: [31, 24], float: true, mod: { cut: 1.3, stab: 1.3, bash: .6, volt: 1.3, water: .4 }, acts: [['tentacle', 3], ['foam', 1]], loot: 'jelly' },
+  dragonfly: { name: '大蜻蛉', lv: 19, r: [.82, 1.02, .5, .65, .85, 1.7], race: 'insect', size: 62, head: [45, 32], float: true, mod: { ice: 1.5, stab: 1.3, bash: 1.2, volt: 1.2, wind: .6, earth: .5 }, acts: [['dive', 3], ['circle', 1]], loot: 'wing' },
+  crab: { name: '苔甲の沢蟹', lv: 22, r: [1.05, 1, .4, 1.6, .85, .6], race: 'aqua', art: 'beetle', hue: 140, mod: { volt: 1.5, bash: 1.2, cut: .6, stab: .8, water: .4 }, acts: [['crab.pincer', 3], ['crab.froth', 1]], loot: 'crabshell' },
+  heron: { name: '霧鷺', lv: 22, r: [.85, 1.05, .8, .8, 1, 1.35], race: 'bird', art: 'owl', hue: 150, mod: { volt: 1.4, stab: 1.2, wind: .7, water: .6, earth: .8 }, acts: [['heron.bill', 3], ['heron.mist', 1]], loot: 'heronquill' },
+  eel: { name: '雷鰻', lv: 25, r: [.95, .95, .95, .85, 1, 1.1], race: 'aqua', art: 'serpent', hue: 170, float: true, mod: { earth: 1.5, stab: 1.2, wind: 1.1, volt: .2, water: .5 }, acts: [['eel.jaw', 3], ['eel.discharge', 2]], loot: 'voltfin' },
+  turtle: { name: '蓮亀', lv: 27, r: [1.3, .95, .5, 1.65, 1.1, .4], race: 'aqua', art: 'beetle', hue: -40, mod: { volt: 1.4, bash: 1.3, wind: 1.1, cut: .7, stab: .8, water: .4 }, acts: [['turtle.shell', 3], ['turtle.shelter', 2]], loot: 'lotusshell' },
+  nixie: { name: '霧の水精', lv: 27, r: [.75, .5, 1.05, .7, 1.4, 1.1], race: 'spirit', art: 'wisp', hue: 170, float: true, mod: { volt: 1.5, wind: 1.2, dark: 1.1, water: .2, ice: .6, fire: .8 }, acts: [['nixie.sphere', 3], ['nixie.frost', 2]], loot: 'mistdrop' },
+  croc: {
+    name: '霧纏いの大鰐', lv: 20, rank: 'foe', r: [1.1, .96, .51, 1.1, .9, .85], race: 'aqua', size: 108, head: [74, 77], mouth: [86, 80], mod: { volt: 1.4, stab: 1.2, wind: 1.1, bash: .75, fire: .9, water: .4 }, stun: .3, acts: [['devour', 3], ['tailsweep', 2], ['submerge', 1]], loot: 'mistscale',
+    phases: [{ at: .5, say: '大鰐が、霧の中で牙を剥きました。以後、「速」が上昇します。', acts: [['devour', 3], ['tailsweep', 2], ['submerge', 2]], mods: { haste: 1.25 } }],
+  },
+  manta: {
+    name: '雲水の大エイ', lv: 22.5, rank: 'foe', r: [.78, .98, .8, .9, 1.05, 1.2], race: 'aqua', art: 'croc', hue: 60, float: true, mod: { volt: 1.4, stab: 1.2, water: .4, earth: .6 }, stun: .3, acts: [['manta.wing', 3], ['manta.tail', 2], ['manta.rise', 1]], loot: 'cloudfin',
+    phases: [{ at: .5, say: '大エイが、雲をまといました。以後、「速」が上昇し、上空からの攻撃を多用します。', acts: [['manta.wing', 3], ['manta.tail', 2], ['manta.rise', 2]], mods: { haste: 1.2 } }],
+  },
+  hermit: {
+    name: '廃塔の大宿借', lv: 25, rank: 'foe', r: [.64, .98, .47, 1.3, 1, .55], race: 'aqua', art: 'golem', hue: -40, mod: { volt: 1.35, bash: 1.25, cut: .8, stab: .9, water: .5 }, stun: .3, acts: [['hermit.claw', 3], ['hermit.tower', 2], ['hermit.hide', 1]], loot: 'towershell',
+    phases: [{ at: .5, say: '背負った塔に、亀裂が入りました。以後、攻撃力が上昇し、受けるダメージが増加します。', acts: [['hermit.claw', 3], ['hermit.tower', 3]], mods: { might: 1.25, aegis: 1.15 } }],
+  },
+  kelpie: {
+    name: '水鏡の幻馬', lv: 27, rank: 'foe', r: [.95, 1.1, 1.01, .9, 1.15, 1.35], race: 'spirit', art: 'stag', hue: 140, mod: { volt: 1.4, wind: 1.25, water: .3, ice: .8 }, stun: .3, acts: [['kelpie.hoof', 3], ['kelpie.wave', 2], ['kelpie.mirage', 1]], loot: 'mirrorhoof',
+    phases: [{ at: .5, say: '幻馬のたてがみが、凍り付きました。以後、全体を凍結させる技を使用します。', acts: [['kelpie.hoof', 3], ['kelpie.wave', 2], ['kelpie.neigh', 2], ['kelpie.mirage', 1]], mods: { haste: 1.15 } }],
+  },
+  toad: {
+    name: '千年大蝦蟇', lv: 29, rank: 'foe', r: [1.2, 1, .7, 1, 1, .65], race: 'aqua', art: 'bear', hue: 70, mod: { fire: 1.3, volt: 1.25, water: .5, earth: .8 }, stun: .3, acts: [['toad.tongue', 3], ['toad.oil', 2], ['toad.crouch', 2]], loot: 'toadoil',
+    phases: [{ at: .5, say: '大蝦蟇の体が、大きく膨らみました。以後、攻撃力が上昇します。', acts: [['toad.tongue', 3], ['toad.oil', 1], ['toad.crouch', 3]], mods: { might: 1.15 } }],
+  },
+  jellyqueen: {
+    name: '霧海の女王', lv: 30, rank: 'lord', r: [.79, .66, .94, .9, 1.15, .9], race: 'aqua', art: 'dragon', hue: 170, float: true, mod: { wind: 1.35, cut: 1.2, dark: 1.1, bash: .7, volt: .7, water: .3 }, stun: .2, suite: ['jelly', 'jelly'], acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3]], loot: 'queenveil',
+    phases: [
+      { at: .66, say: '女王が、水衣を広げました。以後、受けるダメージを軽減する技と、攻撃力を低下させる歌を使用します。', acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3], ['jellyqueen.veil', 1], ['jellyqueen.lullaby', 2]], mods: { haste: 1.15 } },
+      { at: .33, say: '霧の中に、雷雲が立ち込めました。濡れている間は、雷のダメージが増加します。', acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3], ['jellyqueen.lullaby', 1], ['jellyqueen.storm', 2]], mods: { might: 1.12 } },
+    ],
+  },
+
+  /* ---- 地下11〜15階　朽葉の根窟 ---- */
+  pitcher: { name: '蜜壺草', lv: 31, r: [.98, .92, .95, .8, 1.05, .6], race: 'plant', size: 60, head: [36, 37], mouth: [33, 25], mod: { fire: 1.5, cut: 1.2, wind: 1.2, volt: .8, water: .5 }, acts: [['dissolve', 2], ['vine', 3]], loot: 'nectar' },
+  spider: { name: '琥珀蜘蛛', lv: 31, r: [.88, 1, .75, .8, .8, 1.25], race: 'insect', size: 64, head: [43, 41], mouth: [45, 45], mod: { fire: 1.4, bash: 1.3, stab: 1.1, ice: 1.1, wind: .8 }, acts: [['venomfang', 3], ['web', 2]], loot: 'silk' },
+  treant: { name: '朽木の古株', lv: 31, r: [1.35, 1.03, .6, 1.25, .9, .4], race: 'plant', size: 64, head: [33, 36], mouth: [34, 44], mod: { fire: 1.6, cut: 1.1, bash: .8, ice: .8, water: .5, earth: .6 }, acts: [['mallet', 3], ['takeroot', 1]], loot: 'heartwood' },
+  bat: { name: '赤銅の蝙蝠', lv: 34, r: [.72, .98, .6, .7, .85, 1.6], race: 'beast', art: 'owl', hue: -40, float: true, mod: { light: 1.4, stab: 1.2, volt: 1.2, dark: .5, earth: .5, wind: .8 }, acts: [['bat.drain', 3], ['bat.screech', 1]], loot: 'copperwing' },
+  mole: { name: '岩掘りの土竜', lv: 34, r: [1.15, 1.08, .4, 1.1, .8, .8], race: 'beast', art: 'treant', hue: 20, mod: { water: 1.3, ice: 1.3, stab: 1.1, earth: .4 }, acts: [['mole.claw', 3], ['mole.burrow', 2]], loot: 'digclaw' },
+  scorpion: { name: '紅葉の蠍', lv: 36, r: [.95, 1.05, .5, 1.25, .9, 1], race: 'insect', art: 'spider', hue: -30, mod: { ice: 1.4, bash: 1.2, stab: 1.1, cut: .8, fire: .8, earth: .7 }, acts: [['scorpion.sting', 3], ['scorpion.claws', 2]], loot: 'stinger' },
+  salamander: { name: '熾火の山椒魚', lv: 38, r: [1.1, 1, .95, .9, 1, .75], race: 'beast', art: 'lizard', hue: 180, mod: { water: 1.5, ice: 1.3, stab: 1.15, fire: .1 }, acts: [['salamander.jaw', 3], ['salamander.breath', 2]], loot: 'emberskin' },
+  centipede: { name: '朽葉百足', lv: 38, r: [.95, 1.05, .4, 1.15, .85, 1.25], race: 'insect', art: 'spider', hue: -60, mod: { fire: 1.4, bash: 1.2, cut: .8, earth: .7 }, acts: [['centipede.legs', 3], ['centipede.coil', 2]], loot: 'legplate' },
+  bear: {
+    name: '紅葉熊', lv: 32, rank: 'foe', r: [1.12, 1.05, .4, 1.05, .9, .9], race: 'beast', size: 104, head: [58, 35], mouth: [68, 41], mod: { fire: 1.4, stab: 1.25, ice: .9, earth: .75 }, stun: .3, acts: [['rend', 3], ['bearhug', 2], ['bellow', 1]], loot: 'redclaw',
+    phases: [{ at: .4, say: '紅葉熊が激昂しました。以後、攻撃力と「速」が上昇し、全体への攻撃を行います。', acts: [['rend', 4], ['bearhug', 2], ['leafstorm', 2]], mods: { might: 1.2, haste: 1.2 } }],
+  },
+  antlion: {
+    name: '流砂の蟻地獄', lv: 34, rank: 'foe', r: [.97, 1.08, .75, 1.2, .9, .7], race: 'insect', art: 'croc', hue: -90, mod: { water: 1.35, ice: 1.25, stab: 1.1, earth: .3, fire: .8 }, stun: .3, acts: [['antlion.jaws', 3], ['antlion.sand', 2], ['antlion.blind', 1]], loot: 'sandjaw',
+    phases: [{ at: .5, say: '足元の流砂が、激しく渦巻いています。以後、全体への攻撃を多用します。', acts: [['antlion.jaws', 3], ['antlion.sand', 3], ['antlion.blind', 2]], mods: { might: 1.12 } }],
+  },
+  vampbat: {
+    name: '紅翼の夜王', lv: 36, rank: 'foe', r: [1.06, .98, .92, .9, 1.1, 1.4], race: 'beast', art: 'bear', hue: -30, float: true, mod: { light: 1.45, stab: 1.2, fire: 1.1, dark: .3, earth: .4 }, stun: .3, acts: [['vampbat.feast', 3], ['vampbat.wing', 2], ['vampbat.night', 2]], loot: 'crimsonwing',
+    phases: [{ at: .5, say: '夜王の翼が、紅く染まりました。以後、攻撃力が上昇し、吸血を多用します。', acts: [['vampbat.feast', 4], ['vampbat.wing', 2], ['vampbat.night', 2]], mods: { might: 1.15 } }],
+  },
+  scorpking: {
+    name: '琥珀鎧の大蠍', lv: 38, rank: 'foe', r: [1.2, 1.08, .5, 1.35, .95, .9], race: 'insect', art: 'croc', hue: -110, mod: { fire: 1.35, bash: 1.2, stab: 1.1, cut: .7, volt: .6 }, stun: .3, acts: [['scorpking.stinger', 3], ['scorpking.claws', 2], ['scorpking.amber', 1]], loot: 'amberplate',
+    phases: [{ at: .5, say: '琥珀の鎧が砕けました。以後、受けるダメージが増加し、「速」が上昇します。', acts: [['scorpking.stinger', 3], ['scorpking.claws', 3]], mods: { aegis: 1.2, haste: 1.35 } }],
+  },
+  rootworm: {
+    name: '根喰いの巨蟲', lv: 40, rank: 'foe', r: [1.5, 1.06, .75, 1, .9, .7], race: 'insect', art: 'croc', hue: -140, mod: { fire: 1.4, stab: 1.25, earth: .4, water: .8 }, stun: .3, acts: [['rootworm.gulp', 3], ['rootworm.crawl', 2], ['rootworm.acid', 2]], loot: 'rootcore',
+    phases: [{ at: .4, say: '巨蟲が、周囲の根を喰い始めました。以後、HPを回復する技を使用します。', acts: [['rootworm.gulp', 3], ['rootworm.crawl', 2], ['rootworm.acid', 2], ['rootworm.feed', 1]], mods: { might: 1.12 } }],
+  },
+  arachne: {
+    name: '朽葉の織姫', lv: 41, rank: 'lord', r: [1.1, 1.1, 1.04, 1, 1.05, 1.1], race: 'insect', art: 'dragon', hue: -20, mod: { fire: 1.4, stab: 1.15, ice: 1.1, cut: .8, earth: .7 }, stun: .2, suite: ['spider', 'spider'], acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 2]], loot: 'goldsilk',
+    phases: [
+      { at: .66, say: '織姫が、子蜘蛛を呼び寄せました。以後、全体に毒を与える技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 1], ['arachne.brood', 2]], mods: { haste: 1.12 } },
+      { at: .33, say: '広間の全ての糸が、金色に輝きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 1], ['arachne.weave', 1], ['arachne.brood', 2], ['arachne.loom', 2]], mods: { might: 1.12 } },
+    ],
+  },
+
+  /* ---- 地下16〜20階　月影の祭殿 ---- */
+  wisp: { name: '幽灯', lv: 42, r: [.82, .5, 1, .8, 1.3, 1], race: 'spirit', size: 60, head: [34, 32], float: true, mod: { water: 1.5, ice: 1.5, light: 1.3, stab: .7, fire: .3, cut: .8, bash: .8, dark: .4 }, acts: [['ghostfire', 3], ['lanterns', 1]], loot: 'soulember' },
+  owl: { name: '月読みの夜梟', lv: 42, r: [.92, 1, .88, .85, 1.1, 1.3], race: 'bird', size: 64, head: [36, 22], float: true, mod: { volt: 1.4, light: 1.3, fire: 1.2, bash: 1.1, ice: .7, wind: .6, dark: .5 }, acts: [['feathers', 2], ['frostwind', 2], ['talon', 2]], loot: 'plume' },
+  sentinel: { name: '祭殿の石兵', lv: 42, r: [1.18, 1.06, .5, 1.45, .9, .5], race: 'stone', size: 64, head: [33, 19], mod: { bash: 1.4, volt: 1.2, water: 1.2, light: 1.1, cut: .7, stab: .6, fire: .8, earth: .6 }, acts: [['spear', 3], ['shieldup', 1]], loot: 'rune' },
+  mirror: { name: '月鏡', lv: 45, r: [.85, .5, 1, 1.1, 1.8, .7], race: 'stone', art: 'mask', hue: 150, float: true, mod: { bash: 1.5, stab: .9, light: .2, fire: .4, ice: .4, volt: .4, water: .4, wind: .4 }, acts: [['mirror.beam', 3], ['mirror.refract', 1], ['mirror.polish', 1]], loot: 'moonglass' },
+  gargoyle: { name: '石翼の魔像', lv: 45, r: [1.1, 1.05, .7, 1.45, .95, .85], race: 'stone', art: 'sentinel', hue: 30, mod: { bash: 1.4, light: 1.2, water: 1.2, cut: .7, stab: .7, earth: .5, wind: .8 }, acts: [['gargoyle.dive', 3], ['gargoyle.petrify', 1], ['gargoyle.stone', 1]], loot: 'gargstone' },
+  panther: { name: '宵闇の黒豹', lv: 47, r: [.88, 1.1, .4, .85, .9, 1.55], race: 'beast', art: 'wolf', hue: 160, mod: { light: 1.45, bash: 1.1, fire: 1.2, dark: .3 }, acts: [['panther.claws', 3], ['panther.pounce', 2]], loot: 'nightfur' },
+  priest: { name: '影の神官', lv: 49, r: [.82, .5, 1.05, .75, 1.3, .95], race: 'spirit', art: 'wisp', hue: -150, float: true, mod: { light: 1.5, bash: 1.2, dark: .2 }, acts: [['priest.bolt', 3], ['priest.prayer', 2], ['priest.hex', 1]], loot: 'shadowcloth' },
+  armor: { name: '彷徨う古鎧', lv: 49, r: [1.12, 1.15, .3, 1.35, .8, .65], race: 'spirit', art: 'knight', hue: 170, mod: { light: 1.3, bash: 1.3, volt: 1.2, cut: .7, stab: .6, dark: .4 }, acts: [['armor.slash', 3], ['armor.cleave', 2]], loot: 'oldplate' },
+  golem: {
+    name: '月影の巨像', lv: 43, rank: 'foe', r: [1.05, 1.02, .85, 1.25, .95, .5], race: 'stone', size: 112, head: [64, 29], mouth: [70, 53], mod: { bash: 1.3, light: 1.3, water: 1.2, cut: .75, stab: .7, fire: .9, dark: .6 }, stun: .35, acts: [['fist', 3], ['tremor', 2], ['moongather', 2]], loot: 'moonheart',
+    phases: [{ at: .5, say: '巨像の胸の月が、強く輝き始めました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['fist', 3], ['tremor', 2], ['moongather', 3]], mods: { aegis: .85 } }],
+  },
+  reaper: {
+    name: '宵闇の刈手', lv: 45, rank: 'foe', r: [1.06, 1.24, 1.03, .85, 1.1, 1.2], race: 'spirit', art: 'golem', hue: 60, float: true, mod: { light: 1.5, bash: 1.15, stab: .7, ice: .7, dark: .2 }, stun: .3, acts: [['reaper.scythe', 3], ['reaper.mist', 2], ['reaper.fade', 1]], loot: 'reapersickle',
+    phases: [{ at: .5, say: '刈手の姿が、闇に溶け始めました。以後、攻撃を回避しやすくなり、大技を多用します。', acts: [['reaper.scythe', 3], ['reaper.mist', 2], ['reaper.fade', 2]], mods: { evade: .15 } }],
+  },
+  twinhound: {
+    name: '三日月の双頭犬', lv: 47, rank: 'foe', r: [1.4, 1.04, .85, .95, .95, 1.3], race: 'beast', art: 'lion', hue: 170, mod: { fire: 1.35, light: 1.2, bash: 1.2, ice: .3, dark: .7 }, stun: .3, acts: [['twinhound.fangs', 3], ['twinhound.frost', 2], ['twinhound.howl', 1]], loot: 'crescentfang',
+    phases: [{ at: .5, say: '双頭犬が、三日月の光を浴びました。以後、「速」が上昇し、全体への突進を行います。', acts: [['twinhound.fangs', 3], ['twinhound.frost', 2], ['twinhound.rush', 2]], mods: { haste: 1.2 } }],
+  },
+  sphinx: {
+    name: '月詠みの獅身像', lv: 49, rank: 'foe', r: [1.08, 1.22, 1.1, 1.2, 1.15, .6], race: 'stone', art: 'lion', hue: -30, mod: { bash: 1.3, dark: 1.25, water: 1.2, light: .4, cut: .75, stab: .7 }, stun: .3, acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 1]], loot: 'riddlestone',
+    phases: [{ at: .5, say: '獅身像の両目が、青白く輝きました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 2]], mods: { aegis: .88 } }],
+  },
+  nightmare: {
+    name: '夜駆けの黒馬', lv: 50, rank: 'foe', r: [1, 1.05, .85, .95, 1, 1.4], race: 'spirit', art: 'stag', hue: -150, mod: { light: 1.45, bash: 1.1, ice: 1.1, dark: .3, fire: .8 }, stun: .3, acts: [['nightmare.hoof', 3], ['nightmare.gallop', 2], ['nightmare.terror', 2]], loot: 'nightmane',
+    phases: [{ at: .5, say: '黒馬のたてがみが、炎のように逆立ちました。以後、攻撃力と「速」が上昇します。', acts: [['nightmare.hoof', 3], ['nightmare.gallop', 3], ['nightmare.terror', 1]], mods: { might: 1.12, haste: 1.15 } }],
+  },
+  moonpriest: {
+    name: '月蝕の巫王', lv: 51, rank: 'lord', r: [1.08, .92, 1, .95, 1.1, 1], race: 'spirit', art: 'dragon', hue: -140, float: true, mod: { dark: 1.4, bash: 1.15, light: .3 }, stun: .2, acts: [['moonpriest.full', 3], ['moonpriest.blade', 2]], loot: 'eclipsecrown',
+    phases: [
+      { at: .66, say: '月が、半分に欠けました。弱点が炎に変わり、以後、氷の技を使用します。', acts: [['moonpriest.half', 3], ['moonpriest.blade', 2], ['moonpriest.veil', 1]], mods: { haste: 1.12 }, mod: { fire: 1.4, bash: 1.15, ice: .2 } },
+      { at: .33, say: '月蝕が始まりました。弱点が光に変わり、以後、闇の技と全体への大技を使用します。', acts: [['moonpriest.eclipse', 3], ['moonpriest.blade', 2], ['moonpriest.total', 2]], mods: { might: 1.12 }, mod: { light: 1.5, bash: 1.15, dark: .1 } },
+    ],
+  },
+
+  /* ---- 地下21〜25階　樹心の聖域 ---- */
+  knight: { name: '白亜の守人', lv: 52, r: [1.34, 1.03, .6, 1.35, .95, .7], race: 'plant', size: 66, head: [33, 22], mod: { dark: 1.4, volt: 1.3, bash: 1.2, cut: .85, light: .4 }, acts: [['lance', 3], ['hymn', 1]], loot: 'whitebranch' },
+  lizard: { name: '晶蜥蜴', lv: 52, r: [1.22, 1, .85, 1.15, 1.05, .8], race: 'dragon', size: 62, head: [44, 42], mouth: [51, 44], mod: { bash: 1.4, fire: 1.3, earth: 1.2, dark: 1.1, light: .6, ice: .3 }, acts: [['crystalfang', 3], ['icebreath', 2]], loot: 'prism' },
+  serpent: { name: '翼蛇', lv: 52, r: [1.08, 1, .95, .9, 1, 1.35], race: 'dragon', size: 76, head: [52, 30], mouth: [59, 32], float: true, mod: { ice: 1.4, stab: 1.3, cut: 1.2, dark: 1.1, wind: .5, volt: .3 }, acts: [['thunderbolt', 2], ['constrict', 3]], loot: 'skyfeather' },
+  crystal: { name: '琥珀の結晶体', lv: 55, r: [1.01, .4, 1.05, 1.5, 1.2, .8], race: 'stone', art: 'mask', hue: -40, float: true, mod: { dark: 1.5, bash: 1.3, light: .2, cut: .5, stab: .5, fire: .7 }, acts: [['crystal.ray', 3], ['crystal.scatter', 2]], loot: 'ambercrystal' },
+  griffin: { name: '陽光の鷲獅子', lv: 55, r: [1.2, 1.08, .85, .95, .95, 1.4], race: 'bird', art: 'owl', hue: 30, mod: { dark: 1.3, volt: 1.3, stab: 1.2, light: .6, wind: .3, earth: .5 }, acts: [['griffin.dive', 3], ['griffin.gale', 2]], loot: 'sunfeather' },
+  unicorn: { name: '白枝の一角獣', lv: 57, r: [1.26, 1.05, .8, 1, 1.15, 1.2], race: 'beast', art: 'wolf', hue: -20, mod: { dark: 1.5, fire: 1.2, light: .2 }, acts: [['unicorn.horn', 3], ['unicorn.light', 1]], loot: 'whitehorn' },
+  diva: { name: '聖域の歌い手', lv: 58, r: [.98, .4, 1, .8, 1.25, 1], race: 'plant', art: 'pitcher', hue: -50, mod: { dark: 1.4, fire: 1.4, cut: 1.1, water: .6, light: .6 }, acts: [['diva.petals', 2], ['diva.lullaby', 2], ['diva.lament', 1]], loot: 'songpetal' },
+  angel: { name: '金環の御使い', lv: 58, r: [1.14, .95, 1.03, .95, 1.2, 1.15], race: 'spirit', art: 'knight', hue: 20, float: true, mod: { dark: 1.5, stab: 1.1, light: .1 }, acts: [['angel.rain', 3], ['angel.halo', 2], ['angel.aegis', 1]], loot: 'goldhalo' },
+  lion: {
+    name: '翠角の獅子', lv: 53, rank: 'foe', r: [1.17, 1.05, .88, 1, 1, 1.4], race: 'beast', size: 108, head: [71, 56], mouth: [81, 61], mod: { ice: 1.35, dark: 1.3, wind: .7, volt: .5 }, stun: .3, acts: [['pounce', 3], ['volley', 2], ['goldroar', 1]], loot: 'goldmane',
+    phases: [{ at: .5, say: '獅子のたてがみに、雷光が走りました。以後、攻撃力と「速」が上昇します。', acts: [['pounce', 3], ['volley', 3], ['goldroar', 1]], mods: { haste: 1.2, might: 1.12 } }],
+  },
+  phoenix: {
+    name: '金焔の霊鳥', lv: 55, rank: 'foe', r: [.6, 1, .98, .85, 1.1, 1.3], race: 'bird', art: 'stag', hue: -60, float: true, mod: { water: 1.45, ice: 1.2, dark: 1.2, fire: .1, wind: .6, earth: .5 }, stun: .3, acts: [['phoenix.wing', 3], ['phoenix.blaze', 3]], loot: 'flameplume', rise: { hp: .4, say: '灰の中から、霊鳥が蘇りました。復活は、一度だけです。' },
+    phases: [{ at: .5, say: '霊鳥の羽が、白熱しています。以後、全体への大技を使用します。', acts: [['phoenix.wing', 3], ['phoenix.blaze', 2], ['phoenix.sun', 2]], mods: { might: 1.1 } }],
+  },
+  colossus: {
+    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [1.1, 1.06, .85, 1.3, 1, .5], race: 'stone', art: 'golem', hue: -160, mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
+    phases: [{ at: .5, say: '守護者の核が、露わになりました。以後、受けるダメージが増加し、大技を使用します。', acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.core', 2]], mods: { aegis: 1.12, might: 1.12 } }],
+  },
+  hydra: {
+    name: '晶鱗の多頭竜', lv: 58, rank: 'foe', r: [1.06, 1, .92, 1.1, 1, .95], race: 'dragon', art: 'croc', hue: 100, mod: { dark: 1.35, volt: 1.2, stab: 1.1, ice: .7, water: .7, fire: .7 }, stun: .3, acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2]], loot: 'hydrahorn',
+    phases: [{ at: .5, say: '失われた首が、再び生え始めました。以後、HPを回復する技を使用します。', acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2], ['hydra.regrow', 1]], mods: { haste: 1.2 } }],
+  },
+  seraph: {
+    name: '樹翼の熾天', lv: 59, rank: 'foe', r: [1.12, 1.02, 1.02, .95, 1.2, 1.25], race: 'spirit', art: 'golem', hue: 150, float: true, mod: { dark: 1.55, stab: 1.1, light: .1 }, stun: .3, acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.hymn', 2]], loot: 'seraphwing',
+    phases: [{ at: .5, say: '六枚の翼が、すべて開きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.judge', 2]], mods: { might: 1.12 } }],
+  },
+  dragon: {
+    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.21, 1, .95, 1.05, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
+    phases: [
+      { at: .66, say: '古竜の体から、無数の根が伸び始めました。以後、毒の霧を使用します。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
+      { at: .33, say: '琥珀の心臓が、激しく脈打っています。以後、攻撃力と「速」が上昇し、全体への大技を使用します。', acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2], ['heartbeat', 1], ['gathering', 2]], mods: { might: 1.15, haste: 1.2 } },
+    ],
   },
 };
-for (const id in FOE_MOD) Object.assign(ENEMIES[id].mod, FOE_MOD[id]);
 
-/**
- * 敵の行動。type:
- *   phys / magic  攻撃。power=威力, target=one / all, hits=段数, elem=属性, ail=[状態異常, 確率], pierce=防御を無視する割合, mods=能力の低下 {種類: 値}, turns=その期間
- *   buff          自分の強化。stat, value（def の倍率）または mods, turns
- *   rally / mend  敵全体の強化（mods, turns）と回復（value=最大HPに対する割合）
- *   selfheal      自分の回復。mods があれば、同時に強化する
- *   charge        力を溜め、次の自分の番に next の技を使用する。麻痺で動けなくなると、溜めた力は失われる
- * need を指定した行動は、対象の誰かのHPが、その割合を下回っている場合だけ使用する
- */
-export const ENEMY_ACTS = {
-  bite: { name: '噛みつき', type: 'phys', power: 1, target: 'one' },
-  twin: { name: '連続噛み', type: 'phys', power: .65, target: 'one', hits: 2 },
-  horn: { name: '角突き', type: 'phys', power: 1.1, target: 'one' },
-  harden: { name: '殻を閉じる', type: 'buff', stat: 'def', value: 1.5, turns: 3 },
-  pebble: { name: '石つぶて', type: 'magic', power: .95, target: 'one', elem: 'bash' },
-  gaze: { name: '石化の視線', type: 'magic', power: .5, target: 'one', elem: 'volt', ail: ['stun', .35] },
-  flap: { name: '羽ばたき', type: 'phys', power: .9, target: 'one' },
-  powder: { name: '毒の燐粉', type: 'magic', power: .4, target: 'all', elem: 'bash', ail: ['poison', .35] },
-  ray: { name: '翠の光線', type: 'magic', power: .75, target: 'all', elem: 'volt' },
-  crush: { name: '押し潰し', type: 'phys', power: 1.35, target: 'one' },
-  gore: { name: '角の突き上げ', type: 'phys', power: 1.15, target: 'one' },
-  stomp: { name: '大地を踏む', type: 'phys', power: .7, target: 'all' },
-  bloom: { name: '樹冠の恵み', type: 'selfheal', value: .06 },
-
-  tongue: { name: '舌打ち', type: 'phys', power: 1, target: 'one' },
-  mudspit: { name: '泥吐き', type: 'magic', power: .7, target: 'one', elem: 'bash', mods: { haste: .75 }, turns: 3 },
-  tentacle: { name: '痺れる触手', type: 'magic', power: .7, target: 'one', elem: 'volt', ail: ['stun', .3] },
-  foam: { name: '癒やしの泡', type: 'mend', value: .18, need: .85 },
-  dive: { name: '急降下', type: 'phys', power: 1.1, target: 'one' },
-  circle: { name: '高速旋回', type: 'buff', mods: { evade: .45 }, turns: 2, text: '素早く旋回し、物理攻撃を避けています。' },
-  devour: { name: '噛み砕き', type: 'phys', power: 1.25, target: 'one' },
-  tailsweep: { name: '尾の薙ぎ払い', type: 'phys', power: .7, target: 'all' },
-  submerge: { name: '霧に潜む', type: 'charge', next: 'ambush', mods: { evade: .5 }, text: '大鰐は霧の中に身を沈め、獲物を狙っています。' },
-  ambush: { name: '霧中の強襲', type: 'phys', power: 1.9, target: 'one' },
-
-  dissolve: { name: '溶解液', type: 'magic', power: .65, target: 'one', elem: 'bash', mods: { aegis: 1.25 }, turns: 3 },
-  vine: { name: '蔓の鞭', type: 'phys', power: .58, target: 'one', hits: 2 },
-  venomfang: { name: '毒牙', type: 'phys', power: .9, target: 'one', ail: ['poison', .4] },
-  web: { name: '琥珀の糸', type: 'magic', power: .4, target: 'all', elem: 'bash', mods: { haste: .8 }, turns: 3 },
-  mallet: { name: '倒木', type: 'phys', power: 1.2, target: 'one' },
-  takeroot: { name: '根を張る', type: 'selfheal', value: .14, need: .75, mods: { aegis: .8 }, turns: 3 },
-  rend: { name: '爪の連撃', type: 'phys', power: .5, target: 'one', hits: 3 },
-  bearhug: { name: '組み伏せ', type: 'phys', power: 1.15, target: 'one', ail: ['stun', .4] },
-  bellow: { name: '山を揺らす咆哮', type: 'rally', mods: { might: 1.3 }, turns: 3 },
-  leafstorm: { name: '紅葉の嵐', type: 'phys', power: .72, target: 'all' },
-
-  ghostfire: { name: '鬼火', type: 'magic', power: .9, target: 'one', elem: 'fire', ail: ['burn', .35] },
-  lanterns: { name: '灯火の輪', type: 'magic', power: .5, target: 'all', elem: 'fire' },
-  talon: { name: '夜襲の爪', type: 'phys', power: 1.05, target: 'one' },
-  feathers: { name: '羽の刃', type: 'phys', power: .55, target: 'all' },
-  frostwind: { name: '凍てつく羽風', type: 'magic', power: .5, target: 'all', elem: 'ice', ail: ['freeze', .2] },
-  spear: { name: '石槍の突き', type: 'phys', power: 1.05, target: 'one', pierce: .35 },
-  shieldup: { name: '盾を構える', type: 'buff', stat: 'def', value: 1.6, turns: 3 },
-  fist: { name: '巨腕の一撃', type: 'phys', power: 1.25, target: 'one' },
-  tremor: { name: '祭殿の鳴動', type: 'phys', power: .66, target: 'all' },
-  moongather: { name: '月光の収束', type: 'charge', next: 'moonray', text: '巨像の胸に、月の光が集まっています。' },
-  moonray: { name: '月光の奔流', type: 'magic', power: 1.35, target: 'all', elem: 'ice' },
-
-  lance: { name: '白槍の刺突', type: 'phys', power: 1.1, target: 'one', pierce: .2 },
-  hymn: { name: '守りの聖歌', type: 'rally', mods: { might: 1.2, aegis: .85 }, turns: 3 },
-  crystalfang: { name: '晶の牙', type: 'phys', power: 1, target: 'one' },
-  icebreath: { name: '氷の息', type: 'magic', power: .55, target: 'all', elem: 'ice', ail: ['freeze', .25] },
-  thunderbolt: { name: '天雷', type: 'magic', power: .95, target: 'one', elem: 'volt', ail: ['stun', .2] },
-  constrict: { name: '巻き付き', type: 'phys', power: .52, target: 'one', hits: 2 },
-  pounce: { name: '迅雷の跳撃', type: 'phys', power: .66, target: 'one', hits: 2 },
-  volley: { name: '翠角の雷条', type: 'magic', power: .72, target: 'all', elem: 'volt' },
-  goldroar: { name: '王者の咆哮', type: 'magic', power: .35, target: 'all', elem: 'bash', mods: { might: .8 }, turns: 3 },
-
-  dragonclaw: { name: '古竜の爪', type: 'phys', power: 1.2, target: 'one' },
-  roots: { name: '押し寄せる根', type: 'phys', power: .66, target: 'all', mods: { haste: .85 }, turns: 2 },
-  amberbreath: { name: '琥珀の息吹', type: 'magic', power: .78, target: 'all', elem: 'fire', ail: ['burn', .2] },
-  rotmist: { name: '朽ちる瘴気', type: 'magic', power: .35, target: 'all', elem: 'bash', ail: ['poison', .45] },
-  heartbeat: { name: '琥珀の鼓動', type: 'selfheal', value: .035, mods: { aegis: .75 }, turns: 2 },
-  gathering: { name: '樹心の共鳴', type: 'charge', next: 'worldfall', text: '古竜の胸に、聖域の力が集まっています。守りを固めてください。' },
-  worldfall: { name: '万樹崩落', type: 'magic', power: 1.5, target: 'all', elem: 'bash' },
-};
+/* 比率から、実際の能力値と、区分ごとの既定の項目を求める */
+const r2 = (v) => (v > 1000 ? Math.round(v / 10) * 10 : Math.round(v));
+for (const e of Object.values(ENEMIES)) {
+  const rank = (e.rank ||= 'normal'), [hp, atk, def, mdf, agi, exp, gold] = baseAt(e.lv).map((v, i) => v * RANK[rank][i]), [a, b, c, d, f, g] = e.r;
+  Object.assign(e, { hp: r2(hp * a), atk: r2(atk * b), mat: r2(atk * c), def: r2(def * d), mdf: r2(mdf * f), agi: r2(agi * g), exp: r2(exp), gold: r2(gold) });
+  if (rank !== 'normal') e.boss = true; if (rank === 'lord') e.lord = e.hold = true;
+  if (e.art) for (const k of ['size', 'head', 'mouth']) e[k] = ENEMIES[e.art][k];
+  e.mats ||= [[e.loot, e.boss ? 1 : .55]]; if (e.boss) e.drop ||= { rarity: e.lord || e.lv > 30 ? 3 : 2, unique: e.lord ? .7 : .45 }; // drop は、必ず落とす装備の条件
+}

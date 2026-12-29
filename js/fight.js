@@ -30,15 +30,15 @@ const FOOT = 148, rows = () => H - DECK;
 export async function battle(ids) {
   await loadFoes(ids); return new Promise((finish) => {
     const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = spotsFor(ids), { floor } = g.run;
-    const S = makeArena(P, B, spots, ENEMIES[ids[0]].lord ? img.bg_battle_boss : img[`bg_battle_${floor}`], { rows: rows(), foot: FOOT }), line = makeTimeline(B);
+    const S = makeArena(P, B, spots, ENEMIES[ids[0]].lord ? img.bg_battle_boss : img[`bg_battle_${FLOORS[floor].area}`], { rows: rows(), foot: FOOT }), line = makeTimeline(B);
     const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), foes = h('div', { class: 'foes', style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
-    const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: FLOORS[floor].name })), foes, hint, log), acting, cmd);
+    const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, hint, log), acting, cmd);
     const resize = () => S.fit(rows()); addEventListener('stagechange', resize);
     const status = (on) => { strip.replaceChildren(partyStrip(P, on, S.A)); foes.replaceChildren(...S.F.map((f, i) => foeCard(B.foes[i], f))); };
     /** 敵1体の状況。表示中の値（f）を優先する */
     function foeCard(u, f) {
       const mods = Object.entries(u.buff).filter(([k]) => MODS[k]);
-      return h('div', { class: f.hp > 0 ? '' : 'dead' }, h('div', { class: 'row' }, slot(foeFace(u.id), { color: '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'n', text: u.name }), h('div', { class: 'sub', style: 'font-size:15px', text: u.e.lord ? '階層の主' : u.e.boss ? '強敵' : '魔物' }))), bar(f.hp, f.max, 'foe'),
+      return h('div', { class: f.hp > 0 ? '' : 'dead' }, h('div', { class: 'row' }, slot(foeFace(u.id), { color: '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'n', text: u.name }), h('div', { class: 'sub', style: 'font-size:15px', text: u.e.lord ? '領域の主' : u.e.boss ? '強敵' : '魔物' }))), bar(f.hp, f.max, 'foe'),
         h('div', { class: 'row wrap', style: 'gap:4px 6px' }, affinity(u), ails(f, true), mods.map(([k, b]) => { const good = isGood(k, b.v); return h('span', { class: `chip ${good ? 'res' : ''}`, text: good ? MODS[k].up : MODS[k].down || MODS[k].up }); })));
     }
     const tell = (t) => { hint.replaceChildren(...[t].flat().filter(Boolean)); };
@@ -76,6 +76,6 @@ export async function battle(ids) {
       removeEventListener('stagechange', resize); finish(B.over);
     }
     scene(node, { back: () => false, keys: input.keys });
-    status(-1); say(ids.length > 1 ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); tell(h('span', { class: 'sub', text: '行動順は、画面の上部に表示しています。' })); run();
+    status(-1); say(ids.length > 1 && !B.foes[0].e.boss ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); tell(h('span', { class: 'sub', text: '行動順は、画面の上部に表示しています。' })); run();
   });
 }

@@ -100,9 +100,9 @@ export const AFFIXES = {
   goldp: { g: 'find', label: '獲得する所持金', unit: '%', prefix: '富豪の', at: [8, 16], to: [26, 46], slots: on('har') },
   xp: { g: 'find', label: '獲得経験値', unit: '%', prefix: '学び手の', at: [4, 9], to: [12, 21], slots: on('hr') },
   drop: { g: 'find', label: '素材の入手率', unit: '%', prefix: '解体の', at: [8, 16], to: [24, 42], slots: on('ar'), cap: 100 },
-  gather: { g: 'find', label: '採取量', unit: '%', prefix: '採集の', at: [15, 30], to: [40, 70], slots: on('af'), w: 0, cap: 100 },
-  stealth: { g: 'find', label: '魔物との遭遇率', unit: '%', minus: true, prefix: '足音なき', at: [4, 8], to: [12, 21], slots: on('f'), w: 0, cap: 50 },
-  trapr: { g: 'find', label: '迷宮の仕掛けによるダメージ', unit: '%', minus: true, prefix: '踏み越える', at: [20, 40], to: [55, 90], slots: on('f'), w: 0, cap: 90 },
+  gather: { g: 'find', label: '採取量', unit: '%', prefix: '採集の', at: [15, 30], to: [40, 70], slots: on('af'), cap: 100 },
+  stealth: { g: 'find', label: '魔物との遭遇率', unit: '%', minus: true, prefix: '足音なき', at: [4, 8], to: [12, 21], slots: on('f'), cap: 50 },
+  trapr: { g: 'find', label: '迷宮の仕掛けによるダメージ', unit: '%', minus: true, prefix: '踏み越える', at: [20, 40], to: [55, 90], slots: on('f'), cap: 90 },
   flee: { g: 'find', label: '逃走の成功率', unit: '%', prefix: '韋駄天の', at: [8, 16], to: [24, 42], slots: on('f'), w: .6 },
   rush: { g: 'stat', label: '1ターン目の「速」', unit: '%', prefix: '駆ける', at: [10, 20], to: [30, 54], slots: on('fr') },
 };
