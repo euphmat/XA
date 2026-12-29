@@ -35,7 +35,7 @@ function title() {
   bgm('title');
   const old = S.load();
   app.draw = (x, t) => { drawTown(x, t); const v = x.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(8,14,10,.5)'); v.addColorStop(.45, 'rgba(8,14,10,.12)'); v.addColorStop(1, 'rgba(6,9,7,.72)'); x.fillStyle = v; x.fillRect(0, 0, W, H); };
-  const resume = () => { se('start'); app.g = S.load(); fade(() => { if (app.g.run) explore(); else town(); news(); }); };
+  const resume = () => { se('start'); app.g = S.load(); fade(() => { const done = app.g.run ? explore() : town(); news(); return done; }); };
   const fresh = async () => { if (old && !(await ask('保存済みの進行状況を消去し、最初から始めます。よろしいですか？', 'はい', 'いいえ', null))) return; se('open'); S.wipeSave(); app.g = S.newGame(); intro(); };
   scene(h('div', { class: 'title' }, h('h1', { text: '樹海遺跡 XA' }), h('div', { class: 'lead', text: '大樹の根に眠る、太古の迷宮へ' }),
     enter(h('div', { class: 'list', style: 'position:absolute;left:400px;width:480px;top:62%;gap:12px' }, old && plate(old.run ? '探索を再開する' : '続きから始める', resume, { icon: 'm_load', c: '#d0963c', sub: `${old.day}日目　仲間${old.roster.length}人　${old.gold}G　${old.run ? FLOORS[old.run.floor].name : `到達 地下${old.depth}階`}` }), plate('最初から始める', fresh, { icon: 'm_new', c: '#4fa060' }))),
