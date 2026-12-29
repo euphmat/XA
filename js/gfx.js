@@ -7,8 +7,8 @@ import { POSES, HANDS } from './hero-map.js';
 /** 基準の画素数。幅は固定。高さ H は、窓の縦横比に応じて H_MIN〜H_MAX の間で変わる（読み込んだ側の H も自動で更新される） */
 export const W = 320, H_MIN = 320, H_MAX = 400;
 export let H = H_MIN;
-/** 画面の下側を占める情報欄の高さ（基準の画素数）。DECK_WAR は戦闘。町は施設の札とメンバーの状態だけのため低い */
-export const DECK = 140, DECK_WAR = 147, DECK_TOWN = 97;
+/** 画面の下側を占める情報欄の高さ（基準の画素数）。DECK_WAR は戦闘で、舞台を広く取るため最も低い。町は施設の札とメンバーの状態だけのため低い */
+export const DECK = 140, DECK_WAR = 52, DECK_TOWN = 97;
 /** 戦闘の背景の、上端より上に続く樹冠の行数 */
 export const CROWN = 120;
 /** 絵の細かさ。基準の画素1つにつき、2ドット */

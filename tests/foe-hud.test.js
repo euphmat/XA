@@ -5,9 +5,9 @@ import { ENEMIES } from '../js/data.js';
 import { ELEMENT } from '../js/elements.js';
 const noop = () => {}, context = () => new Proxy({}, { get: (t, k) => t[k] ?? (() => ({ addColorStop: noop, data: [] })), set: (t, k, v) => { t[k] = v; return true; } });
 globalThis.document ||= { createElement: () => ({ getContext: context, style: {} }), fonts: { check: () => true } }; globalThis.matchMedia ||= () => ({ matches: true });
-const { weaksOf, newHud, hudBox } = await import('../js/foe-hud.js'), { spotsFor } = await import('../js/fight.js');
+const { weaksOf, newHud, hudBox } = await import('../js/foe-hud.js'), { spotsFor, stageFit } = await import('../js/fight.js');
 
-const FOOT = 154, ids = Object.keys(ENEMIES);
+const FOOT = stageFit(320).foot, ids = Object.keys(ENEMIES);
 /** 敵 id を足元の中央 [cx, cy] に置いた場合の、表示の範囲 */
 const boxOf = (id, [cx, cy]) => { const e = ENEMIES[id], w = e.size || 48; return hudBox({ x: cx - w / 2, y: cy, w, big: !!e.boss, huge: !!e.lord, hud: newHud(weaksOf(e)) }, FOOT); };
 
