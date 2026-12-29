@@ -23,7 +23,7 @@ function growth(c, was, delay, onup) {
   const total = gained(c, was), up = c.lv - was.lv, lv = h('b'), line = bar(0, 1, 'exp'), fill = line.querySelector('i'), rest = h('small'), a = up && derive({ ...c, lv: was.lv }), b = up && derive(c);
   const gains = up ? h('div', { class: 'gains' }, [['HP', b.hp - a.hp], ['TP', b.tp - a.tp], ['SP', up]].filter(([, n]) => n > 0).map(([k, n]) => h('span', null, k, h('b', { text: `+${n}` })))) : null;
   const e = h('div', { class: `grow1 ${c.hp > 0 ? '' : 'ko'}` }, charFace(c, 3, c.hp > 0 ? 'win' : 'down'),
-    h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'lv' }, up > 0 && h('span', { class: 'rise', text: 'レベルアップ　' }), 'Lv', lv)), line, gains || h('div', { class: 'gains' }, rest)));
+    h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'lv' }, up > 0 && h('span', { class: 'rise', text: 'UP ' }), 'Lv', lv)), line, gains || h('div', { class: 'gains' }, rest)));
   let shown = was.lv;
   run(e, 900 + Math.min(3, up) * 350, delay, (k) => {
     let l = was.lv, x = was.exp + total * k; while (l < c.lv && x >= expToNext(l) - 1e-6) { x -= expToNext(l); l++; }
