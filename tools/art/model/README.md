@@ -41,7 +41,7 @@
 
 ## 品物（装備、アイテム、素材）
 
-`items_＜名称＞.py` に、形（`@shape`）と、「形 × 素材 × 寸法」の組み合わせ（`item(...)`）を登録します。見本は `items_1.py` の剣と帽子。武器は `items_weapons.py`、胴と頭は `items_armor.py`、腕と足は `items_limbs.py`、装飾品は `items_charms.py`、消耗品は `items_goods.py`、素材は `items_materials.py`。共通の部品（刃、三日月、葉、紅葉、炎、雫、翼、角、刻印、鱗など）は `gear_parts.py` にあります。
+`items_＜名称＞.py` に、形（`@shape`）と、「形 × 素材 × 寸法」の組み合わせ（`item(...)`）を登録します。見本は `items_1.py` の剣と帽子。武器は `items_weapons.py`、胴と頭は `items_armor.py`、腕と足は `items_limbs.py`、装飾品は `items_charms.py`、消耗品は `items_goods.py`、素材は `items_basic.py`、`items_materials.py`。共通の部品（刃、三日月、葉、紅葉、炎、雫、翼、角、刻印、鱗など）は `gear_parts.py` にあります。
 
 1. 確認: `python3 item.py sword1 cap1 -o /tmp/p.png`
 2. 出力: `python3 item.py`（全て）、`python3 item.py -n`（未出力の品物だけ）。`tools/art/icons3d/` と `tools/art/held3d/` に保存されます。1点 0.5秒ほど。
