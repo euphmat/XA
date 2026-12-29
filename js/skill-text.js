@@ -2,6 +2,7 @@
 import { SKILLS, TIERS, AIL, ELEMENT } from './data.js';
 import { lookOf } from './arcana.js';
 import { skillOf } from './powers.js';
+import { LINGER } from './spirits.js';
 import { skillCost } from './battle.js';
 import { needs } from './chars.js';
 
@@ -27,7 +28,7 @@ const MOD = {
 export function figures(id, n, s = SKILLS[id]) {
   const o = [], put = (k, v) => o.push([k, v]), val = (f) => (typeof f === 'function' ? f(n) : f);
   if (s.power) { const p = s.power(n); if (s.type === 'tp') put('TP回復', `${Math.round(p)}`); else put(['phys', 'magic', 'trap'].includes(s.type) || (s.type === 'summon' && s.target !== 'allies') ? '威力' : '回復の威力', pc(p) + (s.hits ? `×${s.hits}回` : s.chain ? `×最大${s.chain}回` : '') + (s.repeat ? `×${s.repeat}` : '')); }
-  if (s.smite) put('攻撃の威力', pc(s.smite(n))); if (s.tend) put('回復の威力', pc(s.tend(n))); if (s.boost) put('召喚獣の威力', pc(s.boost(n)));
+  if (s.smite) put('攻撃の威力', pc(s.smite(n))); if (s.tend) put('回復の威力', pc(s.tend(n))); if (s.boost) put('召喚獣の威力', pc(s.boost(n))); if (s.type === 'summon') put('とどまる間の効果', pc(s.linger ?? LINGER));
   if (s.execute) put(`HP${s.execute.at * 10}割以下の威力`, `${s.execute.mul}倍`); if (s.perspirit) put('召喚獣1体ごと', up(s.perspirit)); if (s.hpcost) put('消費HP', pc(s.hpcost(n)));
   if (s.vengeance) put('HP減少時の威力', `最大${up(s.vengeance(n))}`);
   if (s.perail) put('状態異常1種ごと', up(s.perail(n)));

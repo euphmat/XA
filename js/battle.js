@@ -1,7 +1,7 @@
 // 戦闘の計算。画面には依存せず、1人分の行動の結果を、出来事の列として返す。
 // 1ターンは、参加者全員が1度ずつ行動するまでの区切り。行動順は「速」を基に決め、次のターンの分も先に決めておく。
 import { ENEMIES, ENEMY_ACTS, SKILLS, ITEMS, JOBS, MODS, ELEMENT, INFUSE, AILS, isGood } from './data.js';
-import { SPIRITS, makeSpirit } from './spirits.js';
+import { SPIRITS, LINGER, makeSpirit } from './spirits.js';
 import { sourcesOf } from './arcana.js';
 import { boost, capped, each, fitElem, lure, pierceOf, taken } from './gear-fx.js';
 import { derive, skillLevel, healPower, costOf } from './chars.js';
@@ -176,7 +176,7 @@ function perform(B, actor, cmd, rng, bag) {
     if (s.mods) for (const u of allies()) bless(u, s.mods, lv, s.span);
   };
   /** とどまっている間の、召喚獣の威力の倍率 */
-  const lingering = (sp) => (skillOf(sp.owner.d, sp.skill).linger ?? .7) * (1 + passive(sp.owner, 'beastlore'));
+  const lingering = (sp) => (skillOf(sp.owner.d, sp.skill).linger ?? LINGER) * (1 + passive(sp.owner, 'beastlore'));
   /** 罠の作動。f は行動しようとした敵。行動を阻止した場合は true を返す */
   const spring = (f) => {
     const { a, id, lv } = B.traps.shift(), s = skillOf(a.d, id), all = s.target === 'foes', was = !!f.ail.stun; push('act', { ...at(a), kind: 'cast', move: `${id}_go`, name: `${s.name}が作動`, elem: s.elem, all, target: at(f), counter: true, sprung: id });

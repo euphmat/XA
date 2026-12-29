@@ -24,7 +24,7 @@ export const MORE = {
   snipe: P('archer', '必中の一矢', 'foe', 'stab', 5, [3, .26], [16, 1.5], '急所を射抜き、敵1体に大きな突ダメージを与えます。攻撃は外れず、会心が発生しやすくなります。', { sure: true, crit: 40, req: { markprey: 2, steady: 2 } }),
   holdbreath: aid('archer', '息を止める', 'buff', 'self', 3, [9, 1], { mods: { charge: lv(2.2, .25), crit: lv(25, 10) }, turns: 3, req: { legshot: 2 } }, '次に行う物理攻撃の威力を、大幅に高めます。さらに、会心率を上昇させます。'),
   starshot: P('archer', '流星一矢', 'foe', 'stab', 3, [5.6, .75], [32, 4], '流星と化した矢を放ち、敵1体に絶大な突ダメージを与えます。敵の防御力の半分を無視し、攻撃は外れません。', { pierce: .5, crit: 30, sure: true, req: { snipe: 3 } }),
-  horizon: P('archer', '天穿つ星弓', 'foe', 'light', 3, [9.4, 1.2], [58, 6], '星座の弓を引き絞り、敵1体に絶大な光ダメージを与えます。防御力を無視し、必ず会心が発生します。', { pierce: 1, crit: 100, sure: true, req: { starshot: 2, holdbreath: 2 } }),
+  horizon: P('archer', '天穿つ星弓', 'foe', 'light', 3, [8.8, 1.1], [58, 6], '星座の弓を引き絞り、敵1体に絶大な光ダメージを与えます。防御力を無視し、必ず会心が発生します。', { pierce: 1, crit: 100, sure: true, req: { starshot: 2, holdbreath: 2 } }),
   // 魔弾：属性を宿した矢
   firearrow: P('archer', '火矢', 'foe', 'fire', 5, [1.5, .16], [5, .75], '敵1体に、炎ダメージを与えます。一定の確率で火傷を負わせます。', { ail: { burn: lv(.35, .06) } }),
   icearrow: P('archer', '氷結の矢', 'foe', 'ice', 5, [1.45, .15], [6, .75], '敵1体に、氷ダメージを与えます。一定の確率で凍結させます。', { ail: { freeze: lv(.35, .06) }, req: { firearrow: 2 } }),

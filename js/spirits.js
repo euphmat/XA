@@ -14,5 +14,7 @@ export const SPIRITS = {
   'spirit.angel': { name: '天使', move: '聖なる祝福', tint: '#d8b84c', float: true, size: 76, head: [41, 28], mouth: [50, 15] },
   'spirit.imp': { name: '冥魔', move: '魂喰らい', tint: '#8c3cb0', float: true, size: 56, head: [30, 22], mouth: [37, 30] },
 };
+/** とどまっている間の攻撃と回復の効果（召喚した時点に対する割合）。スキルの linger で個別に指定できる */
+export const LINGER = .6;
 /** 召喚獣を、戦闘の参加者として作成する。hp は、とどまる残りのターン数を表す */
 export const makeSpirit = (a, id, skill, lv, turns, i) => ({ side: 's', i, id, skill, lv, owner: a, name: SPIRITS[id].name, e: { agi: a.d.agi }, hp: turns, max: turns, ail: {}, buff: {} });
