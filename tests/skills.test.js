@@ -127,3 +127,14 @@ test('合体技の元のスキルのLvを下げると使用できなくなり、
   const old = hero('mage', 5); assert.equal(undo(old), null); const [first] = PATHS.mage[0].ids; learn(old, first); old.skills = {}; assert.equal(undo(old), null); assert.deepEqual(old.log, []); assert.equal(lower(old, first), false);
   const long = hero('mage', 5), root = first; for (let i = 0; i < 300; i++) { learn(long, root); lower(long, root); } assert.equal(long.log.length, 200, '記録の件数には上限がある');
 });
+
+test('スキル画面の札は、階級が上がるほど豪華になり、常に動く札は秘奥義と合体技に限る', () => {
+  const css = fs.readFileSync(new URL('../css/tree.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), size = (n) => { const m = new RegExp(`button\\.node\\.${n} \\{ (?:width: (\\d+)px; )?height: (\\d+)px`).exec(css); return [+m[1] || 0, +m[2]]; }, plain = +/button\.node \{ position[^}]*height: (\d+)px/.exec(css)[1];
+  const high = [plain, ...['rk3', 'rk4', 'rk5', 'art'].map((n) => size(n)[1])], wide = ['rk4', 'rk5', 'art'].map((n) => size(n)[0]); for (const l of [high, wide]) assert.ok(l.every((v, i) => !i || v > l[i - 1]), l.join(' '));
+  for (let i = 2; i <= 6; i++) assert.ok(new RegExp(`\\.node\\.rk${i} \\{ --metal: url`).test(css), `rk${i} の枠がありません`);
+  // 札は、頁の幅（712）と段の高さ（最小202）に収まる
+  for (const job in PATHS) for (const p of pagesOf(job)) { if (p.key === 'fuse') continue; assert.ok(p.cards.length <= 10); for (const k of p.cards) { const t = SKILLS[k.id].tier, w = p.key !== 'base' && size(`rk${Math.max(3, t)}`)[0] || 712 / p.cols - 12, x = (k.x + .5) / p.cols * 712; assert.ok(x - w / 2 >= 0 && x + w / 2 <= 712, `${k.id} が頁の幅を超えています`); for (const o of p.cards) if (o !== k && o.y === k.y) assert.ok(Math.abs(o.x - k.x) / p.cols * 712 >= w, `${k.id} が、隣の札と重なります`); } }
+  assert.ok(high.slice(0, 4).every((v) => v + 40 < 202));
+  // 横切る光の対象と、動きを抑える設定での停止
+  const moving = [...css.matchAll(/([^{}]+)\{[^{}]*animation: [^;]*infinite/g)].map((m) => m[1].trim()); assert.deepEqual(moving, ['.node:is(.on, .max):is(.rk5, .rk6)::before']); assert.match(css, /prefers-reduced-motion: reduce\) \{[^}]*\.node::before \{ animation: none !important/);
+});

@@ -19,6 +19,10 @@ import { voice } from './motion.js';
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** 習得の状況。off=条件が不足, can=習得可能, on=習得済み, max=最大 */
 export const stateOf = (c, id) => { if (SKILLS[id].fuse) return fused(c, id) ? 'max' : 'off'; const n = c.skills[id] || 0; return n >= SKILLS[id].max ? 'max' : n ? 'on' : needs(c, id).every((x) => x.ok) ? 'can' : 'off'; };
+/** 札と見出しの格。階級が上がるほど、枠、光、アイコンの大きさが豪華になる。文字の量は、どの格も同じとする（tree.css） */
+export const rankOf = (id) => (SKILLS[id].fuse ? 'rk6' : `rk${SKILLS[id].tier}`);
+/** 見出しのアイコンの枠。品物の等級と同じ金具を使用する（鉄、銅、銀と青、金、金と赤） */
+const METAL = ['t0', 't1', 't2', 't4', 't5', 't5'];
 /** 習得レベルの目盛り */
 const pips = (n, max) => h('span', { class: 'pips', 'aria-hidden': 'true' }, Array.from({ length: max }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
@@ -47,7 +51,7 @@ export function skillSheet(list, field = false, who) {
     const fresh = cur !== id || !side.childNodes.length; cur = id; if (cardOf(id)) last[page().key] = id; for (const e of map.querySelectorAll('path')) e.classList.toggle('to', e.dataset.to === id); const s0 = SKILLS[id], art = !!s0.fuse, d = derive(c), n = art ? 1 : c.skills[id] || 0, s = skillOf(d, id, n), notes = gearNotes(c, d, id), rear = s.type === 'rear';
     const now = n ? figures(id, n, s) : null, next = !art && n < s.max ? figures(id, n + 1, skillOf(d, id, n + 1)) : null, box = playable(s) ? (!fresh && side.querySelector('.mini')) || h('div', { class: 'mini', onclick: () => play() }) : null, wait = art ? [] : needs(c, id), lock = art ? fuseText(parts(c, id)) : lockText(c, id), ready = !art && canLearn(c, id);
     paint(side, [
-      h('div', { class: 'top' }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'kind' }, art ? '合体技' : `${TIERS[s.tier].name}　${rear ? '後衛で発動' : s.type === 'passive' ? '常時発動' : '使用'}`, s.elem && s.type !== 'passive' && h('span', null, elem(s.elem), ELEMENTS[s.elem]))), !art && h('div', { class: 'now' }, h('b', { text: n }), `/${s.max}`)),
+      h('div', { class: `top ${rankOf(id)}` }, slot(id, { color: page().color, cls: METAL[rankOf(id)[2] - 1] }), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'kind' }, art ? '合体技' : `${TIERS[s.tier].name}　${rear ? '後衛で発動' : s.type === 'passive' ? '常時発動' : '使用'}`, s.elem && s.type !== 'passive' && h('span', null, elem(s.elem), ELEMENTS[s.elem]))), !art && h('div', { class: 'now' }, h('b', { text: n }), `/${s.max}`)),
       box, rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), s.when, s.once ? '（1ターンに1度）' : ''), h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })),
       h('table', { class: 'fig' }, !art && h('tr', null, h('td'), h('td', { text: n ? `Lv${n}` : '' }), h('td', { text: next ? `Lv${n + 1}` : '' })), rows(now, next).map(([k, a, b]) => h('tr', null, h('td', { text: k }), h('td', { text: a }), h('td', { class: next && a !== b ? 'good' : '', text: b })))),
       steps(id, n), ahead(id, n),
@@ -119,8 +123,9 @@ export function skillSheet(list, field = false, who) {
   const spots = (p) => p.cards.filter((k) => !k.part && !SKILLS[k.id].fuse && canLearn(c, k.id)).length;
   function card(p, k) {
     const { id } = k, s = SKILLS[id], st = stateOf(c, id), n = c.skills[id] || 0, lv = s.fuse ? '' : ` 習得レベル ${n}／${s.max}`, l = s.fuse && parts(c, id), note = s.fuse ? (st === 'max' ? '使用できます' : `条件 ${l.filter((x) => x.ok).length}/2`) : p.key === 'base' && s.type === 'rear' ? s.when : '';
-    return btn([icon(id, s.fuse ? 3 : 2), h('span', { class: 'tx' }, h('span', { class: 'nm', text: s.name }), note && h('small', { text: note }), !s.fuse && pips(n, s.max)), s.elem && s.type !== 'passive' && elem(s.elem), !k.part && gearNotes(c, derive(c), id).length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(k),
-      { class: `node ${st} ${k.part ? 'part' : ''} ${s.fuse ? 'art' : ''} ${!s.fuse && canLearn(c, id) ? 'ready' : ''}`, k: k.part ? `part-${id}` : id, first: id === cur && !k.part, se: null, style: `--x:${(k.x + .5) / p.cols * 100}%;--y:${(k.y + .5) / p.rows.length * 100}%`, aria: `${s.name}${lv}${st === 'off' ? ' 条件が不足' : ''}`, onsee: () => { if (cur !== id || !side.childNodes.length) show(id); } });
+    const rank = k.part ? 'rk1' : rankOf(id), grand = rank > 'rk4';
+    return btn([icon(id, rank > 'rk3' ? 3 : 2), grand && h('i', { class: 'crest', 'aria-hidden': 'true' }), h('span', { class: 'tx' }, h('span', { class: 'nm', text: s.name }), note && h('small', { text: note }), !s.fuse && pips(n, s.max)), s.elem && s.type !== 'passive' && elem(s.elem), !k.part && gearNotes(c, derive(c), id).length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(k),
+      { class: `node ${rank} ${st} ${k.part ? 'part' : ''} ${s.fuse ? 'art' : ''} ${!s.fuse && canLearn(c, id) ? 'ready' : ''}`, k: k.part ? `part-${id}` : id, first: id === cur && !k.part, se: null, style: `--x:${(k.x + .5) / p.cols * 100}%;--y:${(k.y + .5) / p.rows.length * 100}%`, aria: `${s.name}${lv}${st === 'off' ? ' 条件が不足' : ''}`, onsee: () => { if (cur !== id || !side.childNodes.length) show(id); } });
   }
   function redraw(id = cur) {
     const rank = titleOf(c), wide = list.length > 5, p = page(), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
