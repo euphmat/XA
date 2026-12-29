@@ -47,7 +47,7 @@ test('譜面は、3段以上の命中を緩急のある間隔で並べ、長さ�
   for (const id of ARTS) for (const [score, name] of [[SKILLS[id].score, id], ...(SKILLS[id].snap ? [[SKILLS[id].snap, `${id}の作動`]] : [])]) {
     const s = SKILLS[id], t = score.map((n) => n.t), blows = score.filter((n) => n.p || n.aid), total = s.ready + t.at(-1) + s.rest; assert.equal(t[0], 0, `${name}は、初撃を0とする`); assert.ok(t.every((v, i) => !i || v > t[i - 1]), `${name}の順序`); assert.ok(blows.length >= 3, `${name}の段数`);
     const gap = t.slice(1).map((v, i) => v - t[i]).filter((v) => v > 40); assert.ok(Math.max(...gap) / Math.min(...gap) >= 1.7, `${name}の間隔が一定に近い：${gap}`); assert.ok(new Set(gap.map((v) => Math.round(v / 20))).size >= 2, name); assert.ok(total >= 1200 && total <= 3300, `${name}の長さ ${total}`);
-    const mid = [...gap].sort((x, y) => x - y)[(gap.length - 1) >> 1]; assert.ok(t.some((v, i) => i && v >= t.at(-1) * .5 && v - t[i - 1] >= mid * 1.35 && v - t[i - 1] >= 240), `${name}は、後半の一撃の前に溜めを置く`);
+    assert.ok(t.some((v, i) => i > 1 && v >= t.at(-1) * .5 && v - t[i - 1] >= 240 && v - t[i - 1] >= 1.3 * Math.min(t[i - 1] - t[i - 2], (t[i + 1] ?? Infinity) - v)), `${name}は、後半の一撃または連撃の前に、前後の刻みより長い溜めを置く`);
   }
   assert.equal(new Set(ARTS.map((id) => SKILLS[id].score.map((n) => n.t).join())).size, 24, '同じ刻みの技はない');
 });
