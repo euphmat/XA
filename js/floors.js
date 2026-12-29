@@ -67,10 +67,10 @@ export const FLOORS = {
   },
   7: {
     area: 2, sub: '雲水の群島', level: 21, advice: '21〜23', brave: 22,
-    desc: '水流で結ばれた島々です。空を泳ぐ大鱏が、水面の上を巡っています。',
+    desc: '水流で結ばれた島々です。空を泳ぐ大鱏が、水面と島の上を巡っています。',
     arrive: '霧の中を、大きな影が泳いでいます。流されている間に出会わないよう、時機を見計らってください。',
     start: { x: 3, y: 2, dir: 1 }, back: { x: 20, y: 18, dir: 3 }, gaps: {},
-    foes: [{ enemy: 'manta', route: [[8, 6], [16, 6], [16, 14], [8, 14]], at: 0, over: '~↑→↓←' }],
+    foes: [{ enemy: 'manta', route: [[6, 4], [18, 4], [18, 10], [6, 10]], at: 0, over: '~↑→↓←' }],
     groups: wilds(['frog 2', 'crab 2', 'heron 2', 'dragonfly 1'], ['crab frog 3', 'heron dragonfly 2', 'jelly crab 2'], ['heron heron frog 2', 'crab crab jelly 3', 'dragonfly dragonfly heron 2', 'frog frog crab 2']),
   },
   8: {

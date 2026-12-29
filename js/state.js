@@ -136,11 +136,11 @@ export function reportQuest(g, id, rng) {
 }
 
 /* ---- 探索 ---- */
-const rooms = {};
-/** 踏破率。立ち入ることのできる床のうち、歩いた場所の割合 */
+const rooms = {}, ROOM = /[.,*↑→↓←1-9]/;
+/** 踏破率。立ち入ることのできる床のうち、歩いた場所の割合。滑る床と崩れる床は、すべてを歩くことが難しいため、対象外とする */
 export function mapRate(g, floor = 1) {
-  const all = (rooms[floor] ||= FLOORS[floor].map.join('').replace(/[^.,*=!↑→↓←1-9]/g, '').length);
-  return Math.min(100, Math.floor(Object.keys(g.floors[floor]?.walked || {}).length / all * 100));
+  const { map } = FLOORS[floor], all = (rooms[floor] ||= [...map.join('')].filter((c) => ROOM.test(c)).length);
+  return Math.min(100, Math.floor(Object.keys(g.floors[floor]?.walked || {}).filter((k) => { const [x, y] = k.split(','); return ROOM.test(map[y]?.[x]); }).length / all * 100));
 }
 const spawn = (n) => FLOORS[n].foes.map((x) => ({ enemy: x.enemy, at: x.at || 0, alive: true }));
 /** 探索を開始する。floor は出発する階 */
