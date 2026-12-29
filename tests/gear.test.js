@@ -96,6 +96,16 @@ test('全体化、連続発動、続けて発動するスキル', () => {
   r = fight('mage', 'triad', ['mask'], { skills: { fire: 1 } }); r.B.foes[0].hp = r.B.foes[0].max = 9999; const tp = r.c.tp, cost = costOf(r.c, 'fire'); ev = r.act({ type: 'skill', id: 'fire', target: 0 }); assert.deepEqual(acts(ev).map((e) => e.skill), ['fire', 'ice']); assert.equal(r.c.tp, tp - cost);
   r = fight('swordsman', 'roar', ['mask'], { skills: { charge: 1 } }); r.B.foes[0].hp = r.B.foes[0].max = 9999; ev = r.act({ type: 'skill', id: 'charge' }); assert.deepEqual(acts(ev).map((e) => e.skill), ['charge', 'power']); assert.equal(r.B.allies[0].buff.charge, undefined);
 });
+test('新職業の罠、召喚獣、HPの消費、見切り返しが、固有効果によって変化する', () => {
+  const tough = (r) => { for (const f of r.B.foes) f.hp = f.max = 99999; return r; };
+  let r = tough(fight('archer', 'trapper', ['wolf', 'wolf', 'wolf'], { skills: { snare: 1 } })); r.act({ type: 'skill', id: 'snare' }); assert.equal(r.B.traps.length, 1); r.B.queue = [r.B.foes[0], r.B.allies[0]]; let ev = takeTurn(r.B, null, r.rng); assert.equal(new Set(ev.filter((e) => e.t === 'dmg' && e.side === 'f').map((e) => e.i)).size, 3);
+  r = tough(fight('archer', 'breathless', ['wolf'], { skills: { holdbreath: 1 } })); ev = r.act({ type: 'skill', id: 'holdbreath' }); assert.deepEqual(acts(ev).map((e) => e.skill), ['holdbreath', 'aimshot']);
+  r = tough(fight('summoner', 'firepact', ['wolf'], { skills: { salamander: 1 } })); r.act({ type: 'skill', id: 'salamander', target: 0 }); assert.equal(r.B.spirits[0].hp, SKILLS.salamander.turns + 2);
+  r = tough(fight('summoner', 'rubyeye', ['wolf'], { skills: { carbuncle: 1 } })); const plain = tough(fight('summoner', 'conductor', ['wolf'], { skills: { carbuncle: 1 } })); r.c.hp = plain.c.hp = 1; r.act({ type: 'skill', id: 'carbuncle' }); plain.act({ type: 'skill', id: 'carbuncle' }); assert.ok(r.c.hp - plain.c.hp >= Math.floor(r.B.allies[0].d.hp * .09));
+  r = tough(fight('reaper', 'bloodoath', ['wolf'], { skills: { bloodscythe: 1 } })); const hp = r.c.hp; r.act({ type: 'skill', id: 'bloodscythe', target: 0 }); assert.equal(hp - r.c.hp, Math.round(r.B.allies[0].d.hp * .04));
+  r = fight('dual', 'riposte', ['wolf'], { chance: () => true }); r.B.queue = [r.B.foes[0], r.B.allies[0]]; ev = takeTurn(r.B, null, r.rng); assert.ok(acts(ev).some((e) => e.name === '見切り返し' && e.gear.includes('riposte')));
+  assert.ok(usableSkills(wear(newChar(1, 'あ', 'reaper'), 'netherking')).includes('undying')); assert.equal(skillLevel(wear(newChar(1, 'あ', 'dual'), 'riposte'), 'counterstep'), 1);
+});
 test('敵が倒れた際の効果が、ほかの敵へ連鎖する', () => {
   const { B, act } = fight('mage', 'prairie', ['wolf', 'wolf', 'wolf'], { skills: { fire: 5 }, chance: (p) => p >= 1 }); B.foes[0].hp = 1; B.foes[0].ail.burn = 2; B.foes[1].hp = 1; B.foes[1].ail.burn = 2; B.foes[2].hp = B.foes[2].max = 9999; const ev = act({ type: 'skill', id: 'fire', target: 0 });
   assert.equal(acts(ev).filter((e) => e.move === 'burst').length, 2); assert.ok(!alive(B.foes[1]) && B.foes[2].ail.burn);
@@ -127,7 +137,7 @@ test('全種類の固有効果を身に着けて、戦闘を最後まで進め�
     for (let t = 0; t < 500 && !B.over; t++) {
       const a = B.queue[0]; let ev = startTurn(B, rng);
       if (!ev) {
-        const able = a.side === 'a' ? usableSkills(a.ref, a.d).filter((id) => a.ref.tp >= costOf(a.ref, id, a.d)) : [], own = able.filter((id) => mine.includes(id)), id = rng.chance(.25) ? null : rng.pick(own.length && rng.chance(.7) ? own : able.length ? able : [null]), s = id && skillOf(a.d, id), tgt = s?.target === 'dead' ? B.allies.findIndex((x) => !alive(x)) : s?.other ? B.allies.findIndex((x) => x !== a && alive(x)) : s?.target === 'ally' ? a.i : 0;
+        const able = a.side === 'a' ? usableSkills(a.ref, a.d).filter((id) => a.ref.tp >= costOf(a.ref, id, a.d) && (!(SKILLS[id].type === 'command' || SKILLS[id].release) || B.spirits.some((sp) => sp.owner === a))) : [], own = able.filter((id) => mine.includes(id)), id = rng.chance(.25) ? null : rng.pick(own.length && rng.chance(.7) ? own : able.length ? able : [null]), s = id && skillOf(a.d, id), tgt = s?.target === 'dead' ? B.allies.findIndex((x) => !alive(x)) : s?.other ? B.allies.findIndex((x) => x !== a && alive(x)) : s?.target === 'ally' ? a.i : 0;
         ev = takeTurn(B, a.side === 'f' ? null : rng.chance(.1) ? { type: 'item', id: 'potion', target: a.i } : rng.chance(.08) ? { type: 'guard' } : id && tgt >= 0 ? { type: 'skill', id, target: tgt } : { type: 'attack', target: 0 }, rng, bag);
       }
       for (const e of ev) { assert.ok(!('val' in e) || Number.isFinite(e.val), `${key} ${JSON.stringify(e)}`); for (const k of [e.gear, e.slain].flat()) if (k) { assert.ok(ARCANA[k], `${key} ${k}`); seen.add(k); } if (e.gear) assert.ok([e.gear].flat().every(Boolean), key); } for (const x of B.allies) assert.ok(x.ref.hp >= 0 && x.ref.hp <= x.d.hp && x.ref.tp >= 0 && x.ref.tp <= x.d.tp, key);
