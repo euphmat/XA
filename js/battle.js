@@ -233,7 +233,7 @@ function perform(B, actor, cmd, rng, bag) {
   /** 罠の作動。f は行動しようとした敵。行動を阻止した場合は true を返す */
   const spring = (f) => {
     const { a, id, lv, up = 0, apex } = B.traps.shift(), s = skillOf(a.d, id), all = s.target === 'foes', was = !!f.ail.stun, k = up ? 1 + BOOST.power * up : 1; push('act', { ...at(a), kind: 'cast', move: `${id}_go`, name: `${s.name}が作動`, elem: s.elem, all, target: at(f), counter: true, sprung: id, ...(s.snap ? { score: true } : {}) });
-    if (s.snap) rite.play(a, s, s.snap, { main: f, k, lv, up }); else barrage(a, { ...s, type: 'phys' }, lv, all ? foes() : [f], k, 0, up); if (apex) rite.apex(a, id, s, { target: f.i, k, lv, up }); if (!alive(f)) return true; sup.sprung(f); if (was || !f.ail.stun) return false; push('msg', { text: `${f.name}は罠にかかり、行動できません。` }); if (f.plan) relax(f); return true;
+    if (s.snap) rite.play(a, s, s.snap, { main: f, k, lv, up }); else barrage(a, { ...s, type: 'phys' }, lv, all ? foes() : [f], k, 0, up); if (apex) rite.apex(a, id, s, { target: f.i, k, lv, up }); if (!alive(f)) return true; sup.sprung(f); if (was || !f.ail.stun) return false; push('msg', { text: `${f.name}はワナにかかり、行動できません。` }); if (f.plan) relax(f); return true;
   };
   const foeTarget = (i) => { const f = B.foes[i]; return f && alive(f) ? f : foes().length ? rng.pick(foes()) : null; };
 
@@ -260,7 +260,7 @@ function perform(B, actor, cmd, rng, bag) {
     } else {
       const marks = s.type !== 'debuff' ? [] : s.target === 'foes' ? foes() : [foeTarget(target)].filter(Boolean); push('act', { ...at(a), kind: 'cast', ...more, support: true, elem: s.elem, tp: a.ref.tp, hp: a.ref.hp, ...(marks.length ? { target: at(marks[0]), all: s.target === 'foes' } : {}) });
       for (const f of marks) { if (s.weaken) bless(f, s.weaken, lv, s.turns + (d.fx.last || 0) + up, undefined, stages); for (const x in s.ail) { inflict(f, x, s.ail[x](lv) + BOOST.ail * up, a); if (x === 'doom' && !f.ail.doom) push('miss', at(f)); } }
-      if (s.type === 'trap') { B.traps = [...B.traps.filter((t) => t.id !== id), { a, id, lv, up, apex: real }]; push('trap', { ...at(a), id, text: real ? `真価「${APEX[id].name}」を仕込みました。` : '罠を仕掛けました。' }); }
+      if (s.type === 'trap') { B.traps = [...B.traps.filter((t) => t.id !== id), { a, id, lv, up, apex: real }]; push('trap', { ...at(a), id, text: real ? `MAXボーナス「${APEX[id].name}」を仕込みました。` : 'ワナを仕掛けました。' }); }
       if (s.type === 'summon') { const most = Math.max(1, passive(a, 'twinpact')), same = spiritsOf(a).find((sp) => sp.id === s.spirit); if (same) leave(same); while (spiritsOf(a).length >= most) leave(spiritsOf(a)[0]); const sp = makeSpirit(a, s.spirit, id, lv, s.turns + up, [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !B.spirits.some((x) => x.i === i))); sp.roll = rng.range(.85, 1.15); sp.zeal = 1 + BOOST.spirit * up; B.spirits.push(sp); B.next = inOrder([...B.next, sp]); push('join', { ...at(sp), id: sp.id, name: sp.name, hp: sp.hp, max: sp.max }); serve(sp, k * (1 + BOOST.power * up), up); }
       if (s.type === 'command') for (const sp of spiritsOf(a)) if (foes().length) serve(sp, s.boost(lv) * (1 + BOOST.power * up));
       if (s.type === 'heal') {
@@ -274,7 +274,7 @@ function perform(B, actor, cmd, rng, bag) {
       if (s.type === 'tp') { const v = Math.max(0, Math.min(need.d.tp - need.ref.tp, Math.round(s.power(lv) * mend))); need.ref.tp += v; push('tp', { ...at(need), val: v, tp: need.ref.tp }); }
       if (s.type === 'revive') { setHp(need, Math.max(1, Math.round(need.d.hp * Math.min(1, s.value(lv) * mend)))); push('revive', { ...at(need), hp: need.ref.hp }); }
       if (s.type === 'taunt') { a.taunt = Math.round(s.turns(lv)) + up; push('buff', { ...at(a), text: '敵の注意を引き付けました。' }); if (s.mods) bless(a, s.mods, lv, a.taunt, undefined, stages); }
-      if (s.type === 'guard') { a.cover = s.value(lv) + BOOST.guard * up; a.safe = !!s.safe; push('buff', { ...at(a), all: true, text: s.safe ? '味方全員が受けるダメージを大幅に軽減し、状態異常を防ぎます。' : '味方全員が受けるダメージを軽減します。' }); }
+      if (s.type === 'guard') { a.cover = s.value(lv) + BOOST.guard * up; a.safe = !!s.safe; push('buff', { ...at(a), all: true, text: s.safe ? '味方全員が受けるダメージを大きく減らし、状態異常を防ぎます。' : '味方全員が受けるダメージを減らします。' }); }
       if (s.boon) for (const u of s.target === 'allies' ? team() : [need || a]) gainBp(u, s.boon);
     }
     if (s.rally) for (const u of team()) if (u.ref.hp < u.d.hp) heal(u, u.d.hp * s.rally * mend); if (s.gain && !free) gainBp(a, s.gain);
@@ -291,7 +291,7 @@ function perform(B, actor, cmd, rng, bag) {
       const s = skillOf(d, 'attack'), many = up ? { ...s, multi: s.hits > 1, hits: (s.hits || 1) * (1 + up) } : s, hitOne = (name, k, i, gear = s.gear, n = 0) => { const f = foeTarget(i); if (!f) return false; push('act', { ...at(a), kind: 'attack', name, target: at(f), ...(gear.length ? { gear } : {}) }); barrage(a, n ? many : s, 1, [f], k, 0, n); delete a.buff.charge; B.aim[a.slot % FRONT] = f.i; return true; };
       if (!hitOne(s.name, 1, c.target, s.gear, up)) return;
       if (d.fx.double && rng.chance(capped(d.fx, 'double') / 100)) hitOne('連続攻撃', 1, c.target, [gearOf(a, 'double')].filter(Boolean));
-      const [id, name] = d.job === 'dual' ? ['flurry', '連刃'] : ['chase', '追い討ち'], more = passive(a, id); for (let n = 0; n < (d.fx.chase ? 5 : 1) && more && rng.chance(more) && hitOne(name, .8, c.target, skillOf(d, id).gear); n++); if (alive(a)) gainTp(a, passive(a, 'zeal'));
+      const [id, name] = d.job === 'dual' ? ['flurry', 'ダブルアタック'] : ['chase', 'チェイスアタック'], more = passive(a, id); for (let n = 0; n < (d.fx.chase ? 5 : 1) && more && rng.chance(more) && hitOne(name, .8, c.target, skillOf(d, id).gear); n++); if (alive(a)) gainTp(a, passive(a, 'zeal'));
     } else if (c.type === 'skill') {
       const s = skillOf(d, c.id), lv = skillLevel(a.ref, c.id, d), cost = lv ? costOf(a.ref, c.id, d) : 0;
       if (!lv || a.ref.tp < cost) { push('act', { ...at(a), kind: 'fail', name: s.name }); push('msg', { text: 'TPが不足しています。' }); return; }
@@ -342,7 +342,7 @@ function perform(B, actor, cmd, rng, bag) {
     if (plan) relax(f);
     if (['buff', 'selfheal', 'rally', 'mend', 'charge'].includes(s.type)) { // 攻撃を伴わない行動
       push('act', { ...at(f), kind: 'buff', name: s.name, move: id });
-      if (s.stat) f.buff[s.stat] = { v: s.value, turns: s.turns }; if (s.type === 'buff' || s.type === 'charge') push('buff', { ...at(f), text: s.text || '防御力を上昇させました。' });
+      if (s.stat) f.buff[s.stat] = { v: s.value, turns: s.turns }; if (s.type === 'buff' || s.type === 'charge') push('buff', { ...at(f), text: s.text || '防御力を上げました。' });
       if (s.type === 'selfheal') heal(f, f.max * s.value); if (s.type === 'mend') for (const u of foes()) if (u.hp < u.max) heal(u, u.max * s.value * (u.e.boss ? .1 : 1));
       if (s.type === 'charge') { f.plan = s.next; f.brace = Object.keys(s.mods || {}); bless(f, { charge: () => 1, ...mods(s.mods || {}) }, 1); } else if (s.mods) for (const u of s.type === 'rally' ? foes() : [f]) bless(u, mods(s.mods), 1, s.turns);
       sup.idle(f); return;
@@ -370,14 +370,14 @@ function perform(B, actor, cmd, rng, bag) {
     }
     if (s.drain && sum && f.hp < f.max) heal(f, sum * s.drain);
     const p = one && !magic && alive(one) && !one.ref.ail.stun ? (one.buff.counter ? 1 : passive(one, 'counter') + capped(one.d.fx, 'riposte') / 100) : 0;
-    for (const a of new Set(back.map(([x]) => x))) if (alive(a) && alive(f)) { push('act', { ...at(a), kind: 'cast', move: 'thorns', name: magic ? '術の反射' : a.buff.thorn ? '返し棘' : '茨の反射', target: at(f), counter: true, gear: [gearOf(a, magic ? 'mirror' : 'thorn')].filter(Boolean) }); hurt(f, back.reduce((sum, [x, v]) => (x === a ? sum + v : sum), 0)); }
-    if (p && alive(f) && rng.chance(p)) { const as = skillOf(one.d, 'counter').as; if (as) useSkill(one, as, f.i, { free: true, name: '反撃', gear: skillOf(one.d, 'counter').by.as, counter: true }); else { push('act', { ...at(one), kind: 'attack', name: '反撃', target: at(f), counter: true }); strike(one, f, { power: .9, elem: JOBS[one.d.job].elem }); } }
-    for (const a of swift) if (alive(a) && alive(f) && !a.ref.ail.stun && rng.chance(passive(a, 'counterstep'))) { const by = skillOf(a.d, 'counterstep').gear; push('act', { ...at(a), kind: 'attack', name: '見切り返し', target: at(f), counter: true, ...(by.length ? { gear: by } : {}) }); for (let hit = 0; hit < 2 && alive(f); hit++) strike(a, f, { power: .6, elem: JOBS[a.d.job].elem, hit }); }
+    for (const a of new Set(back.map(([x]) => x))) if (alive(a) && alive(f)) { push('act', { ...at(a), kind: 'cast', move: 'thorns', name: magic ? '魔法の反射' : a.buff.thorn ? 'スパイクアーマー' : 'トゲの反射', target: at(f), counter: true, gear: [gearOf(a, magic ? 'mirror' : 'thorn')].filter(Boolean) }); hurt(f, back.reduce((sum, [x, v]) => (x === a ? sum + v : sum), 0)); }
+    if (p && alive(f) && rng.chance(p)) { const as = skillOf(one.d, 'counter').as; if (as) useSkill(one, as, f.i, { free: true, name: 'カウンター', gear: skillOf(one.d, 'counter').by.as, counter: true }); else { push('act', { ...at(one), kind: 'attack', name: 'カウンター', target: at(f), counter: true }); strike(one, f, { power: .9, elem: JOBS[one.d.job].elem }); } }
+    for (const a of swift) if (alive(a) && alive(f) && !a.ref.ail.stun && rng.chance(passive(a, 'counterstep'))) { const by = skillOf(a.d, 'counterstep').gear; push('act', { ...at(a), kind: 'attack', name: 'カウンターステップ', target: at(f), counter: true, ...(by.length ? { gear: by } : {}) }); for (let hit = 0; hit < 2 && alive(f); hit++) strike(a, f, { power: .6, elem: JOBS[a.d.job].elem, hit }); }
   };
 
   const sup = makeSupport(B, { push, at, actor, rng, foes, allies, spiritsOf, leave, strike, heal, inflict, bless, gainTp, gainBp, lingering, serve, ailOf, alive, bpMax: BP.max, costOf: (a, id) => costOf(a.ref, id, a.d) });
   if (cmd && actor.numb) cmd = { type: 'stun' }; actor.numb = false; const entered = cmd && B.from && B.from !== actor && isFront(actor.slot) ? B.from : null; if (entered) { sup.swapped(actor, entered); sup.flush(); } B.from = null;
-  if (cmd?.type === 'stun') { push('act', { ...at(actor), kind: 'stun', name: '麻痺' }); push('msg', { text: actor.plan ? `${actor.name}は麻痺し、溜めていた力を失いました。` : `${actor.name}は麻痺して動けません。` }); if (actor.plan) relax(actor); } else if (actor.side === 'f') { if (!B.traps.length || !spring(actor)) foeAct(actor); } else if (actor.side === 's') serve(actor, lingering(actor)); else if (cmd && foes().length) {
+  if (cmd?.type === 'stun') { push('act', { ...at(actor), kind: 'stun', name: 'マヒ' }); push('msg', { text: actor.plan ? `${actor.name}はマヒし、ためていた力を失いました。` : `${actor.name}はマヒして動けません。` }); if (actor.plan) relax(actor); } else if (actor.side === 'f') { if (!B.traps.length || !spring(actor)) foeAct(actor); } else if (actor.side === 's') serve(actor, lingering(actor)); else if (cmd && foes().length) {
     const up = ['attack', 'skill'].includes(cmd.type) ? Math.max(0, Math.min(cmd.boost || 0, BP.most, actor.bp)) : 0; zest = sup.release(actor, cmd); const had = ev.length; if (up) { actor.bp -= up; push('boost', { ...at(actor), val: up, bp: actor.bp }); }
     allyAct(actor, cmd, up); hand = null; if (up) { if (ev.slice(had).some((e) => e.t === 'act' && e.kind === 'fail')) { actor.bp += up; ev.splice(had, 1); } else { actor.spent = true; sup.boosted(actor, up); } } // 発動しなかった場合は、BPを戻す
   }

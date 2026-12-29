@@ -202,7 +202,7 @@ export function facing(g) {
   if (c === '>') return it('stairs', FLOORS[n + 1] ? `地下${n + 1}階へ下りる` : '階段を調べる');
   if (c === 'D') return it('door', '扉を開けて進む');
   if (c === 'x') return it('gap', isOpen(g, x, y) ? '抜け道を通る' : '茂みを調べる');
-  if (c === 'L') return isLit(g, x, y) ? null : it('lamp', '灯籠に火をともす');
+  if (c === 'L') return isLit(g, x, y) ? null : it('lamp', 'ランプに火をともす');
   if (c === 'S') return it('seal', '封印の扉を調べる'); if (c === 'H') return it('seal', '扉を調べる');
   const w = wardenAt(g, x, y); if (w) return it('guard', c === 'B' ? `${ENEMIES[w].name}に挑む（ボス）` : `${ENEMIES[w].name}に近づく（強敵）`);
   if (c === 'B') return it('echo', `${here(g).relic}に触れる（再戦）`);
@@ -210,8 +210,8 @@ export function facing(g) {
 }
 /** 採取できるもの。list は [素材, 最少, 最多, 確率] */
 export const GATHER = {
-  g: { label: '薬草を採取する', list: [['herb', 2, 3, 1], ['resin', 1, 1, .5]] }, l: { label: '水蓮の実を採取する', list: [['lotus', 1, 2, 1], ['herb', 1, 1, .5]] }, r: { label: '霧葦を刈り取る', list: [['reed', 2, 3, 1], ['herb', 1, 2, .5]] },
-  k: { label: '琥珀鉱を採掘する', list: [['ore', 1, 2, 1], ['resin', 1, 2, .5]] }, m: { label: '月長石を採掘する', list: [['moonstone', 1, 2, 1], ['resin', 1, 1, .4]] }, h: { label: '金果を収穫する', list: [['goldfruit', 1, 2, 1], ['herb', 1, 2, .5]] },
+  g: { label: 'ハーブを採取する', list: [['herb', 2, 3, 1], ['resin', 1, 1, .5]] }, l: { label: 'ロータスの実を採取する', list: [['lotus', 1, 2, 1], ['herb', 1, 1, .5]] }, r: { label: 'ミストリーフを刈り取る', list: [['reed', 2, 3, 1], ['herb', 1, 2, .5]] },
+  k: { label: 'アンバー鉱石を採掘する', list: [['ore', 1, 2, 1], ['resin', 1, 2, .5]] }, m: { label: 'ムーンストーンを採掘する', list: [['moonstone', 1, 2, 1], ['resin', 1, 1, .4]] }, h: { label: 'ゴールドフルーツを収穫する', list: [['goldfruit', 1, 2, 1], ['herb', 1, 2, .5]] },
 };
 
 /** 正面のものを調べる。戻り値 {text, gear, battle, exit, up, down, first} */
@@ -227,22 +227,22 @@ export function interact(g, rng) {
   }
   if (f.kind === 'special') { st.taken[at] = 1; const gold = Math.round((200 + level * 90 + level * level * 5) / 10) * 10, l = { gear: [rollGear(rng, nextUid(g), { level: n + 1, minRarity: 3, luck, unique: .4, from: 'chest', jobs })], gold }; gainLoot(g, l); return { text: `特別な宝箱を開け、${gold}Gと装備を獲得しました。`, gear: l.gear }; }
   if (f.kind === 'gather') {
-    r.used[f.k] = 1; if (rng.chance(.12)) return { text: '採取の最中に、魔物が現れました。', battle: { ids: pickGroup(g, rng) } };
+    r.used[f.k] = 1; if (rng.chance(.12)) return { text: '採取の最中に、モンスターが現れました。', battle: { ids: pickGroup(g, rng) } };
     const l = { mats: {} }; for (const [m, a, b, p] of GATHER[cellAt(g, f.x, f.y)].list) if (rng.chance(p)) l.mats[m] = rng.int(a, b) + (rng.chance(Math.min(1, fxOf(g, 'gather') / 100)) ? 1 : 0); gainLoot(g, l); return { text: `${names(l)}を採取しました。` };
   }
   if (f.kind === 'spring') { r.used[f.k] = 1; for (const c of party(g)) if (c.hp > 0) { const d = derive(c); c.hp = Math.min(d.hp, c.hp + Math.round(d.hp * .6)); c.tp = Math.min(d.tp, c.tp + Math.round(d.tp * .5)); c.ail = {}; } return { text: '澄んだ泉の水を飲み、HPとTPが回復しました。' }; }
   if (f.kind === 'lever') { st.flip = st.flip ? 0 : 1; return { lever: true, text: `台座の光が、${st.flip ? '金' : '青'}色に変わりました。${st.flip ? '金の扉が開き、青の扉が閉じています。' : '青の扉が開き、金の扉が閉じています。'}` }; }
   if (f.kind === 'lamp') {
-    st.lit[at] = 1; const left = lampsLeft(g); if (left) return { lamp: true, text: `灯籠に火をともしました。残りは${left}つです。` };
-    here(g).map.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'S') st.open[key(x, y)] = 1; })); return { lamp: true, unsealed: true, text: 'すべての灯籠に火がともりました。遠くで、重い扉の開く音がします。' };
+    st.lit[at] = 1; const left = lampsLeft(g); if (left) return { lamp: true, text: `ランプに火をともしました。残りは${left}つです。` };
+    here(g).map.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'S') st.open[key(x, y)] = 1; })); return { lamp: true, unsealed: true, text: 'すべてのランプに火がともりました。遠くで、重い扉の開く音がします。' };
   }
-  if (f.kind === 'seal') return { text: cellAt(g, f.x, f.y) === 'S' ? `固く閉ざされた扉です。火のともっていない灯籠が、あと${lampsLeft(g)}つあります。` : '扉は、固く閉ざされています。この場の主を倒すまで、開きそうにありません。' };
+  if (f.kind === 'seal') return { text: cellAt(g, f.x, f.y) === 'S' ? `固く閉ざされた扉です。火のともっていないランプが、あと${lampsLeft(g)}つあります。` : '扉は、固く閉ざされています。この場所のボスを倒すまで、開きそうにありません。' };
   if (f.kind === 'echo') return { battle: { ids: troop(here(g).boss), spot: [f.x, f.y], echo: true } };
   if (f.kind === 'exit') return { exit: true };
   if (f.kind === 'up') return { up: r.floor - 1 };
   if (f.kind === 'stairs') {
     const flag = r.floor === 1 ? 'stairs' : `stairs${r.floor}`, first = !g.flags[flag], next = FLOORS[r.floor + 1]; g.flags[flag] = 1;
-    return next ? { down: r.floor + 1, first } : { first, text: `地下${r.floor + 1}階へ続く階段です。${first ? `地下${r.floor}階までの踏破を記録しました。` : ''}この先は、今後の更新で実装します。` };
+    return next ? { down: r.floor + 1, first } : { first, text: `地下${r.floor + 1}階へ続く階段です。${first ? `地下${r.floor}階までをクリアしました。` : ''}この先は、今後の更新で実装します。` };
   }
   return { step: true };
 }

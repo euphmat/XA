@@ -8,14 +8,14 @@
  */
 export const AILS = {
   poison: { name: '毒', text: 'ターンの終了時に、ダメージを受けます。', turns: 4, boss: .7, sound: 'poison', tick: 'seep', tone: 'poison', ramp: 'poison', tint: ['#8a2fc0', .2, .16, 4] },
-  burn: { name: '火傷', text: 'ターンの終了時に、炎のダメージを受けます。', turns: 3, boss: .7, sound: 'flare', tick: 'sear', tone: 'burn', ramp: 'fire', tint: ['#ff6a28', .16, .14, 11] },
-  bleed: { name: '裂傷', text: '行動するたびに、ダメージを受けます。', turns: 4, boss: .7, sound: 'gash', tick: 'gash', tone: 'bleed', ramp: 'blood', tint: ['#c81e30', .12, .1, 5] },
-  freeze: { name: '凍結', text: '「速」が40%、与えるダメージが25%低下します。', turns: 3, boss: .7, sound: 'freeze', tone: 'freeze', ramp: 'ice', tint: ['#7cc4ff', .42, .06, 3] },
-  wet: { name: '濡れ', text: '雷と氷のダメージが30%増加し、凍結しやすくなります。火傷は消えます。', turns: 4, boss: 1, takes: { volt: 1.3, ice: 1.3 }, aids: { freeze: 1.5, burn: 0 }, clears: ['burn'], sound: 'splash', tone: 'wet', ramp: 'water', tint: ['#3c84e8', .16, .08, 2.4] },
-  stun: { name: '麻痺', text: '一定の確率で、行動できません。', turns: 2, boss: 1, sound: 'shock', tone: 'volt', ramp: 'volt', tint: ['#ffe04a', .08, 0, 1] },
+  burn: { name: 'やけど', text: 'ターンの終了時に、炎のダメージを受けます。', turns: 3, boss: .7, sound: 'flare', tick: 'sear', tone: 'burn', ramp: 'fire', tint: ['#ff6a28', .16, .14, 11] },
+  bleed: { name: '出血', text: '行動するたびに、ダメージを受けます。', turns: 4, boss: .7, sound: 'gash', tick: 'gash', tone: 'bleed', ramp: 'blood', tint: ['#c81e30', .12, .1, 5] },
+  freeze: { name: '凍結', text: 'スピードが40%、与えるダメージが25%下がります。', turns: 3, boss: .7, sound: 'freeze', tone: 'freeze', ramp: 'ice', tint: ['#7cc4ff', .42, .06, 3] },
+  wet: { name: 'ずぶ濡れ', text: '雷と氷のダメージが30%増え、凍結しやすくなります。やけどは消えます。', turns: 4, boss: 1, takes: { volt: 1.3, ice: 1.3 }, aids: { freeze: 1.5, burn: 0 }, clears: ['burn'], sound: 'splash', tone: 'wet', ramp: 'water', tint: ['#3c84e8', .16, .08, 2.4] },
+  stun: { name: 'マヒ', text: '一定確率で、行動できません。', turns: 2, boss: 1, sound: 'shock', tone: 'volt', ramp: 'volt', tint: ['#ffe04a', .08, 0, 1] },
   blind: { name: '暗闇', text: '物理攻撃が、45%の確率で外れます。', turns: 3, boss: .7, miss: .45, sound: 'gloom', tone: 'blind', ramp: 'dark', tint: ['#1c1030', .3, .08, 2] },
   curse: { name: '呪い', text: 'ダメージを与えるたびに、その一部を自分も受けます。', turns: 4, boss: .7, sound: 'gloom', tick: 'gloom', tone: 'curse', ramp: 'nether', tint: ['#7a1c9c', .2, .14, 2.8] },
-  doom: { name: '死の宣告', text: '3ターン後に倒れます。強敵とボスは、代わりに絶大な闇ダメージを受けます。', turns: 3, boss: 1, fate: true, sound: 'toll', tick: 'toll', tone: 'curse', ramp: 'nether', tint: ['#1c0c2c', .24, .12, 1.6] },
+  doom: { name: '死の宣告', text: '3ターン後に倒れます。強敵とボスは、代わりに特大の闇ダメージを受けます。', turns: 3, boss: 1, fate: true, sound: 'toll', tick: 'toll', tone: 'curse', ramp: 'nether', tint: ['#1c0c2c', .24, .12, 1.6] },
 };
 /** 状態異常の id と表示名 */
 export const AIL = Object.fromEntries(Object.entries(AILS).map(([k, a]) => [k, a.name]));
