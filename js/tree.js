@@ -37,8 +37,8 @@ export function skillSheet(list, field = false, who) {
   function rows(now, next) { const m = new Map(); for (const [l, i] of [[now, 1], [next, 2]]) for (const [k, v] of l || []) { if (!m.has(k)) m.set(k, [k, '', '']); m.get(k)[i] = v; } return [...m.values()]; }
   /** 節目と真価の一覧 */
   function steps(id, n) {
-    const s = SKILLS[id], x = apexText(id), done = s.fuse ? fused(c, id) : n >= s.max, l = Object.entries(GROWTH[id] || {}).map(([k, a]) => [`Lv${k}`, growthText(id, a).join('。'), n >= +k]); if (x) l.push(['真価', [h('b', { text: x.name }), `　${x.text}`], done, 'apex']);
-    return l.length > 0 && h('div', { class: 'steps' }, l.map(([k, t, ok, cls]) => h('div', { class: `${ok ? 'ok' : ''} ${cls || ''}` }, h('em', { text: k }), h('span', { class: 'grow' }, t))), x && h('p', { class: 'small', text: `真価は、${s.fuse ? '' : `Lv${s.max}のスキルを`}3段階のブーストで使用すると発動します。` }));
+    const s = SKILLS[id], x = apexText(id), done = s.fuse ? fused(c, id) : n >= s.max, l = Object.entries(GROWTH[id] || {}).map(([k, a]) => [`Lv${k}`, growthText(id, a).join('。'), n >= +k]); if (x) l.push(['MAXボーナス', [h('b', { text: x.name }), `　${x.text}`], done, 'apex']);
+    return l.length > 0 && h('div', { class: 'steps' }, l.map(([k, t, ok, cls]) => h('div', { class: `${ok ? 'ok' : ''} ${cls || ''}` }, h('em', { text: k }), h('span', { class: 'grow' }, t))), x && h('p', { class: 'small', text: `MAXボーナスは、${s.fuse ? '' : `Lv${s.max}のスキルを`}3段階のブーストで使うと発動します。` }));
   }
   /** この先の技。前提となるスキルと、合体技 */
   function ahead(id, n) {
@@ -50,11 +50,11 @@ export function skillSheet(list, field = false, who) {
     const now = n ? figures(id, n, s) : null, next = !art && n < s.max ? figures(id, n + 1, skillOf(d, id, n + 1)) : null, box = playable(s) ? (!fresh && side.querySelector('.mini')) || h('div', { class: 'mini', onclick: () => play() }) : null, wait = art ? [] : needs(c, id), lock = art ? fuseText(parts(c, id)) : lockText(c, id), ready = !art && canLearn(c, id);
     paint(side, [
       h('div', { class: `top ${rankOf(id)}` }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'kind' }, art ? '合体技' : `${TIERS[s.tier].name}　${rear ? '後衛で発動' : s.type === 'passive' ? '常時発動' : '使用'}`, s.elem && s.type !== 'passive' && h('span', null, elem(s.elem), ELEMENTS[s.elem]))), !art && h('div', { class: 'now' }, h('b', { text: n }), `/${s.max}`)),
-      box, rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), s.when, s.once ? '（1ターンに1度）' : ''), h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })),
+      box, rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), s.when, s.once ? '（1ターンに1度）' : ''), h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `ユニーク効果「${x.name}」：${x.text}` })),
       h('table', { class: 'fig' }, !art && h('tr', null, h('td'), h('td', { text: n ? `Lv${n}` : '' }), h('td', { text: next ? `Lv${n + 1}` : '' })), rows(now, next).map(([k, a, b]) => h('tr', null, h('td', { text: k }), h('td', { text: a }), h('td', { class: next && a !== b ? 'good' : '', text: b })))),
       steps(id, n), ahead(id, n),
       h('div', { class: 'act' }, !art && n > 0 && btn(['Lvを1つ下げる', key('−', '−')], () => drop(id), { class: 'less', k: 'less', skip: true, se: null, off: held(id) }), !n && wait.some((x) => !x.ok) ? h('p', null, h('b', { text: '習得の条件' }), wait.filter((x) => !x.ok).map((x) => h('span', { class: 'bad', text: `${needText(x)}（現在 ${x.now}）` })))
-        : art ? h('p', null, h('b', { text: lock ? '習得の条件' : '習得済み' }), h('span', { class: lock ? 'bad' : '', text: lock || '元のスキルが最大の間、SPなしで使用できます。' }))
+        : art ? h('p', null, h('b', { text: lock ? '習得の条件' : '習得済み' }), h('span', { class: lock ? 'bad' : '', text: lock || '元のスキルが最大の間、SPなしで使えます。' }))
           : ready ? btn([n ? '強化する' : '習得する', h('small', { text: 'SP 1' })], () => gain(id), { class: 'go', skip: true, se: null }) : h('p', null, h('span', { text: lock }))),
     ]);
     // 高さが不足する場合は、この先の技、小さな実演の順に省く
@@ -74,7 +74,7 @@ export function skillSheet(list, field = false, who) {
     const all = Math.round(stage.clientHeight / 4), rows = Math.min(300, all - 34), deck = all - rows, x = apexText(id);
     turn++; demo = null; voice.on = true; let busy = false; const view = h('div', { class: 'field', style: `bottom:${deck * 4}px` }), box = h('div', { class: 'demo' }, view), leave = () => { big = null; voice.on = true; close(); preview(); };
     const run = async (up) => { if (busy) return; busy = true; const d = makeDemo(c, id, { rows, foot: rows - 120 }, up); d.frame(performance.now()); big = d; view.replaceChildren(d.view); await d.play(); busy = false; };
-    box.append(h('div', { class: 'deck', style: `height:${deck * 4}px` }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: `技の実演　${s.name}` }), h('div', { class: 'sub', text: x ? `真価「${x.name}」は、最大まで習得したスキルを、3段階のブーストで使用すると発動します。` : s.desc })), h('div', { class: 'row', style: 'flex:none' }, btn(['もう一度', key('R', 'Y')], () => run(false), { class: 'tab', first: true, se: null }), x && btn(['真価を表示', key('F', 'X')], () => run(true), { class: 'tab', se: null }), btn(['戻る', key('Esc', 'B')], leave, { class: 'tab', se: 'back' }))));
+    box.append(h('div', { class: 'deck', style: `height:${deck * 4}px` }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: `技の実演　${s.name}` }), h('div', { class: 'sub', text: x ? `MAXボーナス「${x.name}」は、最大まで習得したスキルを、3段階のブーストで使うと発動します。` : s.desc })), h('div', { class: 'row', style: 'flex:none' }, btn(['もう一度', key('R', 'Y')], () => run(false), { class: 'tab', first: true, se: null }), x && btn(['MAXボーナスを表示', key('F', 'X')], () => run(true), { class: 'tab', se: null }), btn(['戻る', key('Esc', 'B')], leave, { class: 'tab', se: 'back' }))));
     open(box, { back: leave, keys: (e) => { const k = { KeyR: 0, PadY: 0, KeyF: 1, PadX: 1 }[e.code]; if (k === undefined || e.repeat || k && !x) return false; run(!!k); return true; } }); run(peak);
   }
 
@@ -84,12 +84,12 @@ export function skillSheet(list, field = false, who) {
     se('learn'); store(); redraw(); focus(id); const e = cardOf(id); if (e) { e.classList.add('bloom'); burst(e); }
     const art = fusesOf(c.job).find((k) => !had.includes(k) && fused(c, k)), top = (c.skills[id] || 0) >= SKILLS[id].max;
     if (art) { se('levelup'); if (await ask(`${SKILLS[art].fuse.map((k) => `「${SKILLS[k].name}」`).join('と')}を最大まで習得し、合体技「${SKILLS[art].name}」を使用できるようになりました。技の実演を表示しますか？`, '表示する', '閉じる')) { turnTo(pageOf(c.job, art), art); play(); } }
-    else if (top && APEX[id]) toast(`真価「${APEX[id].name}」が、3段階のブーストで発動するようになりました。`);
+    else if (top && APEX[id]) toast(`MAXボーナス「${APEX[id].name}」が、3段階のブーストで発動するようになりました。`);
   }
   /** 前提となっているため、Lvを下げられない理由。下げられる場合は false */
   const held = (id) => { const l = leaning(c, id).map((k) => `「${SKILLS[k].name}」`); return l.length > 0 && `${l.join('と')}の習得の条件となっているため、下げられません。`; };
   /** 使用できなくなった合体技を含めて、結果を表示する。had は、操作の前に使用できた合体技 */
-  function report(text, had) { const off = had.filter((k) => !fused(c, k)).map((k) => `「${SKILLS[k].name}」`), on = fusesOf(c.job).filter((k) => fused(c, k) && !had.includes(k)).map((k) => `「${SKILLS[k].name}」`); toast(`${text}${off.length ? `合体技${off.join('')}は、使用できなくなりました。` : on.length ? `合体技${on.join('')}を、再び使用できます。` : ''}`); }
+  function report(text, had) { const off = had.filter((k) => !fused(c, k)).map((k) => `「${SKILLS[k].name}」`), on = fusesOf(c.job).filter((k) => fused(c, k) && !had.includes(k)).map((k) => `「${SKILLS[k].name}」`); toast(`${text}${off.length ? `合体技${off.join('')}は、使用できなくなりました。` : on.length ? `合体技${on.join('')}を、再び使えます。` : ''}`); }
   const level = (id) => { const n = c.skills[id] || 0; return n ? `「${SKILLS[id].name}」をLv${n}に戻しました。` : `「${SKILLS[id].name}」を未習得に戻しました。`; };
   /** 直前の操作を1つ取り消し、対象のスキルを表示する */
   function back() {
@@ -120,9 +120,9 @@ export function skillSheet(list, field = false, who) {
   }
   const spots = (p) => p.cards.filter((k) => !k.part && !SKILLS[k.id].fuse && canLearn(c, k.id)).length;
   function card(p, k) {
-    const { id } = k, s = SKILLS[id], st = stateOf(c, id), n = c.skills[id] || 0, lv = s.fuse ? '' : ` 習得レベル ${n}／${s.max}`, l = s.fuse && parts(c, id), note = s.fuse ? (st === 'max' ? '使用できます' : `条件 ${l.filter((x) => x.ok).length}/2`) : p.key === 'base' && s.type === 'rear' ? s.when : '';
+    const { id } = k, s = SKILLS[id], st = stateOf(c, id), n = c.skills[id] || 0, lv = s.fuse ? '' : ` 習得レベル ${n}／${s.max}`, l = s.fuse && parts(c, id), note = s.fuse ? (st === 'max' ? '使えます' : `条件 ${l.filter((x) => x.ok).length}/2`) : p.key === 'base' && s.type === 'rear' ? s.when : '';
     const rank = k.part ? 'rk1' : rankOf(id);
-    return btn([icon(id, rank > 'rk3' ? 3 : 2), h('span', { class: 'tx' }, h('span', { class: 'nm', text: s.name }), note && h('small', { text: note }), !s.fuse && pips(n, s.max)), s.elem && s.type !== 'passive' && elem(s.elem), !k.part && gearNotes(c, derive(c), id).length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(k),
+    return btn([icon(id, rank > 'rk3' ? 3 : 2), h('span', { class: 'tx' }, h('span', { class: 'nm', text: s.name }), note && h('small', { text: note }), !s.fuse && pips(n, s.max)), s.elem && s.type !== 'passive' && elem(s.elem), !k.part && gearNotes(c, derive(c), id).length > 0 && h('i', { class: 'gem star', title: 'ユニーク効果あり' })], () => pick(k),
       { class: `node ${rank} ${st} ${k.part ? 'part' : ''} ${s.fuse ? 'art' : ''} ${!s.fuse && canLearn(c, id) ? 'ready' : ''}`, k: k.part ? `part-${id}` : id, first: id === cur && !k.part, se: null, style: `--x:${(k.x + .5) / p.cols * 100}%;--y:${(k.y + .5) / p.rows.length * 100}%`, aria: `${s.name}${lv}${st === 'off' ? ' 条件が不足' : ''}`, onsee: () => { if (cur !== id || !side.childNodes.length) show(id); } });
   }
   function redraw(id = cur) {
@@ -130,7 +130,7 @@ export function skillSheet(list, field = false, who) {
     for (const l of p.links) { const e = document.createElementNS(NS, 'path'), n = c.skills[l.from] || 0; e.setAttribute('d', wire(p, l)); e.setAttribute('class', n >= l.need ? 'lit' : ''); e.dataset.to = l.to; svg.append(e); }
     paint(head, [
       h('div', { class: 'sk-bar' }, list.length > 1 && key('Q', 'L'), h('div', { class: 'row crew', data: { cycle: 1 } }, list.map((x) => btn([slot(charFace(x, 2), { color: x === c ? '#f2c65c' : undefined }), (!wide || x === c) && h('span', { text: x.name }), x.sp > 0 && x !== c && h('i', { class: 'dot', title: '残りSPあり' })], () => { c = x; for (const k in last) delete last[k]; cur = pages()[at].cards.find((k) => !k.part).id; side.replaceChildren(); redraw(); show(cur); }, { class: 'tab', k: `c${x.id}`, pressed: x === c, aria: `${x.name} ${JOBS[x.job].name} Lv${x.lv} 残りSP ${x.sp}` }))), list.length > 1 && key('E', 'R'), h('span', { class: 'grow' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' })),
-      h('div', { class: 'sk-bar' }, h('span', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('span', { style: `color:${rank ? rank.path.color : 'var(--sub)'}`, text: rank ? rank.text : '駆け出し' }), h('span', { class: 'grow' }), btn(['元に戻す', key('U', 'X')], back, { class: 'tab', k: 'undo', se: null, off: c.log?.length ? false : NOTHING }), !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。合体技も使用できなくなります。「元に戻す」で、忘れる前の状態に戻せます。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); show(cur); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, n) => t + n, 0) > 0 ? false : 'SPを使用して習得したスキルはありません。' }), h('span', { class: `sp ${c.sp ? 'on' : ''}` }, '残りSP', h('b', { text: c.sp }))),
+      h('div', { class: 'sk-bar' }, h('span', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('span', { style: `color:${rank ? rank.path.color : 'var(--sub)'}`, text: rank ? rank.text : 'ビギナー' }), h('span', { class: 'grow' }), btn(['元に戻す', key('U', 'X')], back, { class: 'tab', k: 'undo', se: null, off: c.log?.length ? false : NOTHING }), !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。合体技も使用できなくなります。「元に戻す」で、忘れる前の状態に戻せます。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); show(cur); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, n) => t + n, 0) > 0 ? false : 'SPを使って習得したスキルはありません。' }), h('span', { class: `sp ${c.sp ? 'on' : ''}` }, '残りSP', h('b', { text: c.sp }))),
     ]);
     paint(tabs, pages().map((x, i) => { const n = x.key === 'fuse' ? 0 : spots(x), got = x.key === 'fuse' && x.cards.filter((k) => !k.part && fused(c, k.id)).length; return btn([x.name, x.key === 'fuse' && h('small', { text: `${got}/${x.cards.length / 3}` }), n > 0 && h('i', { class: 'dot', title: '習得できるスキルあり' })], () => turnTo(i), { class: 'sk-tab', k: `tab-${x.key}`, selected: i === at, style: `--c:${x.color}` }); }));
     cur = id; map.style.setProperty('--c', p.color); map.style.setProperty('--cols', p.cols); map.dataset.page = p.key;

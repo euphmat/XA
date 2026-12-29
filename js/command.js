@@ -31,7 +31,7 @@ export function learn(id, el) { const l = (app.g.tried ||= {})[id] ||= []; if (!
 export const resists = (f) => Object.entries(f.e.mod).filter(([k, v]) => v < 1 && known(f, k)).map(([k]) => k);
 /** 弱点と耐性。未判明の弱点は、数だけを「？」で示す */
 export function affinity(f) {
-  const w = Object.entries(f.e.mod), veil = () => { const e = icon('s_unknown'); e.removeAttribute('aria-hidden'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', '未判明の弱点'); e.title = '未判明の弱点'; return e; };
+  const w = Object.entries(f.e.mod), veil = () => { const e = icon('s_unknown'); e.removeAttribute('aria-hidden'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'まだわからない弱点'); e.title = 'まだわからない弱点'; return e; };
   const set = (l, t) => l.length > 0 && h('span', { class: 'kin' }, h('small', { text: t }), l), a = [set(w.filter(([, v]) => v > 1).map(([k]) => (known(f, k) ? elem(k) : veil())), '弱点'), set(resists(f).map((k) => elem(k)), '耐性')].filter(Boolean);
   return a.length ? a : [h('span', { class: 'kin' }, h('small', { text: '弱点なし' }))];
 }
@@ -89,7 +89,7 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
   function blocked(a, x) {
     const c = a.ref, s = skill(a, x), t = B.allies[x.target];
     if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? '習得していないスキルです。' : lack(a, s, costOf(c, x.id, a.d)) || (['ally', 'dead'].includes(s.target) && !fits(a, s, t) ? '対象にできません。' : false);
-    if (x.type === 'item') { const it = ITEMS[x.id]; return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : it.escape && !B.canFlee ? 'この戦闘からは逃走できません。' : ['ally', 'dead'].includes(it.target) && (!t || alive(t) === !!it.revive) ? '対象にできません。' : false; }
+    if (x.type === 'item') { const it = ITEMS[x.id]; return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : it.escape && !B.canFlee ? 'この戦闘からは逃げられません。' : ['ally', 'dead'].includes(it.target) && (!t || alive(t) === !!it.revive) ? '対象にできません。' : false; }
     return false;
   }
   /** 行動 x を、「前回」として選び直せるか。逃走と、現在の版に存在しないスキルやアイテムは対象外とする */
@@ -101,7 +101,7 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
   }
 
   /** 交代できない理由。後衛に仲間がいない場合は、選択肢を表示しないため null を返す */
-  const stuck = (a) => { const m = mateOf(B, a); return !m ? null : !alive(m) ? '後衛の仲間が戦闘不能です。' : m.numb ? '後衛の仲間が麻痺で動けません。' : false; };
+  const stuck = (a) => { const m = mateOf(B, a); return !m ? null : !alive(m) ? '後衛の仲間が戦闘不能です。' : m.numb ? '後衛の仲間がマヒで動けません。' : false; };
 
   const ask = (a) => new Promise((done) => turn(a, done));
   function turn(a, done) {
@@ -116,21 +116,21 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
     /** 選択中の項目の説明を表示する。ブーストの段数が変わった際は、同じ説明を更新する */
     const look = (fn, el = null) => () => { seen = fn; onkeen(el); fn(); }, see = (fn, el) => look(() => tell(fn()), el);
     /** ブーストの効果と代償。s を渡さない場合は、ブーストの対象外の行動として、その旨を示す */
-    const effect = (s) => boost > 0 && h('div', { class: `boost-note lv${boost}` }, s ? [h('b', { text: `ブースト${boost}` }), boostText(s, boost), h('span', { class: 'halted', text: '次のターンはBPが増加しません。' })] : 'ブーストは、攻撃とスキルだけに適用されます。');
+    const effect = (s) => boost > 0 && h('div', { class: `boost-note lv${boost}` }, s ? [h('b', { text: `ブースト${boost}` }), boostText(s, boost), h('span', { class: 'halted', text: '次のターンはBPが増えません。' })] : 'ブーストは、攻撃とスキルだけに適用されます。');
     const free = (text) => () => h('div', null, text, effect(null));
     /** 真価の説明。最大まで習得したスキルに表示し、3段階のブーストを選択すると、内容を示す */
-    const peak = (id) => { if (!mastered(c, id)) return null; const x = apexText(id), on = boost >= BP.most; return h('div', { class: `peak-note${on ? ' on' : ''}`, text: on ? `真価「${x.name}」：${x.text}` : `ブースト${BP.most}で、真価「${x.name}」が発動します。` }); };
+    const peak = (id) => { if (!mastered(c, id)) return null; const x = apexText(id), on = boost >= BP.most; return h('div', { class: `peak-note${on ? ' on' : ''}`, text: on ? `MAXボーナス「${x.name}」：${x.text}` : `ブースト${BP.most}で、MAXボーナス「${x.name}」が発動します。` }); };
 
     const skills = () => {
       const info = h('div', { class: 'telling tall' });
       const pick = (id, s) => { const put = (t) => set({ type: 'skill', id, target: t }, 1); if (s.target === 'foe') target(s.name, put); else if (s.target === 'ally' || s.target === 'dead') ally(s.name, s.desc, (u) => fits(a, s, u), put); else set({ type: 'skill', id }, 1); };
-      const about = (id, s) => look(() => info.replaceChildren(h('div', { class: 'lead1' }, s.elem && elem(s.elem), h('span', { text: s.desc })), ...[effect(s), peak(id), ...gearNotes(c, a.d, id).map((x) => h('div', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` }))].filter(Boolean)), s.elem);
-      panel(`${c.name}のスキル`, able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d); return opt([s.name, s.fuse && h('i', { class: 'gem duo', title: '合体技' }), s.gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(id, s), { pic: icon(id, 1), sub: weakTo(s.elem) && weakTag(), right: cost(n), off: lack(a, s, n), onsee: about(id, s) }); }), info, { wide: able.length > 7 });
+      const about = (id, s) => look(() => info.replaceChildren(h('div', { class: 'lead1' }, s.elem && elem(s.elem), h('span', { text: s.desc })), ...[effect(s), peak(id), ...gearNotes(c, a.d, id).map((x) => h('div', { class: 'uniq-note', text: `ユニーク効果「${x.name}」：${x.text}` }))].filter(Boolean)), s.elem);
+      panel(`${c.name}のスキル`, able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d); return opt([s.name, s.fuse && h('i', { class: 'gem duo', title: '合体技' }), s.gear.length > 0 && h('i', { class: 'gem star', title: 'ユニーク効果あり' })], () => pick(id, s), { pic: icon(id, 1), sub: weakTo(s.elem) && weakTag(), right: cost(n), off: lack(a, s, n), onsee: about(id, s) }); }), info, { wide: able.length > 7 });
     };
     const items = () => {
       const info = h('div', { class: 'telling tall' });
       const pick = (id) => { const it = ITEMS[id], put = (t) => set({ type: 'item', id, target: t }, 1); if (it.target === 'foe') target(it.name, put); else if (it.target === 'ally' || it.target === 'dead') ally(it.name, it.desc, (u) => !!it.revive !== alive(u), put); else set({ type: 'item', id }, 1); };
-      panel('アイテム', stock.map((id) => { const it = ITEMS[id]; return opt(it.name, () => pick(id), { pic: icon(id, 1), right: h('span', { class: 'cost' }, h('small', { text: '残り' }), String(g.bag[id])), sub: weakTo(it.elem) && weakTag(), off: it.escape && !B.canFlee ? 'この戦闘からは逃走できません。' : false, onsee: look(() => info.replaceChildren(h('div', { class: 'lead1' }, it.elem && elem(it.elem), h('span', { text: it.desc })), ...[effect(null)].filter(Boolean)), it.elem) }); }), info, { wide: stock.length > 7 });
+      panel('アイテム', stock.map((id) => { const it = ITEMS[id]; return opt(it.name, () => pick(id), { pic: icon(id, 1), right: h('span', { class: 'cost' }, h('small', { text: '残り' }), String(g.bag[id])), sub: weakTo(it.elem) && weakTag(), off: it.escape && !B.canFlee ? 'この戦闘からは逃げられません。' : false, onsee: look(() => info.replaceChildren(h('div', { class: 'lead1' }, it.elem && elem(it.elem), h('span', { text: it.desc })), ...[effect(null)].filter(Boolean)), it.elem) }); }), info, { wide: stock.length > 7 });
     };
     /** 真後ろの後衛と交代し、前に出た味方の入力に替わる。番は消費しない */
     const swap = () => { const why = stuck(a); if (why !== false) return deny(why || '後衛に仲間がいません。'); if (boost) onboost(a.i, 0); const m = trade(B); hot = null; se('swap'); ontrade(a, m); turn(m, done); };
@@ -142,25 +142,25 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
       near.replaceChildren(h('div', { class: 'left' }, boost >= BP.most ? h('strong', { text: 'MAX' }) : boost || left ? h('span', { text: `ブースト${boost || ''}` }) : 'BP不足', left > 0 && h('span', null, 'あと', h('b', { text: left }), '回')), pips(a.bp, boost, boost > 0), h('div', { class: 'steps' }, minus, plus)); minus.classList.toggle('dim', !boost); plus.classList.toggle('dim', left <= 0);
     };
     const raise = (d) => {
-      if (a.numb) return deny('麻痺で行動できません。'); const n = boost + d, most = Math.min(BP.most, a.bp); if (n < 0) return; if (n > most) return deny(most < BP.most ? 'BPが不足しています。' : `ブーストは${BP.most}段階までです。`);
+      if (a.numb) return deny('マヒで行動できません。'); const n = boost + d, most = Math.min(BP.most, a.bp); if (n < 0) return; if (n > most) return deny(most < BP.most ? 'BPが不足しています。' : `ブーストは${BP.most}段階までです。`);
       boost = n; se(d > 0 ? CHARGE[n - 1] : 'boostoff'); onboost(a.i, n); paint(); seen?.();
     };
 
     const last = g.last.cmds?.[c.id], again = !a.numb && repeatable(last) && { ...recall(a, last), off: blocked(a, last) }, rate = Math.round(fleeRate(B) * 100), mate = mateOf(B, a);
-    const main = a.numb ? [opt('様子を見る', () => finish({ type: 'guard' }), { pic: 'm_guard', k: 'guard', onsee: see(() => '麻痺で動けないため、この番の行動を見送ります。') })] : [
+    const main = a.numb ? [opt('様子を見る', () => finish({ type: 'guard' }), { pic: 'm_guard', k: 'guard', onsee: see(() => 'マヒで動けないため、この番の行動を見送ります。') })] : [
       opt(['攻撃', times], () => target('攻撃', (t) => set({ type: 'attack', target: t })), { pic: weaponIcon(c), k: 'attack', sub: weakTo(arm.elem) && weakTag(), onsee: see(() => h('div', null, '武器で敵1体を攻撃します。', effect(arm)), arm.elem) }),
-      opt('スキル', skills, { pic: 'm_spell', k: 'skill', off: able.length ? false : '使用できるスキルを習得していません。', onsee: see(() => h('div', null, 'TPを消費して、習得した技を使用します。', boost > 0 && h('div', { class: `boost-note lv${boost}` }, h('b', { text: `ブースト${boost}` }), 'スキルを強化して発動します。', h('span', { class: 'halted', text: '次のターンはBPが増加しません。' })))) }),
-      opt('アイテム', items, { pic: 'm_bag', k: 'item', off: stock.length ? false : '使用できるアイテムを所持していません。', onsee: see(free('回復などのアイテムを使用します。')) }),
-      opt('防御', () => set({ type: 'guard' }), { pic: 'm_guard', k: 'guard', onsee: see(free('次に自分の番が来るまで、受けるダメージを半減します。')) })];
+      opt('スキル', skills, { pic: 'm_spell', k: 'skill', off: able.length ? false : '使用できるスキルを習得していません。', onsee: see(() => h('div', null, 'TPを消費して、習得した技を使います。', boost > 0 && h('div', { class: `boost-note lv${boost}` }, h('b', { text: `ブースト${boost}` }), 'スキルを強化して発動します。', h('span', { class: 'halted', text: '次のターンはBPが増えません。' })))) }),
+      opt('アイテム', items, { pic: 'm_bag', k: 'item', off: stock.length ? false : '使用できるアイテムを所持していません。', onsee: see(free('回復などのアイテムを使います。')) }),
+      opt('防御', () => set({ type: 'guard' }), { pic: 'm_guard', k: 'guard', onsee: see(free('次に自分の番が来るまで、受けるダメージを半分にします。')) })];
     /* 補助の操作。番を消費しない交代、直前と同じ行動、逃走 */
     const more = [
       mate && opt('交代', swap, { class: 'aide', sub: key('C', 'ZR'), k: 'swap', se: null, off: stuck(a), onsee: see(() => `真後ろの${mate.name}と交代します。番は消費しません。`) }),
       again && opt('前回', () => set(again.cmd), { class: 'aide', sub: key('R', 'Y'), k: 'again', off: again.off, onsee: see(() => `直前と同じ行動を取ります。${again.text}`) }),
-      !a.numb && opt('逃走', () => set({ type: 'flee' }), { class: 'aide', k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃走できません。', onsee: see(free(`メンバー全員で離脱を試みます。成功率は${rate}%です。`)) }),
+      !a.numb && opt('逃げる', () => set({ type: 'flee' }), { class: 'aide', k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃げられません。', onsee: see(free(`メンバー全員で逃げ出します。成功率は${rate}%です。`)) }),
     ].filter(Boolean);
     hot = { who: a, raise, swap, repeat: again ? () => (again.off ? deny(again.off) : orElse('ok', () => set(again.cmd))) : null };
     paint(); near.style.display = a.numb ? 'none' : ''; onturn(a.i); follow();
-    box.replaceChildren(h('div', { class: 'cmds' }, h('div', { class: 'who' }, h('span', { class: 'nm', text: c.name }), btn(['戦況', key('F', 'X')], () => onbrief?.(), { class: 'leave', skip: true })), enter(h('div', { class: 'opts' }, main)), more.length > 0 && h('div', { class: 'minis' }, more), note)); main[0].focus({ preventScroll: true });
+    box.replaceChildren(h('div', { class: 'cmds' }, h('div', { class: 'who' }, h('span', { class: 'nm', text: c.name }), btn(['状況', key('F', 'X')], () => onbrief?.(), { class: 'leave', skip: true })), enter(h('div', { class: 'opts' }, main)), more.length > 0 && h('div', { class: 'minis' }, more), note)); main[0].focus({ preventScroll: true });
   }
   return {
     aim, near, follow, ask,

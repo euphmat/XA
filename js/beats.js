@@ -25,12 +25,12 @@ export function group(ev) {
 }
 
 /** 後衛の仲間がダメージを防いだ際の表示 */
-const VOW = { aegisvow: '庇護', shelter: '身代わり', standin: '身代わり' };
+const VOW = { aegisvow: 'ラストガード', shelter: '身代わり', standin: '身代わり' };
 /**
  * ダメージの表示。tone と rim は種類（会心と弱点、耐性が重なった場合は rim に弱点、耐性）を表す。
  * elem は、数字の色とアイコンで示す属性。属性のない攻撃は none（「無」の表示）、状態異常は代わりに icon（状態異常のアイコン）、装備の効果による即死はなし
  */
 export function inkOf(e) {
-  const side = e.dot === 'burn' ? null : e.weak ? 'weak' : e.resist ? 'resist' : null, labels = []; if (e.crit) labels.push(['会心', 'crit']); if (side) labels.push([side === 'weak' ? '弱点' : '耐性', side]); if (e.endure && !e.vow) labels.push(['不屈', 'crit']); if (e.parry) labels.push(['受け流し', 'resist']); if (e.vow) labels.push([VOW[e.vow], 'crit']);
+  const side = e.dot === 'burn' ? null : e.weak ? 'weak' : e.resist ? 'resist' : null, labels = []; if (e.crit) labels.push(['クリティカル', 'crit']); if (side) labels.push([side === 'weak' ? '弱点' : '耐性', side]); if (e.endure && !e.vow) labels.push(['不屈', 'crit']); if (e.parry) labels.push(['パリィ', 'resist']); if (e.vow) labels.push([VOW[e.vow], 'crit']);
   return { tone: e.dot ? AILS[e.dot].tone : e.crit ? 'crit' : side || 'normal', rim: e.crit ? side : null, labels, big: !!e.crit || !!e.broken, elem: e.dot || e.slain && !e.elem ? null : e.elem || 'none', icon: e.dot || null };
 }
