@@ -12,8 +12,8 @@ export { ENEMY_ACTS };
 
 /** レベルごとの基準値。[レベル, HP, 攻撃力, 防御力, 術防御力, 速, 経験値, 所持金]。間のレベルは、前後の値から求める */
 const BASE = [
-  [1, 66, 23, 8, 7, 10, 14, 9], [6, 182, 46, 18, 15, 14, 29, 20], [9, 285, 60, 25, 21, 17, 43, 30], [12, 360, 74, 32, 27, 19, 55, 40], [15, 515, 87, 39, 33, 21, 67, 50], [19, 545, 106, 47, 40, 24, 90, 62],
-  [26, 950, 144, 62, 54, 28, 113, 84], [31, 1720, 168, 73, 63, 31, 132, 100], [36, 2570, 210, 84, 73, 34, 167, 116], [42, 3320, 260, 97, 84, 38, 205, 135], [52, 5850, 340, 119, 102, 44, 285, 165], [60, 7420, 385, 137, 117, 49, 340, 190], [70, 8820, 445, 159, 137, 55, 435, 220],
+  [1, 66, 23, 8, 7, 10, 14, 9], [6, 182, 46, 18, 15, 14, 30, 20], [9, 285, 60, 25, 21, 17, 44, 30], [12, 360, 74, 32, 27, 19, 56, 40], [15, 515, 87, 39, 33, 21, 68, 50], [19, 545, 106, 47, 40, 24, 92, 62],
+  [26, 950, 144, 62, 54, 28, 115, 84], [31, 1720, 168, 73, 63, 31, 139, 100], [36, 2570, 210, 84, 73, 34, 148, 116], [42, 3320, 260, 97, 84, 38, 161, 135], [52, 5850, 340, 119, 102, 44, 215, 165], [60, 7420, 385, 137, 117, 49, 260, 190], [70, 8820, 445, 159, 137, 55, 330, 220],
 ];
 /** 区分ごとの倍率。項目の並びは BASE と同じ */
 const RANK = { normal: [1, 1, 1, 1, 1, 1, 1], foe: [11.5, 1.5, 1.35, 1.25, 1, 20, 34], lord: [19, 1.3, 1.5, 1.35, 1, 62, 92], warden: [10, 1.15, 1.35, 1.1, 1, 7.5, 13] };
@@ -81,11 +81,11 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '幻馬のたてがみが、凍り付きました。以後、全体を凍結させる技を使用します。', acts: [['kelpie.hoof', 3], ['kelpie.wave', 2], ['kelpie.neigh', 2], ['kelpie.mirage', 1]], mods: { haste: 1.15 } }],
   },
   toad: {
-    name: '千年大蝦蟇', lv: 29, rank: 'foe', r: [1.2, 1, .7, 1, 1, .65], race: 'aqua', size: 92, head: [43, 41], mouth: [65, 53], mod: { fire: 1.3, volt: 1.25, water: .5, earth: .8 }, stun: .3, acts: [['toad.tongue', 3], ['toad.oil', 2], ['toad.crouch', 2]], loot: 'toadoil',
+    name: '千年大蝦蟇', lv: 29, rank: 'foe', r: [1.1, .94, .66, 1, 1, .65], race: 'aqua', size: 92, head: [43, 41], mouth: [65, 53], mod: { fire: 1.3, volt: 1.25, water: .5, earth: .8 }, stun: .3, acts: [['toad.tongue', 3], ['toad.oil', 2], ['toad.crouch', 2]], loot: 'toadoil',
     phases: [{ at: .5, say: '大蝦蟇の体が、大きく膨らみました。以後、攻撃力が上昇します。', acts: [['toad.tongue', 3], ['toad.oil', 1], ['toad.crouch', 3]], mods: { might: 1.15 } }],
   },
   jellyqueen: {
-    name: '霧海の女王', lv: 30, rank: 'lord', r: [.79, .66, .94, .9, 1.15, .9], race: 'aqua', size: 174, head: [94, 80], mouth: [96, 105], float: true, mod: { wind: 1.35, cut: 1.2, dark: 1.1, bash: .7, volt: .7, water: .3 }, stun: .2, suite: ['jelly', 'jelly'], acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3]], loot: 'queenveil',
+    name: '霧海の女王', lv: 30, rank: 'lord', r: [.68, .57, .8, .9, 1.15, .9], race: 'aqua', size: 174, head: [94, 80], mouth: [96, 105], float: true, mod: { wind: 1.35, cut: 1.2, dark: 1.1, bash: .7, volt: .7, water: .3 }, stun: .2, suite: ['jelly', 'jelly'], acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3]], loot: 'queenveil',
     phases: [
       { at: .66, say: '女王が、水衣を広げました。以後、受けるダメージを軽減する技と、攻撃力を低下させる歌を使用します。', acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3], ['jellyqueen.veil', 1], ['jellyqueen.lullaby', 2]], mods: { haste: 1.15 } },
       { at: .33, say: '霧の中に、雷雲が立ち込めました。濡れている間は、雷のダメージが増加します。', acts: [['jellyqueen.tentacles', 3], ['jellyqueen.wave', 3], ['jellyqueen.lullaby', 1], ['jellyqueen.storm', 2]], mods: { might: 1.12 } },
@@ -155,7 +155,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '獅身像の両目が、青白く輝きました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 2]], mods: { aegis: .88 } }],
   },
   nightmare: {
-    name: '夜駆けの黒馬', lv: 50, rank: 'foe', r: [1, 1.05, .85, .95, 1, 1.4], race: 'spirit', size: 118, head: [75, 52], mouth: [83, 61], mod: { light: 1.45, bash: 1.1, ice: 1.1, dark: .3, fire: .8 }, stun: .3, acts: [['nightmare.hoof', 3], ['nightmare.gallop', 2], ['nightmare.terror', 2]], loot: 'nightmane',
+    name: '夜駆けの黒馬', lv: 50, rank: 'foe', r: [1, 1.01, .82, .95, 1, 1.4], race: 'spirit', size: 118, head: [75, 52], mouth: [83, 61], mod: { light: 1.45, bash: 1.1, ice: 1.1, dark: .3, fire: .8 }, stun: .3, acts: [['nightmare.hoof', 3], ['nightmare.gallop', 2], ['nightmare.terror', 2]], loot: 'nightmane',
     phases: [{ at: .5, say: '黒馬のたてがみが、炎のように逆立ちました。以後、攻撃力と「速」が上昇します。', acts: [['nightmare.hoof', 3], ['nightmare.gallop', 3], ['nightmare.terror', 1]], mods: { might: 1.12, haste: 1.15 } }],
   },
   moonpriest: {
@@ -180,7 +180,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '獅子のたてがみに、雷光が走りました。以後、攻撃力と「速」が上昇します。', acts: [['pounce', 3], ['volley', 3], ['goldroar', 1]], mods: { haste: 1.2, might: 1.12 } }],
   },
   phoenix: {
-    name: '金焔の霊鳥', lv: 55, rank: 'foe', r: [.6, 1, .98, .85, 1.1, 1.3], race: 'bird', size: 122, head: [69, 45], mouth: [77, 49], float: true, mod: { water: 1.45, ice: 1.2, dark: 1.2, fire: .1, wind: .6, earth: .5 }, stun: .3, acts: [['phoenix.wing', 3], ['phoenix.blaze', 3]], loot: 'flameplume', rise: { hp: .4, say: '灰の中から、霊鳥が蘇りました。復活は、一度だけです。' },
+    name: '金焔の霊鳥', lv: 55, rank: 'foe', r: [.54, .96, .94, .85, 1.1, 1.3], race: 'bird', size: 122, head: [69, 45], mouth: [77, 49], float: true, mod: { water: 1.45, ice: 1.2, dark: 1.2, fire: .1, wind: .6, earth: .5 }, stun: .3, acts: [['phoenix.wing', 3], ['phoenix.blaze', 3]], loot: 'flameplume', rise: { hp: .4, say: '灰の中から、霊鳥が蘇りました。復活は、一度だけです。' },
     phases: [{ at: .5, say: '霊鳥の羽が、白熱しています。以後、全体への大技を使用します。', acts: [['phoenix.wing', 3], ['phoenix.blaze', 2], ['phoenix.sun', 2]], mods: { might: 1.1 } }],
   },
   colossus: {
@@ -188,7 +188,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '守護者の核が、露わになりました。以後、受けるダメージが増加し、大技を使用します。', acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.core', 2]], mods: { aegis: 1.12, might: 1.12 } }],
   },
   hydra: {
-    name: '晶鱗の多頭竜', lv: 58, rank: 'foe', r: [1.06, 1, .92, 1.1, 1, .95], race: 'dragon', size: 118, head: [63, 68], mouth: [73, 72], mod: { dark: 1.35, volt: 1.2, stab: 1.1, ice: .7, water: .7, fire: .7 }, stun: .3, acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2]], loot: 'hydrahorn',
+    name: '晶鱗の多頭竜', lv: 58, rank: 'foe', r: [1.17, 1.05, .97, 1.1, 1, .95], race: 'dragon', size: 118, head: [63, 68], mouth: [73, 72], mod: { dark: 1.35, volt: 1.2, stab: 1.1, ice: .7, water: .7, fire: .7 }, stun: .3, acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2]], loot: 'hydrahorn',
     phases: [{ at: .5, say: '失われた首が、再び生え始めました。以後、HPを回復する技を使用します。', acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2], ['hydra.regrow', 1]], mods: { haste: 1.2 } }],
   },
   seraph: {
@@ -196,7 +196,7 @@ export const ENEMIES = {
     phases: [{ at: .5, say: '六枚の翼が、すべて開きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.judge', 2]], mods: { might: 1.12 } }],
   },
   dragon: {
-    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.21, 1, .95, 1.05, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
+    name: '樹心の古竜', lv: 60, rank: 'lord', r: [1.38, 1.06, 1.01, 1.05, 1.05, .85], race: 'dragon', size: 162, head: [111, 64], mouth: [125, 73], mod: { fire: 1.35, dark: 1.3, ice: .8, volt: .9, light: .7, earth: .7, water: .8 }, stun: .2, acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2]], loot: 'amberheart',
     phases: [
       { at: .66, say: '古竜の体から、無数の根が伸び始めました。以後、毒の霧を使用します。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
       { at: .33, say: '琥珀の心臓が、激しく脈打っています。以後、攻撃力と「速」が上昇し、全体への大技を使用します。', acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2], ['heartbeat', 1], ['gathering', 2]], mods: { might: 1.15, haste: 1.2 } },
