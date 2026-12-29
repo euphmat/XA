@@ -62,7 +62,7 @@ test('攻撃、防御、スキル、アイテムは、「前回」から選び�
 });
 
 test('操作中の味方のそばに、残りのBPと、あと何回ブーストできるかを表示する', async () => {
-  const at = async (bp) => { const s = screen(); s.B.allies[0].bp = bp; await s.turn(); return s.input; }, left = (i) => i.near.children[0].textContent, press = (i, code) => i.keys({ code }), lit = (i) => i.near.children[1].children[1].children.length;
+  const at = async (bp) => { const s = screen(); s.B.allies[0].bp = bp; await s.turn(); return s.input; }, left = (i) => i.near.children[0].textContent, press = (i, code) => i.keys({ code }), lit = (i) => i.near.children[1].children.length;
   const i = await at(2); assert.match(left(i), /あと2回$/); assert.ok(lit(i) >= 5); press(i, 'KeyE'); assert.match(left(i), /あと1回$/); press(i, 'KeyE'); assert.equal(left(i), 'ブースト2'); press(i, 'KeyE'); assert.equal(left(i), 'ブースト2', 'BPを超えて使用しない'); press(i, 'KeyQ'); assert.match(left(i), /あと1回$/);
   const m = await at(5); assert.match(left(m), /あと3回$/); for (let k = 0; k < 3; k++) press(m, 'KeyE'); assert.equal(left(m), 'MAX');
 });
