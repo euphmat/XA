@@ -10,7 +10,7 @@ export const NEED = {
   wildhunt: ['rider', 'hunter'], starshot: ['rocks'],
   elementalking: ['spiritking', 'rocks'], gaia: ['peak', 'rocks'], leviathan: ['leviathan'], bahamut: ['bahamut', 'rocks'], valkyrie: ['valkyrie', 'rocks'],
   miracle: ['holy', 'dew'], genesis: ['goddess'], utopia: ['sakura', 'censer'], ambrosia: ['chalice'],
-  asura: ['asura', 'rocks'], meteor: ['rocks'], quake: ['rocks'], rockfall: ['rocks'], armbreak: ['rocks'],
+  asura: ['asura', 'rocks'], meteor: ['rocks'], quake: ['rocks'], rockfall: ['rocks'], armbreak: ['rocks'], meteorfire: ['rocks'],
 };
 const jobs = {};
 /** 技の一覧 ids に必要な絵を読み込む。失敗した絵は表示を省き、次の機会に読み込み直す */
