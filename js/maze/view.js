@@ -93,7 +93,7 @@ export function renderView(out, game, cam, time, rows) {
       const mx = ws.reduce((s, e) => s + e[0], 0), my = ws.reduce((s, e) => s + e[1], 0), n = ws.length === 2 ? 0 : 1, st = ws.some((e) => ruin(e[2])); add(solid, any(st ? S.ruinCorner : S.corner, gx, gy, 8), gx + mx * .2 * n, gy + my * .2 * n, pick(4, gx, gy, 9), { seed });
     }
   }
-  const g = gl, warden = []; game.run.foes.forEach((f, i) => { if (f.alive) { const p = cam.foes?.[i] || foePos(game, i); foes.push({ ...p, id: f.enemy }); } });
+  const g = gl; game.run.foes.forEach((f, i) => { if (f.alive) { const p = cam.foes?.[i] || foePos(game, i); foes.push({ ...p, id: f.enemy }); } });
   for (const f of foes) { const n = ENEMIES[f.id].size || 48, d = (f.x + .5 - px) * fx + (f.y + .5 - py) * fy; f.d = d; add(base, shadow, f.x + .5, f.y + .5, 0, { s: (n > 100 ? 1.5 : n > 60 ? .95 : .8) * (foeBox[f.id]?.w / n || .8), z: .021 }); } foes.sort((a, b) => b.d - a.d);
   draw(H, HZ, mood, { px, py, pz: EYE + (cam.z || 0), fx, fy, time, base, solid, lights, emits, foes, water });
   out.drawImage(cv, 0, 0, W, H); return { tris: stat };

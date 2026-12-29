@@ -59,7 +59,8 @@ void main() {
   else if (vM == 6 || vM == 16) { vec2 f = vM == 16 ? vB.xy : vec2(.12, .2); float s = vM == 16 ? .16 : .03; vec2 w = P.xy - f * uTime * (vM == 16 ? .55 : .1); vec4 g = nz(vec3(w * .17, uTime * .02)), h = nz(vec3(w * .5, uTime * .035)); N = normalize(vec3((g.rg - .5) * .5 + (h.rg - .5) * .4, 1.));
     float F = pow(1. - max(dot(V, vec3(0., 0., 1.)), 0.), 3.); c = mix(uDeep, uFogA * uFogA, F * .5) * (.75 + g.b * .5); float r = smoothstep(.60, .66, h.b * .6 + g.b * .44), st = vM == 16 ? smoothstep(.60, .72, nz(vec3(dot(w, vec2(-f.y, f.x)) * .55, dot(w, f) * .06, .4)).r) : 0.; emit = (uSky * .35 + uFogB * uFogB * .45) * (r * .35 + st * .55); spec = 1.; gloss = 90.; alpha = mix(.72, .36, F) + r * .16 + st * .28; glow = r * .10 + st * .06; ao = 1.; }
   else if (vM == 7) { vec3 R = reflect(-V, N); float g = R.z * .5 + .5 + (b.r - .5) * .22; c *= mix(.30, 2.1, smoothstep(.35, .95, g)); spec = 1.4; gloss = 18.; emit = c * .06; }
-  else if (vM == 8) { emit = c * (1.1 + vG * 2.2) * (.92 + .08 * sin(uTime * 5. + vI.w * 30.)); glow = vG; c *= .3; }
+  else if (vM == 21) { float q = nz(vec3((P.x + P.y) * 1.4, .3, (P.z + uTime * 1.2) * .10)).r * .7 + nz(vec3((P.x + P.y) * 2.6, .7, (P.z + uTime * 1.5) * .16)).g * .3; if (q < .43) discard; emit = c * mix(.10, .60, smoothstep(.46, .62, q)); c *= .5; glow = .02; }
+  else if (vM == 8) { emit = c * (1.1 + vG * 2.2) * (.56 + .62 * smoothstep(-.5, .95, N.z)) * (.92 + .08 * sin(uTime * 5. + vI.w * 30.)); glow = vG; c *= .3; }
   else if (vM == 9) { float f = pow(1. - max(dot(N, V), 0.), 2.); emit = c * (.22 + vG * .75 + f * .7 + smoothstep(.56, .62, b.r) * .5); spec = 1.4; gloss = 30.; glow = vG * .32; c *= .6; }
   else if (vM == 10) { c *= .82 + d.r * .36; trans = .25; }
   else if (vM == 13) { alpha = vC.a * smoothstep(1., .2, length(vU)); o = vec4(vec3(.01, .02, .03), alpha * .72); return; }

@@ -24,7 +24,7 @@ export function explore(first = false) {
   app.draw = (x, t) => {
     if (!g.run) return; // 帰還または全滅の直後。画面が切り替わるまで、直前の描画を保つ
     if (anim) { const k = Math.min(1, (t - anim.t) / anim.ms), e = anim.steady ? k : k * (2 - k); cam.x = anim.a.x + (anim.b.x - anim.a.x) * e; cam.y = anim.a.y + (anim.b.y - anim.a.y) * e; cam.a = anim.a.a + (anim.b.a - anim.a.a) * e; cam.z = anim.bob ? -Math.sin(k * Math.PI) * anim.bob : 0; cam.foes = anim.f0?.map((p, i) => ({ x: p.x + (anim.f1[i].x - p.x) * e, y: p.y + (anim.f1[i].y - p.y) * e })); dirty = true; if (k >= 1) { const d = anim.done; anim = null; cam.foes = null; cam.z = 0; d(); } }
-    if (dirty || t - last > 30) { if (anim) pace(t - last); if (renderView(x, g, cam, t)) dirty = false; last = t; }
+    if (dirty || t - last > (depth() > 1 ? 150 : 30)) { if (anim) pace(t - last); if (renderView(x, g, cam, t)) dirty = false; last = t; }
   };
   const chart = h('canvas', { width: CHART[0] * 2, height: CHART[1] * 2, class: 'px', style: `width:${CHART[0]}px;height:${CHART[1]}px` }), mv = (t, fn, aria) => btn(t, fn, { class: 'pad', aria, se: null, skip: true });
   ui = { chart, log: h('div', { class: 'log', style: 'display:none' }), diary: h('ul', { class: 'journal' }), strip: h('div'), prompt: h('div'), chips: h('div', { class: 'chips' }), rate: h('span'), quests: h('div', { class: 'list', style: 'gap:7px' }), loot: h('div', { class: 'list', style: 'gap:6px' }), timer: 0 };

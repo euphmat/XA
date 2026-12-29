@@ -1,7 +1,7 @@
 // 迷宮の立体部品を組み立てる道具。座標は、x が横、y が奥（壁の内側へ向かって正）、z が上。1マスの幅が1
 const TAU = Math.PI * 2;
 /** 材質の番号。塗り方は shaders.js の paint に記述する */
-export const M = { plain: 0, bark: 1, stone: 2, leaf: 3, grass: 4, ground: 5, water: 6, gold: 7, glow: 8, crystal: 9, cloth: 10, soft: 11, polish: 12, shadow: 13, rune: 14, void: 15, flow: 16, stare: 17, mirror: 18, rock: 19, wood: 20 };
+export const M = { plain: 0, bark: 1, stone: 2, leaf: 3, grass: 4, ground: 5, water: 6, gold: 7, glow: 8, crystal: 9, cloth: 10, soft: 11, polish: 12, shadow: 13, rune: 14, void: 15, flow: 16, stare: 17, mirror: 18, rock: 19, wood: 20, fall: 21 };
 export const STRIDE = 32;
 export const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 export const mix = (a, b, t) => a + (b - a) * t;
