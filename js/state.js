@@ -1,17 +1,20 @@
 // 進行状況と、その操作。画面には依存しない。
 import { ENEMIES, FLOORS, GEAR, ITEMS, JOBS, MATERIALS, QUESTS, SKILLS } from './data.js';
-import { derive, gainExp, newChar, restore, skillLevel, clampVitals } from './chars.js';
+import { derive, firstRear, gainExp, newChar, restore, skillLevel, clampVitals } from './chars.js';
 import { canEquip, inUse, plainGear, rollGear, sellPrice } from './items.js';
 import { BAG_MAX, findItem, scentOf } from './goods.js';
 import { migrateGear } from './gear-migrate.js';
 import { total } from './gear-fx.js';
+import { FRONT, PARTY_MAX } from './rules.js';
+
+export { FRONT, PARTY_MAX };
 
 const KEY = 'xa-save-1';
-export const PARTY_MAX = 4, ROSTER_MAX = 30, STASH_MAX = 200;
+export const ROSTER_MAX = 30, STASH_MAX = 200;
 
 export function newGame() {
   return {
-    v: 1, gearV: 2, mapV: 2, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, arcana: {}, seenShop: {},
+    v: 1, gearV: 2, mapV: 2, lineV: 2, gold: 300, day: 1, uid: 1, roster: [], party: Array(PARTY_MAX).fill(null), bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, arcana: {}, seenShop: {},
     quests: {}, kills: {}, flags: {}, floors: {}, depth: 1, run: null, last: {},
   };
 }
@@ -26,6 +29,7 @@ export function migrate(g) {
   g.depth ||= g.flags.stairs ? 2 : 1; // 発見済みの階段の先から出発できる
   if (g.run) { g.run.past ||= {}; g.run.here ??= g.run.steps; }
   if ((g.mapV || 1) < 2) deepen(g);
+  if ((g.lineV || 1) < 2) widen(g);
   migrateGear(g);
   if (!g.arcana) { g.arcana = {}; for (const it of [...g.gear, ...g.roster.flatMap((c) => Object.values(c.equip))]) if (it) discover(g, it); }
   return g;
@@ -41,6 +45,11 @@ function deepen(g) {
   }
   if (deep) g.flags.news25 = run && !g.run ? 2 : 1; // 初回の再開時に表示する案内。2=探索を終了した場合
 }
+/** 4人編成の版で保存した進行状況を、前衛4人と後衛4人の版に移す。編成中の仲間は、全員が前衛となる */
+function widen(g) {
+  g.lineV = 2; const was = g.party.filter(Boolean); g.party = Array.from({ length: PARTY_MAX }, (_, i) => was[i] ?? null); g.roster.forEach(firstRear);
+  if (g.roster.length) g.flags.news8 = 1; // 初回の再開時に表示する案内
+}
 const blank = () => ({ seen: {}, walked: {}, open: {}, lit: {}, beaten: {}, taken: {} });
 /** 階ごとの記録。seen=地図、walked=歩いた場所、open=開いた扉と抜け道、lit=灯籠、beaten=倒した番人と主、taken=特別な宝箱 */
 export const floorState = (g, n = g.run.floor) => (g.floors[n] ||= blank());
@@ -48,7 +57,21 @@ export const floorState = (g, n = g.run.floor) => (g.floors[n] ||= blank());
 export function canSave() { try { localStorage.setItem(`${KEY}-test`, '1'); localStorage.removeItem(`${KEY}-test`); return true; } catch { return false; } }
 export function wipeSave() { try { localStorage.removeItem(KEY); } catch { /* 保存領域を使用できない環境 */ } }
 
-export const party = (g) => g.party.map((id) => g.roster.find((c) => c.id === id)).filter(Boolean);
+/**
+ * 編成の8つの枠。0〜3 が前衛、4〜7 が後衛で、i と i + 4 が同じ列となる。空いている枠は null
+ */
+export const line = (g) => Array.from({ length: PARTY_MAX }, (_, i) => g.roster.find((c) => c.id === g.party[i]) || null);
+/** 編成中の仲間。空いている枠は含まない */
+export const party = (g) => line(g).filter(Boolean);
+/** 仲間 c の枠の番号。編成に含まれない場合は -1 */
+export const slotOf = (g, c) => g.party.indexOf(c.id);
+/** 枠 i に仲間 c を配置する。c が別の枠にいた場合は、元の仲間と入れ替える。編成の最後の1人は外せない */
+export function assign(g, i, c) {
+  if (!c) { if (g.party[i] && party(g).length < 2) return false; g.party[i] = null; return true; }
+  const from = slotOf(g, c); if (from >= 0) g.party[from] = g.party[i] ?? null; g.party[i] = c.id; return true;
+}
+/** 前衛から順に探した、最初の空き枠。満員の場合は -1 */
+export const vacancy = (g) => g.party.findIndex((id) => !id);
 export const nextUid = (g) => g.uid++;
 
 export function addChar(g, name, job, look) {
@@ -57,13 +80,13 @@ export function addChar(g, name, job, look) {
   const { weapon, armor } = JOBS[job], start = [`${weapon}1`, armor.includes('heavy') ? 'mail1' : 'cloth1'];
   for (const id of start) c.equip[GEAR[id].slot] = plainGear(id, nextUid(g));
   restore(c); g.roster.push(c);
-  if (g.party.length < PARTY_MAX) g.party.push(c.id);
+  const at = vacancy(g); if (at >= 0) g.party[at] = c.id;
   return c;
 }
 export function removeChar(g, id) {
   const c = g.roster.find((x) => x.id === id); if (!c) return;
   for (const s in c.equip) if (c.equip[s]) g.gear.push(c.equip[s]);
-  g.roster = g.roster.filter((x) => x.id !== id); g.party = g.party.filter((x) => x !== id);
+  g.roster = g.roster.filter((x) => x.id !== id); g.party = g.party.map((x) => (x === id ? null : x));
 }
 export function equip(g, c, slot, uid) {
   const i = g.gear.findIndex((x) => x.uid === uid), it = g.gear[i], old = c.equip[slot];
@@ -189,11 +212,13 @@ export function loseRun(g) {
   return { gold: l.gold, gear: uids.size, mats: Object.values(l.mats).reduce((a, b) => a + b, 0) };
 }
 
+/** 報酬に関する効果は、値の高い順に4人分を合算する */
+const topFour = (all, k) => total([...all].sort((a, b) => (b.fx[k] || 0) - (a.fx[k] || 0)).slice(0, FRONT), k);
 /** 良い装備の発見率の加算（%）。使用中の香の効果を含む */
-export const luckOf = (g) => total(party(g).map((c) => derive(c)), 'mf') + (scentOf(g.run)?.mf || 0);
+export const luckOf = (g) => topFour(party(g).map((c) => derive(c)), 'mf') + (scentOf(g.run)?.mf || 0);
 /** 勝利時の報酬 */
 export function battleRewards(g, B, rng) {
-  const P = party(g), live = P.filter((c) => c.hp > 0), all = P.map((c) => derive(c)), sum = (k) => total(all, k), jobs = jobsOf(g);
+  const P = party(g), live = P.filter((c) => c.hp > 0), all = P.map((c) => derive(c)), sum = (k) => topFour(all, k), jobs = jobsOf(g);
   const { floor } = g.run, parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, bag: {}, gear: [], at: [], ups: [], was: P.map((c) => ({ lv: c.lv, exp: c.exp })) }, luck = luckOf(g);
   for (const [i, f] of B.foes.entries()) { // at は、装備を落とした敵の番号
     const e = f.e; out.exp += e.exp; out.gold += Math.round(e.gold * rng.range(.8, 1.2)); g.kills[f.id] = (g.kills[f.id] || 0) + 1;

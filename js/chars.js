@@ -1,18 +1,21 @@
 // 冒険者の能力計算と成長
-import { JOBS, SKILLS, STATS, SLOTS, GEAR, TIERS, PATHS, skillsOf } from './data.js';
+import { JOBS, SKILLS, STATS, SLOTS, GEAR, TIERS, PATHS, REAR, skillsOf } from './data.js';
 import { sourcesOf } from './arcana.js';
 import { convert, fxKey } from './gear-fx.js';
 import { skillOf } from './powers.js';
+import { growFx } from './growth.js';
 
 export const MAX_LEVEL = 70;
 export const expToNext = (lv) => Math.round(34 * lv ** 1.55);
 
 export function newChar(id, name, job, look = 0) {
   const c = { id, name, job, look, lv: 1, exp: 0, sp: 3, skills: {}, equip: Object.fromEntries(Object.keys(SLOTS).map((k) => [k, null])), hp: 1, tp: 1, ail: {} };
-  const d = derive(c);
+  firstRear(c); const d = derive(c);
   c.hp = d.hp; c.tp = d.tp;
   return c;
 }
+/** 各職業の最初の後衛スキルは、すべての冒険者が初めから習得している。SPは消費しない */
+export function firstRear(c) { const id = REAR[c.job]?.[0]; if (id) c.skills[id] ||= 1; }
 
 /** 系統のスキル Lv+（path）が対象とするスキル */
 const pathIds = (a) => PATHS[a.job][a.path].ids;
@@ -41,11 +44,12 @@ export function derive(c) {
   }
   if (every) for (const id of skillsOf(c.job)) plus[id] = (plus[id] || 0) + every;
   for (const id in c.skills) if (c.skills[id] && SKILLS[id]?.fx) for (const k in SKILLS[id].fx) fx[k] = (fx[k] || 0) + SKILLS[id].fx[k](c.skills[id] + (plus[id] || 0)); // 常時発動のスキル
+  const rank = {}; for (const id of new Set([...Object.keys(c.skills), ...Object.keys(grant)])) { const n = Math.max(c.skills[id] || 0, grant[id]?.lv || 0); if (!n || !SKILLS[id]) continue; rank[id] = n + (plus[id] || 0); if (SKILLS[id].type === 'passive') for (const [k, v] of growFx(id, rank[id])) put(k, v); } // rank は装備の加算を含めた習得レベル
   s.agi = (s.agi + add.agi) * (1 + (fx.agip || 0) / 100);
   for (const k in s) s[k] = Math.floor(s[k]);
   const pct = (v, p) => Math.round(v * (1 + (p || 0) / 100));
   return convert({
-    ...s, job: c.job, fx, plus, alter, grant, open,
+    ...s, job: c.job, fx, plus, rank, alter, grant, open,
     hp: pct(j.base.hp + j.grow.hp * (c.lv - 1) + s.vit * 1.2 + add.hp, fx.hpp),
     tp: pct(j.base.tp + j.grow.tp * (c.lv - 1) + add.tp + (fx.tpf || 0), fx.tpp),
     atk: pct(s.str + add.atk, fx.atkp), mat: pct(s.int + add.mat, fx.matp),
@@ -59,7 +63,7 @@ export function skillLevel(c, id, d = derive(c)) {
   const base = Math.max(c.skills[id] || 0, d.grant[id]?.lv || 0);
   return base ? base + (d.plus[id] || 0) : 0;
 }
-export const usableSkills = (c, d = derive(c)) => skillsOf(c.job).filter((k) => SKILLS[k].type !== 'passive' && (c.skills[k] || d.grant[k]));
+export const usableSkills = (c, d = derive(c)) => skillsOf(c.job).filter((k) => !['passive', 'rear'].includes(SKILLS[k].type) && (c.skills[k] || d.grant[k]));
 /** 消費TP。装備による Lv+ では増加しない */
 export const costOf = (c, id, d = derive(c)) => Math.max(1, Math.round(skillOf(d, id).cost(c.skills[id] || 1)));
 /** スキルによる回復量。乱数は含まない */
