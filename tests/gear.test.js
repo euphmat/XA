@@ -67,7 +67,7 @@ test('特定の敵に由来する固有効果は、その敵の戦利品だけ�
 });
 test('以前の版の装備は、性能を保ったまま変換される', () => {
   const gale = convertGear({ uid: 3, base: 'sword2', rarity: 4, stats: { atk: 22 }, affixes: [{ id: 'agi', v: 4 }, { id: 'atkp', v: 12 }, { id: 'efire', v: 9 }], unique: 'gale', tier: 6, lock: true }), c = newChar(1, 'あ', 'swordsman'); c.equip.weapon = gale; c.skills = { whirl: 1 };
-  assert.deepEqual(gale, { uid: 3, base: 'sword4', rarity: 4, stats: { atk: 22 }, affixes: [{ id: 'agi', v: 4 }, { id: 'atkp', v: 12 }, { id: 'flat', v: 9, el: 'fire' }], lock: true, rank: 7, effect: { id: 'gale' } }); assert.equal(gearName(gale), '霧鋼の剣「翠嵐」'); assert.equal(starOf(gale), 4); assert.equal(skillOf(derive(c), 'whirl').repeat, 2);
+  assert.deepEqual(gale, { uid: 3, base: 'sword4', rarity: 4, stats: { atk: 22 }, affixes: [{ id: 'agi', v: 4 }, { id: 'atkp', v: 12 }, { id: 'flat', v: 9, el: 'fire' }], lock: true, rank: 7, effect: { id: 'gale' } }); assert.equal(gearName(gale), 'ミスリルソード「ダブルスピン」'); assert.equal(starOf(gale), 4); assert.equal(skillOf(derive(c), 'whirl').repeat, 2);
   const g = S.migrate({ v: 1, flags: {}, floors: {}, depth: 1, gear: [{ uid: 1, base: 'charm10', rarity: 2, stats: { hp: 40 }, affixes: [{ id: 'vstun', v: 9 }] }, { uid: 2, base: 'helm4', rarity: 4, stats: { def: 15 }, affixes: [], unique: 'riches' }], roster: [{ ...newChar(1, 'あ', 'guard'), equip: { weapon: { uid: 4, base: 'mace5', rarity: 0, stats: { atk: 39 }, affixes: [] }, head: null, body: null, acc: null } }] });
   assert.deepEqual(g.gear.map((x) => x.base), ['charm19', 'riches']); assert.deepEqual(g.gear[0].affixes, [{ id: 'vs', v: 9, ail: 'stun' }]); assert.equal(g.roster[0].equip.weapon.base, 'mace7'); assert.equal(g.roster[0].equip.hand, null); const once = JSON.stringify(g); assert.equal(JSON.stringify(migrateGear(g)), once, '2度目の変換は行わない');
   for (const k of Object.keys(ARCANA)) if (GEAR[k]) assert.ok(GEAR[k].odd, k);
@@ -85,7 +85,7 @@ test('スキルの挙動が、固有効果によって変化する', () => {
   const s = (job, key, id) => { const c = wear(newChar(1, 'あ', job), key); return skillOf(derive(c), id); };
   assert.equal(s('swordsman', 'wildfire', 'flame').target, 'foes'); assert.equal(s('swordsman', 'moonrise', 'twinslash').hits, 4); assert.equal(s('swordsman', 'crimson', 'whirl').elem, 'fire'); assert.equal(s('guard', 'jaws', 'armbreak').hits, 2); assert.equal(s('mage', 'distant', 'chain').chain, SKILLS.chain.chain + 3); assert.equal(s('mage', 'sleet', 'icelance').hits, 4);
   assert.ok(s('swordsman', 'crimson', 'whirl').ail.burn(1) >= .2); assert.equal(SKILLS.twinslash.hits, 2, '元の定義は変化しない');
-  const c = wear(newChar(1, 'あ', 'swordsman'), 'moonrise'), d = derive(c); assert.deepEqual(gearNotes(c, d, 'twinslash').map((x) => x.name), ['残月']); assert.ok(figures('twinslash', 1, skillOf(d, 'twinslash')).some(([, v]) => v.includes('×4回')));
+  const c = wear(newChar(1, 'あ', 'swordsman'), 'moonrise'), d = derive(c); assert.deepEqual(gearNotes(c, d, 'twinslash').map((x) => x.name), ['クアトロスラッシュ']); assert.ok(figures('twinslash', 1, skillOf(d, 'twinslash')).some(([, v]) => v.includes('×4回')));
 });
 test('未習得のスキルを使用できる固有効果は、該当する職業だけに働く', () => {
   const c = wear(newChar(1, 'あ', 'swordsman'), 'dragonfang'); assert.ok(usableSkills(c).includes('cleave')); assert.equal(skillLevel(c, 'cleave'), 1); assert.ok(!usableSkills(wear(newChar(2, 'い', 'mage'), 'whiteguard')).includes('fortress'));
@@ -106,7 +106,7 @@ test('新職業の罠、召喚獣、HPの消費、見切り返しが、固有効
   r = tough(fight('summoner', 'firepact', ['wolf'], { skills: { salamander: 1 } })); r.act({ type: 'skill', id: 'salamander', target: 0 }); assert.equal(r.B.spirits[0].hp, SKILLS.salamander.turns + 2);
   r = tough(fight('summoner', 'rubyeye', ['wolf'], { skills: { carbuncle: 1 } })); const plain = tough(fight('summoner', 'conductor', ['wolf'], { skills: { carbuncle: 1 } })); r.c.hp = plain.c.hp = 1; r.act({ type: 'skill', id: 'carbuncle' }); plain.act({ type: 'skill', id: 'carbuncle' }); assert.ok(r.c.hp - plain.c.hp >= Math.floor(r.B.allies[0].d.hp * .09));
   r = tough(fight('reaper', 'bloodoath', ['wolf'], { skills: { bloodscythe: 1 } })); const hp = r.c.hp; r.act({ type: 'skill', id: 'bloodscythe', target: 0 }); assert.equal(hp - r.c.hp, Math.round(r.B.allies[0].d.hp * .04));
-  r = fight('dual', 'riposte', ['wolf'], { chance: () => true }); r.B.queue = [r.B.foes[0], r.B.allies[0]]; ev = takeTurn(r.B, null, r.rng); assert.ok(acts(ev).some((e) => e.name === '見切り返し' && e.gear.includes('riposte')));
+  r = fight('dual', 'riposte', ['wolf'], { chance: () => true }); r.B.queue = [r.B.foes[0], r.B.allies[0]]; ev = takeTurn(r.B, null, r.rng); assert.ok(acts(ev).some((e) => e.name === 'カウンターステップ' && e.gear.includes('riposte')));
   assert.ok(usableSkills(wear(newChar(1, 'あ', 'reaper'), 'netherking')).includes('undying')); assert.equal(skillLevel(wear(newChar(1, 'あ', 'dual'), 'riposte'), 'counterstep'), 1);
 });
 test('敵が倒れた際の効果が、ほかの敵へ連鎖する', () => {

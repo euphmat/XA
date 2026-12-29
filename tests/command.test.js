@@ -56,7 +56,7 @@ test('保存データに、選び直せない行動が残っていても、行�
 });
 
 test('攻撃、防御、スキル、アイテムは、「前回」から選び直せる', async () => {
-  for (const [last, text] of [[{ type: 'attack', target: 0 }, /攻撃（/], [{ type: 'guard' }, /防御$/], [{ type: 'skill', id: 'power', target: 0 }, /強撃（/], [{ type: 'item', id: 'potion', target: 0 }, /（swordsman0）/]]) {
+  for (const [last, text] of [[{ type: 'attack', target: 0 }, /攻撃（/], [{ type: 'guard' }, /防御$/], [{ type: 'skill', id: 'power', target: 0 }, /パワースラッシュ（/], [{ type: 'item', id: 'potion', target: 0 }, /（swordsman0）/]]) {
     const s = screen(last); s.c.hp = 1; const list = await s.turn(); assert.match(s.told(list), text); assert.deepEqual(await s.turn('again'), last);
   }
 });

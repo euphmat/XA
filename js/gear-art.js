@@ -1,9 +1,9 @@
-// 装備の能力値と付加性能を表す、色とアイコンの対応表
+// 装備のステータスと追加効果を表す、色とアイコンの対応表
 import { PATHS } from './data.js';
 
-/** 能力値の [アイコン, 色]。色は、攻撃はオレンジ、術は紫、防御は青、HPは赤、TPは水色、そのほかは緑とする */
+/** ステータスの [アイコン, 色]。色は、攻撃はオレンジ、魔法は紫、防御は青、HPは赤、TPは水色、そのほかは緑とする */
 export const STAT = { atk: ['s_cut', '#ff9a72'], mat: ['m_spell', '#d0a0f8'], def: ['s_shield', '#7cb8f0'], mdf: ['spellward', '#a8a4f4'], hp: ['s_hp', '#f47c74'], tp: ['s_tp', '#6cc4f0'], agi: ['footwork', '#8fdc9a'], crit: ['precision', '#f2cf7c'] };
-/** 付加性能のアイコン。対象（属性、状態異常、スキル、系統）が決まるものは、対象の絵を使用する */
+/** 追加効果のアイコン。対象（属性、状態異常、スキル、系統）が決まるものは、対象の絵を使用する */
 const ART = {
   str: 'power', vit: 'stamina', int: 'lore', agi: 'footwork', luk: 's_bp', allst: 's_buff', hpp: 's_hp', tpf: 's_tp', atkp: 's_cut', matp: 'm_spell', defp: 's_shield', rush: 'haste',
   crit: 'precision', critd: 'keenedge', pall: 'elemlore', atkn: 's_cut', skillp: 'm_skill', solo: 'aimshot', wide: 'whirl', pierce: 'pierceshot', double: 'twinslash', full: 'markprey', finish: 'deathblow', hale: 's_hp', rage: 'endure', first: 'flurry', ramp: 'zeal', boss: 'bossbane', weakp: 'insight', bane: 'hunter', leech: 's_bleed', drink: 's_tp',

@@ -5,7 +5,7 @@ import { RACES, affixRange } from './affixes.js';
 import { ARCANA, arcanaRange, effectOf, fits } from './arcana.js';
 
 const BASE_STATS = ['atk', 'mat', 'def', 'mdf', 'hp', 'tp', 'agi'];
-export const BASE_LABEL = { atk: '攻撃力', mat: '術攻撃力', def: '防御力', mdf: '術防御力', hp: '最大HP', tp: '最大TP', agi: '速' };
+export const BASE_LABEL = { atk: '攻撃力', mat: '魔法攻撃力', def: '防御力', mdf: '魔法防御力', hp: '最大HP', tp: '最大TP', agi: 'スピード' };
 /** 固有効果の付いた装備の色 */
 const ARCANE_COLOR = '#ff8f7a';
 

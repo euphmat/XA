@@ -1,4 +1,4 @@
-// 固有効果の図鑑。発見した効果の内容と、未発見の効果の手がかりを表示する
+// ユニーク効果の図鑑。発見した効果の内容と、未発見の効果の手がかりを表示する
 import { app } from './app.js';
 import { h, plate, tabs, paint, bar } from './ui.js';
 import { slot, gearSlot, emptySlot } from './icons.js';
@@ -28,12 +28,12 @@ const shade = (a, z = 2) => { const e = emptySlot(a.slots[0], z); e.classList.ad
 
 export function codexSheet(done) {
   let tab = groupOf(Object.keys(app.g.arcana || {}).find((k) => ARCANA[k]) || 'gale');
-  sheet('固有効果の図鑑', (redraw) => {
+  sheet('ユニーク効果の図鑑', (redraw) => {
     const g = app.g, all = listed(), has = (k) => !!g.arcana?.[k], [n, total] = codexCount(g), ids = all.filter((k) => groupOf(k) === tab), info = h('div', { class: 'box scroll' });
     const owned = [...g.gear.map((it) => [it, null]), ...g.roster.flatMap((c) => Object.values(c.equip).filter(Boolean).map((it) => [it, c]))];
     const see = (k) => {
       const a = codexOf(k), found = has(k), mine = owned.filter(([it]) => it.effect?.id === k), moves = touches(a);
-      paint(info, [h('div', { class: 'row', style: 'gap:14px;margin-bottom:10px' }, found ? arcanaSlot(a, 3, 'rare uniq') : shade(a, 3), h('div', { class: 'grow' }, h('div', { style: `font-size:26px;line-height:1.3;color:${found ? `color-mix(in srgb, ${a.tint} 45%, #fff)` : 'var(--sub)'}`, text: found ? a.name : '未発見の固有効果' }), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, a.job && h('span', { class: 'tag', text: `${JOBS[a.job].name}向け` }), a.slots.map((s) => h('span', { class: 'tag', text: SLOTS[s] }))))),
+      paint(info, [h('div', { class: 'row', style: 'gap:14px;margin-bottom:10px' }, found ? arcanaSlot(a, 3, 'rare uniq') : shade(a, 3), h('div', { class: 'grow' }, h('div', { style: `font-size:26px;line-height:1.3;color:${found ? `color-mix(in srgb, ${a.tint} 45%, #fff)` : 'var(--sub)'}`, text: found ? a.name : '未発見のユニーク効果' }), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, a.job && h('span', { class: 'tag', text: `${JOBS[a.job].name}向け` }), a.slots.map((s) => h('span', { class: 'tag', text: SLOTS[s] }))))),
         found ? [h('div', { class: 'uniq-box', style: `--c:${a.tint}` }, h('p', { style: 'margin:0', text: a.text }), a.note && h('p', { class: 'sub', style: 'font-size:16px', text: a.note }), touchList(moves)),
           a.range && [h('div', { class: 'sec', style: 'margin-top:12px' }, '等級ごとの値の範囲'), arcanaScale(k)],
           a.from && h('div', { class: 'row', style: 'gap:10px;margin-top:12px' }, a.from.map((id) => slot(foeFace(id))), h('span', { class: 'sub', text: `${a.from.map((id) => ENEMIES[id].name).join('、')}の戦利品` })),
@@ -45,5 +45,5 @@ export function codexSheet(done) {
     return [h('div', { class: 'row', style: 'grid-column:1/-1;gap:18px' }, h('span', null, '発見した効果　', h('b', { style: 'font-weight:400;font-size:26px;color:#fff', text: n }), ` / ${total}種`), h('div', { class: 'grow' }, bar(n, total, 'exp'))),
       h('div', { class: 'codex-tabs', style: 'grid-column:1/-1' }, tabs([...Object.keys(JOBS).filter((j) => all.some((k) => groupOf(k) === j)).map((j) => [j, JOBS[j].name]), ['all', '共通'], ['foe', '強敵']].map(([k, t]) => [k, `${t} ${count(k)}`]), tab, (k) => { tab = k; redraw(); })),
       h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 470px;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'scroll grid2', style: 'align-content:start' }, ids.map((k) => { const a = codexOf(k), found = has(k); return plate(h('span', { style: `color:${found ? `color-mix(in srgb, ${a.tint} 45%, #fff)` : 'var(--sub)'}`, text: found ? a.name : '？？？' }), () => {}, { icon: found ? arcanaSlot(a, 2, 'rare uniq') : shade(a), k: `a${k}`, se: null, burst: false, kind: 'slim', sub: a.slots.map((s) => SLOTS[s]).join('・'), onsee: () => see(k) }); })), info)];
-  }, { back: done, pic: 'm_record', rows: 'auto auto minmax(0,1fr)', hint: '固有効果は、装備にごく稀に付いています。' });
+  }, { back: done, pic: 'm_record', rows: 'auto auto minmax(0,1fr)', hint: 'ユニーク効果は、装備にごく稀に付いています。' });
 }
