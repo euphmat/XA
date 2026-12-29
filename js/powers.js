@@ -10,14 +10,14 @@ const merge = (own, more) => ({ ...own, ...Object.fromEntries(Object.entries(mor
 
 /**
  * 変更点の適用。
- * 倍率:   power（威力）, cost（消費TP）
+ * 倍率:   power（威力）, cost（消費TP）, hpcost（消費するHP）
  * 加算:   hits（段数）, chain（連鎖）, turns（期間）, value（個別の値）, pierce（防御の無視）, crit（会心率）, drain（隊への還元）, ail（状態異常の確率）
  * 置換:   target, elem, scatter, cure, versus, repeat（続けて発動する回数）
  * 追加:   weaken（敵の弱体）, mods（強化）, self（使用した本人の強化。期間は span）, rally（使用時の全員の回復）, splash（ほかの味方への回復の割合）,
  *         after（続けて発動するスキルと威力）, refund（会心時に戻るTPの割合）, as（置き換わるスキル）
  */
 function apply(s, a) {
-  if (a.power && s.power) s.power = times(s.power, a.power); if (a.cost && s.cost) s.cost = times(s.cost, a.cost); if (a.value) s.value = add(s.value, a.value); if (a.turns) s.turns = typeof s.turns === 'function' ? add(s.turns, a.turns) : (s.turns || 0) + a.turns;
+  if (a.power && s.power) s.power = times(s.power, a.power); if (a.cost && s.cost) s.cost = times(s.cost, a.cost); if (a.hpcost && s.hpcost) s.hpcost = times(s.hpcost, a.hpcost); if (a.value) s.value = add(s.value, a.value); if (a.turns) s.turns = typeof s.turns === 'function' ? add(s.turns, a.turns) : (s.turns || 0) + a.turns;
   if (a.hits) s.hits = (s.hits || 1) + a.hits; if (a.chain) s.chain += a.chain; for (const k of ['pierce', 'crit']) if (a[k]) s[k] = (s[k] || 0) + a[k]; if (a.drain) s.drain = add(s.drain, a.drain);
   if (a.elem && a.elem !== s.elem) { s.elem = a.elem; s.infuse = a.elem; delete s.elems; }
   if (a.ail) s.ail = { ...s.ail, ...Object.fromEntries(Object.entries(a.ail).map(([k, v]) => [k, add(s.ail?.[k], v)])) };

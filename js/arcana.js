@@ -1,6 +1,7 @@
 // 固有効果の定義。通常の装備に、ごく稀に付与される。スキルの挙動を変化させるものと、常に働くものがある。
 import { SKILLS, PATHS } from './skills.js';
 import { ELEMENTS, JOBS, GEAR } from './data.js';
+import { MORE_ARCANA } from './arcana-more.js';
 
 /**
  * name 効果の名称（装備の名称の後に「」で表示する）、slots 付く部位（w=武器、h=頭、b=体、a=腕、f=足、r=装飾）、job 主に効果を発揮する職業（武器の場合は、その職業の武器だけに付く）
@@ -146,6 +147,8 @@ export const ARCANA = {
   looking: { name: '反照', slots: 'bh', floor: 7, tint: '#c0e0f8', art: 'charm16', at: [35, 50], to: [70, 110], make: (v) => ({ on: { mirror: v } }), text: (v) => `受けた術のダメージの${v}%を、使用した敵に反射します。` },
   fortune: { name: '福音', slots: 'rh', floor: 2, tint: '#fff080', art: 'riches', at: [30, 45], to: [60, 100], make: (v) => ({ on: { mf: v } }), text: (v) => `良い装備の発見率が、${v}%上昇します。` },
   guardian: { name: '護光', slots: 'br', floor: 5, tint: '#f8f0c8', art: 'charm14', open: { veil: [1, 99] }, text: '戦闘の開始後、敵の攻撃を1回だけ無効化します。' },
+  /* ==== アーチャー、サモナー、双剣士、リーパー（arcana-more.js） ==== */
+  ...MORE_ARCANA,
 };
 
 const SLOT = { w: 'weapon', h: 'head', b: 'body', a: 'hand', f: 'foot', r: 'acc' };
