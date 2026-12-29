@@ -1,0 +1,41 @@
+/* ---- 装備の効果の表示（gear-view.js）。色は、--c に指定した分類の色だけを使用する ---- */
+.gv { display: grid; gap: 10px; }
+.gv-title { word-break: keep-all; overflow-wrap: anywhere; }
+.gv-head { display: flex; align-items: flex-start; gap: 14px; } .gv-name { font-size: var(--t2); line-height: 1.3; color: var(--c); }
+.tag.rar { background: var(--c); color: #10201c; }
+/* 帯。増加分は緑、減少分は赤で、現在の値の先に継ぎ足す */
+.gv-bar { position: relative; display: block; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .5); overflow: hidden; } .gv-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 4px; } .gv-bar i.gain { background: var(--good); } .gv-bar i.loss { background: var(--bad); opacity: .75; }
+.gv-bar.spot { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .13); } .gv-bar.spot i { border-radius: 2px; }
+.gv-diff { font-size: var(--t4); white-space: nowrap; }
+.gv-qual { display: flex; align-items: center; gap: 12px; font-size: var(--t5); line-height: 1.3; color: var(--sub); --c: #c9cdbf; } .gv-qual .gv-bar { flex: 1; height: 6px; } .gv-qual b { font-weight: 400; font-size: var(--t4); color: var(--ink); } .gv-qual.fine { --c: var(--acc); } .gv-qual.fine b { color: var(--acc); }
+/* ステータス。アイコン、名称、帯、値、差の順に並べる */
+.gv-stats { display: grid; gap: 4px; } .gv-stat { display: flex; align-items: center; gap: 8px; min-height: 27px; font-size: var(--t4); line-height: 1.25; white-space: nowrap; } .gv-stat > span:nth-child(2) { flex: none; width: 6em; color: #dfe2d8; } .gv-stat .gv-bar { flex: 1; } .gv-stat b { flex: none; width: 2.4em; text-align: right; font-weight: 400; font-size: var(--t3); color: #fff; } .gv-stat .d { flex: none; width: 2.9em; text-align: right; }
+.gv-stats.base { padding: 8px 12px; background: rgba(0, 0, 0, .2); border-radius: var(--r1); } .base .gv-stat { min-height: 32px; } .base .gv-stat b { font-size: var(--t2); line-height: 1.1; }
+/* 追加効果。1行目に名称と値、2行目に取りうる範囲の中での位置を示す */
+.gv-affixes { display: grid; gap: 6px; }
+.affix { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; font-size: var(--t4); line-height: 1.3; color: var(--ink); }
+.affix > .ic { align-self: start; } .affix .n small { margin-left: 8px; white-space: nowrap; font-size: var(--t5); color: var(--sub); } .affix .v { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 400; font-size: var(--t3); line-height: 1.2; white-space: nowrap; color: color-mix(in srgb, var(--c) 72%, #fff); }
+.gv-range { grid-column: 2/-1; display: flex; align-items: center; gap: 12px; } .gv-range .gv-bar { flex: 1; } .gv-range small { flex: none; min-width: 4em; text-align: right; font-size: var(--t5); line-height: 1.2; color: var(--sub); }
+.affix.top { --c: var(--acc) !important; } .affix.top :is(.v, .max, .gv-range small) { color: var(--acc); } .affix.up { --c: #ff9ce6 !important; } .affix.up :is(.v, .max, .gv-range small) { color: #ffb6f0; }
+/* ユニーク効果 */
+.uniq-box { padding: 12px 14px; border-radius: var(--r1); background: color-mix(in srgb, var(--c) 15%, #141c1f); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), inset 4px 0 0 var(--c); } .uniq-box p { margin-top: 8px; font-size: var(--t4); line-height: 1.5; } .uniq-box .gv-range { margin-top: 8px; }
+.gv-uniq { display: flex; align-items: center; gap: 12px; } .gv-uniq small { display: block; font-size: var(--t5); line-height: 1.2; color: color-mix(in srgb, var(--c) 40%, #d8dcd0); } .gv-uniq b { display: block; font-weight: 400; font-size: var(--t3); line-height: 1.25; color: color-mix(in srgb, var(--c) 40%, #fff); }
+.gv-note { font-size: var(--t5); line-height: 1.4; color: color-mix(in srgb, var(--c) 45%, #fff); } .affix.uniq .n { color: color-mix(in srgb, var(--c) 45%, #fff); }
+/* 付け替えると外れる効果 */
+.gv-lost { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--hair); } .gv-lost > small { font-size: var(--t5); color: var(--bad); } .gv-lost .affix { opacity: .72; }
+/* 一覧に添える内容 */
+.gv-rank { display: inline-flex; align-items: center; gap: 10px; font-size: var(--t5); line-height: 1.4; white-space: nowrap; } .gv-rank .stars { font-size: var(--t4); } .gv-rank .rar:not(.tag) { color: var(--c); } .gv-marks { display: inline-flex; gap: 3px; }
+.gv-gain { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t4); } .gv-gain b { font-weight: 400; font-size: var(--t3); color: color-mix(in srgb, var(--c) 60%, #fff); } .gv-gain .gv-diff { min-width: 2.5em; text-align: right; }
+button.sel.plate :is(.gv-rank .rar, .gv-gain b, .gv-diff) { color: var(--on-acc) !important; }
+.gv-line { display: flex; align-items: center; gap: 10px; font-size: var(--t5); line-height: 1.3; white-space: nowrap; } .gv-line .gv-gain { margin-left: auto; } .gv-line .gv-gain b { line-height: 1.2; }
+.gv-brief { display: grid; gap: 3px; margin-top: 4px; } .gv-brief .affix { font-size: var(--t5); } .gv-brief .affix .v { font-size: var(--t4); }
+/* 仲間ごとの変化 */
+.swaps { margin-top: 16px; } .swap { display: grid; grid-template-columns: 8em minmax(0, 1fr); align-items: center; gap: 10px; min-height: 56px; padding: 4px; font-size: var(--t4); line-height: 1.4; border-top: 1px solid var(--hair); } .swap .who { display: flex; align-items: center; gap: 8px; } .swap p { display: flex; flex-wrap: wrap; gap: 2px 14px; } .swap p > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gv-up { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hair); font-size: var(--t4); line-height: 1.3; } .gv-up > span { display: inline-flex; gap: 6px; }
+.gv-note b { margin-right: 8px; font-weight: 400; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.swap b { font-weight: 400; color: color-mix(in srgb, var(--c) 60%, #fff); }
+.gv-price { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--hair); color: var(--sub); }
+/* 勝利後の画面。3点まで横に並べるため、範囲は帯だけで示す */
+.fine .gv { gap: 10px; } .fine .gv-affixes { gap: 6px; } .fine .affix:not(.top, .up) .gv-range small { display: none; } .fine .touch { display: none; }
+/* 図鑑。等級ごとの値の範囲 */
+.gv-scale .gv-stat > span:first-child { flex: none; width: 2.2em; } .gv-scale .gv-stat b { width: 4em; }

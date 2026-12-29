@@ -125,17 +125,18 @@ export function gearName(it) {
 }
 export const gearColor = (it) => (effectOf(it) ? ARCANE_COLOR : RARITY[it.rarity].color);
 export const rarityName = (it) => RARITY[it.rarity].name;
+/** 付加性能の説明を、項目ごとに分けたもの。{ name 名称, value 値, note 対象の職業 } */
+export function affixParts(a) {
+  if (a.id === 'skill') return { name: SKILLS[a.skill].name, value: `Lv+${a.v}`, note: JOBS[SKILLS[a.skill].job].name };
+  if (a.id === 'path') return { name: `${PATHS[a.job][a.path].name}のスキル`, value: `Lv+${a.v}`, note: JOBS[a.job].name };
+  const d = AFFIXES[a.id]; return { name: fill(d.label, aimOf(a)), value: `${d.minus ? '−' : '+'}${a.v}${d.unit || ''}` };
+}
 /** 付加性能の説明。it を渡すと、取りうる範囲を添える */
 export function affixText(a, it) {
-  const r = it ? rangeOf(it, a) : null, range = r && r[1] > r[0] ? `　[${r[0]}〜${r[1]}]` : '';
-  if (a.id === 'skill') return `${SKILLS[a.skill].name} Lv+${a.v}（${JOBS[SKILLS[a.skill].job].name}）${range}`;
-  if (a.id === 'path') return `${PATHS[a.job][a.path].name}のスキル Lv+${a.v}（${JOBS[a.job].name}）${range}`;
-  const d = AFFIXES[a.id]; return `${fill(d.label, aimOf(a))} ${d.minus ? '−' : '+'}${a.v}${d.unit || ''}${range}`;
+  const r = it ? rangeOf(it, a) : null, { name, value, note } = affixParts(a); return `${name} ${value}${note ? `（${note}）` : ''}${r && r[1] > r[0] ? `　[${r[0]}〜${r[1]}]` : ''}`;
 }
 /** 素体に備わる特性の説明。ない場合は null */
 export const markText = (it) => { const { mark } = GEAR[it.base]; return mark ? affixText(mark) : null; };
-/** 固有効果の値の範囲。値が決まっている効果は空の文字列 */
-export const effectRange = (it) => { const r = it.effect && arcanaRange(it.effect.id, starOf(it)); return r && r[1] > r[0] ? `[${r[0]}〜${r[1]}]` : ''; };
 export const gearPrice = (it) => Math.round(GEAR[it.base].price * (1 + it.rarity * .55 + (it.effect ? 1.5 : 0)));
 /** 売却額。深い階層の品ほど、価格に対する割合が下がる（1番目の素材で22%、10番目の素材で約5%） */
 export const sellPrice = (it) => Math.max(5, Math.round(gearPrice(it) * .22 / (1 + (rankOf(it) - 1) * .35)));

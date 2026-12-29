@@ -8,11 +8,12 @@ import { portrait } from './gfx.js';
 import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, PATHS, FLOORS, AREAS, QUESTS, ENEMIES, RARITY } from './data.js';
 import { derive, expToNext, skillLevel, costOf, usableSkills, readyOf, healPower, spentOn, titleOf, MAX_LEVEL } from './chars.js';
 import { skillOf } from './powers.js';
-import { gearName, gearColor, markText, rankOf, canEquip } from './items.js';
+import { rankOf, canEquip } from './items.js';
 import { effectOf, sourcesOf } from './arcana.js';
 import * as S from './state.js';
 import { isFront } from './rules.js';
-import { gearCard, gearRank, affixRows, statTable, pickAlly, useItem, ails } from './panels.js';
+import { statTable, pickAlly, useItem, ails } from './panels.js';
+import { gearCard, gearTitle, gearLine, gearRank, gearGain, affixRows, powerTable, powerScale } from './gear-view.js';
 import { skillSheet } from './tree.js';
 import { changeText } from './skill-text.js';
 import { codexSheet, codexCount } from './codex.js';
@@ -21,7 +22,7 @@ import { swapped, toggleSwap } from './pad.js';
 
 const ITEMS_OF = [
   ['item', 'アイテム', 'm_bag', '#d0963c', '回復薬などの使用と、所持している素材の確認を行います。'],
-  ['equip', '装備', 'm_equip', '#5f9a4c', '武器、防具、装飾品を付け替えます。'],
+  ['equip', '装備', 'm_equip', '#5f9a4c', '武器、防具、アクセサリーを付け替えます。'],
   ['skill', 'スキル', 'm_skill', '#4c78d0', 'SPを使って、スキルを習得します。'],
   ['status', 'ステータス', 'm_reg', '#b0604c', 'ステータス、装備の効果、習得済みのスキルを確認します。'],
   ['record', '記録・設定', 'm_record', '#5c7a86', '冒険の記録の確認と、音量や操作の設定を行います。'],
@@ -96,26 +97,27 @@ export function openMenu({ list, field = false, home, onclose }) {
   }
 
   /* ---- 装備。欄を選ぶと、装備できる品の一覧へ移る ---- */
-  const boons = (c) => { const l = sourcesOf(c); return l.length ? l.map((e) => h('div', { style: `--c:${e.tint}` }, h('b', { text: e.name }), e.text)) : none('ユニーク効果の付いた装備は、ありません。'); };
+  const boons = (c) => { const l = sourcesOf(c); return l.length ? l.map((e) => h('div', { style: `--c:${e.tint}` }, icon(e.art, e.art.startsWith('s_') ? 2 : 1), h('p', null, h('b', { text: e.name }), e.text))) : none('ユニーク効果の付いた装備は、ありません。'); };
   /** ステータスの画面から、選択した欄の装備の変更へ移る */
   const change = (k) => { part = k; see('equip'); enter(true); body.querySelector(`[data-k="s${k}"]`)?.focus({ preventScroll: true }); };
   function equipPane() {
-    const c = who, detail = h('div', { class: 'scroll grow' }), stock = h('div', { class: 'pane' }), pos = S.slotOf(g, c);
-    const show = (it) => paint(detail, it ? gearCard(it, c, part) : none(`${SLOTS[part]}を装備していません。`));
+    const c = who, detail = h('div', { class: 'scroll grow' }), stock = h('div', { class: 'pane' }), graph = h('div', { class: 'grow' }), pos = S.slotOf(g, c), max = powerScale(list);
+    /** 品の詳細と、装備した場合のステータスを表示する。next が null の場合は、装備を外した場合のステータスを示す */
+    const show = (it, next = it || undefined) => { paint(detail, it ? gearCard(it, c, part) : none(`${SLOTS[part]}を装備していません。`)); paint(graph, powerTable(c, max, part, next)); };
     const put = (uid) => { const had = readyOf(c); se(uid ? 'equip' : 'strip'); S.equip(g, c, part, uid); const news = changeText(c, had); if (news) toast(news); stage = null; save(); body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); };
     const goods = () => {
       const [name, by] = ORDER[view.order], [only, ok] = SIFT[view.sift], all = g.gear.filter((x) => GEAR[x.base].slot === part && canEquip(c.job, x)), l = all.filter(ok).sort((a, b) => by(b) - by(a) || rankOf(b) - rankOf(a)), onsee = () => { stage = 'stock'; };
-      const list = long(l, (it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, onsee: () => { onsee(); show(it); }, right: gearRank(it) })); list.classList.add('stock');
+      const list = long(l, (it) => plate(gearTitle(it), () => put(it.uid), { icon: gearSlot(it), k: `g${it.uid}`, sub: gearLine(it, { was: c.equip[part] || null }), onsee: () => { onsee(); show(it); } })); list.classList.add('stock');
       if (!l.length) list.append(none(all.length ? '条件に合う品を所持していません。' : '付け替えられる品を所持していません。'));
-      paint(stock, [sec(`装備できる${SLOTS[part]}`, l.length < all.length ? `${l.length}点 / ${all.length}点` : `${l.length}点`), h('div', { class: 'row', style: 'gap:8px;padding:0 2px' }, btn(['並び順', h('b', { text: name })], () => { view.order = (view.order + 1) % ORDER.length; goods(); }, { class: 'tab sort', k: 'order', se: 'tab', onsee }), btn(['絞り込み', h('b', { text: only })], () => { view.sift = (view.sift + 1) % SIFT.length; goods(); }, { class: 'tab sort', k: 'sift', se: 'tab', onsee }), c.equip[part] && btn('装備を外す', () => put(null), { class: 'tab sort', k: 'off', onsee })), list]);
+      paint(stock, [sec(`装備できる${SLOTS[part]}`, l.length < all.length ? `${l.length}点 / ${all.length}点` : `${l.length}点`), h('div', { class: 'row', style: 'gap:8px;padding:0 2px' }, btn(['並び順', h('b', { text: name })], () => { view.order = (view.order + 1) % ORDER.length; goods(); }, { class: 'tab sort', k: 'order', se: 'tab', onsee }), btn(['絞り込み', h('b', { text: only })], () => { view.sift = (view.sift + 1) % SIFT.length; goods(); }, { class: 'tab sort', k: 'sift', se: 'tab', onsee }), c.equip[part] && btn('装備を外す', () => put(null), { class: 'tab sort', k: 'off', onsee: () => { onsee(); show(c.equip[part], null); } })), list]);
       list.scrollTop = 0;
     };
-    const slots = Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return plate(h('span', { style: it ? `color:${gearColor(it)}` : 'color:var(--sub)', text: it ? gearName(it) : 'なし' }), () => { part = k; goods(); const f = stock.querySelector('.stock button'); if (f) f.focus({ preventScroll: true }); else deny('付け替えられる品を所持していません。'); }, { icon: it ? gearSlot(it) : emptySlot(k), c: '#5f9a4c', sub: n, k: `s${k}`, first: k === part, burst: false, onsee: () => { stage = null; if (part !== k) { part = k; goods(); } show(c.equip[k]); } }); });
+    const slots = Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return plate(it ? gearTitle(it) : h('span', { class: 'sub', style: 'font-size:inherit', text: 'なし' }), () => { part = k; goods(); const f = stock.querySelector('.stock button'); if (f) f.focus({ preventScroll: true }); else deny('付け替えられる品を所持していません。'); }, { icon: it ? gearSlot(it) : emptySlot(k), c: '#5f9a4c', sub: it ? gearLine(it, { label: n, marks: false }) : n, k: `s${k}`, first: k === part, burst: false, onsee: () => { stage = null; if (part !== k) { part = k; goods(); } show(c.equip[k]); } }); });
     goods(); show(c.equip[part]);
     return [people(),
       h('div', { class: 'cols', style: 'flex:none;grid-template-columns:1fr 1fr' },
         h('div', { class: 'pane' }, sec('現在の装備', `${JOBS[c.job].name}　${pos < 0 ? '待機中' : isFront(pos) ? '前衛' : '後衛'}`), h('div', { class: 'list', style: 'gap:5px' }, slots)),
-        h('div', { class: 'pane' }, sec('ステータス'), h('div', { class: 'row tight', style: 'align-items:stretch' }, h('div', { class: 'pose' }, portrait(c, 'idle', 5)), h('div', { class: 'grow' }, statTable(c))), sec('発動中のユニーク効果'), h('div', { class: 'scroll list boons' }, boons(c)))),
+        h('div', { class: 'pane' }, sec('ステータス'), h('div', { class: 'row tight', style: 'align-items:stretch' }, h('div', { class: 'pose' }, portrait(c, 'idle', 5)), graph), sec('発動中のユニーク効果'), h('div', { class: 'scroll list boons' }, boons(c)))),
       h('div', { class: 'cols grow', style: 'grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr)' }, stock, h('div', { class: 'pane' }, sec('性能と、現在の装備との差'), h('div', { class: 'box pane grow' }, detail))),
     ];
   }
@@ -141,7 +143,7 @@ export function openMenu({ list, field = false, home, onclose }) {
           h('div', { class: 'row', style: 'gap:8px;min-height:28px' }, h('span', { class: 'sub', text: '状態' }), c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko'), '戦闘不能') : sick.length ? sick : h('span', { class: 'good', style: 'font-size: var(--t4)', text: '良好' }), h('span', { class: 'sub', style: 'margin-left:20px', text: '残りSP' }), h('span', { class: 'gold', text: c.sp })))),
       h('div', { class: 'cols grow', style: 'grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr)' },
         h('div', { class: 'pane' }, sec('ステータス'), statTable(c, false)),
-        h('div', { class: 'pane', style: 'grid-row:1/3;grid-column:2' }, sec('装備と追加効果'), h('div', { class: 'scroll list', style: 'gap:8px' }, Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return btn([it ? gearSlot(it) : emptySlot(k), h('div', { class: 'grow' }, h('div', { style: `color:${it ? gearColor(it) : 'var(--sub)'}`, text: it ? gearName(it) : 'なし' }), h('div', { class: 'row sub', style: 'font-size: var(--t5);gap:10px' }, n, it && gearRank(it)), it && h('div', { style: 'font-size: var(--t5);line-height:1.4' }, markText(it) && h('div', { class: 'affix trait' }, h('i', { class: 'gem' }), h('span', { text: markText(it) })), affixRows(it, false), effectOf(it) && h('div', { class: 'uniq-note', style: 'font-size: var(--t5)', text: effectOf(it).text })))], () => change(k), { class: 'worn', k: `w${k}`, onsee: tell(`決定すると、${c.name}の「${n}」の装備を変更します。`) }); }))),
+        h('div', { class: 'pane', style: 'grid-row:1/3;grid-column:2' }, sec('装備と追加効果'), h('div', { class: 'scroll list', style: 'gap:8px' }, Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return btn([it ? gearSlot(it) : emptySlot(k), h('div', { class: 'grow' }, it ? h('div', null, gearTitle(it)) : h('div', { class: 'sub', style: 'font-size:inherit', text: 'なし' }), h('div', { class: 'gv-rank sub' }, n, it && gearRank(it, false), it && gearGain(it)), it && h('div', { class: 'gv-brief' }, affixRows(it, false), effectOf(it) && h('p', { class: 'gv-note', style: `--c:${effectOf(it).tint}` }, h('b', { text: effectOf(it).name }), effectOf(it).text)))], () => change(k), { class: 'worn', k: `w${k}`, onsee: tell(`決定すると、${c.name}の「${n}」の装備を変更します。`) }); }))),
         h('div', { class: 'pane' }, sec('習得済みのスキル', `${l.length}種`), l.length ? h('div', { class: 'scroll goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow', text: SKILLS[id].name }), skillLevel(c, id, d) ? h('span', { class: 'gold', text: `Lv${skillLevel(c, id, d)}` }) : h('span', { class: 'sub', text: '使用不可' })))) : none('習得済みのスキルはありません。'))),
     ];
   }

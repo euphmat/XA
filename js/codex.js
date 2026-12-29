@@ -1,12 +1,12 @@
-// 固有効果の図鑑。発見した効果の内容と、未発見の効果の手がかりを表示する
+// ユニーク効果の図鑑。発見した効果の内容と、未発見の効果の手がかりを表示する
 import { app } from './app.js';
 import { h, plate, tabs, paint, bar } from './ui.js';
-import { slot, gearSlot, emptySlot, skillSlot } from './icons.js';
+import { slot, gearSlot, emptySlot } from './icons.js';
 import { foeFace } from './faces.js';
 import { ARCANA, codexOf, touches } from './arcana.js';
-import { JOBS, SKILLS, SLOTS, ENEMIES, FLOORS } from './data.js';
-import { gearName, gearColor } from './items.js';
-import { sheet, gearRank } from './panels.js';
+import { JOBS, SLOTS, ENEMIES, FLOORS } from './data.js';
+import { sheet } from './panels.js';
+import { gearRank, touchList, arcanaSlot, arcanaSpot, arcanaScale, gearTitle } from './gear-view.js';
 
 /** 分類。職業向け、全職業共通、特定の敵の戦利品 */
 const groupOf = (k) => (ARCANA[k].from ? 'foe' : ARCANA[k].job || 'all');
@@ -32,17 +32,17 @@ export function codexSheet(done) {
     const owned = [...g.gear.map((it) => [it, null]), ...g.roster.flatMap((c) => Object.values(c.equip).filter(Boolean).map((it) => [it, c]))];
     const see = (k) => {
       const a = codexOf(k), found = has(k), mine = owned.filter(([it]) => it.effect?.id === k), moves = touches(a);
-      paint(info, [h('div', { class: 'row', style: 'gap:14px;margin-bottom:10px' }, found ? slot(a.art, { z: 3, color: a.tint, cls: 'rare uniq' }) : shade(a, 3), h('div', { class: 'grow' }, h('div', { style: `font-size: var(--t2);line-height:1.3;color:${found ? '#fff' : 'var(--sub)'}`, text: found ? a.name : '未発見のユニーク効果' }), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, a.job && h('span', { class: 'tag', text: `${JOBS[a.job].name}向け` }), a.slots.map((s) => h('span', { class: 'tag', text: SLOTS[s] }))))),
-        found ? [h('p', { text: a.text }), a.note && h('p', { class: 'sub', style: 'margin-top:6px', text: a.note }), a.range && h('div', { class: 'row', style: 'gap:22px;margin-top:8px' }, h('span', { class: 'sub', text: '値の範囲' }), a.range.map((t) => h('span', { class: 'gold', text: t }))),
-          moves.length > 0 && h('div', { class: 'touch', style: 'margin-top:12px' }, moves.map((id) => h('span', null, skillSlot(id, SKILLS[id]), h('span', { text: SKILLS[id].name })))),
+      paint(info, [h('div', { class: 'row', style: 'gap:14px;margin-bottom:10px' }, found ? arcanaSlot(a, 3, 'rare uniq') : shade(a, 3), h('div', { class: 'grow' }, h('div', { style: `font-size: var(--t2);line-height:1.3;color:${found ? `color-mix(in srgb, ${a.tint} 45%, #fff)` : 'var(--sub)'}`, text: found ? a.name : '未発見のユニーク効果' }), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, a.job && h('span', { class: 'tag', text: `${JOBS[a.job].name}向け` }), a.slots.map((s) => h('span', { class: 'tag', text: SLOTS[s] }))))),
+        found ? [h('div', { class: 'uniq-box', style: `--c:${a.tint}` }, h('p', { style: 'margin:0', text: a.text }), a.note && h('p', { class: 'sub', style: 'font-size: var(--t5)', text: a.note }), touchList(moves)),
+          a.range && [h('div', { class: 'sec', style: 'margin-top:12px' }, 'ランクごとの値の範囲'), arcanaScale(k)],
           a.from && h('div', { class: 'row', style: 'gap:10px;margin-top:12px' }, a.from.map((id) => slot(foeFace(id))), h('span', { class: 'sub', text: `${a.from.map((id) => ENEMIES[id].name).join('、')}の戦利品` })),
-          h('div', { class: 'sec', style: 'margin-top:16px' }, '所持している装備', h('span', { class: 'r', text: `${mine.length}点` })), mine.length ? h('ul', null, mine.map(([it, c]) => h('li', { class: 'row', style: 'gap:12px;padding:4px 0' }, gearSlot(it), h('div', { class: 'grow' }, h('div', { style: `color:${gearColor(it)};line-height:1.3`, text: gearName(it) }), h('div', { class: 'row sub', style: 'gap:10px;font-size: var(--t5)' }, gearRank(it), c && `${c.name}が装備中`))))) : h('p', { class: 'sub', text: '所持していません。' })]
+          h('div', { class: 'sec', style: 'margin-top:16px' }, '所持している装備', h('span', { class: 'r', text: `${mine.length}点` })), mine.length ? h('ul', null, mine.map(([it, c]) => h('li', { class: 'row', style: 'gap:12px;padding:4px 0' }, gearSlot(it), h('div', { class: 'grow' }, h('div', { style: 'line-height:1.3' }, gearTitle(it)), h('div', { class: 'gv-rank sub' }, gearRank(it), c && `${c.name}が装備中`), arcanaSpot(it))))) : h('p', { class: 'sub', text: '所持していません。' })]
           : h('p', { class: 'sub', text: hintOf(g, a) })]);
     };
     const count = (t) => { const l = all.filter((k) => groupOf(k) === t); return `${l.filter(has).length}/${l.length}`; };
     see(ids[0]);
     return [h('div', { class: 'row', style: 'grid-column:1/-1;gap:18px' }, h('span', null, '発見した効果　', h('b', { style: 'font-weight:400;font-size: var(--t2);color:#fff', text: n }), ` / ${total}種`), h('div', { class: 'grow' }, bar(n, total, 'exp'))),
       h('div', { class: 'codex-tabs', style: 'grid-column:1/-1' }, tabs([...Object.keys(JOBS).filter((j) => all.some((k) => groupOf(k) === j)).map((j) => [j, JOBS[j].name]), ['all', '共通'], ['foe', '強敵']].map(([k, t]) => [k, `${t} ${count(k)}`]), tab, (k) => { tab = k; redraw(); })),
-      h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 470px;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'scroll grid2', style: 'align-content:start' }, ids.map((k) => { const a = codexOf(k), found = has(k); return plate(h('span', { style: found ? '' : 'color:var(--sub)', text: found ? a.name : '？？？' }), () => {}, { icon: found ? slot(a.art, { color: a.tint, cls: 'rare uniq' }) : shade(a), k: `a${k}`, se: null, burst: false, kind: 'slim', sub: a.slots.map((s) => SLOTS[s]).join('・'), onsee: () => see(k) }); })), info)];
+      h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 470px;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'scroll grid2', style: 'align-content:start' }, ids.map((k) => { const a = codexOf(k), found = has(k); return plate(h('span', { style: `color:${found ? `color-mix(in srgb, ${a.tint} 45%, #fff)` : 'var(--sub)'}`, text: found ? a.name : '？？？' }), () => {}, { icon: found ? arcanaSlot(a, 2, 'rare uniq') : shade(a), k: `a${k}`, se: null, burst: false, kind: 'slim', sub: a.slots.map((s) => SLOTS[s]).join('・'), onsee: () => see(k) }); })), info)];
   }, { back: done, pic: 'm_record', rows: 'auto auto minmax(0,1fr)', hint: 'ユニーク効果は、装備にごく稀に付いています。' });
 }

@@ -67,7 +67,7 @@ export const ARCANA = {
   mercy: { name: 'ヒールアタック', slots: 'w', job: 'healer', floor: 4, tint: '#ff90b0', art: 'knife6', alter: { attack: { hits: 1, power: .8, drain: .6 } }, text: '通常攻撃が2連撃に変わり（1段の威力は80%）、与えたダメージの60%に相当するHPを、味方全員に配分して回復します。' },
   requiem: { name: 'ポイズンレクイエム', slots: 'wr', job: 'healer', floor: 8, tint: '#d070d8', art: 'knife8', alter: { miasma: { power: 1.8 } }, on: { spread: 1 }, text: '毒の敵が倒れると、敵全体を毒にします。ポイズンミストの威力が1.8倍になります。' },
   dragonclaw: { name: 'ドラゴンブレス', slots: 'wr', from: ['dragon'], job: 'healer', floor: 25, tint: '#ffb83c', art: 'knife10', grant: { rain: 1 }, alter: { rain: { cost: .6 } }, text: '覚えていなくても、ヒーリングレインを使えます。消費TPは40%減ります。' },
-  wreath: { name: 'フラワーリース', slots: 'hr', job: 'healer', floor: 1, tint: '#a8e070', art: 'wreath', alter: { heal: { splash: .4 } }, text: 'ヒールを使うと、ほかの味方全員のHPも、回復量の40%だけ回復します。' },
+  wreath: { name: 'フラワーリース', slots: 'hr', job: 'healer', floor: 1, tint: '#a8e070', art: 'cap3', alter: { heal: { splash: .4 } }, text: 'ヒールを使うと、ほかの味方全員のHPも、回復量の40%だけ回復します。' },
   censer: { name: 'アロママスター', slots: 'bf', job: 'healer', floor: 4, tint: '#ffb0d0', art: 'cloth5', alter: { swiftherb: { target: 'allies' }, cheer: { turns: 2 } }, text: 'スピードポーションの対象が、味方全員に変わります。チアアップの効果が2ターン長くなります。' },
   springrain: { name: 'スプリングレイン', slots: 'hb', job: 'healer', floor: 11, tint: '#9ce8c0', art: 'cloth5', alter: { healall: { cost: .6, mods: { regen: .05 }, turns: 3 } }, text: 'オールヒールの消費TPが40%減り、3ターンの間、ターンごとにHPが5%回復する効果を加えます。' },
 
@@ -126,7 +126,7 @@ export const ARCANA = {
   momentum: { name: 'ウィニングラン', slots: 'wf', floor: 3, tint: '#ff9860', art: 'sword5', at: [6, 10], to: [12, 18], make: (v) => ({ on: { momentum: v } }), text: (v) => `敵が倒れるたびに、戦闘の終了までダメージが${v}%増えます（最大5回）。` },
   execute: { name: 'フィニッシャー', slots: 'wa', floor: 6, tint: '#e06060', art: 'mace6', at: [8, 11], to: [14, 20], make: (v) => ({ on: { execute: v } }), text: (v) => `HPが${v}%以下になった通常の敵を、すぐに倒します。` },
   plaguebear: { name: 'ウィークハンター', slots: 'war', floor: 5, tint: '#a878d0', art: 'viper', at: [7, 11], to: [13, 20], make: (v) => ({ on: { perail: v } }), text: (v) => `敵の状態異常1種ごとに、ダメージが${v}%増えます。` },
-  festival: { name: 'フェスティバル', slots: 'hr', floor: 5, tint: '#ffc0d8', art: 'wreath', at: [4, 7], to: [8, 13], make: (v) => ({ on: { perbuff: v } }), text: (v) => `自分にかかっている強化1種ごとに、ダメージが${v}%増えます。` },
+  festival: { name: 'フェスティバル', slots: 'hr', floor: 5, tint: '#ffc0d8', art: 'cap3', at: [4, 7], to: [8, 13], make: (v) => ({ on: { perbuff: v } }), text: (v) => `自分にかかっている強化1種ごとに、ダメージが${v}%増えます。` },
   prismatic: { phys: true, name: 'プリズマチック', slots: 'w', floor: 4, tint: '#c0f0e8', art: 'triad', at: [10, 18], to: [24, 38], make: (v) => ({ on: { adapt: 1, atkn: v } }), text: (v) => `通常攻撃が、対象の最も弱い属性に変わり、ダメージが${v}%増えます。` },
   ironbody: { name: 'アイアンパワー', slots: 'bh', floor: 4, tint: '#a0b0c8', art: 'mail8', at: [15, 22], to: [28, 42], make: (v) => ({ on: { def2atk: v } }), text: (v) => `防御力の${v}%を、攻撃力に加えます。` },
   overflow: { name: 'オーバーフロー', slots: 'hb', floor: 4, tint: '#80c8ff', art: 'charm7', at: [12, 18], to: [22, 34], make: (v) => ({ on: { tp2mat: v } }), text: (v) => `最大TPの${v}%を、魔法攻撃力に加えます。` },

@@ -1,15 +1,11 @@
 // 町と探索中の両方で使用する部品（メンバーの状態、装備の詳細、能力値、作業画面の枠）
 import { app } from './app.js';
-import { h, btn, coins, bar, tips, open, close, paint, sec } from './ui.js';
-import { icon, gearSlot, skillSlot } from './icons.js';
+import { h, btn, coins, bar, tips, open, close, paint } from './ui.js';
+import { icon } from './icons.js';
 import { charFace } from './faces.js';
-import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, AFFIXES, AILS, RARITY, MODS, isGood } from './data.js';
+import { SKILLS, ITEMS, AILS, MODS, isGood } from './data.js';
 import { stageOf } from './buffs.js';
-import { effectOf, touches } from './arcana.js';
-import { GROUPS } from './affixes.js';
-import { STAR_MAX } from './gear.js';
 import { derive, expToNext, MAX_LEVEL } from './chars.js';
-import { gearName, gearColor, rarityName, affixText, markText, effectRange, qualityOf, isTop, starOf, canEquip, BASE_LABEL } from './items.js';
 import { line } from './state.js';
 import { BP, FRONT, PARTY_MAX, isFront } from './rules.js';
 
@@ -65,47 +61,6 @@ export function ranks(seats, { on = null, view = (c) => c, pick = null } = {}) {
 }
 /** 町と探索で、下端に表示するメンバーの状態。位置と見た目は、戦闘中と同じにする */
 export const partyStrip = (seats = line(app.g)) => h('div', { class: 'crewbar' }, ranks(seats));
-
-const diff = (a, b) => (a === b ? '' : h('span', { class: a > b ? 'good' : 'bad', text: `${a > b ? '▲' : '▼'}${Math.abs(a - b)}` }));
-/** 等級。黄色い星の数で表す。short は、一覧に使用する短い表記 */
-export const stars = (it, short = false) => { const n = starOf(it); return h('span', { class: 'stars', role: 'img', 'aria-label': `ランク${n}`, title: `ランク${n}（最大${STAR_MAX}）` }, short ? `★${n}` : [h('i', { text: '★'.repeat(n) }), h('s', { text: '★'.repeat(STAR_MAX - n) })]); };
-/** 一覧の右側に添える、等級とレア度 */
-export const gearRank = (it) => h('span', { class: 'row', style: 'gap:10px' }, stars(it, true), h('span', { class: 'sub', text: rarityName(it) }));
-/** 装備できる職業の表記 */
-const wearers = (g) => { const l = Object.keys(JOBS).filter((j) => (g.slot === 'weapon' ? JOBS[j].weapon === g.kind : g.kind === 'any' || JOBS[j].armor.includes(g.kind))); return l.length === Object.keys(JOBS).length ? '全職業' : `${l.map((j) => JOBS[j].name).join('・')}${g.slot === 'weapon' ? '専用' : '用'}`; };
-/** 値の範囲の表記が、途中で折り返されないようにする */
-const ranged = (s) => { const i = s.indexOf('['); return i < 0 ? [s] : [s.slice(0, i), h('span', { style: 'white-space:nowrap', text: s.slice(i) })]; };
-/** 付加性能の一覧。印の色は、性能の分類を表す */
-export const affixRows = (it, full = true) => it.affixes.map((a) => { const top = !a.up && isTop(it, a); return h(full ? 'li' : 'div', { class: `affix ${a.up ? 'up' : top ? 'top' : ''}` }, h('i', { class: 'gem', style: `--c:${GROUPS[AFFIXES[a.id].g].color}` }), h('span', null, ...ranged(affixText(a, full ? it : null))), a.up ? h('b', { class: 'max wake', text: '覚醒' }) : top && h('b', { class: 'max', text: '最高値' })); });
-
-/** 固有効果の説明。変化するスキルを並べ、c を渡すと、未習得のスキルを区別する */
-function effectBox(it, c) {
-  const u = effectOf(it), ids = touches(u), only = u.job && JOBS[u.job].name, range = effectRange(it), many = ids.length > 6;
-  return h('div', { class: 'uniq-box', style: `--c:${u.tint}` }, h('div', { class: 'row sp' }, h('b', null, h('i', { class: 'gem' }), `ユニーク効果「${u.name}」`), only && h('span', { class: `tag ${c && c.job !== u.job ? 'ail' : ''}`, text: `${only}向け` })), h('p', null, u.text, range && h('small', { class: 'sub', text: `　${range}` })),
-    ids.length > 0 && h('div', { class: many ? 'touch many' : 'touch' }, ids.map((k) => { const s = SKILLS[k], lost = c && s.job === c.job && !c.skills[k] && !u.grant?.[k]; return h('span', { class: lost ? 'lost' : '', title: s.name }, skillSlot(k, s, many ? { z: 1 } : {}), !many && h('span', null, s.name, lost && h('small', { text: '未習得' }))); })));
-}
-/** 装備を替えた場合に変化する能力値の一覧。[名称, 現在の値, 変更後の値] */
-function change(it, c, slot) {
-  const now = derive(c), then = derive({ ...c, equip: { ...c.equip, [slot || GEAR[it.base].slot]: it } }); now.crit = Math.round(now.crit); then.crit = Math.round(then.crit);
-  return [['atk', '攻撃力'], ['mat', '魔法攻撃力'], ['def', '防御力'], ['mdf', '魔法防御力'], ['hp', '最大HP'], ['tp', '最大TP'], ['agi', 'スピード'], ['crit', 'クリティカル率']].filter(([k]) => now[k] !== then[k]).map(([k, n]) => [n, now[k], then[k]]);
-}
-/** 購入と売却の画面で使用する、仲間ごとの変化の一覧。1人を1行にまとめ、差だけを示す */
-export const changeList = (it, list) => list.length ? h('div', { class: 'swaps' }, sec('装備した場合の変化'), list.map((c) => { const l = change(it, c); return h('div', { class: 'swap' }, h('span', { text: c.name }), h('p', null, l.length ? l.map(([n, a, b]) => h('span', null, `${n} `, diff(b, a))) : h('span', { class: 'sub', text: '変化なし' }))); })) : h('p', { class: 'sub', text: '装備できるメンバーがいません。' });
-/** 装備の詳細。c を渡すと、現在の装備との差を表示する */
-export function gearCard(it, c, slot) {
-  const g = GEAR[it.base], fx = effectOf(it), q = qualityOf(it), mark = markText(it), rows = c && canEquip(c.job, it) ? change(it, c, slot).map(([n, a, b]) => h('tr', null, h('td', { text: n }), h('td', { text: `${a} → ${b}` }), h('td', null, diff(b, a)))) : [];
-  return [h('div', { class: 'row', style: 'gap:14px;margin-bottom:8px' }, gearSlot(it, 3), h('div', { class: 'grow' }, h('div', { style: `color:${gearColor(it)};font-size: var(--t2);line-height:1.3`, text: gearName(it) }), stars(it), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, h('span', { class: 'tag', style: `background:${RARITY[it.rarity].color};color:#10201c`, text: rarityName(it) }), h('span', { class: 'tag', text: SLOTS[g.slot] }), h('span', { class: 'tag', text: wearers(g) }), q !== null && h('span', { class: `tag ${q >= 80 ? 'fine' : ''}`, title: '追加効果とユニーク効果の値の、範囲の中での位置', text: `品質 ${q}%` })))),
-    h('ul', null, h('li', { class: 'basics' }, Object.entries(it.stats).map(([k, v]) => h('span', null, `${BASE_LABEL[k]} `, h('b', { text: v })))), mark && h('li', { class: 'affix trait' }, h('i', { class: 'gem' }), h('span', { text: mark }), h('small', { text: '特性' })), affixRows(it)), fx && effectBox(it, c),
-    rows.length ? h('div', { class: 'box' }, h('table', null, rows)) : null];
-}
-
-/** 獲得時に、光の演出と効果音の対象とする品か */
-export const isFine = (it) => !!it.effect || it.rarity >= 2;
-/** 獲得した装備の詳細。レア度「稀」以上の品と、固有効果の付いた品には、光の柱を添える。i は登場の順番 */
-export function lootCard(it, i = 0) {
-  const fresh = it.effect && app.g.arcana?.[it.effect.id] === it.uid;
-  return h('div', { class: `box loot ${it.effect || it.rarity >= 3 ? 'glow' : ''}`, style: `--c:${gearColor(it)};--d:${i * 160}ms` }, h('div', { class: 'beam', 'aria-hidden': 'true' }), fresh && h('p', { class: 'fresh' }, h('b', { text: '新発見' }), 'ユニーク効果を図鑑に登録しました。'), gearCard(it));
-}
 
 /** 画面いっぱいの作業画面。hint は下端に表示する説明、rows は行の高さの配分 */
 export function sheet(title, build, { back, pic, hint = '', rows = 'minmax(0,1fr)' } = {}) {
