@@ -170,7 +170,7 @@ function perform(B, actor, cmd, rng, bag) {
   const serve = (sp, k) => {
     const a = sp.owner, s = skillOf(a.d, sp.skill), { lv } = sp, tend = s.target === 'allies' ? s.power : s.tend, hit = s.target === 'allies' ? s.smite && { ...s, power: s.smite, target: 'foe', weaken: undefined } : s;
     const list = !hit ? [] : hit.target === 'foes' ? foes() : [foes().map((f) => [f, modOf(f, 'mark', 0) + (f.e.mod[hit.elem] ?? 1) + rng.next() * .2]).sort((x, y) => y[1] - x[1])[0]?.[0]].filter(Boolean); if (hit && !list.length && !tend) return;
-    push('act', { ...at(sp), kind: 'cast', move: `${sp.id}_act`, name: SPIRITS[sp.id].move, elem: s.elem, all: hit?.target === 'foes', support: !hit, ...(list[0] ? { target: at(list[0]) } : {}) });
+    push('act', { ...at(sp), kind: 'cast', move: sp.id, name: SPIRITS[sp.id].move, elem: s.elem, all: hit?.target === 'foes', support: !hit, ...(list[0] ? { target: at(list[0]) } : {}) });
     if (list.length) barrage(a, hit, lv, list, k);
     if (tend) for (const u of allies()) { heal(u, healPower(a.d, { power: tend }, lv) * k); if (s.cure) cure(u); }
     if (s.mods) for (const u of allies()) bless(u, s.mods, lv, s.span);

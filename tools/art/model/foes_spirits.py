@@ -24,7 +24,12 @@ def maiden(s, p, X, z, dress, hair, eyec, skin=SKIN, arm=None, sleeve=None, hair
     for y in (-1, 1): s.ball(hd + (4.5, y * 1.95, -.5), 1.15, eyec, 'eye', 9, (.6, .75, 1.15)); s.ball(hd + (4.95, y * 2.1, -.6), .6, '#20182c', 'dark', 7, (.5, .8, 1.1)); s.tube([hd + (.2, y * 4.7, 1.4), hd + (.7, y * 5.3, -2), hd + (.4, y * 4.8, -5.6)], [1, 1.05, .2], [m, l], 'hair', 7, 4)
     return hd
 
-@foe(64, foot=5, turn=-32, tilt=13, cx=0)
+def spirit(size, **o):
+    """召喚獣の登録。敵と名前が重ならないよう、id の先頭に spirit. を付け、assets/spirits/ に出力する"""
+    def f(fn): FOES['spirit.' + fn.__name__] = (fn, size, {**o, 'dir': 'spirits'}); return fn
+    return f
+
+@spirit(64, foot=5, turn=-32, tilt=13, cx=0)
 def salamander(s, p):
     """火の精霊。背と尾に炎をまとった、赤い火蜥蜴"""
     X = -p.wind * 3 + p.hit * 4 - p.hurt * 3; z = 10 + p.b * .4; md, dk, lt = '#e2502c', '#9c2a30', '#ffc65a'; c = Clay(.32, 1.6)
@@ -38,7 +43,7 @@ def salamander(s, p):
     if p.hit: flame(s, hd + D * 8 + V3(1, 0, -1), 6, 2.6, F, .3, .9)
     s.mark('head', hd + (2, 0, 0)); s.mark('mouth', hd + (9, 0, -1))
 
-@foe(60, foot=8, turn=-54, tilt=8)
+@spirit(60, foot=8, turn=-54, tilt=8)
 def undine(s, p):
     """水の精霊。下半身が渦を巻く水になった、青い髪の乙女"""
     X = p.hit * 2 - p.hurt * 2 - p.wind; z = 23 + p.b * 1; W = ('#2458b0', '#4c9cf0', '#a8e8ff'); a = p.wave(0) * .8
@@ -49,7 +54,7 @@ def undine(s, p):
     for y in (-1, 1): s.cards([hd + (-1.4, y * 5, .6)], [(0, y, .2)], [(-.8, y * .9, .5)], 6.4, 2.2, W[2]); q = V3(X + 9 + p.hit * 6, y * 8, z + 10 + p.wave(.3 * y) * 1.4); s.ball(q, 1.7 + p.hit, W[1], 'gem', 12); s.ball(q + (.6, -.6, .6), .6, '#ffffff', 'glow', 7)
     s.mark('head', hd); s.mark('mouth', (X + 11, 0, z + 6))
 
-@foe(56, foot=10, turn=-52, tilt=8)
+@spirit(56, foot=10, turn=-52, tilt=8)
 def sylph(s, p):
     """風の精霊。4枚の透けた翅と、若葉の衣をまとった妖精"""
     X = p.hit * 2.5 - p.hurt * 2 - p.wind * 1.4; z = 17 + p.b * 1.2; fl = p.wave(0, 2) * 11
@@ -61,7 +66,7 @@ def sylph(s, p):
     for k in range(2): A = np.linspace(0, 3.8, 10) + k * 3.1 + 2 * math.pi * p.t; s.tube([(X + math.cos(t) * 10, math.sin(t) * 8, z - 3 + k * 5 + i * .3) for i, t in enumerate(A)], [.1] + [.75] * 8 + [.1], '#e4ffe0', 'glow', 6, 3)
     s.mark('head', hd); s.mark('mouth', (X + 10, 0, z + 6))
 
-@foe(56, foot=5, turn=-36, tilt=10)
+@spirit(56, foot=5, turn=-36, tilt=10)
 def gnome(s, p):
     """地の精霊。水晶の生えた帽子をかぶり、岩の拳を持つ髭の小人"""
     X = p.hit * 2.6 - p.hurt * 2.4 - p.wind * 1.6; z = 12 + p.b * .4; br, dk, rk = '#a8602c', '#6c3c28', '#9c8c74'; c = Clay(.3, 1.2); c.ball((X, 0, z), (7.4, 7.6, 7.4), br, mat='cloth'); hd = V3(X + 2 + p.hit, 0, z + 10.4 + p.b * .3)
@@ -74,7 +79,7 @@ def gnome(s, p):
     for y in (-1, 1): eye(s, hd + (4.6, y * 2.5, 1), 1.1, '#fff8e0', '#2a1a14', side=y, size=.6); s.tube([hd + (4.4, y * 1.2, 2.6), hd + (4, y * 4, 3)], [1, .7], '#fff4dc', 'hair', 6, 2)
     s.mark('head', hd + (0, 0, 2)); s.mark('mouth', (X + 12, 0, z + 2))
 
-@foe(52, foot=5, turn=-34, tilt=11, cx=-2)
+@spirit(52, foot=5, turn=-34, tilt=11, cx=-2)
 def carbuncle(s, p):
     """紅玉獣。額に紅玉を持つ、若草色の幼い幻獣"""
     X = p.hit * 2 - p.hurt * 2.4 - p.wind * 1.6; z = 9.6 + p.b * .3; md, dk, lt = '#6cd0a0', '#3c9484', '#f0ffe4'; c = Clay(.3, 1.4); c.ball((X + 3, 0, z + 1), (5.4, 4.8, 5.4), md); c.ball((X * .6 - 4, 0, z - .4), (6, 5, 5.2), md); c.ball((X + 6, 0, z), (3.4, 3.4, 4.2), lt, k=.6)
@@ -86,7 +91,7 @@ def carbuncle(s, p):
     for y in (-1, 1): eye(s, hd + (4.4, y * 3.7, .2), 1.6, '#c0243c', '#30101c', side=y, size=.55); s.ball(hd + (5.6, y * 4.2, 1.1), .45, '#ffffff', 'glow', 6)
     s.tufts(np.array([(X + 7, y, z + 3) for y in (-2.6, 0, 2.6)]), np.tile((1., 0, 0), (3, 1)), (.2, 0, -1), 5, 1.6, lt, lift=.3); s.mark('head', hd + (1, 0, 2)); s.mark('mouth', hd + (5, 0, 5))
 
-@foe(74, foot=6, turn=-32, tilt=10, cx=1)
+@spirit(74, foot=6, turn=-32, tilt=10, cx=1)
 def fenrir(s, p):
     """魔狼。氷の結晶を背負い、切れた鎖を引きずる、蒼銀の大狼"""
     X = -p.wind * 4 + p.hit * 5 - p.hurt * 4; B = p.b * .5; low = p.wind * 5; z = 23 + B * .6; hz = 26 + B - low + p.hit * 2; md, dk, lt = '#7fa8d8', '#3c5490', '#f0f8ff'; c = Clay(.38, 2)
@@ -101,7 +106,7 @@ def fenrir(s, p):
     for i in range(3): s.ball((X + 13 - i * 1.4, -7, hz - 1 - i * 3.2 + p.wave(.1 * i) * .4), 1.5, ['#8c94b8', '#5c6488'][i % 2], 'steel', 8, (1, .5, 1.2))
     spikes(s, [hd + (x, y * (3 - x * .1), -2.4 + jaw * .8) for x in (7, 9.4, 11.4) for y in (-1, 1)], (.1, 0, -1), 2.8, .7, '#ffffff'); [eye(s, hd + (4, y * 3.8, 1.4), 1.4, '#7cf4ff', '#1c2c50', side=y) for y in (-1, 1)]; s.mark('head', hd + (2, 0, 0)); s.mark('mouth', hd + (12, 0, -2))
 
-@foe(80, foot=6, turn=-32, tilt=10, cx=-2)
+@spirit(80, foot=6, turn=-32, tilt=10, cx=-2)
 def griffon(s, p):
     """鷲獅子。白い鷲の頭と黄金の翼を持つ獅子"""
     X = -p.wind * 4 + p.hit * 5 - p.hurt * 4; z = 22 + p.b * .5; hz = 25 + p.b * .6 - p.wind * 3 + p.hit * 3; md, dk, lt, gd = '#d89c4c', '#8c5834', '#fff4dc', '#ffc83c'; c = Clay(.4, 2); c.ball((X + 8, 0, hz), (8.6, 7.4, 8.8), lt); c.ball((X - 2, 0, z + 1), (9, 6, 6.8), md); c.ball((X * .7 - 12, 0, z), (7.4, 6.4, 7.2), md)
@@ -115,7 +120,7 @@ def griffon(s, p):
             for i in range(n): a = math.radians(a0 + (a1 - a0) * i / (n - 1) + spr * (.4 + .6 * i / n) * -1); U = V3(math.cos(a), y * (.30 + ring * .05), math.sin(a)); s.cards([root + U * (3 + ring) + V3(0, y * ring * .7, 0)], [(.2, -1 if y < 0 else 1, .3)], [U], L * ln * (.62 + .38 * (i + 1) / n), 4.4 - ring * .4, q[i % 2])
     [eye(s, hd + (3.6, y * 4.6, 1), 1.4, '#ff8c2c', '#2a1410', side=y) for y in (-1, 1)]; [s.tube([hd + (1.4, y * 5, 3), hd + (6, y * 3.6, 2.6)], [1, .6], '#c89c6c', 'fur', 6, 2) for y in (-1, 1)]; s.mark('head', hd + (2, 0, 0)); s.mark('mouth', hd + (10, 0, -2))
 
-@foe(126, foot=10, turn=-34, tilt=10, cx=3)
+@spirit(126, foot=10, turn=-34, tilt=10, cx=3)
 def behemoth(s, p):
     """巨獣。湾曲した大角と、炎のたてがみを持つ、紫紺の巨体"""
     X = -p.wind * 5 + p.hit * 7 - p.hurt * 4; B = p.b * .7; low = p.wind * 6; z = 31 + B * .6; hz = 37 + B - low + p.hit * 2; md, dk, lt = '#6c4c9c', '#3a2a64', '#b89cd4'; c = Clay(.52, 3); c.ball((X + 12, 0, hz), (15, 14.4, 15), md); c.ball((X - 5, 0, z + 2), (14, 11, 12), md); c.ball((X * .7 - 18, 0, z - 1), (11, 10, 11), md); c.ball((X + 14, 0, hz - 7), (11, 10, 9), lt, k=1.4)
@@ -129,7 +134,7 @@ def behemoth(s, p):
         for x, a in ((X + 19 + p.hit * 12 * (y < 0), 1), (X * .6 - 14, 0)): spikes(s, [(x + 1, y * 12 + t * 3.2, 2) for t in (-1, 0, 1)], (1, 0, -.4), 4.6, 1.3, '#fff0d8')
     s.mark('head', hd + (3, 0, 0)); s.mark('mouth', hd + (14, 0, -3))
 
-@foe(140, foot=7, turn=-34, tilt=9, cx=-3, colors=64)
+@spirit(140, foot=7, turn=-34, tilt=9, cx=-3, colors=64)
 def bahamut(s, p):
     """竜王。蒼黒の鱗と白銀の角、夜空の翼膜を持つ、直立した巨竜"""
     X = -p.wind * 6 + p.hit * 8 - p.hurt * 5; B = p.b * .9; md, dk, lt, sv = '#3c4c8c', '#1c2250', '#9cb0dc', '#e4ecff'; c = Clay(.6, 3); hp = V3(X * .6 - 8, 0, 30 + B * .4); ch = V3(X + 4 + p.hit * 5, 0, 54 + B); c.ball(hp, (14, 13, 14), md); c.ball(ch, (14.6, 15, 15), md); c.rod(hp, ch, 13, 13, md); c.ball(ch + (5.6, 0, -5), (10, 10, 13), lt, k=1.4); c.ball(hp + (6, 0, 2), (9, 9, 11), lt, k=1.4)
@@ -149,7 +154,7 @@ def bahamut(s, p):
     for y in (-1, 1): A = lambda *q: H(q[0], y * q[1], q[2]); s.tube([A(-3, 5, 4), A(-11, 8, 9), A(-19, 9, 17), A(-22, 7, 27)], [2.9, 2.6, 1.8, .2], ['#8c9cc8', sv, '#ffffff'], 'horn', 9, 6); s.tube([A(-3, 6, 0), A(-10, 10, 1), A(-16, 11, 5)], [2.2, 1.6, .2], [lt, sv], 'horn', 8, 4); eye(s, H(5, y * 5.6, 2.4), 1.7, '#ffe45c', '#30101c', side=y); spikes(s, [H(x, y * 3.4, -2) for x in (12, 15.6, 18)], (.1, 0, -1), 4, 1, '#ffffff')
     s.ball(ch + V3(12, -2, 0), 4.4 + p.b * .3 + p.wind, '#5cc8ff', 'glow', 14); s.ball(ch + V3(14.6, -3, .6), 2.4, '#e8ffff', 'glow', 10); s.mark('head', hd + (3, 0, 0)); s.mark('mouth', H(18, 0, -3))
 
-@foe(76, foot=11, turn=-52, tilt=7, cx=-2)
+@spirit(76, foot=11, turn=-52, tilt=7, cx=-2)
 def angel(s, p):
     """天使。白い翼と金の輪を持ち、聖なる杖を掲げる"""
     X = p.hit * 2 - p.hurt * 2 - p.wind; z = 23 + p.b * 1.2; spr = p.wave(0) * 6 + p.wind * 12 - p.hit * 16
@@ -162,7 +167,7 @@ def angel(s, p):
     s.tube([hd + (-1.4 + math.cos(t) * 4.6, math.sin(t) * 4.6, 8.4 + p.b * .4) for t in A], .85, '#fff0a0', 'glow', 7, 1); q = V3(X + 7.4 + p.hit * 3 - p.wind * 3, 5.8, z + 7.4 + p.hit * 3.4 - p.wind * 1.5); s.tube([q + (-1, 0, -15), q + (1, 0, 16)], .75, GOLD, 'gold', 7, 2); s.gem(q + (1.2, 0, 17), 1.9, 6.4, '#a8f0ff', (.05, 0, 1), 6); [s.cards([q + (1, 0, 15)], [(.6, -.8, 0)], [(d * .6, d * .5, .55)], 5.4, 1.7, '#ffe49a') for d in (-1, 1)]
     s.mark('head', hd); s.mark('mouth', q + (1, 0, 20))
 
-@foe(56, foot=10, turn=-34, tilt=9)
+@spirit(56, foot=10, turn=-34, tilt=9)
 def imp(s, p):
     """冥魔。蝙蝠の翼と槍の尾を持つ、不敵に笑う小さな悪魔"""
     X = p.hit * 3 - p.hurt * 2.4 - p.wind * 2; z = 14 + p.b * 1.2; md, dk, lt = '#8c3cb0', '#4c1c70', '#e08cf4'; c = Clay(.28, 1.2); c.ball((X, 0, z), (4.4, 4.4, 5), md); c.ball((X + 1.6, 0, z - .6), (3.2, 3.2, 3.8), lt, k=.5); hd = V3(X + 2 + p.hit * 1.4, 0, z + 10 + p.b * .4 - p.wind); c.ball(hd, (6.4, 6.4, 5.8), md)

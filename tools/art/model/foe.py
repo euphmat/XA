@@ -18,7 +18,7 @@ FRAMES = [Pose(k / 6) for k in range(6)] + [Pose(wind=1), Pose(hit=1), Pose(hurt
 def draw(id, p, memo=None):
     fn, size, o = FOES[id]; s = Stage(None, memo); s.turn = o.get('turn', -28); fn(s, p); r = s.shoot(size, foot=o.get('foot', 5), tilt=o.get('tilt', 11), cx=o.get('cx', 0)); return paint(r, **o.get('paint', {}))[:2], r['marks']
 def make(id):
-    t = time.time(); memo = {}; F = [draw(id, p, memo=memo if i < 6 else None) for i, p in enumerate(FRAMES)]; ims = palette([f[0] for f in F], FOES[id][2].get('colors', 48)); os.makedirs(f'{ROOT}/assets/foes', exist_ok=True); save(strip(ims), f'{ROOT}/assets/foes/{id}.png'); cut = [i for i, m in enumerate(ims) if (lambda b: b[0] == 0 or b[1] == 0 or b[2] == m.width or b[3] == m.height)(m.getbbox())]; cut and print(f'  枠からはみ出ています: {cut}'); note(id, FOES[id][1], F[0][1]); print(f"{id}（{time.time() - t:.0f}秒）", flush=True)
+    t = time.time(); memo = {}; F = [draw(id, p, memo=memo if i < 6 else None) for i, p in enumerate(FRAMES)]; ims = palette([f[0] for f in F], FOES[id][2].get('colors', 48)); D = f"{ROOT}/assets/{FOES[id][2].get('dir', 'foes')}"; os.makedirs(D, exist_ok=True); save(strip(ims), f"{D}/{id.split('.')[-1]}.png"); cut = [i for i, m in enumerate(ims) if (lambda b: b[0] == 0 or b[1] == 0 or b[2] == m.width or b[3] == m.height)(m.getbbox())]; cut and print(f'  枠からはみ出ています: {cut}'); note(id, FOES[id][1], F[0][1]); print(f"{id}（{time.time() - t:.0f}秒）", flush=True)
 def note(id, size, marks):
     """js/enemies.js に登録済みの敵であれば、size、head、mouth を書き換える。未登録の場合は値を表示する"""
     m = {k: [round(v) for v in marks[k]] for k in marks}; txt = f"size: {size}" + ''.join(f", {k}: {m[k]}" for k in ('head', 'mouth') if k in m); path = f'{ROOT}/js/enemies.js'
