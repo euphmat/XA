@@ -805,7 +805,7 @@ def small(k):
 COLS,D3=16,os.path.join(os.path.dirname(os.path.abspath(__file__)),'icons3d')
 def build(only=None):
     out={}
-    for k in ORDER:
+    for k in ORDER+sorted(f[:-4] for f in os.listdir(D3) if f.endswith('.png') and f[:-4] not in I): # 立体の絵だけがある品物も加える
         if only and k not in only: continue
         if os.path.exists(f'{D3}/{k}.png'): out[k]=Image.open(f'{D3}/{k}.png').convert('RGBA');continue
         s=Ic();I[k](s);out[k]=s.out()

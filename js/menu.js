@@ -57,7 +57,10 @@ export function openMenu({ list, field = false, home, onclose }) {
   /* ---- アイテム ---- */
   function use(id) {
     const it = ITEMS[id]; if (it.field === 'return') { if (!home) return deny('探索中に使用するアイテムです。'); end(); home(); return; }
-    pickAlly(`${it.name}を使用する相手`, (c) => (it.revive ? c.hp <= 0 : c.hp > 0), (_, c) => { const e = useItem(id, c); if (e) deny(e); else { se(it.revive ? 'revive' : it.heal || it.tp ? 'heal' : 'purge'); toast(`${c.name}に${it.name}を使用しました。`); } save(); });
+    if (it.group === 'attack' || it.group === 'aid') return deny('戦闘中に使用するアイテムです。');
+    if (it.scent) { if (!field) return deny('探索中に使用するアイテムです。'); g.run.scent = { id, left: it.scent.steps }; g.bag[id]--; se('incense'); toast(`${it.name}を使用しました。効果は${it.scent.steps}歩の間、続きます。`); save(); return; }
+    const give = (l, name) => { const e = useItem(id, l); if (e) deny(e); else { se(it.revive ? 'revive' : l.length > 1 ? 'soothe' : it.cure && !it.full ? 'purge' : 'heal'); toast(`${name}に${it.name}を使用しました。`); } save(); };
+    if (it.target === 'allies') give(S.party(g), 'メンバー全員'); else pickAlly(`${it.name}を使用する相手`, (c) => (it.revive ? c.hp <= 0 : c.hp > 0), (_, c) => give([c], c.name));
   }
   function cast(c, id) {
     const P = S.party(g), d = derive(c), sk = skillOf(d, id), lv = skillLevel(c, id, d), cost = costOf(c, id, d);
