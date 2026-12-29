@@ -210,5 +210,6 @@ for (const e of Object.values(ENEMIES)) {
   const rank = (e.rank ||= 'normal'), [hp, atk, def, mdf, agi, exp, gold] = baseAt(e.lv).map((v, i) => v * RANK[rank][i]), [a, b, c, d, f, g] = e.r;
   Object.assign(e, { size: SIZE[rank], hp: r2(hp * a), atk: r2(atk * b), mat: r2(atk * c), def: r2(def * d), mdf: r2(mdf * f), agi: r2(agi * g), exp: r2(exp), gold: r2(gold) });
   if (rank !== 'normal') e.boss = true; if (rank === 'lord') e.lord = e.hold = true;
+  if (e.art) { e.head = ENEMIES[e.art].head; e.mouth = ENEMIES[e.art].mouth; }
   e.mats ||= [[e.loot, e.boss ? 1 : .55]]; if (e.boss) e.drop ||= { rarity: e.lord || e.lv > 30 ? 3 : 2, unique: e.lord ? .7 : .45 }; // drop は、必ず落とす装備の条件
 }

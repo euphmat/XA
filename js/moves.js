@@ -1,10 +1,12 @@
 // 行動ごとの動きと効果音。出来事の列を「行動」と「命中」に分け、命中の瞬間に数字と反応を表示し、命中音を鳴らす。
 import { group, inkOf } from './beats.js';
-import { MODS, UNIQUES, AILS, isGood } from './data.js';
+import { MODS, AILS, isGood } from './data.js';
+import { lookOf } from './arcana.js';
 import { elemHit, elemSound, onsetFx, tickFx } from './elem-fx.js';
 import { RAMP, ease, dot, glow, arc, cut, thrust, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
 import { ARTS } from './skill-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
+import { KIT_MOVES, soundOf } from './foe-kit.js';
 import { GEAR_MOVES, flare, reborn } from './gear-moves.js';
 import { snd, rnd, pic, reach, go, jump, rush, home, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
@@ -20,7 +22,7 @@ export async function playTurn(S, ev, ui) {
     if (seg.flee) { await flee(S, seg.flee, ui); continue; }
     if (!seg.act) { await aftermath(S, seg, ui); continue; }
     const act = seg.act, u = S.unit(act); let done = 0;
-    ui.say(`${ui.nameOf(act)}　${act.name}${act.gear?.length ? `　★${act.gear.map((k) => UNIQUES[k].name).join('・')}` : ''}`); if (act.tp !== undefined) u.tp = act.tp; if (act.hp !== undefined) u.hp = act.hp; if (act.gear?.length) flare(S, u, act.gear); if (act.side === 'a') ui.status(act.i);
+    ui.say(`${ui.nameOf(act)}　${act.name}${act.gear?.length && act.move !== 'halo' ? `　${act.gear.map((k) => `「${lookOf(u.src, k).name}」`).join('')}` : ''}`); if (act.tp !== undefined) u.tp = act.tp; if (act.hp !== undefined) u.hp = act.hp; if (act.gear?.length) flare(S, u, act.gear); if (act.side === 'a') ui.status(act.i);
     const c = {
       S, u, act, ui, beats: seg.beats, count: seg.beats.length, chain: same(prev, act), target: (i = 0) => (seg.beats[i]?.side ? S.unit(seg.beats[i]) : act.target ? S.unit(act.target) : null),
       /** i 番目の命中を反映する */
@@ -48,8 +50,8 @@ function react(S, e, by, act, ui, o) {
 }
 /** 命中音。弱点、耐性、会心、防御の音を重ねる */
 function impact(S, u, e, by, act) {
-  if (e.dot) return snd(AILS[e.dot].tick, u); if (e.extra) return elemSound(e.elem, u, { v: .8 }); if (act?.infuse) elemSound(act.infuse, u, { v: .7 });
-  const [name, rate = 1] = HIT[act?.skill || act?.move] || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
+  if (e.dot) return snd(AILS[e.dot].tick, u); if (e.extra || act?.move === 'halo') return elemSound(e.elem || 'cut', u, { v: .8 }); if (act?.infuse) elemSound(act.infuse, u, { v: .7 });
+  const [name, rate = 1] = HIT[act?.skill || act?.move] || soundOf(act?.move) || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
   if (act?.skill === 'flame') snd('flare', u); if (act?.move === 'pebble') snd('hurt', u, { v: .6 }); if (e.resist) snd('dull', u); if (e.weak) snd('weak', u, { delay: .03 }); if (e.crit) snd('crit', u); if (shield) snd('block', u); if (e.endure) snd('ward', u, { delay: .12 });
 }
 function damage(S, u, e, by, act, o) {
@@ -223,7 +225,7 @@ export const MOVES = {
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
 MOVES.cast = MOVES.fire;
-Object.assign(MOVES, FOE_MOVES, ARTS, GEAR_MOVES);
+Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GEAR_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {

@@ -1,7 +1,7 @@
 // 迷宮内の移動と出来事。画面には依存しない。
 import { FLOORS, ENEMIES, ITEMS, MATERIALS } from './data.js';
 import { rollGear } from './items.js';
-import { gainLoot, nextUid, party, floorState } from './state.js';
+import { gainLoot, nextUid, party, jobsOf, floorState } from './state.js';
 import { derive } from './chars.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 北・東・南・西
@@ -35,8 +35,11 @@ const walkable = (g, x, y) => isFloor(cellAt(g, x, y));
 export const isOpen = (g, x, y) => !!floorState(g).open[key(x, y)];
 export const isLit = (g, x, y) => !!floorState(g).lit[key(x, y)];
 export const isTaken = (g, x, y) => !!floorState(g).taken[key(x, y)];
-/** 番人、または階層の主がいる場所。いない場合は null */
+/** 番人、または領域の主がいる場所。いない場合は null */
 export function wardenAt(g, x, y) { const c = cellAt(g, x, y); return c === 'G' ? here(g).guard : c === 'B' && !floorState(g).beaten[key(x, y)] ? here(g).boss : null; }
+
+/** 番人や主と戦う際の、敵の一覧。付き従う敵を含む */
+const troop = (id) => [id, ...(ENEMIES[id].suite || [])];
 
 /* ---- 強敵 ---- */
 const span = (route) => route.reduce((s, [x, y], k) => { const [X, Y] = route[(k + 1) % route.length]; return s + Math.abs(X - x) + Math.abs(Y - y); }, 0);
@@ -143,7 +146,7 @@ export function step(g, side, rng) {
   if (c in LEDGE && LEDGE[c] !== d) return { bump: true, text: LEDGE[c] === (d + 2) % 4 ? '高い段差です。こちら側からは、登れそうにありません。' : '段差の縁です。飛び降りる場合は、低い側へ向かってください。' };
   const hop = c in LEDGE;
   if (c === 'D' || c === 'x' || hop) { nx += dx; ny += dy; door = !hop; }
-  const warden = wardenAt(g, nx, ny); if (warden) return { bump: true, battle: { ids: [warden], spot: [nx, ny] } };
+  const warden = wardenAt(g, nx, ny); if (warden) return { bump: true, battle: { ids: troop(warden), spot: [nx, ny] } };
   if (!walkable(g, nx, ny)) return { bump: true };
   const fight = (i, o) => ({ ...o, battle: { ids: [r.foes[i].enemy], foe: i } });
   const at = foeAt(g, nx, ny); if (at >= 0) return fight(at, { bump: true });
@@ -213,15 +216,15 @@ export const GATHER = {
 /** 正面のものを調べる。戻り値 {text, gear, battle, exit, up, down, first} */
 export function interact(g, rng) {
   const f = facing(g); if (!f) return null;
-  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = luckOf(g, 'mf'), n = r.floor, { level } = here(g); // level は、階ごとの到達レベルの目安
+  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = luckOf(g, 'mf'), n = r.floor, { level } = here(g), jobs = jobsOf(g); // level は、階ごとの到達レベルの目安
   const names = (l) => [...Object.entries(l.mats || {}).map(([k, n]) => `${MATERIALS[k].name}×${n}`), ...Object.entries(l.bag || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(l.gold ? [`${l.gold}G`] : [])].join('、');
   if (f.kind === 'chest') {
     r.opened[f.k] = 1; const l = { gear: [], bag: {}, gold: 0 };
-    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level: n, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .05, from: 'chest' }));
+    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level: n, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .03, from: 'chest', jobs }));
     else l.bag[rng.weighted([['potion', n > 2 ? 1 : 5], ['potion2', 2 + Math.min(6, n)], ['tonic', 1 + Math.min(8, n)], ['salts', 1 + n * .2]])] = rng.int(1, 2);
     l.gold = Math.round(rng.int(20, 60) * (.8 + level * .22 + level * level * .012)); gainLoot(g, l); return { text: `宝箱を開け、${names(l)}を獲得しました。`, gear: l.gear };
   }
-  if (f.kind === 'special') { st.taken[at] = 1; const gold = Math.round((200 + level * 90 + level * level * 5) / 10) * 10, l = { gear: [rollGear(rng, nextUid(g), { level: n + 1, minRarity: 3, luck, unique: .5, from: 'chest' })], gold }; gainLoot(g, l); return { text: `特別な宝箱を開け、${gold}Gと装備を獲得しました。`, gear: l.gear }; }
+  if (f.kind === 'special') { st.taken[at] = 1; const gold = Math.round((200 + level * 90 + level * level * 5) / 10) * 10, l = { gear: [rollGear(rng, nextUid(g), { level: n + 1, minRarity: 3, luck, unique: .4, from: 'chest', jobs })], gold }; gainLoot(g, l); return { text: `特別な宝箱を開け、${gold}Gと装備を獲得しました。`, gear: l.gear }; }
   if (f.kind === 'gather') {
     r.used[f.k] = 1; if (rng.chance(.12)) return { text: '採取の最中に、魔物が現れました。', battle: { ids: pickGroup(g, rng) } };
     const l = { mats: {} }; for (const [m, a, b, p] of GATHER[cellAt(g, f.x, f.y)].list) if (rng.chance(p)) l.mats[m] = rng.int(a, b) + (rng.chance(Math.min(1, luckOf(g, 'gather') / 100)) ? 1 : 0); gainLoot(g, l); return { text: `${names(l)}を採取しました。` };
@@ -233,7 +236,7 @@ export function interact(g, rng) {
     here(g).map.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'S') st.open[key(x, y)] = 1; })); return { lamp: true, unsealed: true, text: 'すべての灯籠に火がともりました。遠くで、重い扉の開く音がします。' };
   }
   if (f.kind === 'seal') return { text: cellAt(g, f.x, f.y) === 'S' ? `固く閉ざされた扉です。火のともっていない灯籠が、あと${lampsLeft(g)}つあります。` : '扉は、固く閉ざされています。この場の主を倒すまで、開きそうにありません。' };
-  if (f.kind === 'echo') return { battle: { ids: [here(g).boss], spot: [f.x, f.y], echo: true } };
+  if (f.kind === 'echo') return { battle: { ids: troop(here(g).boss), spot: [f.x, f.y], echo: true } };
   if (f.kind === 'exit') return { exit: true };
   if (f.kind === 'up') return { up: r.floor - 1 };
   if (f.kind === 'stairs') {
@@ -242,7 +245,7 @@ export function interact(g, rng) {
   }
   return { step: true };
 }
-/** 番人または階層の主に勝利した際の処理。初めて倒した場合は true */
+/** 番人または領域の主に勝利した際の処理。初めて倒した場合は true */
 export function beat(g, [x, y]) {
   const st = floorState(g), first = !st.beaten[key(x, y)]; st.beaten[key(x, y)] = 1; g.run.used[spot(g, x, y)] = 1;
   if (raw(g, x, y) === 'B') here(g).map.forEach((row, Y) => [...row].forEach((c, X) => { if (c === 'H') st.open[key(X, Y)] = 1; }));

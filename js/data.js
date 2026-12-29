@@ -1,5 +1,6 @@
 // ゲームの定義データ。数値の調整は、原則としてこのファイルだけで行う。
 
+/** レア度。affixes は付加性能の数、scale は基本性能の倍率。強さの段階を表す等級（★）とは別に決まる */
 export const RARITY = [
   { name: '並', color: '#e6efe6', affixes: 0, scale: 1.0 },
   { name: '良', color: '#8fdc9a', affixes: 1, scale: 1.04 },
@@ -9,7 +10,7 @@ export const RARITY = [
 ];
 
 export const STATS = { str: '力', vit: '体', int: '知', agi: '速', luk: '運' };
-export const SLOTS = { weapon: '武器', head: '頭', body: '体', acc: '装飾' };
+export const SLOTS = { weapon: '武器', head: '頭', body: '体', hand: '腕', foot: '足', acc: '装飾' };
 // 属性の定義は elements.js、状態異常の定義は ails.js
 export { ELEMENT, ELEMENTS, INFUSE } from './elements.js';
 export { AILS, AIL } from './ails.js';
@@ -49,14 +50,34 @@ export { SKILLS, TIERS, PATHS, COMMON, MODS, isGood, skillsOf } from './skills.j
 export { ENEMIES, ENEMY_ACTS } from './enemies.js';
 export { FLOORS, AREAS, DEEPEST } from './floors.js';
 
+/** 素材。敵が落とす品と、採取できる品（各領域の先頭）。price は納品時の代金 */
 export const MATERIALS = {
-  fang: { name: '狼の牙', price: 11 }, mossfur: { name: '苔の毛皮', price: 15 }, shell: { name: '翡翠の甲殻', price: 14 },
-  shard: { name: '石面の欠片', price: 15 }, dust: { name: '燐光の粉', price: 13 }, herb: { name: '薬草', price: 6 },
-  resin: { name: '琥珀の樹液', price: 18 }, relic: { name: '古の核', price: 160 }, antler: { name: '樹冠の枝角', price: 260 },
-  frogskin: { name: '水蛙の皮', price: 22 }, jelly: { name: '海月の雫', price: 26 }, wing: { name: '蜻蛉の薄翅', price: 28 }, lotus: { name: '水蓮の実', price: 24 }, mistscale: { name: '霧鰐の背鱗', price: 420 },
-  nectar: { name: '蜜壺の甘露', price: 38 }, silk: { name: '琥珀の糸', price: 42 }, heartwood: { name: '朽木の芯材', price: 46 }, redclaw: { name: '紅葉熊の大爪', price: 640 },
-  soulember: { name: '幽灯の残り火', price: 58 }, plume: { name: '夜梟の風切羽', price: 62 }, rune: { name: '石兵の刻印', price: 70 }, moonstone: { name: '月長石', price: 48 }, moonheart: { name: '巨像の月核', price: 900 },
-  whitebranch: { name: '守人の白枝', price: 84 }, prism: { name: '晶鱗', price: 92 }, skyfeather: { name: '翼蛇の風羽', price: 100 }, goldmane: { name: '獅子の金鬣', price: 1250 }, amberheart: { name: '樹心の琥珀', price: 3000 },
+  // 翠の回廊
+  herb: { name: '薬草', price: 6 }, resin: { name: '琥珀の樹液', price: 18 }, fang: { name: '狼の牙', price: 11 }, mossfur: { name: '苔の毛皮', price: 15 },
+  shell: { name: '翡翠の甲殻', price: 12 }, shard: { name: '石面の欠片', price: 12 }, dust: { name: '燐光の粉', price: 12 }, snakeskin: { name: '蔦蛇の鱗皮', price: 25 },
+  scythe: { name: '蟷螂の青鎌', price: 35 }, tusk: { name: '猪の根牙', price: 35 }, spiritnut: { name: '木霊の実', price: 47 }, relic: { name: '古の核', price: 190 },
+  antler: { name: '樹冠の枝角', price: 350 }, queensting: { name: '女王蜂の翠針', price: 630 }, mossback: { name: '大猿の苔背', price: 850 }, twinfang: { name: '双頭蛇の毒牙', price: 1100 },
+  jadefang: { name: '剣虎の翠牙', price: 1380 }, kingbark: { name: '樹王の冠枝', price: 3060 },
+  // 霧雨の水郷
+  lotus: { name: '水蓮の実', price: 60 }, reed: { name: '霧葦', price: 45 }, frogskin: { name: '水蛙の皮', price: 82 }, jelly: { name: '海月の雫', price: 82 },
+  wing: { name: '蜻蛉の薄翅', price: 82 }, crabshell: { name: '沢蟹の甲', price: 94 }, heronquill: { name: '霧鷺の蓑羽', price: 94 }, voltfin: { name: '雷鰻の電鰭', price: 110 },
+  lotusshell: { name: '蓮亀の甲羅', price: 130 }, mistdrop: { name: '水精の霧玉', price: 130 }, mistscale: { name: '霧鰐の背鱗', price: 1800 }, cloudfin: { name: '大鱏の雲鰭', price: 2040 },
+  towershell: { name: '宿借の塔殻', price: 2420 }, mirrorhoof: { name: '幻馬の鏡蹄', price: 2690 }, toadoil: { name: '大蝦蟇の霊油', price: 2970 }, queenveil: { name: '女王の水衣', price: 6280 },
+  // 朽葉の根窟
+  ore: { name: '根窟の琥珀鉱', price: 130 }, nectar: { name: '蜜壺の甘露', price: 160 }, silk: { name: '琥珀の糸', price: 160 }, heartwood: { name: '朽木の芯材', price: 160 },
+  copperwing: { name: '蝙蝠の赤銅膜', price: 180 }, digclaw: { name: '土竜の掘爪', price: 180 }, stinger: { name: '蠍の紅針', price: 200 }, emberskin: { name: '山椒魚の熾皮', price: 220 },
+  legplate: { name: '百足の節甲', price: 220 }, redclaw: { name: '紅葉熊の大爪', price: 3420 }, sandjaw: { name: '蟻地獄の大顎', price: 3740 }, crimsonwing: { name: '夜王の紅翼', price: 4080 },
+  amberplate: { name: '大蠍の琥珀甲', price: 4430 }, rootcore: { name: '巨蟲の根核', price: 4790 }, goldsilk: { name: '織姫の金糸', price: 10240 },
+  // 月影の祭殿
+  moonstone: { name: '月長石', price: 240 }, soulember: { name: '幽灯の残り火', price: 270 }, plume: { name: '夜梟の風切羽', price: 270 }, rune: { name: '石兵の刻印', price: 270 },
+  moonglass: { name: '月鏡の破片', price: 290 }, gargstone: { name: '魔像の翼石', price: 290 }, nightfur: { name: '黒豹の宵毛皮', price: 310 }, shadowcloth: { name: '神官の影布', price: 330 },
+  oldplate: { name: '古鎧の鋼片', price: 330 }, moonheart: { name: '巨像の月核', price: 5360 }, reapersickle: { name: '刈手の鎌刃', price: 5760 }, crescentfang: { name: '双頭犬の三日月牙', price: 6180 },
+  riddlestone: { name: '獅身像の謎石', price: 6610 }, nightmane: { name: '黒馬の夜鬣', price: 7050 }, eclipsecrown: { name: '巫王の月蝕冠', price: 14680 },
+  // 樹心の聖域
+  goldfruit: { name: '聖樹の金果', price: 340 }, whitebranch: { name: '守人の白枝', price: 380 }, prism: { name: '晶鱗', price: 380 }, skyfeather: { name: '翼蛇の風羽', price: 380 },
+  ambercrystal: { name: '琥珀の結晶', price: 400 }, sunfeather: { name: '鷲獅子の陽羽', price: 400 }, whitehorn: { name: '一角獣の白角', price: 430 }, songpetal: { name: '歌い手の花弁', price: 440 },
+  goldhalo: { name: '御使いの金環', price: 440 }, goldmane: { name: '獅子の金鬣', price: 7510 }, flameplume: { name: '霊鳥の焔羽', price: 7980 }, whitecore: { name: '守護者の白核', price: 8460 },
+  hydrahorn: { name: '多頭竜の晶角', price: 8710 }, seraphwing: { name: '熾天の樹翼', price: 9220 }, amberheart: { name: '樹心の琥珀', price: 19360 },
 };
 
 export const ITEMS = {
@@ -68,29 +89,13 @@ export const ITEMS = {
   bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
 };
 
-// 装備、付加性能、固有装備の定義は gear.js
-export { GEAR, AFFIXES, UNIQUES, TIER_MAX, touches } from './gear.js';
+// 装備の素体は gear.js、付加性能は affixes.js、固有効果は arcana.js（スキルの定義を参照するため、ここからは出力しない）
+import { GEAR } from './gear.js';
+export { GEAR };
+export { AFFIXES } from './affixes.js';
 
-// floor は、依頼が掲示板に並ぶ階（その階に到達すると受注できる）と、報酬の装備の水準を表す
-export const QUESTS = {
-  map: { name: '地下1階の地図作成', from: 'ギルド', text: '地下1階の6割以上を踏破してください。', kind: 'map', floor: 1, need: 60, gold: 300, items: { bell: 2 } },
-  wolves: { name: '苔狼の間引き', from: '猟師', text: '苔狼を6体討伐してください。', kind: 'kill', enemy: 'wolf', floor: 1, need: 6, gold: 220, gear: 1 },
-  herbs: { name: '薬草の調達', from: '宿屋', text: '薬草を3個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'herb', floor: 1, need: 3, gold: 180, items: { potion2: 3 } },
-  stairs: { name: '下層への道', from: 'ギルド', text: '地下2階へ続く階段を発見してください。', kind: 'flag', flag: 'stairs', floor: 1, need: 1, gold: 450, items: { tonic: 2 } },
-  guardian: { name: '古の仮面の討伐', from: '学者', text: '遺跡の小部屋を守る、古の仮面を討伐してください。', kind: 'kill', enemy: 'guardian', floor: 1, need: 1, gold: 600, gear: 3 },
-  stag: { name: '樹冠の大鹿の討伐', from: 'ギルド', text: '回廊を巡回する強敵、樹冠の大鹿を討伐してください。', kind: 'kill', enemy: 'stag', floor: 1, need: 1, gold: 1200, gear: 4 },
-  map2: { name: '地下2階の地図作成', from: 'ギルド', text: '地下2階の6割以上を踏破してください。', kind: 'map', floor: 2, need: 60, gold: 700, items: { bell: 2, tonic: 2 } },
-  lotus: { name: '水蓮の実の調達', from: '宿屋', text: '水蓮の実を4個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'lotus', floor: 2, need: 4, gold: 600, items: { potion2: 4 } },
-  croc: { name: '霧纏いの大鰐の討伐', from: '漁師', text: '水郷を泳ぎ回る強敵、霧纏いの大鰐を討伐してください。', kind: 'kill', enemy: 'croc', floor: 2, need: 1, gold: 2000, gear: 3 },
-  spiders: { name: '琥珀蜘蛛の間引き', from: '仕立屋', text: '琥珀蜘蛛を8体討伐してください。', kind: 'kill', enemy: 'spider', floor: 3, need: 8, gold: 1100, gear: 2 },
-  map3: { name: '地下3階の地図作成', from: 'ギルド', text: '地下3階の6割以上を踏破してください。', kind: 'map', floor: 3, need: 60, gold: 1100, items: { bell: 2, salts: 2 } },
-  bear: { name: '紅葉熊の討伐', from: '猟師', text: '根窟に棲む強敵、紅葉熊を討伐してください。', kind: 'kill', enemy: 'bear', floor: 3, need: 1, gold: 3000, gear: 3 },
-  moonstone: { name: '月長石の採掘', from: '学者', text: '月長石を4個納めてください。報告時に引き取ります。', kind: 'mat', mat: 'moonstone', floor: 4, need: 4, gold: 1500, items: { tonic: 4 } },
-  map4: { name: '地下4階の地図作成', from: 'ギルド', text: '地下4階の6割以上を踏破してください。', kind: 'map', floor: 4, need: 60, gold: 1600, items: { bell: 2, salts: 3 } },
-  golem: { name: '月影の巨像の討伐', from: '学者', text: '祭殿を見張る強敵、月影の巨像を討伐してください。', kind: 'kill', enemy: 'golem', floor: 4, need: 1, gold: 4200, gear: 4 },
-  lion: { name: '翠角の獅子の討伐', from: 'ギルド', text: '聖域を巡る強敵、翠角の獅子を討伐してください。', kind: 'kill', enemy: 'lion', floor: 5, need: 1, gold: 5600, gear: 4 },
-  dragon: { name: '樹心の古竜', from: 'ギルド', text: '聖域の最奥に眠る、樹心の古竜を討伐してください。', kind: 'kill', enemy: 'dragon', floor: 5, need: 1, gold: 12000, gear: 4 },
-};
+// 依頼の定義は quests.js
+export { QUESTS } from './quests.js';
 
 // 町の施設。並び順は、町の画面の選択肢の順になる
 export const FACILITIES = [

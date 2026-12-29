@@ -24,16 +24,15 @@ export function explore(first = false) {
   };
   const chart = h('canvas', { width: CHART[0] * 2, height: CHART[1] * 2, class: 'px', style: `width:${CHART[0]}px;height:${CHART[1]}px` }), mv = (t, fn, aria) => btn(t, fn, { class: 'pad', aria, se: null, skip: true });
   ui = { chart, log: h('div', { class: 'log', style: 'display:none' }), diary: h('ul', { class: 'journal' }), strip: h('div'), prompt: h('div'), chips: h('div', { class: 'chips' }), rate: h('span'), quests: h('div', { class: 'list', style: 'gap:7px' }), loot: h('div', { class: 'list', style: 'gap:6px' }), timer: 0 };
-  const [deep, name] = f.name.split('　');
   scene(h('div', null,
-    h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: `${deep}　推奨レベル ${f.advice}` }), h('div', { class: 'big', text: name }), h('div', { class: 'rule' })), ui.chips),
+    h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: `${f.title}　推奨レベル ${f.advice}` }), h('div', { class: 'big', text: `地下${r.floor}階　${f.sub}` }), h('div', { class: 'rule' })), ui.chips),
     ui.log, ui.prompt,
     h('div', { class: 'deck' }, h('div', { class: 'main', style: 'grid-template-columns:352px minmax(0,1fr) 336px' },
       h('div', { class: 'pane' }, h('div', { class: 'sec' }, '地図', h('span', { class: 'r row', style: 'gap:8px' }, ui.rate, key('M', 'Y'))), h('div', { class: 'chart', onclick: () => orElse('open', bigMap) }, chart)),
       h('div', { class: 'pane' }, sec('探索の記録'), ui.diary, sec('受注中の依頼'), ui.quests),
       h('div', { class: 'pane' }, sec('今回の獲得品'), ui.loot, h('div', { class: 'pad', style: 'margin-top:auto' }, mv('↶', () => rotate(-1), '左を向く'), mv('↑', () => walk(0), '前へ進む'), mv('↷', () => rotate(1), '右を向く'), mv('←', () => walk(3), '左へ平行移動する'), mv('↓', () => walk(2), '後ろへ下がる'), mv('→', () => walk(1), '右へ平行移動する')),
         h('div', { class: 'row', style: 'gap:6px' }, btn([icon('m_map', 1), '地図'], bigMap, { class: 'pad wide', style: 'flex:1', skip: true }), btn([icon('m_bag', 1), 'メニュー', key('Esc', '＋')], camp, { class: 'pad wide', style: 'flex:1.6', skip: true })))), ui.strip)), { back: camp, keys, hold: true });
-  hud(); if (first) say(`${f.name}に到着しました。`); else record();
+  hud(); if (first) say(`地下${r.floor}階「${f.sub}」に到着しました。`); else record();
 }
 /** 情報欄に表示する地図の大きさ */
 const CHART = [340, 288];
@@ -43,7 +42,7 @@ const record = () => ui.diary.replaceChildren(...diary.slice(-6).reverse().map((
 const KEYS = { ArrowUp: () => walk(0), KeyW: () => walk(0), ArrowDown: () => walk(2), KeyS: () => walk(2), ArrowLeft: () => rotate(-1), KeyA: () => rotate(-1), ArrowRight: () => rotate(1), KeyD: () => rotate(1), KeyQ: () => walk(3), KeyE: () => walk(1), KeyM: () => bigMap(), PadX: () => camp(), PadY: () => bigMap(), Enter: (e) => !e.repeat && act(), KeyZ: (e) => !e.repeat && act(), Space: (e) => !e.repeat && act() };
 function keys(e) { if (depth() > 1) return false; const f = KEYS[e.code]; if (!f) return false; if (!busy) f(e); return true; }
 
-const ICON = { chest: 'm_chest', special: 'm_chest', spring: 'tonic', exit: 'm_leave', up: 'm_stairs', stairs: 'm_stairs', door: 'm_leave', gap: 'mossfur', lamp: 'soulember', seal: 'm_leave', guard: 'relic', echo: 'amberheart' }, GATHER = { g: 'herb', l: 'lotus', m: 'moonstone' };
+const ICON = { chest: 'm_chest', special: 'm_chest', spring: 'tonic', exit: 'm_leave', up: 'm_stairs', stairs: 'm_stairs', door: 'm_leave', gap: 'mossfur', lamp: 'soulember', seal: 'm_leave', guard: 'relic', echo: 'amberheart', lever: 'relicring' }, GATHER = { g: 'herb', l: 'lotus', m: 'moonstone', r: 'reed', k: 'ore', h: 'goldfruit' };
 /** 敵と遭遇する危険度。[上限, 表示名, 色] */
 const RISK = [[35, '安全', '#5fb4f0'], [65, '注意', '#8fdc6a'], [82, '警戒', '#ffd152'], [Infinity, '危険', '#ff5a3c']];
 function hud() {
@@ -65,27 +64,34 @@ function tween(b, ms, f0, steady = false) { return new Promise((done) => { anim 
 async function rotate(d) { if (busy) return; busy = true; se('turn'); D.turn(app.g, d); await tween({ x: cam.x, y: cam.y, a: cam.a + d * Math.PI / 2 }, 170); cam.a = angle(app.g.run.dir); busy = false; hud(); store(); }
 async function walk(side) {
   if (busy) return; busy = true;
-  const g = app.g, r = g.run, from = { x: r.x, y: r.y }, [dx, dy] = D.DIRS[(r.dir + side) % 4], next = D.cellAt(g, r.x + dx, r.y + dy), f0 = foes(), res = D.step(g, side, app.rng), first = { x: from.x + dx * (res.door ? 2 : 1), y: from.y + dy * (res.door ? 2 : 1) }, a = cam.a;
-  if (res.moved) { if (res.door) se(next === 'D' ? 'slab' : 'bush'); else se(next in D.FLOW ? 'splash' : next === '.' || next === '*' ? 'grass' : 'stone', { delay: .06, x: r.steps % 2 ? 140 : 180 }); } else if (res.opened) se('bush'); else if (!res.battle) se('bump');
+  const g = app.g, r = g.run, from = { x: r.x, y: r.y }, [dx, dy] = D.DIRS[(r.dir + side) % 4], next = D.cellAt(g, r.x + dx, r.y + dy), f0 = foes(), res = D.step(g, side, app.rng), far = res.door || res.hop ? 2 : 1, first = { x: from.x + dx * far, y: from.y + dy * far }, a = cam.a;
+  if (res.moved) { if (res.door) se(next === 'D' ? 'slab' : 'bush'); else if (res.hop) { se('leap'); se('collapse', { delay: .26, v: .5 }); } else if (next === '=') se('levitate', { v: .7, rate: 1.3 }); else se(next in D.FLOW ? 'splash' : next === '.' || next === '*' ? 'grass' : 'stone', { delay: .06, x: r.steps % 2 ? 140 : 180 }); } else if (res.opened) se('bush'); else if (!res.battle) se('bump');
   if (res.moved) {
-    if (res.door) await fade(() => { cam.x = first.x; cam.y = first.y; dirty = true; hud(); }); else await tween({ ...first, a }, 190, res.flow ? undefined : f0);
-    for (const [i, p] of (res.flow || []).entries()) { if (i % 3 === 1) se('splash', { v: .5, rate: 1.1 }); await tween({ ...p, a }, 105, undefined, true); }
+    if (res.door) await fade(() => { cam.x = first.x; cam.y = first.y; dirty = true; hud(); }); else await tween({ ...first, a }, res.hop ? 300 : 190, res.flow ? undefined : f0);
+    for (const [i, p] of (res.flow || []).entries()) { if (i % 3 === 1 && !res.slide) se('splash', { v: .5, rate: 1.1 }); await tween({ ...p, a }, res.slide ? 80 : 105, undefined, true); }
+    if (res.fall) { se('quake'); se('rock', { delay: .15 }); await tween({ x: cam.x, y: cam.y, a: a + .06 }, 90); await tween({ x: cam.x, y: cam.y, a: a - .06 }, 90); return travel(r.floor + 1, res.fall); }
     if (res.thorn !== undefined) { se('sting'); flash('#d8304c', .3); }
     if (res.warp) { se('warp'); await fade(() => { cam.x = r.x; cam.y = r.y; dirty = true; hud(); }); }
   } else if (res.bump && !res.text && !res.battle) { const o = { x: cam.x, y: cam.y }; await tween({ x: o.x + dx * .1, y: o.y + dy * .1, a }, 60); await tween({ ...o, a }, 70); }
   busy = false; hud(); if (res.text) say(res.text); else if (res.thorn) say('茨が、メンバーの足を傷つけました。'); store();
-  if (res.stare) { se('stare'); say('巨像の視線に捉えられました。'); }
+  if (res.stare) { se('stare'); say(`${ENEMIES[res.battle.ids[0]].name}に発見されました。`); }
   if (res.battle) return meet(res.battle);
   warn();
 }
 /** 画面を短く色付ける */
 function flash(color, v) { const e = h('div', { 'aria-hidden': 'true', style: `position:absolute;inset:0;background:${color};opacity:${v};pointer-events:none;transition:opacity .35s` }); ui.log.before(e); requestAnimationFrame(() => { e.style.opacity = 0; }); setTimeout(() => e.remove(), 400); }
-/** 強敵が近い場合に知らせる */
+/** 強敵が近い場合に知らせる。文面は、強敵の動き方に応じて変える */
 let warned = false;
+const NEAR = {
+  gaze: (n) => `${n}が、周囲を見張っています。光る床に入ると、戦闘になります。`, dash: (n) => `${n}が、正面の通路を見張っています。光る床に入ると、突進してきます。`,
+  shy: () => '何者かの気配がします。視界の外にいる間に、近づいてくるようです。', post: (n) => `${n}が、通路を塞いでいます。`, float: () => '大きな羽ばたきが聞こえます。強敵が近くにいます。', walk: () => '重い足音が聞こえます。強敵が近くにいます。',
+};
+const FOUND = { dash: (n) => `${n}が、こちらに気付きました。突進してきます。`, shy: (n) => `${n}が、忍び寄っています。`, hunt: (n) => `${n}が、こちらに気付きました。追ってきます。` };
 function warn() {
-  const g = app.g, r = g.run, prey = r.foes.find((f) => f.alive && f.roused); if (prey) { se('growl', { rate: .7, v: 1.4 }); say(`${ENEMIES[prey.enemy].name}が、こちらに気付きました。追ってきます。`); }
-  const near = r.foes.some((f, i) => { if (!f.alive) return false; const p = D.foePos(g, i); return Math.abs(p.x - r.x) + Math.abs(p.y - r.y) <= 4; });
-  if (near && !warned && !prey) { const still = FLOORS[r.floor].foes.some((d) => d.gaze); se(still ? 'stare' : 'steps'); say(still ? '石の巨像が、周囲を見張っています。' : '重い足音が聞こえます。強敵が近くにいます。'); } warned = near;
+  const g = app.g, r = g.run, defs = FLOORS[r.floor].foes, way = (d, l) => l.find((k) => d[k]), at = r.foes.findIndex((f) => f.alive && f.roused), prey = at >= 0;
+  if (prey) { se('growl', { rate: .7, v: 1.4 }); say(FOUND[way(defs[at], ['dash', 'shy']) || 'hunt'](ENEMIES[defs[at].enemy].name)); }
+  const i = r.foes.findIndex((f, k) => { if (!f.alive) return false; const p = D.foePos(g, k); return Math.abs(p.x - r.x) + Math.abs(p.y - r.y) <= 4; });
+  if (i >= 0 && !warned && !prey) { const d = defs[i], e = ENEMIES[d.enemy], kind = way(d, ['gaze', 'dash', 'shy', 'post']) || (e.float ? 'float' : 'walk'); se(d.gaze || d.dash ? 'stare' : e.float ? 'wings' : 'steps'); say(NEAR[kind](e.name)); } warned = i >= 0;
 }
 
 async function act() {
@@ -96,38 +102,38 @@ async function act() {
   if (res.down) { if (res.first) { se('clear'); await notice(`地下${g.run.floor}階の踏破を記録しました。次回からは、地下${res.down}階から探索を開始できます。`, { title: `地下${g.run.floor}階　踏破`, pic: 'm_stairs' }); } se('depart'); return travel(res.down); }
   hud(); store();
   if (kind === 'chest' || kind === 'special') { se('chest'); busy = true; await new Promise((ok) => setTimeout(ok, 420)); busy = false; se(res.gear.length ? lootSound(res.gear[0]) : 'item'); } // 蓋が開いてから、中身を表示する
-  else if (res.lamp) { se('kindle'); flash('#ffb648', .3); if (res.unsealed) se('slab', { delay: .7 }); } else if (!res.battle) se(kind === 'gather' ? 'pluck' : kind === 'spring' ? 'spring' : kind === 'seal' ? 'bump' : res.first ? 'clear' : 'ok');
+  else if (res.lamp) { se('kindle'); flash('#ffb648', .3); if (res.unsealed) se('slab', { delay: .7 }); } else if (res.lever) { se('lock'); se('slab', { delay: .35 }); flash(S.floorState(g).flip ? '#ffc850' : '#5fb0ff', .25); } else if (!res.battle) se(kind === 'gather' ? 'pluck' : kind === 'spring' ? 'spring' : kind === 'seal' ? 'bump' : res.first ? 'clear' : 'ok');
   if (res.text && !res.first) say(res.text);
   if (res.gear?.length) await notice(res.gear.map((it) => gearCard(it)), { title: '装備を獲得しました', pic: 'm_chest' });
   if (res.first) await notice(res.text, { title: `地下${g.run.floor}階　踏破`, pic: 'm_stairs' });
   if (res.battle) meet(res.battle);
 }
-/** 別の階へ移る */
-function travel(n) { busy = true; const first = S.moveFloor(app.g, n), f = FLOORS[n]; store(); fade(() => { explore(true); if (first) setTimeout(() => arrive(f), 500); }); }
+/** 別の階へ移る。at は、床が崩れて落ちた場合の到着位置 */
+function travel(n, at) { busy = true; const first = S.moveFloor(app.g, n, at), f = FLOORS[n]; store(); fade(() => { explore(true); if (at) say(`床が崩れ、地下${n}階へ落ちました。`); if (first) setTimeout(() => arrive(f), 500); }); }
 /** 初めて到達した階の案内 */
-export function arrive(f) { notice([h('p', { text: f.desc }), f.arrive && h('p', { class: 'gold', style: 'margin-top:10px', text: f.arrive }), h('p', { class: 'sub', style: 'margin-top:10px', text: `推奨レベル　${f.advice}` })], { title: f.name, pic: 'm_stairs' }); }
+export function arrive(f) { notice([h('p', { text: f.desc }), f.arrive && h('p', { class: 'gold', style: 'margin-top:10px', text: f.arrive }), h('p', { class: 'sub', style: 'margin-top:10px', text: `推奨レベル　${f.advice}` })], { title: `${f.name}「${f.sub}」`, pic: 'm_stairs' }); }
 function home() { const g = app.g, l = g.run.loot; S.endRun(g); store(); fade(() => { app.go.town('gate'); toast(`町へ戻りました。今回の収入は${l.gold}G、装備${l.gear.length}点です。`); }); }
 
 async function meet(b) {
   busy = true; const g = app.g, foe = ENEMIES[b.ids[0]];
-  const words = b.echo ? [`残された琥珀が、かすかに脈打っています。${foe.name}の残響と戦いますか？`, '戦う'] : foe.lord ? [`${foe.name}が、静かにこちらを見据えています。戦闘からは逃走できません。挑みますか？`, '挑む'] : [`${foe.name}が行く手を阻んでいます。戦いますか？`, '戦う'];
+  const words = b.echo ? [`${FLOORS[g.run.floor].relic}に、力が残っています。もう一度、${foe.name}と戦いますか？`, '戦う'] : foe.lord ? [`この先に、${foe.name}がいます。戦闘からは逃走できません。挑みますか？`, '挑む'] : [`${foe.name}が行く手を阻んでいます。戦いますか？`, '戦う'];
   if (b.spot && !((se('stare'), await ask(...words, '引き返す', null)))) { busy = false; return; }
   let result = null, first = false;
   se(foe.boss ? 'menace' : 'encounter'); await fade(() => {}, true); result = await battle(b.ids);
   if (result === 'win') { if (b.foe !== undefined) g.run.foes[b.foe].alive = false; if (b.spot) first = D.beat(g, b.spot); }
   if (result === 'lose') { se('lose'); const l = S.loseRun(g); store(); await notice([h('p', { text: 'メンバーは全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town('inn')); return; }
   if (result === 'flee' && b.foe !== undefined) D.retreat(g, b.foe);
-  store(); fade(() => { explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { text: `${foe.name}を討ち果たしました。聖域を覆っていた根がほどけ、奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: '次回以降の探索では、残された琥珀に触れると、再び戦うことができます。' })], { title: '樹心の古竜　討伐', pic: 'amberheart' }); }, 500); });
+  store(); fade(() => { explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { text: `${FLOORS[g.run.floor].title}の主、${foe.name}を討伐しました。奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: `次回以降の探索では、${FLOORS[g.run.floor].relic}に触れると、再び戦うことができます。` })], { title: `${foe.name}　討伐`, pic: foe.loot }); }, 500); });
 }
 
 /** 地図の凡例。その階にあるものだけを表示する */
-const LEGEND = [['<', () => (app.g.run.floor === 1 ? '入口' : '上り階段')], ['>', '下り階段'], ['cC', '宝箱'], ['glm', '採取場所'], ['f', '泉'], ['D', '扉'], ['→←↓↑', '水流'], ['~', '深い水'], ['*', '茨'], ['1', '転移の陣'], ['L', '灯籠'], ['S', '封印の扉'], ['B', '階層の主']];
+const LEGEND = [['<', () => (app.g.run.floor === 1 ? '入口' : '上り階段')], ['>', '下り階段'], ['cC', '宝箱'], ['glmrkh', '採取場所'], ['f', '泉'], ['D', '扉'], ['→←↓↑', '水流'], ['~', '深い水'], ['▲▶▼◀', '段差（矢印の向きへ飛び降りる）'], ['=', '滑る床'], ['!', '崩れる床'], ['T', '通れない障害物'], ['V', '仕掛けの台座'], ['a', '青の扉'], ['b', '金の扉'], ['*', '茨'], ['123456789', '転移の陣'], ['L', '灯籠'], ['S', '封印の扉'], ['B', '領域の主']];
 function bigMap() {
   if (busy) return; se('open'); const r = app.g.run, f = FLOORS[r.floor], w = f.map[0].length, H = f.map.length, s = Math.floor(Math.min(1060 / w, 860 / H)), c = h('canvas', { width: w * s, height: H * s, class: 'px', style: `width:${w * s}px;height:${H * s}px` }); drawMap(c.getContext('2d'), app.g, 0, 0, s);
   const L = (k, t) => h('div', { class: 'row', style: 'font-size:19px;gap:10px' }, h('span', { style: `width:16px;height:16px;background:${k};box-shadow:0 0 0 1px #0a0d0b,0 0 0 2px #a58548` }), t), end = () => close(), all = f.map.join(''), has = (l) => [...l].find((k) => all.includes(k));
-  open(h('div', { class: 'win', style: 'left:60px;width:1160px;top:50%;translate:0 -50%;gap:14px' }, h('div', { class: 'row sp' }, h('h2', { class: 'cap' }, icon('m_map'), f.name), h('span', { class: 'gold', text: `踏破率 ${S.mapRate(app.g, r.floor)}%` })), h('div', { class: 'chart', style: 'padding:16px;cursor:default' }, c),
-    h('div', { style: 'display:grid;grid-template-columns:repeat(6,auto);gap:8px 20px;justify-content:start' }, LEGEND.filter(([l]) => has(l)).map(([l, t]) => L(MARK[has(l)] || MARK['→'], typeof t === 'function' ? t() : t)), L(MARK.foe, '強敵'), f.foes.some((d) => d.gaze) && L(MARK.stare, '巨像の視線')),
-    h('div', { class: 'row sp' }, h('p', { class: 'sub', text: `歩いた場所は、自動的に記録されます。${has('1') ? '転移の陣は、同じ色の陣へつながっています。' : ''}` }), btn(['戻る', key('Esc', 'B')], end, { class: 'tab', se: 'back' }))), { back: end, keys: (e) => { if (e.code === 'KeyM' || e.code === 'PadY') { end(); se('back'); return true; } return false; } });
+  open(h('div', { class: 'win', style: 'left:60px;width:1160px;top:50%;translate:0 -50%;gap:14px' }, h('div', { class: 'row sp' }, h('h2', { class: 'cap' }, icon('m_map'), `${f.name}「${f.sub}」`), h('span', { class: 'gold', text: `踏破率 ${S.mapRate(app.g, r.floor)}%` })), h('div', { class: 'chart', style: 'padding:16px;cursor:default' }, c),
+    h('div', { style: 'display:grid;grid-template-columns:repeat(6,auto);gap:8px 20px;justify-content:start' }, LEGEND.filter(([l]) => has(l)).map(([l, t]) => L(MARK[has(l)] || MARK[l[0]], typeof t === 'function' ? t() : t)), L(MARK.foe, '強敵'), f.foes.some((d) => d.gaze || d.dash) && L(MARK.stare, '強敵が見張る床')),
+    h('div', { class: 'row sp' }, h('p', { class: 'sub', text: `歩いた場所は、自動的に記録されます。${has('123456789') ? '転移の陣は、同じ色の陣へつながっています。' : ''}${has(':') ? '闇に覆われた区画は、記録されません。' : ''}${has('V') ? '台座を操作すると、青の扉と金の扉の開閉が入れ替わります。' : ''}` }), btn(['戻る', key('Esc', 'B')], end, { class: 'tab', se: 'back' }))), { back: end, keys: (e) => { if (e.code === 'KeyM' || e.code === 'PadY') { end(); se('back'); return true; } return false; } });
 }
 function camp() {
   if (busy) return false; const g = app.g;

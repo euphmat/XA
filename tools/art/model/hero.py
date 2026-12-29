@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from kit3 import *
 from clay import Clay
-from dot import Stage, dots, palette, strip, save
+from cel import Stage, paint, palette, strip, save
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
 SIZE, FOOT = 32, 4 # 枠の一辺と、足元から下端までの余白（基準画素）
 HEROES, NPCS = {}, {}
@@ -129,13 +129,13 @@ def features(im, z, marks, eye, look):
         for k in range(2 if kind == 'pain' else 1): im[Y + k, X] = np.array(rgb('#a8504c'))
         if kind == 'joy': im[Y, X + 1] = rgb('#a8504c'); im[Y, X - 1] = rgb('#a8504c')
 
-def draw(kind, id, look, pose, spp=16, memo=None):
-    fn, looks = (HEROES if kind == 'hero' else NPCS)[id]; p = POSES[pose]; s = Stage(dict(rim=(3., '#dbe8ff', (.55, -.62, -.42)), rim2=(1.4, '#ffe2b8', (-.75, -.55, -.35))) if kind == 'hero' else None, memo); s.turn = 218 if kind == 'hero' else -38; b = Body(s, p, face_to=1 if kind == 'hero' else -1); fn(s, b, looks[look]); s.clay(b.c)
+def draw(kind, id, look, pose, memo=None):
+    fn, looks = (HEROES if kind == 'hero' else NPCS)[id]; p = POSES[pose]; s = Stage(None, memo); s.turn = 218 if kind == 'hero' else -38; b = Body(s, p, face_to=1 if kind == 'hero' else -1); fn(s, b, looks[look]); s.clay(b.c)
     for k in 'RL': s.mark('hand' + k, b.ha[k])
     if p['roll']: # 仰向けに倒れた姿勢。頭を後ろ（画面の右）へ向ける
-        import bpy; M = _t((8.6, 0, 4.6)) @ _m(ry=-90) @ _m(rz=-26) ; from mathutils import Matrix
+        import bpy; M = _t((8.6, 0, 5.4)) @ _m(ry=-90) @ _m(rz=-26) ; from mathutils import Matrix
         T = Matrix(M.tolist()); [setattr(o, 'matrix_world', _rz(s.turn) @ T) for o in bpy.context.scene.objects if o.type == 'MESH']; s.marks = {k: (M @ (*v, 1))[:3] for k, v in s.marks.items()}
-    r = s.shoot(SIZE, foot=FOOT, spp=spp, tilt=9); im, m = dots(r, edge=.7, line=.55, sharp=.5); z = r['z']; SS = z.shape[0] // (SIZE * 2); zc = np.where(r['c'][..., 3] > .5, z, 1e6)[SS // 2::SS, SS // 2::SS]; t = math.radians(s.turn); mk = {}
+    r = s.shoot(SIZE, foot=FOOT, tilt=9); im, m, zc = paint(r); t = math.radians(s.turn); mk = {}
     for k, v in s.marks.items(): w = np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]]) @ v; mk[k] = (*r['marks'][k], float((w - s.eye) @ s.view[2]))
     if getattr(b, 'eye', None): features(im, zc, mk, b.eye, 1 if kind != 'hero' else 0)
     return im, m, {k: [round(v * 2) / 2 for v in r['marks'][k]] for k in r['marks']}
@@ -144,7 +144,7 @@ def _rz(d): from mathutils import Matrix; return Matrix.Rotation(math.radians(d)
 def make(kind, id):
     t = time.time(); names = list(POSES) if kind == 'hero' else NPC_POSES; looks = range(len((HEROES if kind == 'hero' else NPCS)[id][1])); rows, hands = [], None
     for l in looks:
-        memo = {}; F = [draw(kind, id, l, n, memo=memo if n.startswith('idle') else None) for n in names]; rows += palette([f[:2] for f in F], 64); hands = hands or {n: [f[2]['handR'], f[2]['handL']] for n, f in zip(names, F)}
+        memo = {}; F = [draw(kind, id, l, n, memo=memo if n.startswith('idle') else None) for n in names]; rows += palette([f[:2] for f in F], 44); hands = hands or {n: [f[2]['handR'], f[2]['handL']] for n, f in zip(names, F)}
     os.makedirs(f'{ROOT}/assets/heroes', exist_ok=True); save(strip(rows, len(names)), f'{ROOT}/assets/heroes/{id}.png'); print(f'{id}（{time.time() - t:.0f}秒）', flush=True)
     if kind == 'hero': write_map(id, names, hands)
 def write_map(id, names, hands):
@@ -158,6 +158,6 @@ def load():
 if __name__ == '__main__':
     sys.modules['hero'] = sys.modules['__main__']; load(); A = sys.argv[1:]; o = A[A.index('-o') + 1] if '-o' in A else None; kind = lambda i: 'hero' if i in HEROES else 'npc'
     if o:
-        ids = [a for a in A if a in HEROES or a in NPCS]; ps = A[A.index('-p') + 1].split(',') if '-p' in A else ['idle0']; ls = [int(v) for v in A[A.index('-l') + 1].split(',')] if '-l' in A else [0]; ims = [im for i in ids for l in ls for im in palette([draw(kind(i), i, l, q, 12)[:2] for q in ps], 64)]; g = strip(ims, len(ps)); b = Image.new('RGBA', g.size, (74, 92, 88, 255)); b.alpha_composite(g); k = 5 if b.width < 500 else 4 if b.width < 700 else 2; b.resize((b.width * k, b.height * k), 0).save(o)
+        ids = [a for a in A if a in HEROES or a in NPCS]; ps = A[A.index('-p') + 1].split(',') if '-p' in A else ['idle0']; ls = [int(v) for v in A[A.index('-l') + 1].split(',')] if '-l' in A else [0]; ims = [im for i in ids for l in ls for im in palette([draw(kind(i), i, l, q)[:2] for q in ps], 64)]; g = strip(ims, len(ps)); b = Image.new('RGBA', g.size, (74, 92, 88, 255)); b.alpha_composite(g); k = 5 if b.width < 500 else 4 if b.width < 700 else 2; b.resize((b.width * k, b.height * k), 0).save(o)
     else:
         for i in A or [*HEROES, *NPCS]: make(kind(i), i)

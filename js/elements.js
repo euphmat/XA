@@ -25,12 +25,3 @@ export const ELEMENTS = Object.fromEntries(Object.entries(ELEMENT).map(([k, e]) 
 export const INFUSE = Object.keys(ELEMENT).filter((k) => ELEMENT[k].kind !== 'arms');
 /** 属性のスキルによる、状態異常の発生率の付加性能。{ 付加性能の id: 状態異常 } */
 export const AIL_FX = Object.fromEntries(Object.values(ELEMENT).filter((e) => e.ail).map(({ ail: [kind, fx] }) => [fx, kind]));
-
-/** 敵ごとの、属性の倍率（1 より大きい=弱点、小さい=耐性）。enemies.js の mod に加える */
-export const FOE_MOD = {
-  wolf: { stab: 1.2 }, beetle: { stab: .8 }, mask: { stab: .75, earth: .7 }, moth: { wind: 1.3, earth: .5 }, guardian: { light: 1.25, earth: .7 }, stag: { dark: 1.25, water: .7 },
-  frog: { water: .4 }, jelly: { stab: 1.3, water: .4 }, dragonfly: { stab: 1.3, wind: .6, earth: .5 }, croc: { stab: 1.2, water: .4 },
-  pitcher: { wind: 1.2, water: .5 }, spider: { wind: .8 }, treant: { water: .5, earth: .6 }, bear: { stab: 1.25, earth: .75 },
-  wisp: { water: 1.5, light: 1.3, stab: .7, dark: .4 }, owl: { light: 1.3, wind: .6, dark: .5 }, sentinel: { water: 1.2, stab: .6, earth: .6 }, golem: { light: 1.3, water: 1.2, stab: .7, dark: .6 },
-  knight: { dark: 1.4, light: .4 }, lizard: { earth: 1.2, light: .6 }, serpent: { stab: 1.3, wind: .5 }, lion: { dark: 1.3, wind: .7 }, dragon: { dark: 1.3, light: .7, earth: .7, water: .8 },
-};

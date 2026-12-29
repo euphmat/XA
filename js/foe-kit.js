@@ -4,11 +4,12 @@
 import { ELEMENT } from './elements.js';
 import { elemHit, elemSound, geyser, slices, boulders, gleam, vortex } from './elem-fx.js';
 import { RAMP, ease, TAU, clamp, dot, disc, glow, line, arc, cut, thrust, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
+import { lowOf } from './gfx.js';
 import { snd, rnd, reach, go, jump, lift, toss } from './motion.js';
-import { ENEMIES } from './data.js';
+import { ENEMIES, ENEMY_ACTS } from './data.js';
 
 /** 技の起点（口や胸）の、画面上の位置。enemies.js の mouth、または head を使用する */
-export function mouthOf(u) { const n = u.size, p = ENEMIES[u.src.id]?.mouth || ENEMIES[u.src.id]?.head || [n / 2, n / 2]; return [u.cx - n / 2 + p[0], Math.max(u.fy - u.alt - n + p[1], u.fy - u.alt - u.tall - 2)]; }
+const mouthOf = (u) => { const { mouth, head } = ENEMIES[u.src.id], p = mouth || head; return [u.cx - u.size / 2 + p[0], u.fy - u.alt - u.size + p[1] + lowOf(u.src.id)]; };
 const tone = (o) => RAMP[o.el] || RAMP.bash;
 const targets = (c) => c.beats.map((_, i) => c.target(i));
 const each = async (c, gap, fn) => { for (let i = 0; i < c.count; i++) { fn(c.target(i), i); await c.S.wait(gap); } };
@@ -107,7 +108,7 @@ export const KIT = {
   },
   /** 羽虫や子蜘蛛の群れに襲わせる */
   swarm: (o) => async (c) => {
-    const { S, u } = c, R = tone(o), l = targets(c), a = [u.cx, u.my]; snd(o.crawl ? 'web' in RAMP ? 'hush' : 'hoof' : 'wings', u, { rate: 1.8 }); S.to(u, { alt: u.float ? 10 : 0, sy: 1.05 }, 200); await S.wait(210); const n = 26, ms = 760;
+    const { S, u } = c, R = tone(o), l = targets(c), a = [u.cx, u.my]; snd(o.crawl ? 'hoof' : 'wings', u, { rate: 1.8 }); S.to(u, { alt: u.float ? 10 : 0, sy: 1.05 }, 200); await S.wait(210); const n = 26, ms = 760;
     S.show((g, x, y, k, p, s) => { for (let i = 0; i < n; i++) { const t = l[i % l.length], q = clamp(k * 1.5 - (i % 9) * .035), X = a[0] + (t.cx - a[0]) * ease.both(q) + Math.sin(s / 55 + i * 2.3) * 9, Y = (o.crawl ? u.fy - 3 + (t.fy - u.fy) * q - Math.abs(Math.sin(s / 40 + i)) * 4 : a[1] + (t.my - a[1]) * q + Math.cos(s / 47 + i * 1.7) * 10); if (q <= 0) continue; g.fillStyle = '#2a1420'; g.fillRect(X - 2, Y - 1.5, 4, 3); g.fillStyle = R[i % 3 ? 2 : 1]; g.fillRect(X - 1.5, Y - 1, 3, 2); if (!o.crawl) { g.fillStyle = 'rgba(255,255,255,.7)'; const f = Math.floor(s / 30 + i) % 2; g.fillRect(X - 1, Y - (f ? 3 : 2), 2, 1); } } }, u, ms); await S.wait(ms * .55);
     await each(c, 75, (t, i) => { snd('slap', t, { rate: 1.6, v: .5 }); S.burst(t.cx, t.my, 9, { v: [40, 110], ramp: R, kind: 'streak', len: 5 }); c.hit(i); }); await S.wait(220); S.to(u, { alt: 0, sy: 1 }, 180);
   },
@@ -190,4 +191,7 @@ export const KIT = {
 };
 /** 命中音。型ごとの既定の音と、高さの倍率 */
 const SOUND = { bite: ['bite'], slash: ['slash', 1.1], ram: ['gore'], pummel: ['smash', .8], jab: ['pierce'], dive: ['cut', 1.05], ambush: ['gore', .75], bind: ['bash', .85], lash: ['slap', 1.1], bolt: ['blast'], ray: ['zap', 1.1], disc: ['cut', 1.3], hurl: ['rock', .8], sweep: ['hurt', .85], swarm: ['slap', 1.5], breath: ['hurt', 1.2], gale: ['slice'], song: ['hurt', 1.3], erupt: ['hurt', .8], rain: ['pierce', 1.2], net: ['slap', .7], quake: ['rock', .8], ruin: ['quake', .8] };
-export const soundOf = (act) => { const [kind, o] = act.fx, el = ELEMENT[o.el]; return ['bolt', 'ray', 'breath', 'song', 'erupt', 'gale', 'rain'].includes(kind) && el ? [el.sound, kind === 'bolt' ? .9 : 1.05] : SOUND[kind]; };
+export const soundOf = (id) => { const act = ENEMY_ACTS[id]; if (!act?.fx) return null; const [kind, o = {}] = act.fx, el = ELEMENT[o.el]; return ['bolt', 'ray', 'breath', 'song', 'erupt', 'gale', 'rain'].includes(kind) && el ? [el.sound, kind === 'bolt' ? .9 : 1.05] : SOUND[kind]; };
+
+/** 型を指定した技の動き。foe-moves.js に専用の動きがある技は、そちらを優先する */
+export const KIT_MOVES = Object.fromEntries(Object.entries(ENEMY_ACTS).filter(([, a]) => a.fx).map(([id, a]) => [id, KIT[a.fx[0]](a.fx[1] || {})]));

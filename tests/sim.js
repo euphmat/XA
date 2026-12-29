@@ -3,7 +3,7 @@
 import { makeBattle, alive, skillCost } from '../js/battle.js';
 import { round } from './round.js';
 import * as S from '../js/state.js';
-import { SKILLS, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS } from '../js/data.js';
+import { SKILLS, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS, SLOTS } from '../js/data.js';
 import { derive, learn, restore } from '../js/chars.js';
 import { skillOf } from '../js/powers.js';
 import { pickGroup } from '../js/dungeon.js';
@@ -21,7 +21,7 @@ export function spend(c) { for (const [k, n] of PLAN[c.job]) while (c.sp && (c.s
 const score = (c) => { const d = derive(c), main = c.job === 'swordsman' ? d.atk * 2.4 : c.job === 'guard' ? d.atk * .7 : d.mat * 2.2; return main + d.def * 1.7 + d.mdf * 1.4 + d.hp * .4 + d.tp * .4 + d.agi * .4 + d.crit + Object.values(d.fx).reduce((s, v) => s + Math.min(20, +v || 0) * .5, 0) + Object.keys(d.alter).length * 4; };
 /** 所持品から、評価の高い装備を身に付け、残りを売却する */
 export function dress(g) {
-  for (const c of S.party(g)) for (const slot of ['weapon', 'head', 'body', 'acc']) {
+  for (const c of S.party(g)) for (const slot of Object.keys(SLOTS)) {
     let best = null, top = score(c); const was = c.equip[slot]; for (const it of g.gear) if (GEAR[it.base].slot === slot && canEquip(c.job, it)) { c.equip[slot] = it; const v = score(c); if (v > top) { top = v; best = it; } } c.equip[slot] = was; if (best) S.equip(g, c, slot, best.uid);
   }
   for (const it of [...g.gear]) S.sellGear(g, it.uid);
@@ -52,7 +52,7 @@ const lvOf = (g) => S.party(g).reduce((s, c) => s + c.lv, 0) / 4;
 function prepare(g, rng) {
   for (const id of S.openQuests(g)) { S.acceptQuest(g, id); S.reportQuest(g, id, rng); }
   for (const m in g.mats) S.deliver(g, m); dress(g); S.stayInn(g);
-  for (const c of S.party(g)) for (const slot of ['weapon', 'body', 'head', 'acc']) { // 所持金の範囲で、店の品のうち評価の高いものを購入する
+  for (const c of S.party(g)) for (const slot of Object.keys(SLOTS)) { // 所持金の範囲で、店の品のうち評価の高いものを購入する
     const was = c.equip[slot], base = score(c); let best = null, top = base * 1.02; for (const id of S.shopGear(g)) { const e = GEAR[id]; if (e.slot !== slot || e.price > g.gold * .5 || !canEquip(c.job, { base: id })) continue; c.equip[slot] = plainGear(id, 0); const v = score(c); if (v > top) { top = v; best = id; } } c.equip[slot] = was; if (best && S.buyGear(g, best)) S.equip(g, c, slot, g.gear.at(-1).uid);
   }
   dress(g); for (const [id, n] of [['potion', 4], ['bell', 1], ['potion2', 5], ['salts', 2], ['tonic', 3]]) if (S.unlocked(g, ITEMS[id])) while ((g.bag[id] || 0) < n && g.gold > ITEMS[id].price * 3) S.buyItem(g, id);
@@ -70,7 +70,7 @@ export function campaign(seed, rate = 1, log = () => {}) {
       sorties++; S.startRun(g, n); g.run.steps = g.run.here = 0; if (n === 1) g.run.y = f.start.y; let left = Math.min(done, cells) * .25, spring = text.includes('f'); let step = 0;
       for (;;) {
         const go = rng.int(9, 13); step += go; g.run.steps += go; g.run.here += go; if (step > 25) g.run.y = 5; if (left > 0) left -= go; else done += go;
-        while (got < chests && done / need > (got + 1) / (chests + 1)) { got++; if (rng.chance(.72)) S.gainLoot(g, { gear: [rollGear(rng, S.nextUid(g), { level: f.level, minRarity: rng.chance(.7) ? 1 : 0, unique: .05, from: 'chest' })] }); S.gainLoot(g, { gold: Math.round(rng.int(20, 60) * (.5 + f.level * .5)), bag: { potion2: 1 }, mats: { herb: 2, ...(n === 2 ? { lotus: 1 } : n === 4 ? { moonstone: 1 } : {}) } }); }
+        while (got < chests && done / need > (got + 1) / (chests + 1)) { got++; if (rng.chance(.72)) S.gainLoot(g, { gear: [rollGear(rng, S.nextUid(g), { level: f.gear ?? f.level, minRarity: rng.chance(.7) ? 1 : 0, unique: .03, from: 'chest', jobs: S.party(g).map((c) => c.job) })] }); S.gainLoot(g, { gold: Math.round(rng.int(20, 60) * (.5 + f.level * .5)), bag: { potion2: 1 }, mats: { herb: 2, ...(n === 2 ? { lotus: 1 } : n === 4 ? { moonstone: 1 } : {}) } }); }
         const P = S.party(g), B = fight(P, pickGroup(g, rng), rng, g.bag); fights++;
         if (B.over !== 'win') { wipes++; S.loseRun(g); prepare(g, rng); return; }
         S.battleRewards(g, B, rng); P.forEach(spend); const live = P.filter((c) => c.hp > 0), weak = live.some((c) => c.hp < derive(c).hp * .45), h = P[3], hd = derive(h);

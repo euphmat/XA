@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { JOBS, ENEMIES, GEAR, UNIQUES } from '../js/data.js';
+import { JOBS, ENEMIES, GEAR } from '../js/data.js';
+import { inUse } from '../js/items.js';
 import { POSES, HANDS } from '../js/hero-map.js';
 import { WEAPON_ROW } from '../js/weapon-map.js';
 
@@ -13,10 +14,10 @@ test('全職業に、全姿勢と外見の絵、手の位置がある', () => {
 });
 test('全ての敵に、枠の大きさと一致する絵と、頭の位置がある', () => {
   for (const [k, e] of Object.entries(ENEMIES)) {
-    const n = (e.size || 48) * 2, s = size(`foes/${k}`); assert.ok(s, `${k} の絵がない`); assert.equal(s[1], n, k); assert.ok([1, 6, 9].includes(s[0] / n), `${k} の枚数`);
+    const n = (e.size || 48) * 2, s = size(`foes/${e.art || k}`); assert.ok(s, `${k} の絵がない`); assert.equal(s[1], n, k); assert.ok([1, 6, 9].includes(s[0] / n), `${k} の枚数`);
     assert.ok(e.head?.every((v) => v > 0 && v < n / 2), `${k} の頭の位置`);
   }
 });
 test('全ての武器に、手に持つ絵がある', () => {
-  const rows = size('weapons')[1] / 64, all = [...Object.keys(GEAR).filter((k) => GEAR[k].slot === 'weapon'), ...Object.keys(UNIQUES).filter((k) => GEAR[UNIQUES[k].base]?.slot === 'weapon')]; assert.ok(all.length > 20); assert.deepEqual(all.filter((k) => !(WEAPON_ROW[k] < rows)), []);
+  const rows = size('weapons')[1] / 64, all = [...Object.keys(GEAR).filter((k) => GEAR[k].slot === 'weapon' && inUse(GEAR[k]))]; assert.ok(all.length > 20); assert.deepEqual(all.filter((k) => !(WEAPON_ROW[k] < rows)), []);
 });
