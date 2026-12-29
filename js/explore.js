@@ -34,7 +34,7 @@ export function explore(first = false) {
     h('div', { class: 'deck' }, h('div', { class: 'main', style: 'grid-template-columns:352px minmax(0,1fr) 336px' },
       h('div', { class: 'pane' }, h('div', { class: 'sec' }, '地図', h('span', { class: 'r row', style: 'gap:8px' }, ui.rate, key('M', 'Y'))), h('div', { class: 'chart', onclick: () => orElse('open', bigMap) }, chart)),
       h('div', { class: 'pane' }, sec('探索の記録'), ui.diary, sec('受注中の依頼'), ui.quests),
-      h('div', { class: 'pane' }, sec('今回の獲得品'), ui.loot, h('div', { class: 'pad', style: 'margin-top:auto' }, mv('↶', () => rotate(-1), '左を向く'), mv('↑', () => walk(0), '前へ進む'), mv('↷', () => rotate(1), '右を向く'), mv('←', () => walk(3), '左へ平行移動する'), mv('↓', () => walk(2), '後ろへ下がる'), mv('→', () => walk(1), '右へ平行移動する')),
+      h('div', { class: 'pane' }, sec('今回の獲得品'), ui.loot, h('div', { class: 'pad', style: 'margin-top:auto' }, mv(icon('m_turnl', 1), () => rotate(-1), '左を向く'), mv(icon('m_fwd', 1), () => walk(0), '前へ進む'), mv(icon('m_turnr', 1), () => rotate(1), '右を向く'), mv(icon('m_lft', 1), () => walk(3), '左へ平行移動する'), mv(icon('m_bwd', 1), () => walk(2), '後ろへ下がる'), mv(icon('m_rgt', 1), () => walk(1), '右へ平行移動する')),
         h('div', { class: 'row', style: 'gap:6px' }, btn([icon('m_map', 1), '地図'], bigMap, { class: 'pad wide', style: 'flex:1', skip: true }), btn([icon('m_bag', 1), 'メニュー', key('Esc', '＋')], camp, { class: 'pad wide', style: 'flex:1.6', skip: true })))), ui.strip)), { back: camp, keys, hold: true });
   hud(); if (first) say(`地下${r.floor}階「${f.sub}」に到着しました。`); else record(); return prepareView(f.area);
 }

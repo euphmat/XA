@@ -1,11 +1,11 @@
 /* ---- ＋ボタンのメニュー。左側に項目とメンバー、右側に内容を表示する ---- */
 .mcols { flex: 1; min-height: 0; display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 16px; }
-.mside { display: flex; flex-direction: column; gap: 16px; padding: 16px 14px; min-height: 0; background: linear-gradient(rgba(16, 23, 19, .95), rgba(9, 14, 11, .96)); box-shadow: 0 0 0 1px #a58548, 0 0 0 4px rgba(14, 20, 16, .9), 0 0 0 5px rgba(165, 133, 72, .5), 0 12px 30px rgba(20, 12, 4, .5); }
+.mside { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 16px 14px; min-height: 0; }
 .mside .plate { min-height: 66px; padding: 6px 10px 6px 12px; } .mside .plate .n { font-size: 23px; letter-spacing: .06em; white-space: nowrap; }
-.menu.inside .mside .plate.cur { background: linear-gradient(90deg, rgba(211, 165, 82, .85), rgba(120, 88, 40, .55)); color: #fffaf0; } .mside .plate.cur { box-shadow: inset 4px 0 0 #fff3cf; }
+.menu.inside .mside .plate.cur { --ground: linear-gradient(90deg, #a87c38, #5a4220); color: #fffaf0; } .mside .plate.cur::after { border-image-source: url(../assets/ui/plate_on.webp); }
 .crewbox { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
-.mbody { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 18px; background: linear-gradient(rgba(16, 23, 19, .93), rgba(9, 14, 11, .95)); box-shadow: 0 0 0 1px #a58548, 0 0 0 4px rgba(14, 20, 16, .9), 0 0 0 5px rgba(165, 133, 72, .5), 0 12px 30px rgba(20, 12, 4, .5); }
-.menu:not(.inside) .mbody { filter: brightness(.86); } .menu.inside .mbody { box-shadow: 0 0 0 2px #e9cc8a, 0 0 0 5px rgba(14, 20, 16, .9), 0 0 0 6px rgba(233, 204, 138, .6), 0 0 34px rgba(255, 220, 140, .22); }
+.mbody { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 18px; }
+.menu:not(.inside) .mbody { filter: brightness(.86); }
 .mate { display: flex; gap: 10px; padding: 9px 10px 10px 8px; background: linear-gradient(rgba(38, 48, 40, .8), rgba(12, 17, 14, .9)); border: 1px solid rgba(217, 181, 110, .36); } .mate.ko { background: linear-gradient(rgba(48, 48, 56, .9), rgba(16, 16, 20, .92)); } .mate .face { flex: none; display: grid; justify-items: center; align-content: start; gap: 4px; } .mate .slot { padding: 1px; } .mate small { font-size: 15px; line-height: 1.1; color: var(--sub); } .mate .nm { font-size: 18px; line-height: 1.2; height: 24px; white-space: nowrap; } .mate em { font-style: normal; font-size: 14px; color: var(--gold); } .mate b { font-weight: 400; font-size: 20px; } .mate .row { line-height: 1.15; }
 .crewbar { display: flex; gap: 8px; flex: none; overflow-x: auto; scrollbar-width: none; padding: 2px; } .crewbar .tab { flex: 1 0 auto; min-width: 176px; min-height: 52px; padding: 3px 12px 3px 5px; gap: 9px; font-size: 20px; white-space: nowrap; } .crewbar .slot { padding: 1px; }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; grid-auto-rows: max-content; flex: 1; min-height: 0; padding: 3px; } .cards .card { padding: 14px 16px; gap: 9px; align-items: stretch; }
