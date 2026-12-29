@@ -7,6 +7,7 @@ import { RAMP, ease, dot, glow, arc, cut, thrust, star, ring, rays, fangs, circl
 import { ARTS } from './skill-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
 import { GEAR_MOVES, flare, reborn } from './gear-moves.js';
+import { ITEM_MOVES } from './item-moves.js';
 import { snd, rnd, pic, reach, go, jump, rush, home, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
 /** 命中音。スキル、敵の技の名称ごとに [音の名前, 高さの倍率]。該当がない場合は、武器ごとの音を使用する */
@@ -49,7 +50,7 @@ function react(S, e, by, act, ui, o) {
 }
 /** 命中音。弱点、耐性、会心、防御の音を重ねる */
 function impact(S, u, e, by, act) {
-  if (e.dot) return snd(AILS[e.dot].tick, u); if (e.extra || act?.move === 'halo') return elemSound(e.elem || 'cut', u, { v: .8 }); if (act?.infuse) elemSound(act.infuse, u, { v: .7 });
+  if (e.dot) return snd(AILS[e.dot].tick, u); if (e.extra || act?.move === 'halo' || act?.move === 'fling') return elemSound(e.elem || 'cut', u, { v: .8 }); if (act?.infuse) elemSound(act.infuse, u, { v: .7 });
   const [name, rate = 1] = HIT[act?.skill || act?.move] || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
   if (act?.skill === 'flame') snd('flare', u); if (act?.move === 'pebble') snd('hurt', u, { v: .6 }); if (e.resist) snd('dull', u); if (e.weak) snd('weak', u, { delay: .03 }); if (e.crit) snd('crit', u); if (shield) snd('block', u); if (e.endure) snd('ward', u, { delay: .12 });
 }
@@ -162,10 +163,6 @@ export const MOVES = {
     for (const a of S.A) if (a.hp > 0) { S.show(barrier, a, 760, { r: 17 }); S.burst(a.cx, a.my, 5, { r: 12, v: [5, 24], ramp: RAMP.guard }); await S.wait(55); } c.hit(0); await S.wait(330); for (let i = 1; i < c.count; i++) { soothe(S, c.target(i)); c.hit(i); await S.wait(80); }
   },
   async guard({ S, u }) { snd('brace', u); S.to(u, { sy: .92, sx: 1.05 }, 80); S.show(barrier, u, 460, { r: 15, ox: -6 }); S.burst(u.cx - 7, u.my, 6, { v: [12, 40], ramp: RAMP.guard }); await S.wait(260); S.to(u, { sy: 1, sx: 1 }, 110); },
-  async item(c) {
-    const { S, u } = c, t = c.target(); u.bare = true; u.pose = 'cast'; snd('cork', u); S.to(u, { ax: -7 }, 110); S.show(pic, [u.cx - 14, u.my - 11], 210, { name: 'potion', pop: true }); await S.wait(200); if (!t || t.side !== 'a') { u.bare = false; return; }
-    if (t !== u) { u.pose = 'win'; snd('swing', u, { rate: 1.2, v: .6 }); await toss(S, [u.cx - 8, u.my - 9], [t.cx, t.my - 4], 270, 26, (g, x, y, k) => drawPic(g, 'potion', x, y, k * 8)); } const got = { heal: 'heal', tp: 'heal', revive: 'revive' }[c.beats[0].events[0].t]; if (got) snd(got, t); S.burst(t.cx, t.my - 3, 12, { v: [20, 80], gy: 80, ramp: RAMP.heal }); soothe(S, t); await S.wait(130); const was = t.hp; c.hit(0); if (was <= 0 && t.hp > 0) { t.pose = 'kneel'; S.wait(300).then(() => { t.pose = null; }); } for (let i = 1; i < c.count; i++) { const v = c.target(i); await S.wait(70); S.burst(v.cx, v.my - 3, 10, { v: [20, 80], gy: 80, ramp: RAMP.heal }); soothe(S, v); c.hit(i); } await S.wait(260); u.bare = false;
-  },
   /** 麻痺して動けない */
   async stun(c) { const { S, u } = c; snd('spark', u); if (u.gone > 0 && u.hp > 0) S.to(u, { gone: 0 }, 200); u.shake = 1.5; S.show((g, x, y, t, o, s) => crackle(g, x, y, u.w * 1.2, u.tall, Math.floor(s / 45), RAMP.volt, 5), u, 480); S.show(ring, u, 380, { r: 21, ramp: RAMP.volt }); S.burst(u.cx, u.my, 12, { v: [40, 110], ramp: RAMP.volt, kind: 'streak', len: 6 }); u.flashTone = '#ffe04a'; u.flash = .8; S.to(u, { flash: 0 }, 420); S.num(u, '麻痺', { tone: 'volt' }); c.hit(0); await S.wait(440); u.shake = 0; },
   async fail(c) { const { S, u } = c; u.pose = 'cast'; await S.wait(180); snd('fizzle', u); S.burst(u.cx - 6, u.my - 8, 6, { v: [10, 30], ramp: RAMP.stone, kind: 'puff' }); u.pose = null; c.hit(0); await S.wait(380); },
@@ -224,7 +221,7 @@ export const MOVES = {
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
 MOVES.cast = MOVES.fire;
-Object.assign(MOVES, FOE_MOVES, ARTS, GEAR_MOVES);
+Object.assign(MOVES, FOE_MOVES, ARTS, GEAR_MOVES, ITEM_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {

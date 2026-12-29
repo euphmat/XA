@@ -50,7 +50,7 @@ function hud() {
   const g = app.g, r = g.run; if (!r) return; const { map } = FLOORS[r.floor], w = map[0].length, n = map.length, [cw, ch] = CHART.map((v) => v * 2), s = Math.floor(Math.min(cw / w, ch / n));
   const x = ui.chart.getContext('2d'); x.clearRect(0, 0, cw, ch); drawMap(x, g, Math.floor((cw - w * s) / 2), Math.floor((ch - n * s) / 2), s);
   const [, risk, c] = RISK.find(([v]) => r.danger < v), chip = (...l) => h('div', null, l);
-  ui.chips.replaceChildren(chip(h('span', { class: 'needle', style: `rotate:${r.dir * 90}deg` }), `${'北東南西'[r.dir]}向き`), chip(h('span', { class: 'danger', style: `--c:${c}` }), risk), chip(`${g.day}日目`), chip(coins(g.gold)));
+  ui.chips.replaceChildren(chip(h('span', { class: 'needle', style: `rotate:${r.dir * 90}deg` }), `${'北東南西'[r.dir]}向き`), chip(h('span', { class: 'danger', style: `--c:${c}` }), risk), r.scent ? chip(icon(r.scent.id, 1), `残り${r.scent.left}歩`) : chip(`${g.day}日目`), chip(coins(g.gold)));
   ui.rate.textContent = `踏破率 ${S.mapRate(g, r.floor)}%`;
   const jobs = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), l = r.loot, mats = Object.entries(l.mats);
   ui.quests.replaceChildren(...(jobs.length ? jobs.slice(0, 3).map((k) => { const q = QUESTS[k], v = S.questProgress(g, k), u = q.kind === 'map' ? '%' : ''; return h('div', { style: 'padding:0 6px' }, h('div', { class: 'row sp', style: 'font-size:17px;line-height:1.5' }, q.name, h('span', { class: v >= q.need ? 'gold' : 'sub', style: 'font-size:16px', text: v >= q.need ? '報告可' : `${v}/${q.need}${u}` })), bar(v, q.need, 'exp')); }) : [h('p', { class: 'sub', style: 'padding:0 6px', text: '受注中の依頼はありません。' })]));
@@ -73,7 +73,7 @@ async function walk(side) {
     if (res.thorn !== undefined) { se('sting'); flash('#d8304c', .3); }
     if (res.warp) { se('warp'); await fade(() => { cam.x = r.x; cam.y = r.y; dirty = true; hud(); }); }
   } else if (res.bump && !res.text && !res.battle) { const o = { x: cam.x, y: cam.y }; await tween({ x: o.x + dx * .1, y: o.y + dy * .1, a }, 60); await tween({ ...o, a }, 70); }
-  busy = false; hud(); if (res.text) say(res.text); else if (res.thorn) say('茨が、メンバーの足を傷つけました。'); store();
+  busy = false; hud(); if (res.text) say(res.text); else if (res.faded) say(`${res.faded}の効果が切れました。`); else if (res.thorn) say('茨が、メンバーの足を傷つけました。'); store();
   if (res.stare) { se('stare'); say('巨像の視線に捉えられました。'); }
   if (res.battle) return meet(res.battle);
   warn();

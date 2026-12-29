@@ -60,14 +60,8 @@ export const MATERIALS = {
   whitebranch: { name: '守人の白枝', price: 84 }, prism: { name: '晶鱗', price: 92 }, skyfeather: { name: '翼蛇の風羽', price: 100 }, goldmane: { name: '獅子の金鬣', price: 1250 }, amberheart: { name: '樹心の琥珀', price: 3000 },
 };
 
-export const ITEMS = {
-  potion: { name: '傷薬', price: 20, heal: 45, target: 'ally', desc: '味方1人のHPを45回復します。' },
-  potion2: { name: '良傷薬', price: 55, heal: 120, target: 'ally', unlock: { herb: 4 }, desc: '味方1人のHPを120回復します。' },
-  tonic: { name: '気力の雫', price: 90, tp: 20, target: 'ally', unlock: { resin: 2 }, desc: '味方1人のTPを20回復します。' },
-  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の状態異常を、すべて治療します。' },
-  salts: { name: '気付け薬', price: 120, revive: .3, target: 'dead', desc: '戦闘不能の味方1人を復帰させます。' },
-  bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
-};
+import { ITEMS } from './goods.js';
+export { ITEMS };
 
 // 装備の素体は gear.js、付加性能は affixes.js、固有効果は arcana.js（スキルの定義を参照するため、ここからは出力しない）
 import { GEAR } from './gear.js';
@@ -80,7 +74,7 @@ const STAND_IN = {
   nectar: 'stinger', heartwood: 'digclaw legplate ore', silk: 'emberskin copperwing', redclaw: 'amberplate goldsilk sandjaw crimsonwing', rune: 'gargstone oldplate', plume: 'nightfur', moonstone: 'moonglass', soulember: 'shadowcloth', moonheart: 'riddlestone crescentfang nightmane reapersickle',
   skyfeather: 'sunfeather goldhalo songpetal', whitebranch: 'whitehorn', prism: 'ambercrystal', goldmane: 'whitecore seraphwing flameplume', amberheart: 'hydrahorn goldfruit',
 };
-for (const g of Object.values(GEAR)) if (g.unlock) {
+for (const g of [...Object.values(GEAR), ...Object.values(ITEMS)]) if (g.unlock) {
   const o = {}; for (const [m, n] of Object.entries(g.unlock)) { const k = MATERIALS[m] ? m : Object.keys(STAND_IN).find((x) => STAND_IN[x].split(' ').includes(m)) || m; o[k] = Math.max(o[k] || 0, n); } g.unlock = o;
 }
 

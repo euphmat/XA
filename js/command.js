@@ -60,19 +60,19 @@ export function commands({ B, box, place, onturn, onpoint, tell }) {
   function blocked(a, x) {
     const c = a.ref, s = skill(a, x), t = B.allies[x.target], fits = (dead) => !!t && alive(t) !== dead;
     if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? '習得していないスキルです。' : c.tp < costOf(c, x.id, a.d) ? 'TPが不足しています。' : (s.target === 'ally' || s.target === 'dead') && (!fits(s.target === 'dead') || (s.other && t.ref === c)) ? '対象にできません。' : false;
-    if (x.type === 'item') return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : !fits(!!ITEMS[x.id].revive) ? '対象にできません。' : false;
+    if (x.type === 'item') { const it = ITEMS[x.id]; return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : it.escape && !B.canFlee ? 'この戦闘からは逃走できません。' : ['ally', 'dead'].includes(it.target) && !fits(!!it.revive) ? '対象にできません。' : false; }
     return false;
   }
   /** 直前の行動の説明。対象の敵が倒れている場合は、別の敵へ向ける */
   function recall(a, x) {
-    const s = skill(a, x), one = x.type === 'attack' || s?.target === 'foe', foe = one && (B.foes[x.target] && alive(B.foes[x.target]) ? B.foes[x.target] : foes()[0]), u = foe || (x.target !== undefined && B.allies[x.target]);
+    const s = skill(a, x), one = x.type === 'attack' || (s || ITEMS[x.id])?.target === 'foe', foe = one && (B.foes[x.target] && alive(B.foes[x.target]) ? B.foes[x.target] : foes()[0]), u = foe || (x.target !== undefined && B.allies[x.target]);
     return { cmd: foe ? { ...x, target: foe.i } : x, text: `${{ attack: '攻撃', guard: '防御' }[x.type] || s?.name || ITEMS[x.id].name}${u ? `（${u.name}）` : ''}` };
   }
 
   const ask = (a) => new Promise((done) => {
     const c = a.ref, finish = (x) => { repeat = null; point(null); box.replaceChildren(); onturn(-1); done(x); };
-    const set = (x, layers = 0) => { if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || skill(a, x)?.target === 'foe')) g.last.aim = x.target; (g.last.cmds ||= {})[c.id] = x; finish(x); };
-    const stock = Object.keys(g.bag).filter((id) => !ITEMS[id].field && g.bag[id] > 0), able = usableSkills(c, a.d);
+    const set = (x, layers = 0) => { if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || (skill(a, x) || ITEMS[x.id])?.target === 'foe')) g.last.aim = x.target; (g.last.cmds ||= {})[c.id] = x; finish(x); };
+    const stock = Object.keys(ITEMS).filter((id) => !ITEMS[id].field && g.bag[id] > 0), able = usableSkills(c, a.d);
 
     const skills = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });
@@ -80,8 +80,9 @@ export function commands({ B, box, place, onturn, onpoint, tell }) {
       panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }); return plate([s.name, s.gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(id, s), { kind: 'slim', sub: weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: c.tp < n ? 'TPが不足しています。' : false, onsee: () => info.replaceChildren(...[s.elem && elem(s.elem), h('div', null, h('div', { text: s.desc }), gearNotes(c, a.d, id).map((x) => h('div', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })))].filter(Boolean)) }); }), info, { cols: 3 });
     };
     const items = () => {
-      const info = h('span');
-      panel('アイテム', icon('m_bag', 1), stock.map((id) => plate(ITEMS[id].name, () => ally(`${ITEMS[id].name}の対象`, icon(id, 1), (u) => !!ITEMS[id].revive === (u.ref.hp <= 0), (t) => set({ type: 'item', id, target: t }, 1)), { icon: itemSlot(id), c: ITEM_TINT[id], right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })), kind: 'slim', onsee: () => { info.textContent = ITEMS[id].desc; } })), info, { cols: 2 });
+      const info = h('div', { class: 'row', style: 'gap:12px' });
+      const pick = (id) => { const it = ITEMS[id], put = (t) => set({ type: 'item', id, target: t }, 1); if (it.target === 'foe') target(put); else if (it.target === 'ally' || it.target === 'dead') ally(`${it.name}の対象`, icon(id, 1), (u) => !!it.revive === (u.ref.hp <= 0), put); else set({ type: 'item', id }, 1); };
+      panel('アイテム', icon('m_bag', 1), stock.map((id) => { const it = ITEMS[id]; return plate(it.name, () => pick(id), { icon: itemSlot(id), c: ITEM_TINT[id], right: h('b', { class: 'many' }, '×', h('span', { text: g.bag[id] })), kind: 'slim', sub: weakTo(it.elem) && h('span', { class: 'chip', text: '弱点' }), off: it.escape && !B.canFlee ? 'この戦闘からは逃走できません。' : false, onsee: () => info.replaceChildren(...[it.elem && elem(it.elem), h('div', { text: it.desc })].filter(Boolean)) }); }), info, { cols: stock.length > 12 ? 3 : 2 });
     };
 
     const last = g.last.cmds?.[c.id], again = last && { ...recall(a, last), off: blocked(a, last) }, rate = Math.round(fleeRate(B) * 100), see = (t) => () => tell(t);
@@ -107,11 +108,11 @@ export function commands({ B, box, place, onturn, onpoint, tell }) {
 export function showResult(P, r) {
   return new Promise((ok) => {
     const end = () => { close(); ok(); }, count = (n) => { const e = h('b', { text: n }), t0 = performance.now(), run = () => { const k = Math.min(1, (performance.now() - t0) / 600); e.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(run); }; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(run); return e; };
-    const mats = Object.entries(r.mats), plain = r.gear.filter((it) => it.rarity < 2 && !it.effect), fine = r.gear.filter((it) => !plain.includes(it));
+    const mats = Object.entries(r.mats), bag = Object.entries(r.bag || {}), plain = r.gear.filter((it) => it.rarity < 2 && !it.effect), fine = r.gear.filter((it) => !plain.includes(it));
     const grown = P.map((c) => { const up = r.ups.some((u) => u.c === c); return h('div', null, slot(charFace(c, 3, c.hp > 0 ? 'win' : 'down'), { color: up ? '#f2c65c' : '#4f8a74' }), h('div', null, h('div', { style: 'font-size:22px;line-height:1.4' }, fine.length ? null : `${c.name}　`, up && fine.length ? h('span', { class: 'up', title: 'レベル上昇', text: `Lv${c.lv} ▲` }) : `Lv${c.lv}`), h('div', { class: 'row', style: 'gap:10px' }, h('div', { class: 'grow' }, bar(c.exp, expToNext(c.lv), 'exp')), up && !fine.length && h('span', { class: 'up', text: 'レベル上昇' })))); });
     const body = h('div', { class: 'scroll list', style: 'gap:8px' },
       h('div', { class: 'prize' }, h('div', null, icon('m_exp'), '経験値', count(r.exp)), h('div', null, icon('m_gold'), '所持金', h('span', { class: 'gold', style: 'margin-left:auto' }, count(r.gold), 'G'))), h('div', { class: fine.length ? 'grown row4' : 'grown' }, grown),
-      mats.length || plain.length ? h('div', { class: 'stuff' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), MATERIALS[k].name)), plain.map((it) => h('div', { style: `color:${gearColor(it)}` }, gearSlot(it), h('span', { class: 'grow', text: gearName(it) }), stars(it, true)))) : null,
+      mats.length || plain.length || bag.length ? h('div', { class: 'stuff' }, mats.map(([k, n]) => h('div', null, slot(k, { color: '#a08850', count: n }), MATERIALS[k].name)), bag.map(([k, n]) => h('div', { class: ITEMS[k].price ? '' : 'gold' }, itemSlot(k, { count: n }), ITEMS[k].name)), plain.map((it) => h('div', { style: `color:${gearColor(it)}` }, gearSlot(it), h('span', { class: 'grow', text: gearName(it) }), stars(it, true)))) : null,
       fine.length ? h('div', { style: `display:grid;gap:10px;grid-template-columns:repeat(${Math.min(2, fine.length)},minmax(0,1fr))` }, fine.map((it) => h('div', { class: 'box' }, gearCard(it)))) : null, r.ups.length ? h('p', { class: 'sub', text: 'SPを獲得しました。メニューの「スキル」で習得できます。' }) : null);
     const layer = open(h('div', { class: 'win', style: 'left:150px;width:980px;top:44%;translate:0 -50%;max-height:1100px;gap:14px' }, h('h2', { class: 'cap', style: 'font-size:34px;justify-content:center' }, icon('s_sp'), '戦闘に勝利しました', icon('s_sp')), body, plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center', first: true })), { back: end });
     // 勝利の旋律に続けて、レベルの上昇と、良い装備の獲得を知らせる。先に画面を閉じた場合は鳴らさない

@@ -14,7 +14,7 @@ export function group(ev) {
     if (e.t === 'flee') { out.push({ flee: e, beats: [] }); cur = null; continue; }
     const tick = e.dot || e.tick || e.t === 'recover'; if (tick && !cur?.tick) out.push(cur = { tick: true, beats: [] });
     if (!cur) out.push(cur = { beats: [] });
-    const last = cur.beats[cur.beats.length - 1], a = cur.act, attack = a && !a.support && ['attack', 'magic', 'cast'].includes(a.kind);
+    const last = cur.beats[cur.beats.length - 1], a = cur.act, attack = a && !a.support && (['attack', 'magic', 'cast'].includes(a.kind) || a.move === 'fling');
     const join = last && (attack ? !['dmg', 'miss'].includes(e.t) || e.extra : e.t === 'die' || ['cure', 'mod'].includes(e.t) && last.i === e.i);
     if (join) last.events.push(e); else cur.beats.push({ side: e.side, i: e.i, hit: e.hit || 0, events: [e] });
   }
