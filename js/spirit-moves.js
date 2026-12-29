@@ -217,7 +217,3 @@ export const SPIRIT_MOVES = {
   },
 };
 
-/** 通常攻撃。魔典から光の礫を放つ */
-export async function tomePlain(c, i) {
-  const { S, u } = c, t = c.target(i), to = [t.cx, t.my], R = RAMP.light; u.pose = 'cast'; S.to(u, { ax: -7 }, 100); S.show(pages, book(u), 420, { n: 4, r: 16, ramp: R }); snd('focus', u, { rate: 1.5, v: .5 }); S.show((g, x, y, k, o, s) => orb(g, u.cx - 13, u.my - 7, k * 1.3, { r: 3.6, ramp: R }, s), u, 210); await S.wait(210); u.pose = 'strike'; snd('shot', u, { rate: 1.5, v: .7 }); await toss(S, [u.cx - 13, u.my - 7], to, 190, 5, (g, x, y, k, s) => { orb(g, x, y, 1, { r: 3.6, ramp: R }, s); S.grain({ x, y, vx: rnd(10, 40), vy: rnd(-14, 14), size: 1.75, ms: 240, ramp: R }); }); S.show(star, to, 230, { r: 13, points: 6, ramp: R }); S.burst(...to, 8, { v: [30, 110], ramp: R }); c.hit(i);
-}
