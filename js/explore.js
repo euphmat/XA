@@ -27,22 +27,23 @@ export function explore(first = false) {
     if (dirty || t - last > (depth() > 1 ? 150 : 30)) { if (anim) pace(t - last); if (renderView(x, g, cam, t)) dirty = false; last = t; }
   };
   const chart = h('canvas', { width: CHART[0] * 2, height: CHART[1] * 2, class: 'px', style: `width:${CHART[0]}px;height:${CHART[1]}px` }), mv = (t, fn, aria) => btn(t, fn, { class: 'pad', aria, se: null, skip: true });
-  ui = { chart, log: h('div', { class: 'log', style: 'display:none' }), diary: h('ul', { class: 'journal' }), strip: h('div'), prompt: h('div'), chips: h('div', { class: 'chips' }), rate: h('span'), quests: h('div', { class: 'list', style: 'gap:7px' }), loot: h('div', { class: 'list', style: 'gap:6px' }), timer: 0 };
+  ui = { chart, log: h('div', { class: 'log', style: 'display:none' }), diary: h('ul', { class: 'journal' }), strip: h('div'), prompt: h('div'), chips: h('div', { class: 'chips' }), rate: h('span'), quests: h('div'), loot: h('div'), timer: 0 };
   scene(h('div', null,
-    h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: `${f.title}　推奨レベル ${f.advice}` }), h('div', { class: 'big', text: `地下${r.floor}階　${f.sub}` }), h('div', { class: 'rule' })), ui.chips),
+    h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: `${f.title}　推奨レベル ${f.advice}` }), h('div', { class: 'big', text: `地下${r.floor}階　${f.sub}` })), ui.chips),
     ui.log, ui.prompt,
-    h('div', { class: 'deck' }, h('div', { class: 'main', style: 'grid-template-columns:352px minmax(0,1fr) 336px' },
-      h('div', { class: 'pane' }, h('div', { class: 'sec' }, '地図', h('span', { class: 'r row', style: 'gap:8px' }, ui.rate, key('M', 'Y'))), h('div', { class: 'chart', onclick: () => orElse('open', bigMap) }, chart)),
-      h('div', { class: 'pane' }, sec('探索の記録'), ui.diary, sec('受注中の依頼'), ui.quests),
-      h('div', { class: 'pane' }, sec('今回の獲得品'), ui.loot, h('div', { class: 'pad', style: 'margin-top:auto' }, mv(icon('m_turnl', 1), () => rotate(-1), '左を向く'), mv(icon('m_fwd', 1), () => walk(0), '前へ進む'), mv(icon('m_turnr', 1), () => rotate(1), '右を向く'), mv(icon('m_lft', 1), () => walk(3), '左へ平行移動する'), mv(icon('m_bwd', 1), () => walk(2), '後ろへ下がる'), mv(icon('m_rgt', 1), () => walk(1), '右へ平行移動する')),
-        h('div', { class: 'row', style: 'gap:6px' }, btn([icon('m_map', 1), '地図'], bigMap, { class: 'pad wide', style: 'flex:1', skip: true }), btn([icon('m_bag', 1), 'メニュー', key('Esc', '＋')], camp, { class: 'pad wide', style: 'flex:1.6', skip: true })))), ui.strip)), { back: camp, keys, hold: true });
+    h('div', { class: 'deck' }, h('div', { class: 'main', style: 'grid-template-columns:320px minmax(0,1fr) 336px;gap:28px' },
+      h('div', { class: 'pane' }, sec('地図', h('span', { class: 'row', style: 'gap:8px' }, ui.rate, key('M', 'Y'))), h('div', { class: 'chart', onclick: () => orElse('open', bigMap) }, chart)),
+      h('div', { class: 'pane' }, sec('探索の記録'), ui.diary, ui.quests),
+      h('div', { class: 'pane' }, ui.loot, h('div', { class: 'moves', style: 'margin-top:auto' }, mv(icon('m_turnl', 1), () => rotate(-1), '左を向く'), mv(icon('m_fwd', 1), () => walk(0), '前へ進む'), mv(icon('m_turnr', 1), () => rotate(1), '右を向く'), mv(icon('m_lft', 1), () => walk(3), '左へ平行移動する'), mv(icon('m_bwd', 1), () => walk(2), '後ろへ下がる'), mv(icon('m_rgt', 1), () => walk(1), '右へ平行移動する')),
+        h('div', { class: 'row', style: 'gap:6px' }, btn([icon('m_map', 1), '地図'], bigMap, { class: 'pad', style: 'flex:1;font-size:20px', skip: true }), btn([icon('m_bag', 1), 'メニュー', key('Esc', '＋')], camp, { class: 'pad', style: 'flex:1.7;font-size:20px', skip: true }))))), ui.strip), { back: camp, keys, hold: true });
   hud(); if (first) say(`地下${r.floor}階「${f.sub}」に到着しました。`); else record(); return prepareView(f.area);
 }
 /** 情報欄に表示する地図の大きさ */
-const CHART = [340, 240];
+const CHART = [320, 224];
 /** 探索の記録。直近の出来事を、新しいものから順に表示する */
 let diary = [];
-const record = () => ui.diary.replaceChildren(...diary.slice(-6).reverse().map((t) => h('li', { text: t })));
+const active = () => Object.keys(app.g.quests).filter((k) => app.g.quests[k].state === 'active');
+const record = () => ui.diary.replaceChildren(...diary.slice(active().length ? -4 : -7).reverse().map((t) => h('li', { text: t })));
 const KEYS = { ArrowUp: () => walk(0), KeyW: () => walk(0), ArrowDown: () => walk(2), KeyS: () => walk(2), ArrowLeft: () => rotate(-1), KeyA: () => rotate(-1), ArrowRight: () => rotate(1), KeyD: () => rotate(1), KeyQ: () => walk(3), KeyE: () => walk(1), KeyM: () => bigMap(), PadX: () => camp(), PadY: () => bigMap(), Enter: (e) => !e.repeat && act(), KeyZ: (e) => !e.repeat && act(), Space: (e) => !e.repeat && act() };
 function keys(e) { if (depth() > 1) return false; const f = KEYS[e.code]; if (!f) return false; if (!busy) f(e); return true; }
 
@@ -53,11 +54,12 @@ function hud() {
   const g = app.g, r = g.run; if (!r) return; const { map } = FLOORS[r.floor], w = map[0].length, n = map.length, [cw, ch] = CHART.map((v) => v * 2), s = Math.floor(Math.min(cw / w, ch / n));
   const x = ui.chart.getContext('2d'); x.clearRect(0, 0, cw, ch); drawMap(x, g, Math.floor((cw - w * s) / 2), Math.floor((ch - n * s) / 2), s);
   const [, risk, c] = RISK.find(([v]) => r.danger < v), chip = (...l) => h('div', null, l);
-  ui.chips.replaceChildren(chip(h('span', { class: 'needle', style: `rotate:${r.dir * 90}deg` }), `${'北東南西'[r.dir]}向き`), chip(h('span', { class: 'danger', style: `--c:${c}` }), risk), r.scent ? chip(icon(r.scent.id, 1), `残り${r.scent.left}歩`) : chip(`${g.day}日目`), chip(coins(g.gold)));
+  ui.chips.replaceChildren(chip(h('span', { class: 'needle', style: `rotate:${r.dir * 90}deg` }), `${'北東南西'[r.dir]}向き`), chip(h('span', { class: 'danger', style: `--c:${c}` }), `危険度　${risk}`), ...(r.scent ? [chip(icon(r.scent.id, 1), `残り${r.scent.left}歩`)] : []));
   ui.rate.textContent = `踏破率 ${S.mapRate(g, r.floor)}%`;
-  const jobs = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), l = r.loot, mats = Object.entries(l.mats);
-  ui.quests.replaceChildren(...(jobs.length ? jobs.slice(0, 3).map((k) => { const q = QUESTS[k], v = S.questProgress(g, k), u = q.kind === 'map' ? '%' : ''; return h('div', { style: 'padding:0 6px' }, h('div', { class: 'row sp', style: 'font-size:17px;line-height:1.5' }, q.name, h('span', { class: v >= q.need ? 'gold' : 'sub', style: 'font-size:16px', text: v >= q.need ? '報告可' : `${v}/${q.need}${u}` })), bar(v, q.need, 'exp')); }) : [h('p', { class: 'sub', style: 'padding:0 6px', text: '受注中の依頼はありません。' })]));
-  ui.loot.replaceChildren(h('div', { class: 'row sp', style: 'padding:0 6px' }, coins(l.gold), h('span', { class: 'row', style: 'gap:6px' }, icon('m_equip', 1), `装備 ${l.gear.length}点`)), h('div', { class: 'row', style: 'gap:6px;padding:0 6px;height:42px;overflow:hidden' }, mats.length ? mats.slice(-6).map(([k, v]) => slot(k, { z: 1, color: '#a08850', count: v })) : h('span', { class: 'sub', text: '素材はありません。' }), mats.length > 6 && h('span', { class: 'sub', text: `ほか${mats.length - 6}種` })));
+  const jobs = active(), l = r.loot, mats = Object.entries(l.mats);
+  // 依頼と素材は、ある場合だけ表示する
+  ui.quests.replaceChildren(...(jobs.length ? [sec('受注中の依頼', jobs.length > 2 ? `ほか${jobs.length - 2}件` : ''), h('div', { class: 'list', style: 'gap:6px;padding:4px 4px 0' }, jobs.slice(0, 2).map((k) => { const q = QUESTS[k], v = S.questProgress(g, k), u = q.kind === 'map' ? '%' : ''; return h('div', null, h('div', { class: 'row sp', style: 'font-size:18px;line-height:1.45' }, q.name, h('span', { class: v >= q.need ? 'gold' : 'sub', text: v >= q.need ? '報告可' : `${v}/${q.need}${u}` })), bar(v, q.need, 'exp')); }))] : []));
+  ui.loot.replaceChildren(sec('今回の獲得品', h('span', { class: 'row', style: 'gap:14px' }, coins(l.gold), `装備 ${l.gear.length}点`)), h('div', { class: 'row', style: 'gap:6px;padding:6px 4px 0;height:50px;overflow:hidden' }, mats.slice(-6).map(([k, v]) => slot(k, { z: 1, count: v })), mats.length > 6 && h('span', { class: 'sub', text: `ほか${mats.length - 6}種` })));
   const f = D.facing(g); ui.prompt.replaceChildren(...(f && !busy ? [btn([icon(ICON[f.kind] || GATHER[D.cellAt(g, f.x, f.y)], 1), f.label, key('Enter', 'A')], () => act(), { class: 'prompt' })] : []));
   ui.strip.replaceChildren(partyStrip()); dirty = true;
 }
@@ -134,9 +136,9 @@ async function meet(b) {
 const LEGEND = [['<', () => (app.g.run.floor === 1 ? '入口' : '上り階段')], ['>', '下り階段'], ['cC', '宝箱'], ['glmrkh', '採取場所'], ['f', '泉'], ['D', '扉'], ['→←↓↑', '水流'], ['~', '深い水'], ['▲▶▼◀', '段差（矢印の向きへ飛び降りる）'], ['=', '滑る床'], ['!', '崩れる床'], ['T', '通れない障害物'], ['V', '仕掛けの台座'], ['a', '青の扉'], ['b', '金の扉'], ['*', '茨'], ['123456789', '転移の陣'], ['L', '灯籠'], ['S', '封印の扉'], ['B', '領域の主']];
 function bigMap() {
   if (busy) return; se('open'); const r = app.g.run, f = FLOORS[r.floor], w = f.map[0].length, H = f.map.length, s = Math.floor(Math.min(1060 / w, 860 / H)), c = h('canvas', { width: w * s, height: H * s, class: 'px', style: `width:${w * s}px;height:${H * s}px` }); drawMap(c.getContext('2d'), app.g, 0, 0, s);
-  const L = (k, t) => h('div', { class: 'row', style: 'font-size:19px;gap:10px' }, h('span', { style: `width:16px;height:16px;background:${k};box-shadow:0 0 0 1px #0a0d0b,0 0 0 2px #a58548` }), t), end = () => close(), all = f.map.join(''), has = (l) => [...l].find((k) => all.includes(k));
-  open(h('div', { class: 'win', style: 'left:60px;width:1160px;top:50%;translate:0 -50%;gap:14px' }, h('div', { class: 'row sp' }, h('h2', { class: 'cap' }, icon('m_map'), `${f.name}「${f.sub}」`), h('span', { class: 'gold', text: `踏破率 ${S.mapRate(app.g, r.floor)}%` })), h('div', { class: 'chart', style: 'padding:16px;cursor:default' }, c),
-    h('div', { style: 'display:grid;grid-template-columns:repeat(6,auto);gap:8px 20px;justify-content:start' }, LEGEND.filter(([l]) => has(l)).map(([l, t]) => L(MARK[has(l)] || MARK[l[0]], typeof t === 'function' ? t() : t)), L(MARK.foe, '強敵'), f.foes.some((d) => d.gaze || d.dash) && L(MARK.stare, '強敵が見張る床')),
+  const L = (k, t) => h('div', null, h('i', { style: `--c:${k}` }), t), end = () => close(), all = f.map.join(''), has = (l) => [...l].find((k) => all.includes(k));
+  open(h('div', { class: 'win', style: 'left:60px;width:1160px;top:50%;translate:0 -50%;gap:14px' }, h('div', { class: 'row sp' }, h('h2', { class: 'cap' }, icon('m_map'), `${f.name}「${f.sub}」`), h('span', { class: 'sub', text: `踏破率 ${S.mapRate(app.g, r.floor)}%` })), h('div', { class: 'chart', style: 'flex:none;padding:16px;cursor:default' }, c),
+    h('div', { class: 'legend' }, LEGEND.filter(([l]) => has(l)).map(([l, t]) => L(MARK[has(l)] || MARK[l[0]], typeof t === 'function' ? t() : t)), L(MARK.foe, '強敵'), f.foes.some((d) => d.gaze || d.dash) && L(MARK.stare, '強敵が見張る床')),
     h('div', { class: 'row sp' }, h('p', { class: 'sub', text: `歩いた場所は、自動的に記録されます。${has('123456789') ? '転移の陣は、同じ色の陣へつながっています。' : ''}${has(':') ? '闇に覆われた区画は、記録されません。' : ''}${has('V') ? '台座を操作すると、青の扉と金の扉の開閉が入れ替わります。' : ''}` }), btn(['戻る', key('Esc', 'B')], end, { class: 'tab', se: 'back' }))), { back: end, keys: (e) => { if (e.code === 'KeyM' || e.code === 'PadY') { end(); se('back'); return true; } return false; } });
 }
 function camp() {

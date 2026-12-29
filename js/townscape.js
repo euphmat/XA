@@ -1,5 +1,5 @@
 // 町の全景と施設の内観。灯りの揺らぎ、滝、煙、光の粒、選択中の建物の強調を重ねて描く
-import { img, W, H, DECK, DECK_TOWN, shade, drawChar, drawNpc, noise } from './gfx.js';
+import { img, W, H, DECK_ROOM, DECK_TOWN, shade, drawChar, drawNpc, noise } from './gfx.js';
 import { SPOTS, LAMPS, SMOKE, SPORES, FALLS, ROOM_LAMPS } from './townscape-map.js';
 
 const FULL = 400, TAU = Math.PI * 2; // 絵の高さ（基準画素）。画面が低い場合は、上側を切り取る
@@ -88,7 +88,7 @@ const DESK = 163; // 帳場の天板の高さ（絵の下端から）
 /** 施設の内観。npc は店員の番号、party は来店中のメンバー */
 export function drawRoom(g, id, t, npc = 0, party = []) {
   under(g, id); const top = H - DESK; g.save(); g.beginPath(); g.rect(0, 0, W, top); g.clip(); drawNpc(g, npc, 80, top + 6, t); g.restore();
-  line(g, party, 146, H - DECK - 6, t); lamps(g, ROOM_LAMPS[id] || [], t, .3);
+  line(g, party, 146, H - DECK_ROOM - 6, t); lamps(g, ROOM_LAMPS[id] || [], t, .3);
   if (id === 'inn') { const [x, y] = ROOM_LAMPS.inn.reduce((a, b) => (b[2] > a[2] ? b : a)); g.save(); g.globalCompositeOperation = 'screen'; glow(g, x, H - y, 46, '#ff8a3c', .22 + .08 * wave(t, 1, 300) + .06 * wave(t, 2, 170)); g.fillStyle = '#ffd070'; for (let i = 0; i < 7; i++) { const u = (t / (900 + 500 * noise(i, 5)) + noise(i, 6)) % 1; g.globalAlpha = (1 - u) * .9; g.fillRect(half(x - 7 + noise(i, 8) * 14 + Math.sin(u * 9 + i)), half(H - y + 4 - u * 20), .5, .5); } g.restore(); }
-  motes(g, t, 16, DECK);
+  motes(g, t, 16, DECK_ROOM);
 }

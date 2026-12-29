@@ -31,7 +31,7 @@ export function close(n = 1) {
   const t = top(); if (t) { t.node.inert = false; if (t.focus?.isConnected && isFocusable(t.focus)) t.focus.focus({ preventScroll: true }); else focusFirst(t.node); t.resume?.(); }
 }
 /** すべて閉じて、新しい画面に切り替える */
-export function scene(node, opts) { while (stack.length) stack.pop().node.remove(); return open(node, opts); }
+export function scene(node, opts) { while (stack.length) stack.pop().node.remove(); $('stage')?.style.removeProperty('--low'); return open(node, opts); }
 export const depth = () => stack.length;
 export const layer = top;
 /** 中身を描き直す。選択位置は data-k で引き継ぐ */
