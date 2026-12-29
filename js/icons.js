@@ -13,7 +13,7 @@ export function icon(id, z = 2, cls = '') {
 }
 /** 枠付きのアイコン。o: color（枠と背景の色）, z, count（右下の個数）, cls */
 export function slot(id, o = {}) {
-  const e = el(`slot ${o.cls || ''}`, o.color ? `--c:${o.color}` : ''); e.append(typeof id === 'string' ? icon(id, o.z || 2) : id);
+  const e = el(`slot z${String(o.z || 2)[0]} ${o.cls || ''}`, o.color ? `--c:${o.color}` : ''); e.append(typeof id === 'string' ? icon(id, o.z || 2) : id);
   if (o.count !== undefined) { const n = el('cnt', ''); n.textContent = o.count; e.append(n); }
   return e;
 }
@@ -21,7 +21,7 @@ export function slot(id, o = {}) {
 /* ---- 品物 ---- */
 export const gearIcon = (it) => it.base;
 export const gearTint = (it) => effectOf(it)?.tint || RARITY[it.rarity].color;
-export const gearSlot = (it, z = 2) => slot(gearIcon(it), { z, color: gearTint(it), cls: effectOf(it) ? 'rare uniq' : it.rarity >= 3 ? 'rare' : it.rarity ? '' : 'plain' });
+export const gearSlot = (it, z = 2) => slot(gearIcon(it), { z, color: gearTint(it), cls: effectOf(it) ? 't5 rare uniq' : it.rarity >= 3 ? `t${it.rarity} rare` : `t${it.rarity}` });
 /** 空の装備欄 */
 export const emptySlot = (kind, z = 2) => slot({ weapon: 'sword1', head: 'cap1', body: 'cloth1', hand: 'glove1', foot: 'shoes1', acc: 'charm4' }[kind], { z, cls: 'void' });
 export const weaponIcon = (c) => (c.equip.weapon ? gearIcon(c.equip.weapon) : `${JOBS[c.job].weapon}1`);

@@ -194,7 +194,7 @@ export const luckOf = (g) => total(party(g).map((c) => derive(c)), 'mf') + (scen
 /** 勝利時の報酬 */
 export function battleRewards(g, B, rng) {
   const P = party(g), live = P.filter((c) => c.hp > 0), all = P.map((c) => derive(c)), sum = (k) => total(all, k), jobs = jobsOf(g);
-  const { floor } = g.run, parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, bag: {}, gear: [], at: [], ups: [] }, luck = luckOf(g);
+  const { floor } = g.run, parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, bag: {}, gear: [], at: [], ups: [], was: P.map((c) => ({ lv: c.lv, exp: c.exp })) }, luck = luckOf(g);
   for (const [i, f] of B.foes.entries()) { // at は、装備を落とした敵の番号
     const e = f.e; out.exp += e.exp; out.gold += Math.round(e.gold * rng.range(.8, 1.2)); g.kills[f.id] = (g.kills[f.id] || 0) + 1;
     for (const [m, p] of e.mats) if (rng.chance(p * parts)) out.mats[m] = (out.mats[m] || 0) + 1;

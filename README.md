@@ -108,7 +108,8 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/fight.js`、`explore.js`、`town.js`、`panels.js`、`main.js` | 画面。画面の寸法は `main.js` の `fit` で決定します |
 | `js/menu.js`、`css/menu.css` | ＋ボタンのメニュー |
 | `js/tree.js`、`tree-art.js`、`demo.js` | スキルツリーの画面、樹の描画とスキルの配置、技の実演 |
-| `js/command.js` | 戦闘の選択画面と、勝利後の結果の表示 |
+| `js/command.js` | 戦闘の選択画面 |
+| `js/spoils.js` | 勝利後の画面（報酬、獲得品、メンバーの成長） |
 | `js/timeline.js` | 戦闘の行動順の表示 |
 | `js/arena.js`、`moves.js`、`skill-moves.js`、`grand-moves.js`、`motion.js`、`arts.js`、`arts-grand.js`、`effects.js` | 戦闘の描画（毎秒60枚を想定した時間基準の再生）、行動とスキルごとの動き（`grand-moves.js` は上級と秘奥義を中心とした追加分）、動きの部品、効果 |
 | `js/paint.js`、`glare.js` | 効果の絵を、画面の半画素ごとに濃淡を計算して描く道具（炎、煙、水、光など）。戦闘の舞台の仕上げ（効果の光のにじみと照り返し、領域ごとに漂う葉、雨、蛍など） |
@@ -119,11 +120,12 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/sounds.js` | 効果音の定義（音の部品の組み合わせ、大きさ、残響） |
 | `js/synth.js`、`sound.js`、`volume.js` | 効果音の合成（画面に依存しない計算）、再生、音量の設定 |
 | `js/music.js`、`tracks.js` | BGMの切り替えと繰り返し、場面と曲の対応、曲の一覧。`tracks.js` は `tools/music/pack.py` が出力します |
+| `css/kit.css` | 画面部品の外観。札（`.plate`）、切り替え（`.tab`）、ボタン（`.pad`）、アイコンの枠（`.slot`）、見出し（`.sec`）、残量の帯（`.bar`）、勝利後の画面。地の色は `--ground`、札の色は `--c` で指定します |
 | `css/tree.css` | スキルツリーの画面の表示 |
 | `css/style.css` | 選択中の項目の表示には、`:focus` ではなく `.sel` を使用します（ウィンドウが前面にない間は、`:focus` が適用されないため） |
 | `js/pad.js` | コントローラーの入力。ブラウザーごとのボタン番号の差を吸収し、キーボードと同じ操作に変換します |
 | `tools/music/` | BGMの楽譜と、書き出しの処理（Python）。記法、手順、音源の一覧は [README](tools/music/README.md) にあります。曲を変更した場合は、`render.py` と `pack.py` を順に実行します |
-| `tools/art/ornament.py`、`parchment.py` | 窓の枠（SVG）と、古地図の背景の生成元 |
+| `tools/art/relief.py`、`parchment.py` | 画面部品の金具（枠、札の縁、見出しの飾り、アイコンの枠。出力先は `assets/ui/`）と、古地図の背景の生成元 |
 | `tools/art/model/` | 人物、敵、品物の絵の生成元（Python、Blender）。寸法、手順、部品の説明は [README](tools/art/model/README.md) にあります。`js/hero-map.js` は、人物の姿勢と手の位置の対応表です |
 | `tools/art/field/` | 戦闘の背景の生成元（Python、Blender）。領域ごとに通常用と主用の2枚。手順は [README](tools/art/field/README.md) にあります |
 | `tools/art/` | アイコンなどの生成元（Python、NumPy、Pillow）。このフォルダーで各スクリプトを実行すると、`assets/` に出力します。品物や技を追加した場合は、`icons.py`（装備は `gear_icons.py`、`gear_more.py`）に同じ名前の関数を追加し、`icons.py` を実行します。武器を追加した場合は、戦闘中に手に持つ絵を `held.py` に追加し、`weapons.py` を実行します |
