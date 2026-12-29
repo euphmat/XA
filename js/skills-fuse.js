@@ -53,7 +53,7 @@ export const FUSE_SKILLS = Object.fromEntries([
   fuse('mage', 'mirrorstorm', '水鏡雷陣', ['waterfall', 'barrage'], 'magic', 'foes', 'volt', 34, [420, 480], '敵の足元に水の鏡を広げ、不規則な落雷を次々に落とします。最後に水面へ雷が走り、濡れている敵へ残らず伝わります。', [
     { t: 0, p: .5, to: 'foes', el: 'water', ail: ['wet', 1] }, ...at([430, 610, 680, 960, 1040, 1100], { p: .8, to: 'any' }), { t: 1560, p: 1.5, to: 'foes', ail: ['stun', .25], big: 2 },
   ]),
-  fuse('mage', 'solarbolt', '日輪雷霆', ['sun', 'thor'], 'magic', 'foe', 'light', 60, [480, 680], '太陽の炎と神の雷を交互に浴びせた後、太陽を一点まで縮めます。すべての音が消えた一瞬の後、白い光の筋が敵を貫き、遅れて衝撃の輪が広がります。', [
+  fuse('mage', 'solarbolt', '日輪天雷', ['sun', 'thor'], 'magic', 'foe', 'light', 60, [480, 680], '太陽の炎と神の雷を交互に浴びせた後、太陽を一点まで縮めます。すべての音が消えた一瞬の後、白い光の筋が敵を貫き、遅れて衝撃の輪が広がります。', [
     { t: 0, p: .6, to: 'foes', el: 'fire' }, { t: 190, p: .9, el: 'volt' }, { t: 370, p: .6, to: 'foes', el: 'fire' }, { t: 500, p: 1, el: 'volt' }, { t: 670, p: .75, to: 'foes', el: 'fire', big: 1 },
     { t: 1640, p: 5, pierce: .4, pry: 1, crit: 15, big: 3 }, { t: 1800, p: .9, to: 'rest', big: 1 },
   ]),

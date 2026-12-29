@@ -10,7 +10,8 @@ import { BP, PARTY_MAX, isFront } from './rules.js';
 import { usableSkills, costOf } from './chars.js';
 import { skillOf } from './powers.js';
 import { allyPlate, pips, seating } from './panels.js';
-import { boostText, gearNotes } from './skill-text.js';
+import { boostText, gearNotes, apexText } from './skill-text.js';
+import { mastered } from './rite.js';
 
 const TINT = { attack: '#c84c3c', skill: '#4c78d0', guard: '#3f9c94', item: '#d0963c', flee: '#6f8a78', again: '#a87c2c', swap: '#2f8f86' };
 const cost = (n) => h('span', { class: 'row', style: 'gap:5px;font-size:21px' }, icon('s_tp'), String(n));
@@ -96,11 +97,13 @@ export function commands({ B, box, place, onturn, onpoint, onboost, ontrade, tel
     /** 選択中の項目の説明を表示する。ブーストの段数が変わった際は、同じ説明を更新する */
     const look = (fn) => () => { seen = fn; fn(); }, see = (fn) => look(() => tell(fn()));
     const effect = (s) => boost > 0 && h('div', { class: 'boost-note', text: `ブースト${boost}：${boostText(s, boost)}` });
+    /** 真価の説明。最大まで習得したスキルに表示し、3段階のブーストを選択すると、内容を示す */
+    const peak = (id) => { if (!mastered(c, id)) return null; const x = apexText(id), on = boost >= BP.most; return h('div', { class: `peak-note${on ? ' on' : ''}`, text: on ? `真価「${x.name}」：${x.text}` : `ブースト${BP.most}で、真価「${x.name}」が発動します。` }); };
 
     const skills = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });
       const pick = (id, s) => { if (s.target === 'foe') target((t) => set({ type: 'skill', id, target: t }, 1)); else if (s.target === 'ally' || s.target === 'dead') ally(`${s.name}の対象`, icon(id, 1), (u) => fits(a, s, u), (t) => set({ type: 'skill', id, target: t }, 1)); else set({ type: 'skill', id }, 1); };
-      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }); return plate([s.name, s.gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(id, s), { kind: 'slim', sub: weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: lack(a, s, n), onsee: look(() => info.replaceChildren(...[s.elem && elem(s.elem), h('div', null, h('div', { text: s.desc }), effect(s), gearNotes(c, a.d, id).map((x) => h('div', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })))].filter(Boolean))) }); }), info, { cols: 3 });
+      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }); return plate([s.name, s.fuse && h('i', { class: 'gem duo', title: '合体技' }), s.gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(id, s), { kind: 'slim', sub: weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: lack(a, s, n), onsee: look(() => info.replaceChildren(...[s.elem && elem(s.elem), h('div', null, h('div', { text: s.desc }), effect(s), peak(id), gearNotes(c, a.d, id).map((x) => h('div', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })))].filter(Boolean))) }); }), info, { cols: 3 });
     };
     const items = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });

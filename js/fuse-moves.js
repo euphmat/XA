@@ -147,7 +147,7 @@ const MAGE = {
     if (await k.at(7, 70)) { u.pose = 'strike'; S.to(u, { wa: -120, lean: .18 }, 70, ease.in); } if (await k.at(7)) S.to(S, { dim: .15 }, 380);
     await k.done();
   },
-  /** 日輪雷霆: 脈打つ太陽から熱と雷を降らせた後、その光を一点まで縮め、音の消えた一瞬の後に、白い光が貫く */
+  /** 日輪天雷: 脈打つ太陽から熱と雷を降らせた後、その光を一点まで縮め、音の消えた一瞬の後に、白い光が貫く */
   async solarbolt(c) {
     const k = open(c), { S, u, main: t } = k, p = { r: 0, x: t.cx + 6, y: S.top + 30, a: 1 }, SUN = ['#fffef0', '#ffe890', '#ffa83c', '#d85820'];
     for (const n of [0, 2, 4]) k.on(n, (v, l) => { snd('flare', v, { rate: 1.05 - n * .08 }); S.to(p, { r: 19 + n * 3 }, 40).then(() => S.to(p, { r: 15 + n * 2 }, 120)); S.show(sunburst, [p.x, p.y], 420, { r: 50 + n * 14, n: 14, ramp: SUN }); for (const f of l) { S.show(beam, [p.x, p.y], 240, { x1: f.cx, y1: f.my, w: 3 + n * .6, ramp: SUN }); S.show(blast, [f.cx, f.my], 320, { r: 17 + n * 3, ramp: FIRE }); S.burst(f.cx, f.my, 7, { v: [50, 160], ramp: FIRE, size: [2, 4] }); } });
