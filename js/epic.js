@@ -7,6 +7,8 @@ export const epic = {};
 export const NEED = {
   titan: ['fist', 'rocks'], mountain: ['maul', 'rocks'], cataclysm: ['rocks'], atlas: ['golem', 'rocks'], sanctuary: ['shield'], yggward: ['ygg'],
   ragebolt: ['raijin'], thor: ['thunder', 'rocks'], iceage: ['mammoth', 'berg'], absolute: ['berg'], ragnarok: ['surtr', 'rocks'],
+  wildhunt: ['rider', 'hunter'], starshot: ['rocks'],
+  elementalking: ['spiritking', 'rocks'], gaia: ['peak', 'rocks'], leviathan: ['leviathan'], bahamut: ['bahamut', 'rocks'], valkyrie: ['valkyrie', 'rocks'],
 };
 const jobs = {};
 /** 技の一覧 ids に必要な絵を読み込む。失敗した絵は表示を省き、次の機会に読み込み直す */

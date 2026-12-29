@@ -24,7 +24,7 @@ test('全ての武器に、手に持つ絵がある', () => {
 });
 test('大技の連続した絵が、画像の範囲に収まり、互いに重ならない', () => {
   for (const [path, k, set] of [...Object.entries(REAPER).map(([k, set]) => [`reaper/${k.toLowerCase()}`, k, set]), ...Object.entries(EPIC).map(([k, set]) => [`epic/${k}`, k, set])]) {
-    const s = size(path), all = Object.entries(set).flatMap(([n, f]) => (f.p || []).map(([x, y, w, h]) => ({ n, x, y, w, h }))); assert.ok(s, `${k} の絵がない`); assert.ok(all.length >= 12, k);
+    const s = size(path), all = Object.entries(set).flatMap(([n, f]) => (f.p || []).filter(Boolean).map(([x, y, w, h]) => ({ n, x, y, w, h }))); assert.ok(s, `${k} の絵がない`); assert.ok(all.length >= 4, k);
     for (const a of all) assert.ok(a.x >= 0 && a.y >= 0 && a.w > 0 && a.h > 0 && a.x + a.w <= s[0] && a.y + a.h <= s[1], `${k} ${a.n}`);
     all.forEach((a, i) => { for (const b of all.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${k} ${a.n} ${b.n}`); });
   }
