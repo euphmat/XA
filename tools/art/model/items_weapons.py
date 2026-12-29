@@ -3,7 +3,7 @@ import math
 import numpy as np
 from kit3 import *
 from item import shape, item, blade, grip, Clay, Sub, SUBSTANCE
-from parts import *
+from gear_parts import *
 
 G, SV = ('gold', '#e8b84a'), ('steel', '#c8d4e4')
 SUBSTANCE.update(

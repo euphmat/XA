@@ -1,12 +1,12 @@
 // 町と施設
 import { app, store } from './app.js';
-import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, toast, deny, notice, ask, fade, choose } from './ui.js';
+import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, toast, deny, notice, ask, fade } from './ui.js';
 import { se, orElse } from './sound.js';
 import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, weaponIcon, ITEM_TINT } from './icons.js';
-import { npcFace, charFace, questSlot } from './faces.js';
-import { portrait, LOOKS } from './gfx.js';
+import { npcFace, charFace, foeFace, questSlot } from './faces.js';
+import { img, portrait, LOOKS } from './gfx.js';
 import { drawTown, drawRoom, spotOf } from './townscape.js';
-import { FACILITIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
+import { FACILITIES, AREAS, ENEMIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
 import { GOODS, BAG_MAX } from './goods.js';
 import * as S from './state.js';
 import { gearName, gearColor, gearPrice, sellPrice, plainGear } from './items.js';
@@ -61,11 +61,29 @@ async function depart() {
   if (P.some((c) => c.hp <= 0) && !(await ask('戦闘不能の仲間がいます。このまま出発しますか？', '出発する', '町に残る', null))) return;
   const go = (n) => { se('depart'); S.startRun(g, n); fade(() => app.go.explore(true)); };
   if (g.depth < 2) return go(1);
-  se('open'); const lv = Math.round(P.reduce((s, c) => s + c.lv, 0) / P.length), n = await choose(`どの階から探索しますか？　メンバーの平均はLv${lv}です。`, [...Array.from({ length: g.depth }, (_, i) => g.depth - i).map((k) => [FLOORS[k].name, k, { icon: 'm_stairs', c: FLOOR_TINT[k], se: null, sub: `推奨レベル ${FLOORS[k].advice}`, right: h('span', { class: 'sub', text: `踏破率 ${S.mapRate(g, k)}%` }) }]), ['町に残る', null, { icon: 'm_prev', c: '#6c84a8', se: 'back' }]]);
-  if (n) go(n);
+  se('open'); floorSheet(go);
 }
-/** 階ごとの基調色 */
-const FLOOR_TINT = { 1: '#4a9048', 2: '#3a8aa0', 3: '#b8602c', 4: '#4a5ab0', 5: '#c8a040' };
+/** 領域ごとの基調色と、背景の絵 */
+const AREA_TINT = { 1: '#4a9048', 2: '#3a8aa0', 3: '#b8602c', 4: '#4a5ab0', 5: '#c8a040' }, areaPic = (a) => img[`bg_battle_${a}`] || img.bg_battle;
+/** 出発する階を選択する。領域ごとに切り替え、右側に、選択中の階の情報を表示する */
+function floorSheet(go) {
+  let area = FLOORS[app.g.depth].area;
+  const { end } = sheet('出発する階の選択', (redraw) => {
+    const g = app.g, P = S.party(g), lv = Math.round(P.reduce((s, c) => s + c.lv, 0) / P.length), { name, from, to } = AREAS[area], info = h('div', { class: 'box scroll', style: 'padding:0' }), open = Object.keys(AREAS).filter((k) => AREAS[k].from <= g.depth).map(Number), list = Array.from({ length: to - from + 1 }, (_, i) => from + i), last = Math.min(to, g.depth);
+    const show = (n) => {
+      const f = FLOORS[n], c = h('canvas', { width: 640, height: 210, class: 'px', style: 'display:block;width:100%', 'aria-hidden': 'true' }), pic = areaPic(area), x = c.getContext('2d'), k = pic.width / 320; x.imageSmoothingEnabled = false; x.drawImage(pic, 0, 150 * k, 320 * k, 105 * k, 0, 0, 640, 210); const [low, high] = f.advice.split('〜').map(Number);
+      const foes = [...new Set([f.guard, ...f.foes.map((d) => d.enemy), f.boss].filter(Boolean))];
+      paint(info, [c, h('div', { style: 'padding:14px 18px;display:grid;gap:10px' }, h('div', null, h('div', { class: 'sub', text: `地下${n}階　${name}` }), h('h2', { text: f.sub })), h('p', { text: f.desc }),
+        h('div', { class: 'row sp' }, h('span', { text: `推奨レベル　${f.advice}` }), h('span', { class: lv < low ? 'bad' : lv > high ? 'sub' : 'good', text: `メンバーの平均 Lv${lv}` })), h('div', { class: 'row', style: 'gap:12px' }, h('span', { class: 'sub', text: '踏破率' }), h('div', { class: 'grow' }, bar(S.mapRate(g, n), 100, 'exp')), h('span', { class: 'gold', text: `${S.mapRate(g, n)}%` })),
+        sec('強敵と領域の主'), h('div', { class: 'list', style: 'gap:6px' }, foes.map((id) => h('div', { class: 'row', style: 'gap:12px' }, slot(foeFace(id), { color: ENEMIES[id].lord ? '#d8a03c' : '#c8503c' }), h('span', { class: 'grow', text: ENEMIES[id].name }), h('span', { class: g.kills[id] ? 'good' : 'sub', text: g.kills[id] ? `討伐 ${g.kills[id]}回` : '未討伐' })))))]);
+    };
+    show(last);
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 520px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(open.map((k) => [k, AREAS[k].name]), area, (k) => { area = k; redraw(); })),
+      h('div', { class: 'list scroll' }, list.map((n) => (n > g.depth
+        ? plate(`地下${n}階　？？？`, null, { icon: 'm_stairs', c: '#5c6460', skip: true, off: 'この階へ続く階段を、まだ発見していません。', sub: '未到達' })
+        : plate(`地下${n}階　${FLOORS[n].sub}`, () => { end(); go(n); }, { icon: 'm_stairs', c: AREA_TINT[area], se: null, k: `f${n}`, first: n === last, onsee: () => show(n), sub: `推奨レベル ${FLOORS[n].advice}`, right: h('span', { class: 'sub', text: `踏破率 ${S.mapRate(g, n)}%` }) })))), info);
+  }, { pic: 'm_stairs' });
+}
 
 /* ---- 施設 ---- */
 const WHO = { guild: 'ギルドマスター', shop: '店主', inn: '女将', tavern: '酒場の主人' };
@@ -172,7 +190,7 @@ function sellSheet(done) {
   sheet('装備の売却', (redraw) => {
     const g = app.g, info = h('div', { class: 'box scroll' }), list = [...g.gear].sort((a, b) => a.rarity - b.rarity || gearPrice(a) - gearPrice(b)), show = (it) => paint(info, it ? [gearCard(it), h('p', { class: 'gold', style: 'margin-top:8px', text: `売却額 ${sellPrice(it)}G` }), it.lock && h('p', { class: 'hot', text: '保護中のため、売却できません。' })] : h('p', { class: 'sub', text: '売却できる装備を所持していません。' }));
     const bulk = async (r, name) => { const l = g.gear.filter((x) => x.rarity <= r && !x.lock && !x.effect), sum = l.reduce((s, x) => s + sellPrice(x), 0); if (!l.length) return deny('対象の装備はありません。'); if (await ask(`レア度「${name}」以下で、固有効果のない装備${l.length}点を、合計${sum}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell')) { l.forEach((x) => S.sellGear(g, x.uid)); store(); redraw(); toast(`${sum}Gを受け取りました。`); } };
-    show(list[0]);
+    show(last);
     return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'row', style: 'grid-column:1/-1' }, btn('「並」をまとめて売却', () => bulk(0, '並'), { class: 'tab', k: 'b0' }), btn('「良」以下をまとめて売却', () => bulk(1, '良'), { class: 'tab', k: 'b1' }), h('span', { class: 'sub', text: `所持 ${g.gear.length}/${S.STASH_MAX}` })),
       h('div', { class: 'list scroll' }, list.map((it) => h('div', { class: 'row' }, h('div', { class: 'grow' }, plate([it.lock && icon('s_lock'), h('span', { style: `color:${gearColor(it)}`, text: gearName(it) })], async () => { if (it.rarity < 2) se('sell'); else if (!(await ask(`${gearName(it)}を${sellPrice(it)}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell'))) return; S.sellGear(g, it.uid); store(); redraw(); }, { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, style: 'width:100%', onsee: () => show(it), sub: gearRank(it), right: coins(sellPrice(it)), off: it.lock ? '保護中のため、売却できません。' : false })), btn(it.lock ? '解除' : '保護', () => { it.lock = !it.lock; store(); redraw(); }, { class: 'tab', k: `l${it.uid}`, se: 'lock' })))), info);
   }, { back: done, pic: 'm_sell' });
@@ -186,15 +204,17 @@ function deliverSheet(done) {
 }
 
 /* ---- 酒場 ---- */
-const prizes = (q) => h('div', { class: 'stuff', style: 'margin:8px 0' }, h('div', null, coins(q.gold, 'big')), Object.entries(q.items || {}).map(([k, n]) => h('div', null, itemSlot(k, { count: n }), ITEMS[k].name)), q.gear && h('div', null, slot('m_chest', { color: RARITY[q.gear].color }), `等級「${RARITY[q.gear].name}」以上の装備`));
+const prizes = (q) => h('div', { class: 'stuff', style: 'margin:8px 0' }, h('div', null, coins(q.gold, 'big')), Object.entries(q.items || {}).map(([k, n]) => h('div', null, itemSlot(k, { count: n }), ITEMS[k].name)), q.gear && h('div', null, slot('m_chest', { color: RARITY[q.gear].color }), `レア度「${RARITY[q.gear].name}」以上の装備`));
 const reward = (q) => [`${q.gold}G`, ...Object.entries(q.items || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(q.gear ? [`レア度「${RARITY[q.gear].name}」以上の装備`] : [])].join('、');
 function questSheet(done) {
+  const area = (id) => FLOORS[QUESTS[id].floor].area; let tab = ready() || Object.values(app.g.quests).some((q) => q.state === 'active') ? 'mine' : FLOORS[app.g.depth].area;
   sheet('依頼の掲示板', (redraw) => {
     const g = app.g, info = h('div', { class: 'box' }), st = (id) => { const q = g.quests[id]; return !q ? '未受注' : q.state === 'done' ? '達成済み' : S.questProgress(g, id) >= QUESTS[id].need ? '報告可' : `${S.questProgress(g, id)}/${QUESTS[id].need}${QUESTS[id].kind === 'map' ? '%' : ''}`; };
-    const rank = (id) => { const q = g.quests[id]; return q?.state === 'done' ? 100 : (q ? 0 : 50) - (QUESTS[id].floor || 1); }; // 受注中、未受注、達成済みの順。深い階の依頼を先に並べる
-    const show = (id) => { const q = QUESTS[id]; paint(info, [h('div', { class: 'row', style: 'gap:16px;margin-bottom:10px' }, questSlot(id), h('div', null, h('h2', { text: q.name }), h('p', { class: 'sub', text: `依頼主：${q.from}` }))), h('p', { text: q.text }), h('p', { class: 'gold', style: 'margin-top:12px', text: '報酬' }), prizes(q), h('p', { class: 'sub', style: 'margin-top:8px', text: `状況：${st(id)}` }), g.quests[id]?.state === 'active' && bar(S.questProgress(g, id), q.need, 'exp')]); };
-    const act = (id) => { const q = g.quests[id]; if (!q) { S.acceptQuest(g, id); se('accept'); toast(`「${QUESTS[id].name}」を受注しました。`); } else if (q.state === 'active') { const r = S.reportQuest(g, id, app.rng); if (!r) return deny('まだ条件を満たしていません。'); se('reward'); notice([h('p', { text: `報酬として、${reward(QUESTS[id])}を受け取りました。` }), r.gear && gearCard(r.gear)], { title: '依頼の達成' }); } store(); redraw(); show(id); };
-    const ids = S.openQuests(g).sort((a, b) => rank(a) - rank(b)); show(ids[0]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 480px;grid-column:1/-1' }, h('div', { class: 'list scroll', style: 'gap:5px' }, ids.map((id) => plate(QUESTS[id].name, () => act(id), { kind: 'slim', icon: questSlot(id), c: st(id) === '報告可' ? '#d8a03c' : g.quests[id] ? '#5a8a5c' : '#8a6a44', badge: st(id) === '報告可', sub: `依頼主：${QUESTS[id].from}`, k: id, onsee: () => show(id), right: h('span', { class: st(id) === '報告可' ? 'hot' : st(id) === '達成済み' ? 'good' : 'sub', text: st(id) }), off: g.quests[id]?.state === 'done' ? '達成済みの依頼です。' : false })), h('p', { class: 'sub', style: 'margin-top:6px', text: '選択すると受注し、達成後にもう一度選択すると報告します。' })), info);
+    const rank = (id) => ({ 報告可: 0, 未受注: 200, 達成済み: 300 }[st(id)] ?? 100) - QUESTS[id].floor; // 報告可、受注中、未受注、達成済みの順。深い階の依頼を先に並べる
+    const show = (id) => { const q = QUESTS[id]; paint(info, [h('div', { class: 'row', style: 'gap:16px;margin-bottom:10px' }, questSlot(id), h('div', null, h('h2', { text: q.name }), h('p', { class: 'sub', text: `依頼主：${q.from}　地下${q.floor}階　${FLOORS[q.floor].title}` }))), h('p', { text: q.text }), h('p', { class: 'gold', style: 'margin-top:12px', text: '報酬' }), prizes(q), h('p', { class: 'sub', style: 'margin-top:8px', text: `状況：${st(id)}` }), g.quests[id]?.state === 'active' && bar(S.questProgress(g, id), q.need, 'exp')]); };
+    const act = (id) => { const q = g.quests[id]; if (!q) { S.acceptQuest(g, id); se('accept'); toast(`「${QUESTS[id].name}」を受注しました。`); } else if (q.state === 'active') { const r = S.reportQuest(g, id, app.rng); if (!r) return deny('まだ条件を満たしていません。'); se('reward'); notice([h('p', { text: `報酬として、${reward(QUESTS[id])}を受け取りました。` }), r.gear && gearCard(r.gear)], { title: '依頼の達成' }); } store(); redraw(); if (st(id) !== '達成済み' || tab !== 'mine') show(id); };
+    const all = S.openQuests(g), groups = [['mine', `受注中 ${all.filter((k) => g.quests[k]?.state === 'active').length}件`], ...Object.keys(AREAS).filter((k) => all.some((id) => area(id) === +k)).map((k) => [+k, AREAS[k].name])], ids = all.filter((id) => (tab === 'mine' ? g.quests[id]?.state === 'active' : area(id) === tab)).sort((a, b) => rank(a) - rank(b));
+    if (ids[0]) show(ids[0]); else info.append(h('p', { class: 'sub', text: '受注中の依頼はありません。領域を選択すると、掲示されている依頼を確認できます。' }));
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 480px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(groups, tab, (k) => { tab = k; redraw(); })), h('div', { class: 'list scroll', style: 'gap:5px' }, ids.map((id) => plate(QUESTS[id].name, () => act(id), { kind: 'slim', icon: questSlot(id), c: st(id) === '報告可' ? '#d8a03c' : g.quests[id] ? '#5a8a5c' : '#8a6a44', badge: st(id) === '報告可', sub: `地下${QUESTS[id].floor}階　依頼主：${QUESTS[id].from}`, k: id, onsee: () => show(id), right: h('span', { class: st(id) === '報告可' ? 'hot' : st(id) === '達成済み' ? 'good' : 'sub', text: st(id) }), off: g.quests[id]?.state === 'done' ? '達成済みの依頼です。' : false })), h('p', { class: 'sub', style: 'margin-top:6px', text: '選択すると受注し、達成後にもう一度選択すると報告します。' })), info);
   }, { back: done, pic: 'm_quest' });
 }

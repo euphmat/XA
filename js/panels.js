@@ -88,7 +88,7 @@ export function sheet(title, build, { back, pic, hint = '', rows = 'minmax(0,1fr
   const body = h('div', { class: 'cols body', style: `grid-template-rows:${rows}` }), head = h('div', { class: 'head' }), foot = h('div', { class: 'foot-bar' }), box = h('div', { class: 'page' }, head, body, foot);
   const end = () => { close(); back?.(); };
   const redraw = () => { paint(head, [h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'row', style: 'gap:24px' }, coins(app.g.gold, 'big'), btn('戻る', end, { class: 'tab', k: 'back', se: 'back', skip: true }))]); paint(body, build(redraw)); foot.replaceChildren(h('span', { text: hint }), tips(body.querySelector('[role=tablist], [data-cycle]') && ['Q E', 'L R', '切り替え'], ['Enter', 'A', '決定'], ['Esc', 'B', '戻る'])); };
-  const layer = open(box, { back: end }); redraw(); (layer.querySelector('.cols button:not([disabled], .tab)') || layer.querySelector('.cols button'))?.focus({ preventScroll: true });
+  const layer = open(box, { back: end }); redraw(); (layer.querySelector('.cols button[data-first]') || layer.querySelector('.cols button:not([disabled], .tab)') || layer.querySelector('.cols button'))?.focus({ preventScroll: true });
   return { redraw, end };
 }
 export function statTable(c) {

@@ -3,7 +3,7 @@ import math
 import numpy as np
 from kit3 import *
 from item import shape, item, Clay, Sub, SUBSTANCE
-from parts import *
+from gear_parts import *
 from items_armor import GOLD, SILVER, LEAF, GREEN, RED, DARK, GILT, NONE, dk, lt, horns
 
 def cord(s, w, top, low, col='#8a4c34', r=.55, mat='cloth'): s.tube([(-w * .55, .6, top), (-w, .6, top - 2.6), (-w * .5, .2, low + 1.4), (0, 0, low), (w * .5, .2, low + 1.4), (w, .6, top - 2.6), (w * .55, .6, top)], r, col, mat, 8, 6)

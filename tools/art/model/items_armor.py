@@ -3,7 +3,7 @@ import math
 import numpy as np
 from kit3 import *
 from item import shape, item, Clay, Sub, SUBSTANCE
-from parts import *
+from gear_parts import *
 import items_weapons
 GOLD, SILVER, LEAF, GREEN, RED, DARK = '#e8b84a', '#c8d4e4', '#7cd068', '#4fae5c', '#e0483c', '#241a2c'
 GILT, BLUE = Sub(('gold', '#e8b84a'), ('gold', '#fff0b0')), Sub(('gem', '#7cb8f0'), ('gem', '#e8f8ff'))

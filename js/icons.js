@@ -3,10 +3,16 @@ import { MAP } from './icon-map.js';
 import { RARITY, JOBS, ELEMENT, ELEMENTS, ITEMS } from './data.js';
 import { effectOf } from './arcana.js';
 
+/** 専用の絵が完成するまで、似た品の絵で代用する素材 */
+export const STAND_IN = Object.fromEntries(Object.entries({
+  frogskin: 'snakeskin emberskin nightfur', fang: 'scythe twinfang jadefang stinger sandjaw crescentfang', antler: 'tusk whitehorn hydrahorn', resin: 'spiritnut toadoil', dust: 'queensting', mossfur: 'mossback nightmane', heartwood: 'kingbark', lotus: 'reed songpetal',
+  shell: 'crabshell lotusshell towershell legplate amberplate', plume: 'heronquill sunfeather flameplume seraphwing', wing: 'voltfin cloudfin copperwing crimsonwing', jelly: 'mistdrop queenveil', redclaw: 'digclaw reapersickle', moonheart: 'mirrorhoof rootcore whitecore eclipsecrown',
+  prism: 'moonglass ambercrystal ore', rune: 'gargstone riddlestone oldplate', silk: 'goldsilk shadowcloth', nectar: 'goldfruit', goldmane: 'goldhalo',
+}).flatMap(([k, l]) => l.split(' ').map((id) => [id, k])));
 const el = (cls, css) => { const e = document.createElement('span'); e.className = cls; e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); return e; };
 /** z は拡大の段階（1〜4、または切り捨ての '2s'）。1単位（2ドット）の実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
 export function icon(id, z = 2, cls = '') {
-  const [x, y] = MAP[id] || MAP.m_quest;
+  const [x, y] = MAP[id] || MAP[STAND_IN[id]] || MAP.m_quest;
   return el(`ic ${cls}`, `--x:${x};--y:${y};--n:${id.startsWith('s_') ? 12 : 24};--z:var(--p${z});--i:var(--i${z})`);
 }
 /** 枠付きのアイコン。o: color（枠と背景の色）, z, count（右下の個数）, cls */

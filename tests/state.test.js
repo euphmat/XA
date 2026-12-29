@@ -53,7 +53,15 @@ test('戦闘は必ず終了し、体力は範囲内に収まる', () => {
 test('地下1階だけだった版の保存データを引き継げる', () => {
   const g = start(), old = JSON.parse(JSON.stringify(g)); delete old.floors; delete old.depth; old.floor = { seen: { '9,17': 1 }, walked: { '9,17': 1, '9,16': 1 }, shortcut: 1, special: 1 }; old.flags = { stairs: 1, special: 1 }; old.kills = { stag: 1 }; old.quests = { map: { state: 'active', base: 0 } };
   store['xa-save-1'] = JSON.stringify(old); const h = S.load(); assert.deepEqual(h.floors[1], { seen: { '9,17': 1 }, walked: { '9,17': 1, '9,16': 1 }, open: { '18,7': 1 }, lit: {}, beaten: { '3,17': 1 }, taken: { '2,17': 1 } });
-  assert.equal(h.depth, 2); assert.equal(h.floor, undefined); assert.equal(h.flags.special, undefined); assert.deepEqual(h.roster, old.roster); assert.ok(S.questProgress(h, 'map') > 0); assert.ok(S.openQuests(h).includes('croc') && !S.openQuests(h).includes('bear')); assert.deepEqual(S.migrate(structuredClone(h)), h); S.startRun(h, 2); assert.equal(h.run.floor, 2);
+  assert.equal(h.depth, 2); assert.equal(h.floor, undefined); assert.equal(h.flags.special, undefined); assert.deepEqual(h.roster, old.roster); assert.ok(S.questProgress(h, 'map') > 0); assert.ok(S.openQuests(h).includes('hornet') && !S.openQuests(h).includes('ape')); assert.deepEqual(S.migrate(structuredClone(h)), h); S.startRun(h, 2); assert.equal(h.run.floor, 2);
+});
+
+test('5階までだった版の保存データを、25階の版へ引き継げる', () => {
+  const g = start(), rec = (k) => ({ seen: { [`${k},1`]: 1 }, walked: { [`${k},1`]: 1 }, open: { [`${k},2`]: 1 }, lit: {}, beaten: { [`${k},3`]: 1 }, taken: {} }); S.startRun(g); S.endRun(g); const old = JSON.parse(JSON.stringify(g)); delete old.mapV;
+  Object.assign(old, { depth: 5, floors: { 1: rec(1), 2: rec(2), 3: rec(3), 4: rec(4), 5: rec(5) }, flags: { ...old.flags, stairs1: 1, stairs2: 1, stairs3: 1, stairs4: 1 }, kills: { croc: 2, dragon: 1 }, mats: { lotus: 3 }, quests: { map2: { state: 'active', base: 0 }, dragon: { state: 'done' } } });
+  const h = S.migrate(structuredClone(old)); assert.equal(h.depth, 5); assert.deepEqual(Object.keys(h.floors), ['1', '6', '11', '16', '25']); assert.deepEqual([h.floors[1], h.floors[6], h.floors[11], h.floors[16], h.floors[25]], [1, 2, 3, 4, 5].map((n) => old.floors[n])); assert.deepEqual([1, 2, 3, 4, 5, 6, 11, 16].map((n) => +!!h.flags[`stairs${n}`]), [1, 0, 0, 0, 0, 1, 1, 1]);
+  for (const k of ['kills', 'mats', 'gold', 'roster', 'quests']) assert.deepEqual(h[k], old[k], k); assert.equal(h.flags.news25, 1); assert.ok(S.openQuests(h).includes('map2')); assert.deepEqual(S.migrate(structuredClone(h)), h); for (let n = 1; n <= 5; n++) { S.startRun(h, n); assert.equal(h.run.floor, n); S.endRun(h); }
+  const inside = structuredClone(old), run = (n) => { S.startRun(inside, 1); inside.run = { ...inside.run, floor: n, loot: { gold: 50, bag: {}, mats: {}, gear: [] } }; delete inside.mapV; return S.migrate(structuredClone(inside)); }; assert.equal(run(1).run.floor, 1); const out = run(4); assert.equal(out.run, null); assert.equal(out.flags.news25, 2);
 });
 
 test('探索の途中で保存したデータも、そのまま再開できる', () => {

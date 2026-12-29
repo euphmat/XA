@@ -1,82 +1,57 @@
-# 品物の共通部品。板、曲がる刃、葉、羽根、印など。座標は、x が画面の右、y が奥、z が上
+# 敵の絵で共通に使用する部品（毛、苔、目、牙、蔦、炎など）。いずれも、太く少なく配置して、手描きに近い見え方にする
 import math
 import numpy as np
 from kit3 import *
-from clay import curve
 
-def flat(s, c, pts, col, mat='metal', th=.5, bevel=.0, edge=1.25, back=True):
-    """中心 c の周りの輪郭 pts（x, z の並び。中心から全体が見渡せる形）を持つ、正面向きの板。bevel は縁の幅の割合"""
-    c = V3(*c); P = np.array([(x, 0, z) for x, z in pts], float); m = len(P); T = np.array(rgb(col)); E = np.clip(T * edge, 0, 1); I = P * (1 - bevel); V, C, F = [], [], []
-    def tri(p, k): i = len(V); V.extend(p); C.extend([k] * 3); F.append((i, i + 1, i + 2))
-    f, b, o = V3(0, -th, 0), V3(0, th, 0), V3(0, 0, 0)
-    for k in range(m):
-        q = (k + 1) % m; tri([c + f, c + I[k] + f, c + I[q] + f], T)
-        if bevel: tri([c + I[k] + f, c + P[k] + f * .4, c + P[q] + f * .4], E); tri([c + I[k] + f, c + P[q] + f * .4, c + I[q] + f], E)
-        if back: tri([c + b, c + P[q] + b, c + P[k] + b], T * .7); g = f * (.4 if bevel else 1); tri([c + P[k] + g, c + P[k] + b, c + P[q] + b], T * .75); tri([c + P[k] + g, c + P[q] + b, c + P[q] + g], T * .75)
-    s.add(np.array(V), np.array(F), np.array(C), mat, smooth=False)
-
-def edge_blade(s, pts, W, th, m, sub=5, both=True, y=0, part=.36, mat=None, cols=None):
-    """曲がる刃。pts は中心線 (x, z)、W は各点の幅の半分。both=False は片刃（刃は進む向きの左側）。cols は (刃, 明るい面, 暗い面, 背) の色"""
-    Q, R_ = curve([(x, 0, z) for x, z in pts], W, sub); D = unit(np.gradient(Q, axis=0)); N = np.stack([-D[:, 2], 0 * D[:, 0], D[:, 0]], 1); mc, ec = np.array(rgb(m.main[1])), np.array(rgb(m.edge[1])); T = [np.array(rgb(c)) for c in cols] if cols else [ec, mc * 1.05, mc * .82, ec * .8 if both else mc * .62]; V, C, F = [], [], []; f = V3(0, -1, 0); o = V3(0, y, 0)
-    K = [(1, 0), (1 - part, .75), (.05 if both else -.35, 1), (-(1 - part) if both else -.8, .75), (-1, 0)]
-    for k in range(len(Q) - 1):
-        for sd in (1, -1): # 表と裏
-            for j in range(4):
-                a, b = K[j], K[j + 1]; P = [Q[k] + N[k] * R_[k] * a[0] + f * th * a[1] * sd, Q[k] + N[k] * R_[k] * b[0] + f * th * b[1] * sd, Q[k + 1] + N[k + 1] * R_[k + 1] * b[0] + f * th * b[1] * sd, Q[k + 1] + N[k + 1] * R_[k + 1] * a[0] + f * th * a[1] * sd]; i = len(V); V += [p + o for p in P]; C += [T[j]] * 4; F.append((i, i + 1, i + 2, i + 3))
-    s.add(np.array(V), np.array(F), np.clip(np.array(C), 0, 1), mat or m.main[0], smooth=False)
-
-def crescent(s, c, R, w, m, a0=-60, a1=240, n=9, th=.9, y=0, **o):
-    """三日月。a0 から a1（度）まで、中央が太い弧。色は edge_blade と同じ"""
-    A = np.radians(np.linspace(a0, a1, n)); W = w * np.sin(np.linspace(.04, math.pi - .04, n)) ** .8; edge_blade(s, [(c[0] + R * math.cos(a), c[1] + R * math.sin(a)) for a in A], W, th, m, y=y, **o)
-
-def leaf(s, c, d, L, w, col, y=-1., mat='leaf', fold=.3):
-    """葉。c は根元 (x, z)、d は向き（度、0 が右、90 が上）"""
-    a = math.radians(d); s.cards(np.array([(c[0], y, c[1])], float), np.array([(0, -1., .2)]), np.array([(math.cos(a), 0, math.sin(a))]), L, w, col, mat, fold=fold, tip=1.2)
-def maple(s, c, r, col, y=-1.4, d=90, vein=None):
-    """紅葉。r は大きさ、d は中央の葉先の向き"""
-    P = []
-    for k, (a, l) in enumerate(((-128, .62), (-62, .95), (0, 1.12), (62, .95), (128, .62))):
-        for q, z in ((a - 24, .36), (a - 9, l * .72), (a, l), (a + 9, l * .72)): b = math.radians(d - q); P.append((math.cos(b) * r * z, math.sin(b) * r * z))
-    b = math.radians(d + 180); P.append((math.cos(b) * r * .3, math.sin(b) * r * .3)); flat(s, (c[0], y, c[1]), P, col, 'leaf', .3); s.tube([(c[0], y - .4, c[1]), (c[0] + math.cos(b) * r * .9, y, c[1] + math.sin(b) * r * .9)], [.3, .22], vein or mix(col, '#40100c', .35), 'wood', 6, 2)
-def star(s, c, r, col, y=-1.6, n=4, k=.32, mat='glow', d=90, th=.3):
-    """光、星の印。n は先端の数、k は谷の深さ"""
-    flat(s, (c[0], y, c[1]), [(math.cos(math.radians(d + i * 180 / n)) * r * (1 if i % 2 == 0 else k), math.sin(math.radians(d + i * 180 / n)) * r * (1 if i % 2 == 0 else k)) for i in range(n * 2)][::-1], col, mat, th)
-def disc(s, c, r, col, y=-1., mat='metal', n=20, rim=None, th=.4):
-    s.lathe([(0, th), (r * .92, th), (r, 0), (r, -th), (0, -th)], col, mat, (c[0], y, c[1]), (0, -1, 0), n)
-    if rim: s.lathe([(r * .86, th), (r * .93, th * 2), (r, th), (r, 0)], rim, 'gold', (c[0], y, c[1]), (0, -1, 0), n)
-def ringx(s, c, R, r, col, mat='metal', y=0, a0=0, a1=360, sub=1, n=28, taper=False):
-    """正面を向いた輪、または弧"""
-    A = np.radians(np.linspace(a0, a1, n)); s.tube([(c[0] + R * math.cos(a), y, c[1] + R * math.sin(a)) for a in A], list(np.sin(np.linspace(.12, math.pi - .12, n)) ** .7 * r) if taper else r, col, mat, 10, sub)
-def wing(s, c, d, L, col, n=4, side=1, y=0, w=1.2, step=24, mat='leaf'):
-    """羽根を扇形に並べた翼。d は最も長い羽根の向き（度）、side は広がる側"""
-    for i in range(n): leaf(s, c, d - side * i * step, L * (1 - i * .16), w * (1 - i * .08), mix(col, '#7a88a8', .12 * i), y - .25 * i, mat, .18)
-def flame(s, c, r, y=-1.4, cols=('#e8482c', '#ff9a30', '#fff0a0')):
-    """炎。3枚を重ねる"""
-    for k, (z, col) in enumerate(zip((1, .68, .36), cols)):
-        P = [(0, -.9), (.62, -.62), (.78, -.1), (.5, .45), (.42, .15), (.12, 1.35), (-.3, .5), (-.48, .62), (-.78, 0), (-.62, -.6)]; flat(s, (c[0], y - k * .45, c[1] - r * .22 * k), [(x * r * z, q * r * z) for x, q in P][::-1], col, 'glow', .3)
-def drop(s, c, r, col, y=-1.4, mat='gem'): s.lathe([(0, -r), (r * .72, -r * .7), (r, 0), (r * .66, r * .8), (r * .2, r * 1.6), (0, r * 2)], col, mat, (c[0], y, c[1]), n=16); s.ball((c[0] - r * .3, y - r * .85, c[1] + r * .2), r * .22, '#ffffff', 'glow', 8, (1, .5, 1.6))
-def rune(s, c, r, col, kind=0, y=-1.2):
-    """刻まれた文字"""
-    K = (((0, -1), (0, 1)), ((0, .9), (.7, .2)), ((0, .2), (-.7, -.5))), (((-.6, -1), (-.6, 1)), ((-.6, 1), (.6, 0)), ((.6, 0), (-.6, -.5))), (((0, -1), (0, 1)), ((-.7, .6), (.7, -.2)), ((.7, .6), (-.7, -.2)))
-    for a, b in K[kind % 3]: s.tube([(c[0] + a[0] * r, y, c[1] + a[1] * r), (c[0] + b[0] * r, y, c[1] + b[1] * r)], r * .2, col, 'glow', 6, 2)
-def horn(s, pts, r, col, tip='#fff4dc', y=0, n=10): s.tube([(p[0], y if len(p) < 3 else p[2], p[1]) for p in pts], list(np.linspace(r, r * .12, len(pts))), [col, col, tip], 'horn', n, 4)
-def chain(s, pts, r, col, mat='gold', n=None):
-    Q, _ = curve([(x, 0, z) for x, z in pts], 1, 8); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); n = n or int(L[-1] / (r * 1.7))
-    for i in range(n + 1): t = L[-1] * i / n; p = [np.interp(t, L, Q[:, a]) for a in range(3)]; s.ball(p, r, col, mat, 10)
-def shell(s, prof, ry=.62, col=None, mat='cloth', c=(0, 0, 0), n=28, y=0):
-    """断面が楕円の回転体。衣服や胴に使用する。prof は (横の半径, 高さ, 色) の並び、ry は奥行きの割合"""
-    A = np.linspace(0, 2 * math.pi, n + 1); V = np.array([(p[0] * math.cos(a) + c[0], p[0] * ry * math.sin(a) + c[1], p[1] + c[2]) for p in prof for a in A]); C = np.array([rgb(p[2] if len(p) > 2 else col) for p in prof for _ in A]); w = n + 1; F = np.array([(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(len(prof) - 1) for i in range(n)])
-    if prof[0][1] > prof[-1][1]: F = F[:, ::-1]
-    s.add(V, F, C, mat)
-def girdle(s, z, rx, ry, r, col, mat='gold', a0=180, a1=360, c=(0, 0), droop=0):
-    """体の正面に沿った帯。a0 から a1 まで。droop は中央の下がり"""
-    A = np.radians(np.linspace(a0, a1, 15)); s.tube([(c[0] + rx * math.cos(a), c[1] + ry * math.sin(a), z + droop * math.sin(a)) for a in A], r, col, mat, 8, 1)
-def fur(s, z, rx, ry, r, cols, n=9, c=(0, 0)):
-    """毛や雲のような、丸い縁取り"""
-    for i, a in enumerate(np.radians(np.linspace(176, 364, n))): s.ball((c[0] + rx * math.cos(a), c[1] + ry * math.sin(a), z + (.25 if i % 2 else -.15)), r, cols[i % len(cols)], 'cloth', 10)
-def scales(s, z0, rows, w, r, cols, step=1.9, y=-3.6, mat='shell', half=None):
-    """重なる大きな鱗。z0 は最上段の高さ、w は間隔、half は各段の横幅の半分"""
-    for k in range(rows):
-        h = half[k] if half else 4; n = int(h * 2 / w) + 1; xs = [((i - (n - 1) / 2) + (.5 if k % 2 else 0)) * w for i in range(n + (k % 2 == 1))]; xs = [x if k % 2 == 0 else x - w for x in xs]
-        for x in xs:
-            if abs(x) <= h: flat(s, (x, y + abs(x) * .12 + k * .12, z0 - k * step), [(-r, r * .7), (-r, -.1 * r), (-r * .6, -r * .85), (0, -r * 1.15), (r * .6, -r * .85), (r, -.1 * r), (r, r * .7)], cols[(k + round(x / w * 2)) % len(cols)], mat, .35, .16, 1.3, back=False)
+def shade(v, lo, hi, cols, wave=.12, f=.35, seed=0):
+    """高さ v に応じて、下から上へ cols の色を段階的に塗り分ける。境目は波打たせる"""
+    t = np.clip((v[:, 2] - lo) / (hi - lo) + (noise3(v * f, seed) - .5) * wave * 2, 0, .999); return np.array([rgb(c) for c in cols])[(t * len(cols)).astype(int)]
+def fur(s, k, n, where, flow=(-1, 0, -.5), L=4., w=1.3, col=None, lift=.22, bend=.3, mul=1.08, jit=.18):
+    """毛の束。where(位置, 向き) は選ばれやすさ"""
+    P, N, C = k.pick(n, where, s.R); f = flow(P, N) if callable(flow) else flow; s.tufts(P, N, f, L, w, np.clip(C * mul, 0, 1) if col is None else col, lift=lift, bend=bend, jit=jit)
+def moss(s, k, n, where, cols=('#2f5a2c', '#4f8a34', '#86b848', '#c0dc6c'), L=2., w=1., up=.7, mat='leaf'):
+    """表面に茂る苔や葉。cols は暗い色から明るい色の順で、上を向く面ほど明るくなる"""
+    P, N, C = k.pick(n, where, s.R)
+    if not len(P): return
+    q = np.clip((N[:, 2] * .5 + .5) * .8 + s.R.uniform(-.12, .28, len(P)), 0, .999); g = np.array([rgb(c) for c in cols])[(q * len(cols)).astype(int)]; s.cards(P, N, N + s.R.randn(len(P), 3) * up, L, w, g, mat)
+def eye(s, p, r, col='#ffd84a', pupil='#20101c', look=(1, 0, 0), side=-1, size=.42, flat=(1.1, .8, .8)):
+    """目。side は体のどちら側か（手前は -1）"""
+    s.ball(p, r, col, 'eye', 10, flat); d = unit(V3(look[0], look[1] + side * .9, look[2])) * r * .82; s.ball(np.asarray(p, float) + d, r * size, pupil, 'dark', 8)
+def spikes(s, P, D, L, w, col, mat='bone', bend=0., down=(0, 0, -1)):
+    """牙、爪、棘。P は根元、D は向き"""
+    P = np.asarray(P, float); D = np.broadcast_to(np.asarray(D, float), P.shape); D = unit(D); n = len(P); L = np.broadcast_to(L, n)
+    for p, d, l in zip(P, D, L): s.tube([p, p + d * l * .5 + np.asarray(down, float) * bend * l * .3, p + d * l + np.asarray(down, float) * bend * l], [w, w * .72, .05], col, mat, 6, 2)
+def vine(s, pts, r, col='#4f7a34', leaf='#86b848', n=6, L=2.2, w=.9, seed=5):
+    """葉の付いた蔦"""
+    R = np.random.RandomState(seed); Q = s.tube(pts, r, col, 'leaf', 6, 5); i = R.randint(1, len(Q), n); d = R.randn(n, 3); d[:, 1] = -abs(d[:, 1]) - .4; s.cards(Q[i], d + (0, 0, .6), unit(d), L, w, leaf); return Q
+def scr(s, x, z, d=0.):
+    """画面から見た向き。x は右、z は上、d は手前への長さを、体の座標へ直す"""
+    a = -math.radians(s.turn); return V3(x * math.cos(a) + d * math.sin(a), x * math.sin(a) - d * math.cos(a), z)
+def flame(s, c, h, r, cols=('#2a6cff', '#6fc0ff', '#e8fbff'), t=0., lean=0.):
+    """炎。cols は外側から内側の色。t は揺らぎの周期（0〜1）"""
+    c = np.asarray(c, float)
+    for j, q in enumerate(cols):
+        z = 1 - j * .27; e = r * j * .5
+        def pt(u, a=0, x=0): return c + scr(s, math.sin(2 * math.pi * (t + u * .55 + a)) * r * .42 * u + lean * u * u * h + x, h * z * u + r * .16 * j, e)
+        s.tube([pt(0), pt(.22), pt(.5), pt(.78), pt(1)], [r * z * .74, r * z, r * z * .74, r * z * .34, .05], q, 'fire', 10, 4)
+        for d in (-1, 1): s.tube([pt(.1, 0, d * r * z * .55), pt(.36, .2, d * r * z * .95), pt(.62, .3, d * r * z * .8)], [r * z * .5, r * z * .36, .05], q, 'fire', 8, 3)
+def blossom(s, c, r, up, col, core='#ffd84a', n=5, mat='leaf'):
+    """花"""
+    up = unit(V3(*up)); a = unit(np.cross(up, (.3, .1, 1.))); b = np.cross(up, a); A = np.linspace(0, 2 * math.pi, n, endpoint=False); D = np.outer(np.cos(A), a) + np.outer(np.sin(A), b); s.cards(np.tile(np.asarray(c, float), (n, 1)), np.tile(up, (n, 1)), D + up * .35, r, r * .52, col, mat); s.ball(np.asarray(c, float) + up * r * .16, r * .30, core, 'eye', 8)
+def panel(s, poly, to3, col, mat='skin', res=.4, sub=5, N=None):
+    """輪郭 poly（平面の座標、滑らかにつなぐ）を持つ薄い膜。翅、翼、布、葉に使用する。to3(u, v) は立体の位置、col(u, v) は色を返す"""
+    from clay import curve
+    P = np.array(poly, float); Q = curve(np.concatenate([P, P[:1]]), 1., sub)[0]; lo, hi = Q.min(0), Q.max(0); U, V = np.meshgrid(np.arange(lo[0], hi[0] + res, res), np.arange(lo[1], hi[1] + res, res), indexing='ij'); cu, cv = U[:-1, :-1] + res / 2, V[:-1, :-1] + res / 2; ins = np.zeros(cu.shape, bool); A, B = Q, np.roll(Q, -1, 0)
+    for (x0, y0), (x1, y1) in zip(A, B):
+        if y0 != y1: ins ^= ((y0 > cv) != (y1 > cv)) & (cu < (x1 - x0) * (cv - y0) / (y1 - y0) + x0)
+    g = to3(U, V); C = col(cu, cv); a, b = np.nonzero(ins); X = np.concatenate([g[a, b], g[a + 1, b], g[a + 1, b + 1], g[a, b + 1]]); n = len(a); i = np.arange(n); s.add(X, np.stack([i, i + n, i + 2 * n, i + 3 * n], 1), np.tile(C[a, b], (4, 1)), mat, **({} if N is None else dict(N=np.tile(np.asarray(N, float), (4 * n, 1))))); return Q
+def plane(o, u, v, curl=None):
+    """panel に渡す平面。o は原点、u と v は向き。curl(u, v) は面の外への反り"""
+    o, u, v = np.asarray(o, float), np.asarray(u, float), np.asarray(v, float); w = unit(np.cross(u, v)); return lambda a, b: o + a[..., None] * u + b[..., None] * v + (0 if curl is None else curl(a, b)[..., None] * w)
+def paintby(base, *layers):
+    """panel の色。layers は (条件(u, v), 色) の並びで、後のものほど上に塗る"""
+    def f(u, v):
+        c = np.tile(np.array(rgb(base), float), u.shape + (1,))
+        for cond, q in layers: c[cond(u, v)] = rgb(q)
+        return c
+    return f

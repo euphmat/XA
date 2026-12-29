@@ -3,7 +3,7 @@ import math
 import numpy as np
 from kit3 import *
 from item import shape, item, Clay, Sub, SUBSTANCE
-from parts import *
+from gear_parts import *
 from items_armor import GOLD, SILVER, LEAF, GREEN, RED, DARK, GILT, NONE, dk, lt
 
 # ---- 手袋。手の甲を正面に向け、指を上にした左手 ----

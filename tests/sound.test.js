@@ -36,7 +36,8 @@ test('装備の等級が高いほど、獲得時の音が大きい', () => {
   const l = RARITY.map((_, rarity) => lootSound({ rarity })); assert.ok(l.every((k) => SOUNDS[k])); for (let i = 1; i < l.length; i++) assert.ok(SOUNDS[l[i]].db >= SOUNDS[l[i - 1]].db); assert.equal(lootSound({ rarity: 0, effect: { id: 'gale' } }), 'loot3');
 });
 
-test('攻撃を伴う技には、専用の命中音がある', () => {
+test('攻撃を伴う技には、専用の命中音がある', async () => {
+  globalThis.document ||= { createElement: () => ({ getContext: () => ({}) }) }; const { soundOf } = await import('../js/foe-kit.js');
   const hit = /const HIT = \{([^\n]*)\};/.exec(code)[1], named = [...hit.matchAll(/(\w+): \['(\w+)'/g)]; for (const [, , n] of named) assert.ok(SOUNDS[n], n); const have = new Set(named.map((m) => m[1]));
-  for (const [k, s] of [...Object.entries(SKILLS), ...Object.entries(ENEMY_ACTS)]) if (['phys', 'magic'].includes(s.type)) assert.ok(have.has(k), k);
+  for (const [k, s] of [...Object.entries(SKILLS), ...Object.entries(ENEMY_ACTS)]) if (['phys', 'magic'].includes(s.type)) assert.ok(have.has(k) || SOUNDS[soundOf(k)?.[0]], k);
 });

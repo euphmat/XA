@@ -4,7 +4,7 @@ import { lowOf } from './gfx.js';
 import { snd, rnd, reach, go, jump, lift, toss } from './motion.js';
 
 /** 口や胸など、技の起点の位置。敵の絵の左上からの座標。enemies.js の mouth、または head */
-const HEART = [71, 93], HORN = { lion: [56, 22], dragon: [96, 40] };
+const HEART = [94, 114], HORN = { lion: [66, 40], dragon: [95, 38] };
 const from = (u, p = u.src.e.mouth || u.src.e.head || [u.size / 2, u.size / 2]) => [u.cx - u.size / 2 + p[0], u.fy - u.alt - u.size + p[1] + lowOf(u.src.id)];
 const each = async (c, gap, fn) => { for (let i = 0; i < c.count; i++) { fn(c.target(i), i); await c.S.wait(gap); } };
 const shut = (c) => { for (let i = 0; i < c.count; i++) c.hit(i); };

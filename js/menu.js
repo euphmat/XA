@@ -5,7 +5,7 @@ import { se } from './sound.js';
 import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, skillTint, ITEM_TINT } from './icons.js';
 import { charFace } from './faces.js';
 import { portrait } from './gfx.js';
-import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, PATHS, FLOORS, QUESTS, ENEMIES } from './data.js';
+import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, PATHS, FLOORS, AREAS, QUESTS, ENEMIES } from './data.js';
 import { derive, expToNext, skillLevel, costOf, usableSkills, healPower, spentOn, titleOf, MAX_LEVEL } from './chars.js';
 import { skillOf } from './powers.js';
 import { gearName, gearColor, markText, rankOf, canEquip } from './items.js';
@@ -138,7 +138,7 @@ export function openMenu({ list, field = false, home, onclose }) {
     const swap = btn([h('span', { class: 'grow', text: 'コントローラーのAとBの入れ替え' }), h('b', { class: 'gold', text: swapped() ? 'あり' : 'なし' })], () => { toggleSwap(); draw(); }, { class: 'gauge', k: 'swap', se: 'tab', onsee: tell('AとBの働きが逆になる場合に、切り替えてください。') });
     return [
       sec('冒険の記録'), h('div', { class: 'facts' }, cell('m_title', '経過日数', `${g.day}日目`), cell('m_gold', '所持金', `${g.gold}G`), cell('m_stairs', '到達した階', `地下${g.depth}階`), cell('m_reg', '登録した冒険者', `${g.roster.length}/${S.ROSTER_MAX}人`), cell('m_quest', '達成した依頼', `${done}/${all}件`), cell('m_equip', '所持している装備', `${g.gear.length}/${S.STASH_MAX}点`), cell('s_cut', '倒した魔物', `${kills}体`), cell('s_ko', '討伐した強敵', `${big.filter((k) => g.kills[k]).length}/${big.length}種`)),
-      sec('地図の踏破率'), h('div', { class: 'list', style: 'gap:12px;padding:4px 10px' }, Object.keys(FLOORS).map((n) => { const known = n <= g.depth, v = known ? S.mapRate(g, +n) : 0; return h('div', { class: 'row', style: `font-size:19px;${known ? '' : 'opacity:.45'}` }, h('span', { style: 'width:270px', text: known ? FLOORS[n].name : `地下${n}階　未到達` }), h('div', { class: 'grow' }, bar(v, 100, 'exp')), h('span', { class: 'gold', style: 'width:70px;text-align:right', text: `${v}%` })); })),
+      sec('地図の踏破率'), h('div', { class: 'list', style: 'gap:12px;padding:4px 10px' }, Object.values(AREAS).filter((a) => a.from <= g.depth).map((a) => h('div', { class: 'row', style: 'font-size:18px;gap:14px' }, h('span', { style: 'width:150px', text: a.name }), h('div', { class: 'grow', style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:12px' }, Array.from({ length: 5 }, (_, i) => a.from + i).map((n) => { const v = n <= g.depth ? S.mapRate(g, n) : 0; return h('div', { style: n <= g.depth ? '' : 'opacity:.4' }, h('div', { class: 'row sp', style: 'font-size:15px;line-height:1.4' }, `地下${n}階`, h('span', { class: 'gold', text: n <= g.depth ? `${v}%` : '－' })), bar(v, 100, 'exp')); }))))),
       sec('設定'), h('div', { class: 'list vol', style: 'gap:10px;justify-content:start' }, vol.node, swap),
       h('p', { class: 'sub', style: 'padding:0 10px' }, S.canSave() ? '進行状況は、行動のたびに自動で保存されます。ブラウザーを閉じても、続きから再開できます。' : 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。'),
     ];
