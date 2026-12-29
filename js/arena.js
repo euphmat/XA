@@ -57,7 +57,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   const learned = (f) => weaksOf(f.e).filter((el) => known(f, el));
   const figure = (i, f, [x, y]) => { const size = f.e.size || 48, { w, h: tall } = foeBox[f.id] || { w: size * .8, h: size * .8 }; return new Unit('f', i, f, x - w / 2, y, w, f.max, size, tall); };
   const S = {
-    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows, quiet, // quiet は、揺れと閃光を抑える設定
+    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, cam: { z: 1, x: 160, y: 110 }, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows, quiet, // quiet は、揺れと閃光を抑える設定
     A: B.allies.map(({ slot, bp }, i) => Object.assign(new Unit('a', i, P[i], ...SEAT[slot], 16, derive(P[i]).hp), { slot, bp, hp: P[i].hp, tp: P[i].tp, ail: { ...P[i].ail } })),
     F: B.foes.map((f, i) => Object.assign(figure(i, f, spots[i]), { hp: f.hp, float: !!f.e.float, shield: f.shield, guardMax: f.guardMax, broken: f.broken > 0, hud: known ? newHud(weaksOf(f.e), learned(f)) : newHud() })),
   };
@@ -107,6 +107,8 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   S.burst = (x, y, n, { a = 0, fan = 360, v = [30, 90], ms = [220, 460], size = [1, 2.5], r = 0, ...o } = {}) => { for (let i = 0; i < n; i++) { const q = (a + rnd(-fan / 2, fan / 2)) * Math.PI / 180, s = pick(v), d = pick(r); S.grain({ x: x + Math.cos(q) * d, y: y + Math.sin(q) * d, vx: Math.cos(q) * s, vy: Math.sin(q) * s, ms: pick(ms), size: pick(size), ...o }); } };
   S.dust = (x, y, n = 8, o) => S.burst(x, y, n, { a: -90, fan: 170, v: [8, 38], ms: [260, 520], size: [1.5, 3.5], ramp: RAMP.dust, kind: 'puff', drag: 3, under: true, ...o });
   S.shake = (n) => { if (quiet) return; S.shakes = Math.max(S.shakes, n); if (n > 2.5) S.punch = Math.max(S.punch, Math.min(.045, n * .007)); }; // 強い衝撃では、画面をわずかに拡大する
+  /** 画面を (x, y) へ寄せる。z は倍率で、1に戻すと全体の表示になる。行動の終わりには、自動的に元へ戻る */
+  S.near = (x, y, z = 1.18, ms = 180, e = ease.out) => { if (quiet) return S.wait(0); if (S.cam.z < 1.005) Object.assign(S.cam, { x, y }); return S.to(S.cam, { x, y, z }, ms, e); };
   /** 命中の瞬間に、動きを一瞬止める */
   S.stop = (ms) => { S.hold = Math.max(S.hold, ms); };
   S.light = (color, a, ms) => { S.flashes.push({ color, a: quiet ? a * .3 : a, ms, t: S.R }); };
@@ -192,7 +194,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     S.grains = S.grains.filter((p) => S.T - p.t < p.ms); S.fx = S.fx.filter((e) => S.T - e.t < e.ms); S.nums = S.nums.filter((n) => S.R - n.t < n.ms); S.flashes = S.flashes.filter((f) => S.R - f.t < f.ms); S.shakes *= Math.exp(-dt / 75); S.punch *= Math.exp(-dt / 110);
 
     const a = S.shakes > .2 ? S.shakes : 0, sx = quarter(Math.sin(now / 13) * a), sy = quarter(Math.cos(now / 17) * a * .8);
-    g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; if (S.punch > .002) { const z = 1 + S.punch, X = W * .42, Y = rows * .62; g.translate(X, Y); g.scale(z, z); g.translate(-X, -Y); } g.translate(sx, sy - S.top); g.drawImage(back, -MARGIN, -CROWN - MARGIN, W + MARGIN * 2, CROWN + 180 + MARGIN * 2);
+    g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; if (S.punch > .002) { const z = 1 + S.punch, X = W * .42, Y = rows * .62; g.translate(X, Y); g.scale(z, z); g.translate(-X, -Y); } if (S.cam.z > 1.001) { const { x, y, z } = S.cam, X = Math.max(0, Math.min(W, x)), Y = Math.max(0, Math.min(rows, y - S.top)); g.translate(X, Y); g.scale(z, z); g.translate(-X, -Y); } g.translate(sx, sy - S.top); g.drawImage(back, -MARGIN, -CROWN - MARGIN, W + MARGIN * 2, CROWN + 180 + MARGIN * 2);
     if (S.dim > .01) { g.globalAlpha = S.dim; g.fillStyle = '#040a12'; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); g.globalAlpha = 1; }
     const effect = (e) => { const s = S.T - e.t; if (s < 0) return; const [x, y] = e.at instanceof Unit ? [e.at.cx + (e.o.ox || 0), (e.o.foot ? e.at.fy : e.at.my) + (e.o.oy || 0)] : e.at; e.draw(g, x, y, s / e.ms, e.o, s); };
     if (area && !quiet) drift(g, area, now, S.top, foot, false); for (const t of S.traps) drawTrap(g, t, now, S.T - t.t); for (const u of units) shadow(u); const on = S.fx.length || S.grains.length;

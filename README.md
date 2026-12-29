@@ -179,6 +179,8 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/skills-fuse.js` | 合体技の定義。命中の時刻、威力、属性、対象を並べた譜面（`score`）で指定し、計算と動きの両方が同じ譜面を使用します |
 | `js/apex.js` | 真価の定義。スキルごとに1行で、項目の意味は同じファイルの説明を参照してください |
 | `js/rite.js` | 合体技と真価の計算 |
+| `js/combo-plain.js`、`combo-arms.js` | 通常攻撃の型。1撃のときは3つの型を順に使い、ブーストで回数が増えると、始め、つなぎ、止めを組み合わせた連続技になります |
+| `js/combo-kit.js`、`arts-edge.js` | 連続技の部品（間合いの移動、溜め、打ち上げ、止めの一瞬の絵）と、太刀筋、突き、衝撃の絵 |
 | `js/score.js`、`fuse-kit.js`、`fuse-moves.js`、`fuse-hunt-moves.js`、`fuse-edge-moves.js` | 合体技の動き。`score.js` が、譜面の時刻に、数値、音、揺れ、敵の反応を同期させます |
 | `js/apex-moves.js` | 真価の動き。23の型に、技の属性の色と命中の刻みを組み合わせます |
 | `js/skills-rear.js`、`rear-acts.js`、`rear-moves.js` | 後衛スキルの定義、発動のきっかけと効果の処理、発動時の動き |
