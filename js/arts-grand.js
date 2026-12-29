@@ -10,7 +10,7 @@ const poly = (g, pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(
 /** アイコンと同じ絵を、小道具として表示する。turn は回転、z は大きさ */
 export function prop(g, x, y, t, { id, turn = 0, z = 1, lit }) {
   const [u, v] = MAP[id], k = z * ease.back(clamp(t * 5)) * (t > .88 ? (1 - t) / .12 : 1); if (k <= .02) return; if (lit) glow(g, x, y, 26 * z, lit, .75);
-  g.save(); g.translate(quarter(x), quarter(y)); g.rotate(typeof turn === 'function' ? turn(t) : turn); g.scale(k, k); g.drawImage(img.icons, u, v, 24, 24, -12, -12, 24, 24); g.restore();
+  g.save(); g.translate(quarter(x), quarter(y)); g.rotate(typeof turn === 'function' ? turn(t) : turn); g.scale(k, k); g.drawImage(img.icons, u * 2, v * 2, 48, 48, -12, -12, 24, 24); g.restore();
 }
 /** 巨大な剣。(x, y) は鍔の位置、a は切っ先の向き（度。90 は真下） */
 export function greatsword(g, x, y, t, { len = 80, w = 9, ramp = RAMP.fire, a = 90, grip = true }, s) {
@@ -34,13 +34,16 @@ export function shards(g, x, y, t, { r = 60, n = 16, ramp = ['#ffffff', '#c8b0ff
 export function cascade(g, x, y, t, { w = 30, top = -10, ramp = RAMP.water }, s) {
   const fall = ease.in(clamp(t * 4.5)), dry = ease.in(clamp(t * 3.4 - 2.4)), y0 = mix(top, y, dry), y1 = mix(top, y, fall); if (y1 - y0 < 2) return; glow(g, x, (y0 + y1) / 2, w * 1.7, ramp[2], .35);
   for (let j = y0; j < y1; j += 1) { const q = w * (1 + .05 * Math.sin(j * .16 - s / 60)); g.fillStyle = ramp[3]; g.fillRect(quarter(x - q - 1), quarter(j), quarter(q * 2 + 2), 1); g.fillStyle = ramp[2]; g.fillRect(quarter(x - q), quarter(j), quarter(q * 2), 1); }
-  for (let i = 0; i < w * 1.3; i++) { const X = x + (noise(i, 1) * 2 - 1) * w, v = (s * (.42 + noise(i, 2) * .3) + noise(i, 3) * 300) % Math.max(20, y1 - y0 + 30), L = 9 + noise(i, 4) * 22, Y = y0 + v - 20; const a = Math.max(y0, Y), b = Math.min(y1, Y + L); if (b > a) { g.fillStyle = ramp[i % 3 ? 1 : 0]; g.fillRect(quarter(X), quarter(a), i % 4 ? .75 : 1.5, quarter(b - a)); } }
+  for (let i = 0; i < w * 2.6; i++) { const X = x + (noise(i, 1) * 2 - 1) * w, v = (s * (.42 + noise(i, 2) * .3) + noise(i, 3) * 300) % Math.max(20, y1 - y0 + 30), L = 9 + noise(i, 4) * 22, Y = y0 + v - 20; const a = Math.max(y0, Y), b = Math.min(y1, Y + L); if (b > a) { g.fillStyle = ramp[i % 4 === 0 ? 3 : i % 3 ? 1 : 0]; g.fillRect(quarter(X), quarter(a), i % 4 === 1 ? 1.75 : 1, quarter(b - a)); } }
   if (fall >= 1 && t < .92) for (let i = 0; i < 16; i++) { const p = i / 15 * 2 - 1, r = 4 + 3 * Math.abs(Math.sin(s / 55 + i * 1.7)); disc(g, x + p * w * 1.25, y - Math.abs(Math.sin(s / 70 + i * 2)) * 4 + (1 - p * p) * 2, r * (1 - dry), ramp[i % 3 === 0 ? 1 : 0]); }
 }
-/** 左へ押し寄せる波。x は波頭の位置、(y) は足元 */
+/** 左へ押し寄せる波。先端が巻き込みながら崩れる。x は波頭の位置、y は足元 */
 export function surge(g, x, y, t, { h = 34, w = 62, ramp = RAMP.water }, s) {
-  const k = shown(t, 6, .75); for (let i = 0; i < w; i += 1) { const p = i / w, H = h * k * (p < .16 ? Math.sin(p / .16 * 1.57) : Math.cos((p - .16) / .84 * 1.57) ** .8) * (1 + .06 * Math.sin(i * .5 - s / 40)), X = quarter(x + i); if (H < .5) continue; g.fillStyle = ramp[3]; g.fillRect(X, quarter(y - H - 1), 1, quarter(H + 2)); g.fillStyle = ramp[2]; g.fillRect(X, quarter(y - H), 1, quarter(H * .8)); g.fillStyle = ramp[1]; g.fillRect(X, quarter(y - H), 1, quarter(H * (.2 + .12 * Math.sin(i * .8 + s / 50)))); if (p < .3) { g.fillStyle = ramp[0]; g.fillRect(X, quarter(y - H - 1), 1, 3); } }
-  for (let i = 0; i < 12; i++) disc(g, x + 3 + noise(i, 1) * w * .35, y - h * k * (.75 + noise(i, 2) * .35) + Math.sin(s / 45 + i) * 2, (1 + noise(i, 3) * 2.6) * k, ramp[i % 2]);
+  const k = shown(t, 6, .75), H = h * k * (1 + .05 * Math.sin(s / 70)); if (H < 2) return; glow(g, x + w * .3, y - H * .4, w * .7, ramp[2], .3 * k);
+  const face = (p) => x + Math.sin(Math.PI * Math.min(1, p * 1.05)) * 9 - p ** 4 * 12, tail = (p) => x + 5 + w * (1 - p) ** 1.7; // 手前へえぐれた面と、後ろへ続く斜面
+  for (let j = 0; j < H; j += .5) { const p = j / H, L = face(p), R = Math.max(L + 1, tail(p)), Y = quarter(y - j), W = R - L, fill = (a, b, c) => { if (b > a) { g.fillStyle = c; g.fillRect(quarter(L + W * a), Y, quarter(W * (b - a)) || .25, .5); } }; g.fillStyle = ramp[3]; g.fillRect(quarter(L - 1), Y, quarter(W + 2), .5); fill(.16 * (1 - p), 1, ramp[2]); for (let n = 0; n < 5; n++) { const a = (n / 5 + noise(n, 3) * .1 + p * .16 + Math.sin(j * .3 + s / 60 + n) * .012) % 1, v = .05 + .03 * Math.sin(s / 50 + n * 2 + j * .2); fill(a, a + v, n % 2 ? ramp[1] : ramp[3]); } fill(0, .045, ramp[1]); }
+  for (let i = 0; i < 22; i++) { const q = i / 21, X = q < .4 ? face(1) + q * 16 : x + 6 + (q - .4) * w * 1.35, p = q < .4 ? 1 : 1 - ((X - x - 5) / w) ** .59, r = (q < .4 ? 3.6 : 2.4 * (1 - q) + 1) * k * (.7 + .5 * noise(i, Math.floor(s / 60))); disc(g, X, y - H * clamp(p) + Math.sin(s / 45 + i) * 1.2, r, ramp[i % 3 === 0 ? 1 : 0]); }
+  for (let i = 0; i < 9; i++) { const q = (s / 260 + noise(i, 5)) % 1; dot(g, face(1) - 2 - q * 14 * noise(i, 6), y - H + q * q * H * .9 - 3, 2.25 * (1 - q * .5), ramp[i % 2]); } // 波頭から落ちるしぶき
 }
 /** 頭上に生まれる巨大な氷柱。(x, y) は先端 */
 export function icefang(g, x, y, t, { h = 54, w = 12, ramp = RAMP.ice }, s) {
@@ -76,16 +79,26 @@ export function clock(g, x, y, t, { r = 30, spin = 0, ramp = RAMP.gold }, s) {
     for (const [q, l, w] of [[spin * 12, .74, 1.25], [spin, .5, 2]]) { const a = q * TAU - Math.PI / 2; line(g, x, y, x + Math.cos(a) * R * l, y + Math.sin(a) * R * l, w + 1, ramp[3]); line(g, x, y, x + Math.cos(a) * R * l, y + Math.sin(a) * R * l, w, ramp[0]); } disc(g, x, y, 2.5, ramp[1]);
   });
 }
-/** 大地の巨人の影。(x, y) は足元の中央 */
+/* 大地の巨人。体の部分ごとに、岩の割れ目と面の明暗を計算して描く（x は -0.5〜0.5、y は足元からの高さ） */
+const BODY = [[[-.24, .02], [.24, .02], [.3, .2], [.2, .36], [-.2, .36], [-.3, .2]], [[-.27, .3], [.27, .3], [.36, .52], [.28, .7], [-.28, .7], [-.36, .52]], ...[-1, 1].flatMap((d) => [[[d * .24, .72], [d * .46, .7], [d * .52, .54], [d * .38, .44], [d * .26, .52]], [[d * .36, .47], [d * .52, .5], [d * .56, .24], [d * .5, .1], [d * .36, .13], [d * .33, .3]], [[d * .32, .15], [d * .56, .15], [d * .57, .02], [d * .46, -.03], [d * .33, .01]]]), [[-.13, .66], [.13, .66], [.16, .8], [.1, .92], [-.08, .93], [-.16, .8]]];
+const inside = (l, x, y) => { let r = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const [a, b] = l[i], [c, d] = l[j]; if (b > y !== d > y && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; }, stones = {};
+function stoneArt(h) {
+  if (stones[h]) return stones[h]; const N = Math.round(h * 2), c = document.createElement('canvas'), g = c.getContext('2d'), R = [...RAMP.earth].map((v) => v), hex = (v) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)); c.width = Math.round(N * 1.2); c.height = N + 8; const im = g.createImageData(c.width, c.height), put = (X, Y, v) => { const k = (Y * c.width + X) * 4, q = hex(v); im.data[k] = q[0]; im.data[k + 1] = q[1]; im.data[k + 2] = q[2]; im.data[k + 3] = 255; };
+  BODY.forEach((l, n) => {
+    const xs = l.map((v) => v[0]), ys = l.map((v) => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), seeds = Array.from({ length: 5 + Math.round((x1 - x0) * (y1 - y0) * 90) }, (_, i) => [x0 + (x1 - x0) * noise(i, n + 11), y0 + (y1 - y0) * noise(i, n + 31), noise(i, n + 51)]);
+    for (let Y = 0; Y < c.height; Y++) for (let X = 0; X < c.width; X++) {
+      const x = (X + .5) / N - .6, y = 1 - (Y + .5) / N; if (x < x0 - .02 || x > x1 + .02 || y < y0 - .02 || y > y1 + .02) continue; const w = (noise(Math.floor(x * 46), Math.floor(y * 46) + n) - .5) * .012; if (!inside(l, x + w, y + w)) continue; if (!inside(l, x + w - .012, y + w) || !inside(l, x + w + .012, y + w) || !inside(l, x + w, y + w - .012) || !inside(l, x + w, y + w + .012)) { put(X, Y, R[4]); continue; }
+      let a = 9, b = 9, k = 0; seeds.forEach(([u, v], i) => { const d = Math.hypot(u - x, (v - y) * 1.15); if (d < a) { b = a; a = d; k = i; } else if (d < b) b = d; }); if (b - a < .008) { put(X, Y, R[4]); continue; } const s = seeds[k], lit = .5 + (s[2] - .5) * .5 + (s[0] - x) * 5 + (y - s[1]) * 5 + (.5 - (x + .5)) * .35 + (y - .5) * .3 + ((X >> 1) + (Y >> 1)) % 2 * .06; put(X, Y, R[lit > .98 ? 0 : lit > .68 ? 1 : lit > .36 ? 2 : 3]);
+      if (n !== 1 && y > y1 - .035 - .03 * noise(Math.floor(X / 5), n)) put(X, Y, ['#2f6a3c', '#58a850', '#98d468'][Math.floor(noise(X >> 1, Y >> 1) * 2.99)]);
+    }
+  }); g.putImageData(im, 0, 0); return (stones[h] = c);
+}
+/** 大地の巨人。(x, y) は足元の中央。地面からせり上がる */
 export function colossus(g, x, y, t, { h = 96, ramp = RAMP.earth }, s) {
-  const k = ease.out3(clamp(t * 2.6)), f = t > .78 ? (1 - t) / .22 : 1, H = h * k, sink = (1 - k) * h * .5, P = (l) => l.map(([a, b]) => [x + a * h * .5, y + sink - b * H]); if (H < 4) return; glow(g, x, y - H * .6, h * .8, ramp[2], .35 * f);
-  const part = (pts, c = 3) => { const q = P(pts); poly(g, q, ramp[4]); const m = [q.reduce((n, v) => n + v[0], 0) / q.length, q.reduce((n, v) => n + v[1], 0) / q.length], inner = (z, dx, dy) => q.map(([a, b]) => [m[0] + (a - m[0]) * z + dx, m[1] + (b - m[1]) * z + dy]); poly(g, inner(.9, 0, 0), ramp[c]); poly(g, inner(.62, -h * .025, -h * .02), ramp[c - 1]); };
-  faded(g, .86 * f, () => {
-    part([[-.42, 0], [.42, 0], [.5, .34], [.34, .56], [-.34, .56], [-.5, .34]]); part([[-.2, .56], [.2, .56], [.25, .74], [.13, .9], [-.13, .9], [-.25, .74]]);
-    for (const d of [-1, 1]) { part([[d * .38, .6], [d * .78, .62], [d * .86, .42], [d * .6, .34], [d * .4, .42]]); part([[d * .6, .4], [d * .92, .42], [d * .98, .16], [d * .84, .02], [d * .62, .08]]); }
-    for (let i = 0; i < 14; i++) { const [X, Y] = P([[(noise(i, 1) - .5) * .9, .06 + noise(i, 2) * .46]])[0]; line(g, X, Y, X + (noise(i, 3) - .5) * 9, Y + 5, 1.25, i % 2 ? '#ffc850' : '#fff3b0'); }
-  });
-  for (const d of [-.1, .1]) { const [X, Y] = P([[d, .75]])[0]; glow(g, X, Y, 9, '#ffc850', f); dot(g, X, Y, 3, '#fff8d0'); } for (let i = 0; i < 9; i++) { const [X, Y] = P([[(noise(i, 5) - .5) * .8, .5 + noise(i, 6) * .12]])[0]; dot(g, X, Y, 3 + noise(i, 7) * 2, ['#2f7a44', '#58a850', '#98d468'][i % 3]); }
+  const k = ease.out3(clamp(t * 2.6)), f = t > .8 ? (1 - t) / .2 : 1, c = stoneArt(h), W = c.width / 2, H = c.height / 2, v = Math.max(1, Math.round(c.height * k)), P = (a, b) => [x + a * h, y + (1 - k) * h - b * h]; glow(g, x, y - h * .55, h * .85, ramp[2], .45 * f);
+  faded(g, .96 * f, () => g.drawImage(c, 0, 0, c.width, v, quarter(x - W / 2), quarter(y - H * k), W, v / 2)); const pulse = .7 + .3 * Math.sin(s / 90); if (k < .6) return;
+  for (const d of [-.055, .055]) { const [X, Y] = P(d, .81); faded(g, f, () => { disc(g, X, Y, 4.5, '#38241c'); }); glow(g, X, Y, 11, '#ffc850', f * pulse); faded(g, f, () => { dot(g, X, Y, 4, '#ffc850'); dot(g, X, Y, 2.5, '#ffffff'); }); }
+  for (let i = 0; i < 7; i++) { let [X, Y] = P(noise(i, 1) * .5 - .25, .3 + noise(i, 2) * .38); glow(g, X, Y, 7, '#ffb040', .6 * f * pulse); for (let j = 0; j < 4; j++) { const a = X + (noise(i, j + 3) - .5) * 9, b = Y + 3; line(g, X, Y, a, b, 1.25, j % 2 ? '#ffc850' : '#fff3b0'); X = a; Y = b; } }
 }
 /** 天から降りる羽根。揺れながら落ちる */
 export function plume(g, x, y, t, { fall = 60, sway = 12, ramp = RAMP.light, seed = 1 }) { const X = x + Math.sin(t * 6 + seed) * sway, Y = y + fall * t, a = Math.cos(t * 6 + seed) * .7 + .6, C = Math.cos(a), D = Math.sin(a); faded(g, Math.min(1, t * 6, (1 - t) * 4), () => { for (let i = -5; i <= 5; i++) { const w = (1 - (i / 6) ** 2) * 2.4; dot(g, X + C * i, Y + D * i, w + .75, ramp[2]); dot(g, X + C * i, Y + D * i, w, ramp[i < 0 ? 1 : 0]); } line(g, X - C * 7, Y - D * 7, X + C * 5, Y + D * 5, .5, ramp[3]); }); }

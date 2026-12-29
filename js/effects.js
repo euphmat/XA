@@ -29,8 +29,8 @@ export function line(g, x0, y0, x1, y1, w, k) { const n = Math.max(1, Math.ceil(
 const glows = {};
 export function glow(g, x, y, r, color, alpha = 1) {
   if (alpha <= 0 || r <= 0) return;
-  let c = glows[color];
-  if (!c) { c = glows[color] = document.createElement('canvas'); c.width = c.height = 48; const q = c.getContext('2d'); q.globalAlpha = .2; for (let i = 5; i > 0; i--) disc(q, 24, 24, i * 4.6, color); }
+  const big = r > 48, k = big ? color + '+' : color, n = big ? 192 : 48, m = big ? 9 : 5; let c = glows[k]; // 大きな光は、粗く見えないように細かく描く
+  if (!c) { c = glows[k] = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d'); q.globalAlpha = 1 / m; for (let i = m; i > 0; i--) disc(q, n / 2, n / 2, i * (n / 2 - 1) / m, color); }
   const o = g.globalCompositeOperation, a = g.globalAlpha; g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * clamp(alpha); g.drawImage(c, quarter(x - r), quarter(y - r), r * 2, r * 2); g.globalCompositeOperation = o; g.globalAlpha = a;
 }
 
@@ -158,6 +158,7 @@ for (const k in TINTS) { PICS[`up_${k}`] = [UP, { k: K, w: '#ffffff', a: TINTS[k
 Object.assign(PICS, {
   up_regen: [['..kkk..', '..kak..', 'kkkakkk', 'kawwaak', 'kkkakkk', '..kak..', '..kkk..'], { k: K, w: '#ffffff', a: '#8fe06a' }], up_charge: [['...k...', '..kak..', 'kkkakkk', 'kaawaak', '.kaaak.', 'kaakaak', 'kkk.kkk'], { k: K, w: '#ffffff', a: '#ffc850' }],
   up_enchant: [['...k...', '..kak..', '.kaak.k', 'kawaakk', 'kawwaak', '.kwwak.', '..kkk..'], { k: K, w: '#fff0a0', a: '#ff7a3c' }], up_counter: [['..kkk..', '.kaaakk', 'kakkkak', 'kak.kkk', 'kakkk..', '.kaaak.', '..kkk..'], { k: K, a: '#ffb648' }],
+  up_surge: [['..k.k..', '.kakak.', 'kakwkak', '.kwwwk.', 'kakwkak', '.kakak.', '..k.k..'], { k: K, w: '#ffffff', a: '#ffd84a' }], up_thorn: [['k..k..k', 'kk.k.kk', 'kakakak', '.kaaak.', 'kkaaakk', '.kaaak.', '..kkk..'], { k: K, a: '#e08850' }],
   up_veil: [['kkkkkkk', 'kawwwak', 'kwaaawk', 'kwaaawk', '.kwawk.', '..kwk..', '...k...'], { k: K, w: '#ffffff', a: '#ffd873' }],
 });
 const pics = {};
