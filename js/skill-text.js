@@ -6,7 +6,7 @@ import { growFx } from './growth.js';
 import { BOOST, BP } from './rules.js';
 import { LINGER } from './spirits.js';
 import { skillCost } from './battle.js';
-import { needs } from './chars.js';
+import { needs, readyOf } from './chars.js';
 import { keepOf } from './skills-rear.js';
 import { APEX } from './apex.js';
 import { sumOf } from './rite.js';
@@ -36,8 +36,8 @@ const REAR_FORM = { p: pc, x: pc, n: String, '+p': up, '-p': off, '+n%': (v) => 
 const fxLine = (k, v) => { const t = FX[k]; return Array.isArray(t) ? [t[0], t[1] ? t[1](v) : `${v}%`] : [t, `＋${v}%`]; };
 /** 強化の一覧の表示。who は対象、turns は期間 */
 const modLine = (l, who, turns, n) => Object.entries(l).map(([k, f]) => { const [t, form] = MOD[k]; return [`${who}${t}`, `${form(typeof f === 'function' ? f(n) : f)}（${turns}ターン）`]; });
-/** 習得レベル n での性能。[[項目, 値], ...]。s に skillOf の結果を渡すと、装備の効果を反映する */
-export function figures(id, n, s = SKILLS[id]) {
+/** 習得レベル n での性能。[[項目, 値], ...]。s に skillOf の結果を渡すと、装備の効果を反映する。base は、装備の加算を除いたレベル（消費TPは、加算では増加しない） */
+export function figures(id, n, s = SKILLS[id], base = n) {
   const o = [], put = (k, v) => o.push([k, v]), val = (f) => (typeof f === 'function' ? f(n) : f);
   if (s.fuse) { put('攻撃回数', `${s.score.filter((x) => x.p).length}回`); put('1体への威力の合計', pc(sumOf(s))); if (s.hpcost) put('消費HP', pc(s.hpcost(n))); put('消費TP', String(skillCost(s, n))); return o; }
   if (s.type === 'rear') { if (s.keep) put(`${s.keep[1]}の上限`, `${keepOf(s, n)}${id === 'backlash' ? '%' : ''}`); for (const k in REAR_TEXT) if (s[k] !== undefined && val(s[k])) put(REAR_TEXT[k][0], REAR_FORM[REAR_TEXT[k][1]](val(s[k]))); for (const k in s.ail) put(`${AIL[k]}の発生率`, pc(s.ail[k](n))); if (s.turns) put('期間', `${val(s.turns)}ターン`); return o; }
@@ -57,7 +57,7 @@ export function figures(id, n, s = SKILLS[id]) {
   if (s.turns) put('期間', `${val(s.turns)}ターン`);
   if (s.self) o.push(...modLine(s.self, '自分の', s.span || 3, n)); if (s.rouse) o.push(...modLine(s.rouse, '味方全員の', s.span || 3, n));
   if (s.rally) put('使用時の全員の回復', pc(s.rally)); if (s.gain) put('自分のBP', `＋${s.gain}`); if (s.boon) put('対象のBP', `＋${s.boon}`); if (s.reach) put('後衛の味方', '効果あり');
-  if (s.cost) put('消費TP', String(skillCost(s, n)));
+  if (s.cost) put('消費TP', String(skillCost(s, base)));
   return o;
 }
 
@@ -91,6 +91,12 @@ export function lockText(c, id) {
   if ((c.skills[id] || 0) >= s.max) return '最大まで習得済みです。';
   if (l.length) return l[0].lv ? `${TIERS[s.tier].name}のスキルは、レベル${l[0].need}から習得できます。` : `習得条件：${l.map(needText).join('、')}`;
   return c.sp > 0 ? null : 'SPが不足しています。レベルが上昇すると獲得できます。';
+}
+
+/** 使用できるスキルの変化の説明。had は、操作の前の readyOf の結果。except は、説明から除くスキル。変化がない場合は空の文字列 */
+export function changeText(c, had, except) {
+  const now = readyOf(c), names = (l) => `${l.slice(0, 3).map((k) => `「${SKILLS[k].name}」`).join('')}${l.length > 3 ? `ほか${l.length - 3}種` : ''}`, lost = had.filter((k) => !now.includes(k) && k !== except && (SKILLS[k].fuse || c.skills[k])), back = now.filter((k) => !had.includes(k) && k !== except);
+  return `${lost.length ? `${names(lost)}は、条件を満たさなくなったため、使用できません。` : ''}${back.length ? `${names(back)}を使用できます。` : ''}`;
 }
 
 /* ---- 真価の説明 ---- */

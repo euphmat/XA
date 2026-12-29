@@ -39,7 +39,8 @@ test('合体技に必要なSPは、職業の間で大きく偏らない', () => 
 test('元の2つのスキルを両方とも最大まで習得した間だけ使用でき、やり直すと使用できなくなる', () => {
   for (const id of ARTS) {
     const [x, y] = SKILLS[id].fuse, c = hero(SKILLS[id].job, 99); c.sp = 99; const has = () => fused(c, id) && usableSkills(c, derive(c)).includes(id); assert.ok(!has()); master(c, x); assert.ok(!has(), `${id}：片方だけ`); const p = parts(c, id); assert.deepEqual(p.map((q) => q.ok), [true, false]); assert.ok(fuseText(p));
-    master(c, y, SKILLS[y].max - 1); assert.ok(!has(), `${id}：Lvが1不足`); const it = c.equip.weapon; if (it) { const was = it.affixes; it.affixes = [{ id: 'plus', v: 1 }]; assert.ok(!has()); it.affixes = was; } master(c, y); assert.ok(has(), id); assert.equal(fuseText(parts(c, id)), null);
+    master(c, y, SKILLS[y].max - 1); assert.ok(!has(), `${id}：Lvが1不足`); // 装備の加算は、合体技の条件にも含める。外すと使用できなくなる
+    c.equip.acc = { uid: 900, base: 'charm1', rarity: 3, affixes: [{ id: 'skill', skill: y, v: 1 }] }; assert.equal(has(), SKILLS[y].max > 1, `${id}：装備の加算`); c.equip.acc = null; assert.ok(!has(), `${id}：装備を外した後`); master(c, y); assert.ok(has(), id); assert.equal(fuseText(parts(c, id)), null);
     assert.ok(!(id in c.skills), '保存する内容には含めない'); forget(c); assert.ok(!has(), `${id}：やり直し後`); master(c, x); master(c, y); assert.ok(has(), `${id}：再度の習得`);
   }
 });
