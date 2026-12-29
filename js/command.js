@@ -57,11 +57,11 @@ export function commands({ B, box, place, onturn, onpoint, tell }) {
 
   const skill = (a, x) => (x.type === 'skill' ? skillOf(a.d, x.id) : null);
   /** スキル s を、a が現在使用できない場合は、その理由を返す */
-  const bar = (a, s, cost) => (a.ref.tp < cost ? 'TPが不足しています。' : (s.release || s.type === 'command') && !B.spirits.some((z) => z.owner === a) ? '召喚獣がいません。' : false);
+  const lack = (a, s, cost) => (a.ref.tp < cost ? 'TPが不足しています。' : (s.release || s.type === 'command') && !B.spirits.some((z) => z.owner === a) ? '召喚獣がいません。' : false);
   /** 直前の行動 x を、a が現在も取れない場合は、その理由を返す */
   function blocked(a, x) {
     const c = a.ref, s = skill(a, x), t = B.allies[x.target], fits = (dead) => !!t && alive(t) !== dead;
-    if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? '習得していないスキルです。' : bar(a, s, costOf(c, x.id, a.d)) || ((s.target === 'ally' || s.target === 'dead') && (!fits(s.target === 'dead') || (s.other && t.ref === c) || (s.type === 'again' && t.sped)) ? '対象にできません。' : false);
+    if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? '習得していないスキルです。' : lack(a, s, costOf(c, x.id, a.d)) || ((s.target === 'ally' || s.target === 'dead') && (!fits(s.target === 'dead') || (s.other && t.ref === c) || (s.type === 'again' && t.sped)) ? '対象にできません。' : false);
     if (x.type === 'item') { const it = ITEMS[x.id]; return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : it.escape && !B.canFlee ? 'この戦闘からは逃走できません。' : ['ally', 'dead'].includes(it.target) && !fits(!!it.revive) ? '対象にできません。' : false; }
     return false;
   }
@@ -79,7 +79,7 @@ export function commands({ B, box, place, onturn, onpoint, tell }) {
     const skills = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });
       const pick = (id, s) => { if (s.target === 'foe') target((t) => set({ type: 'skill', id, target: t }, 1)); else if (s.target === 'ally' || s.target === 'dead') ally(`${s.name}の対象`, icon(id, 1), (u) => (s.target === 'dead') === (u.ref.hp <= 0) && !(s.other && u === a) && !(s.type === 'again' && u.sped), (t) => set({ type: 'skill', id, target: t }, 1)); else set({ type: 'skill', id }, 1); };
-      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }); return plate([s.name, s.gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(id, s), { kind: 'slim', sub: weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: bar(a, s, n), onsee: () => info.replaceChildren(...[s.elem && elem(s.elem), h('div', null, h('div', { text: s.desc }), gearNotes(c, a.d, id).map((x) => h('div', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })))].filter(Boolean)) }); }), info, { cols: 3 });
+      panel(`${c.name}のスキル`, icon('m_spell', 1), able.map((id) => { const s = skillOf(a.d, id), n = costOf(c, id, a.d), weak = weakTo(s.elem) && h('span', { class: 'chip', text: '弱点' }); return plate([s.name, s.gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })], () => pick(id, s), { kind: 'slim', sub: weak, icon: skillSlot(id, s), c: skillTint(s), right: cost(n), off: lack(a, s, n), onsee: () => info.replaceChildren(...[s.elem && elem(s.elem), h('div', null, h('div', { text: s.desc }), gearNotes(c, a.d, id).map((x) => h('div', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })))].filter(Boolean)) }); }), info, { cols: 3 });
     };
     const items = () => {
       const info = h('div', { class: 'row', style: 'gap:12px' });
