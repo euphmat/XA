@@ -13,6 +13,7 @@ import { skillOf } from './powers.js';
 import { figures, growthText, apexText, fuseText, gearNotes, lockText, changeText } from './skill-text.js';
 import { GROWTH } from './growth.js';
 import { zonesOf, zoneOf, wire, sizeOf, BANDS, bandAt } from './tree-map.js';
+import { rich } from './text.js';
 import { makeDemo, playable } from './demo.js';
 import { voice } from './motion.js';
 
@@ -46,7 +47,7 @@ export function skillSheet(list, field = false, who) {
   function rows(now, next) { const m = new Map(); for (const [l, i] of [[now, 1], [next, 2]]) for (const [k, v] of l || []) { if (!m.has(k)) m.set(k, [k, '', '']); m.get(k)[i] = v; } return [...m.values()]; }
   /** 節目とMAXボーナスの一覧。lv は、装備の加算を含めたレベル。MAXボーナスは、SPで最大まで習得した場合だけ発動する */
   function steps(id, lv) {
-    const s = SKILLS[id], x = apexText(id), l = Object.entries(GROWTH[id] || {}).map(([k, a]) => [`Lv${k}`, growthText(id, a).join('。'), lv >= +k]); if (x) l.push(['MAX', [h('b', { text: x.name }), `　${x.text}`], s.fuse ? fused(c, id, has) : mastered(c, id), 'apex']);
+    const s = SKILLS[id], x = apexText(id), l = Object.entries(GROWTH[id] || {}).map(([k, a]) => [`Lv${k}`, rich(growthText(id, a).join('。')), lv >= +k]); if (x) l.push(['MAX', [h('b', { text: x.name }), '　', rich(x.text)], s.fuse ? fused(c, id, has) : mastered(c, id), 'apex']);
     return l.length > 0 && h('div', { class: 'steps' }, l.map(([k, t, ok, cls]) => h('div', { class: `${ok ? 'ok' : ''} ${cls || ''}` }, h('em', { text: k }), h('span', { class: 'grow' }, t))), x && h('p', { class: 'small', text: `条件：${s.fuse ? '' : `SPでLv${s.max}まで習得、`}3段階のブースト` }));
   }
   /** この先の技と、必要なLv。名称は、ツリーの点線の縁の札で確認できるため、アイコンだけを1行に並べる */
@@ -63,7 +64,7 @@ export function skillSheet(list, field = false, who) {
     const word = st === 'dead' ? '前提のスキルのLvが不足しているため、使えません。習得した内容は保持しています。' : art ? (st === 'max' ? '条件を満たしている間、SPなしで使えます。' : '') : byGear ? '装備の加算で条件を満たしています。装備を外すと、使用できなくなります。' : '', shut = st !== 'dead' && !ready && !art && lockText(c, id);
     paint(side, [
       h('div', { class: 'who' }, h('div', { class: `top ${rankOf(id)}` }, icon(id, 2), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'kind' }, art ? '合体技' : `${TIERS[s.tier].name}　${rear ? '後衛で発動' : s.type === 'passive' ? '常時発動' : '使用'}`, s.elem && s.type !== 'passive' && h('span', null, elem(s.elem), ELEMENTS[s.elem])))), box || h('div', { class: 'calm' }, icon(id, 4))),
-      h('div', { class: 'what' }, h('p', { class: 'desc', text: s.desc }), rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), s.when, s.once ? '（1ターンに1度）' : ''), notes.map((x) => h('p', { class: 'uniq-note', text: `ユニーク効果「${x.name}」：${x.text}` })),
+      h('div', { class: 'what' }, h('p', { class: 'desc', rich: s.desc }), rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), rich(s.when), s.once ? '（1ターンに1度）' : ''), notes.map((x) => h('p', { class: 'uniq-note', rich: `ユニーク効果「${x.name}」：${x.text}` })),
         h('table', { class: 'fig' }, !art && h('tr', null, h('td'), h('td', { text: n ? lv(n) : '' }), h('td', { text: next ? lv(n + 1) : '' })), rows(now, next).map(([k, a, b]) => h('tr', null, h('td', { text: k }), h('td', { text: a }), h('td', { class: next && a !== b ? 'good' : '', text: b }))))),
       h('div', { class: 'plan' }, [steps(id, st === 'dead' ? 0 : has[id] || 0), ahead(id)].filter(Boolean)),
       h('div', { class: 'act' }, !art && h('div', { class: `now ${st}` }, h('span', null, 'Lv', h('b', { text: n }), plus > 0 && n > 0 && h('i', { text: `＋${plus}` }), h('small', { text: `/${s.max}` })), pips(n, s.max, n ? plus : 0)),
