@@ -1,5 +1,6 @@
 // ゲームの定義データ。数値の調整は、原則としてこのファイルだけで行う。
 
+/** レア度。affixes は付加性能の数、scale は基本性能の倍率。強さの段階を表す等級（★）とは別に決まる */
 export const RARITY = [
   { name: '並', color: '#e6efe6', affixes: 0, scale: 1.0 },
   { name: '良', color: '#8fdc9a', affixes: 1, scale: 1.04 },
@@ -9,7 +10,7 @@ export const RARITY = [
 ];
 
 export const STATS = { str: '力', vit: '体', int: '知', agi: '速', luk: '運' };
-export const SLOTS = { weapon: '武器', head: '頭', body: '体', acc: '装飾' };
+export const SLOTS = { weapon: '武器', head: '頭', body: '体', hand: '腕', foot: '足', acc: '装飾' };
 // 属性の定義は elements.js、状態異常の定義は ails.js
 export { ELEMENT, ELEMENTS, INFUSE } from './elements.js';
 export { AILS, AIL } from './ails.js';
@@ -68,8 +69,20 @@ export const ITEMS = {
   bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
 };
 
-// 装備、付加性能、固有装備の定義は gear.js
-export { GEAR, AFFIXES, UNIQUES, TIER_MAX, touches } from './gear.js';
+// 装備の素体は gear.js、付加性能は affixes.js、固有効果は arcana.js（スキルの定義を参照するため、ここからは出力しない）
+import { GEAR } from './gear.js';
+export { GEAR };
+export { AFFIXES } from './affixes.js';
+
+// 納品の条件のうち、まだ入手できない素材は、手に入る素材で代用する。素材が MATERIALS に加わると、本来の条件に戻る
+const STAND_IN = {
+  mossfur: 'snakeskin', shell: 'scythe', resin: 'tusk', herb: 'spiritnut', relic: 'twinfang', frogskin: 'crabshell', wing: 'voltfin heronquill', jelly: 'mistdrop', lotus: 'reed lotusshell', mistscale: 'towershell',
+  nectar: 'stinger', heartwood: 'digclaw legplate ore', silk: 'emberskin copperwing', redclaw: 'amberplate goldsilk sandjaw crimsonwing', rune: 'gargstone oldplate', plume: 'nightfur', moonstone: 'moonglass', soulember: 'shadowcloth', moonheart: 'riddlestone crescentfang nightmane reapersickle',
+  skyfeather: 'sunfeather goldhalo songpetal', whitebranch: 'whitehorn', prism: 'ambercrystal', goldmane: 'whitecore seraphwing flameplume', amberheart: 'hydrahorn goldfruit',
+};
+for (const g of Object.values(GEAR)) if (g.unlock) {
+  const o = {}; for (const [m, n] of Object.entries(g.unlock)) { const k = MATERIALS[m] ? m : Object.keys(STAND_IN).find((x) => STAND_IN[x].split(' ').includes(m)) || m; o[k] = Math.max(o[k] || 0, n); } g.unlock = o;
+}
 
 // floor は、依頼が掲示板に並ぶ階（その階に到達すると受注できる）と、報酬の装備の水準を表す
 export const QUESTS = {

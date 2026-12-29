@@ -8,8 +8,8 @@ import { portrait, LOOKS } from './gfx.js';
 import { drawTown, drawRoom, spotOf } from './townscape.js';
 import { FACILITIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
 import * as S from './state.js';
-import { gearName, gearColor, gearPrice, rarityName, sellPrice, plainGear } from './items.js';
-import { sheet, partyStrip, gearCard, statTable } from './panels.js';
+import { gearName, gearColor, gearPrice, sellPrice, plainGear } from './items.js';
+import { sheet, partyStrip, gearCard, gearRank, stars, statTable } from './panels.js';
 import { openMenu } from './menu.js';
 
 const NAMES = ['アオイ', 'レン', 'ナギ', 'ソラ', 'ミオ', 'カイ', 'ユズ', 'トウヤ', 'シオン', 'リク', 'ハル', 'イツキ', 'サクヤ', 'アキ', 'ルイ', 'コハク', 'ヒナタ', 'ツバサ', 'マコト', 'ユウキ', 'カエデ', 'スバル', 'ホタル', 'ミナト', 'チハヤ', 'アサヒ', 'シズク', 'ヒスイ', 'タマキ', 'ハヤテ', 'ミヤビ', 'イブキ', 'カナデ', 'ツムギ', 'ヨルカ', 'セツナ'];
@@ -158,16 +158,16 @@ function buyGear(done) {
     const g = app.g, info = h('div', { class: 'box scroll' }), ids = S.shopGear(g).filter((k) => GEAR[k].slot === tab), lock = S.lockedGoods(g).filter((d) => d.slot === tab);
     const show = (id) => { const it = plainGear(id, 0), gd = GEAR[id], P = S.party(g).filter((c) => (gd.slot === 'weapon' ? JOBS[c.job].weapon === gd.kind : gd.kind === 'any' || JOBS[c.job].armor.includes(gd.kind))); paint(info, [gearCard(it), P.map((c) => h('div', { class: 'box', style: 'margin-top:8px' }, h('p', { text: c.name }), gearCard(it, c).pop() || h('p', { class: 'sub', text: '変化はありません。' }))), !P.length && h('p', { class: 'sub', text: '装備できるメンバーがいません。' })]); };
     if (ids[0]) show(ids[0]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(SLOTS).map(([k, n]) => [k, n, { weapon: 'sword1', head: 'helm3', body: 'mail1', acc: 'charm3' }[k]]), tab, (k) => { tab = k; redraw(); })), h('div', { class: 'list scroll' }, ids.map((id) => plate(GEAR[id].name, () => { if (S.buyGear(g, id)) { se('coin'); store(); redraw(); toast(`${GEAR[id].name}を購入しました。メニューの「装備」で装備できます。`); } }, { icon: gearSlot(plainGear(id, 0)), kind: 'slim', k: id, onsee: () => show(id), right: coins(GEAR[id].price), off: g.gold < GEAR[id].price ? '所持金が不足しています。' : g.gear.length >= S.STASH_MAX ? '装備の所持数が上限に達しています。' : false })), lockList(lock)), info);
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(SLOTS).map(([k, n]) => [k, n, { weapon: 'sword1', head: 'helm3', body: 'mail1', hand: 'gaunt1', foot: 'shoes1', acc: 'charm4' }[k]]), tab, (k) => { tab = k; redraw(); })), h('div', { class: 'list scroll' }, ids.map((id) => plate(GEAR[id].name, () => { if (S.buyGear(g, id)) { se('coin'); store(); redraw(); toast(`${GEAR[id].name}を購入しました。メニューの「装備」で装備できます。`); } }, { icon: gearSlot(plainGear(id, 0)), kind: 'slim', k: id, onsee: () => show(id), right: h('span', { class: 'row', style: 'gap:16px' }, stars(plainGear(id, 0), true), coins(GEAR[id].price)), off: g.gold < GEAR[id].price ? '所持金が不足しています。' : g.gear.length >= S.STASH_MAX ? '装備の所持数が上限に達しています。' : false })), lockList(lock)), info);
   }, { back: done, pic: 'm_equip' });
 }
 function sellSheet(done) {
   sheet('装備の売却', (redraw) => {
     const g = app.g, info = h('div', { class: 'box scroll' }), list = [...g.gear].sort((a, b) => a.rarity - b.rarity || gearPrice(a) - gearPrice(b)), show = (it) => paint(info, it ? [gearCard(it), h('p', { class: 'gold', style: 'margin-top:8px', text: `売却額 ${sellPrice(it)}G` }), it.lock && h('p', { class: 'hot', text: '保護中のため、売却できません。' })] : h('p', { class: 'sub', text: '売却できる装備を所持していません。' }));
-    const bulk = async (r, name) => { const l = g.gear.filter((x) => x.rarity <= r && !x.lock && !x.unique), sum = l.reduce((s, x) => s + sellPrice(x), 0); if (!l.length) return deny('対象の装備はありません。'); if (await ask(`等級「${name}」以下の装備${l.length}点を、合計${sum}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell')) { l.forEach((x) => S.sellGear(g, x.uid)); store(); redraw(); toast(`${sum}Gを受け取りました。`); } };
+    const bulk = async (r, name) => { const l = g.gear.filter((x) => x.rarity <= r && !x.lock && !x.effect), sum = l.reduce((s, x) => s + sellPrice(x), 0); if (!l.length) return deny('対象の装備はありません。'); if (await ask(`レア度「${name}」以下で、固有効果のない装備${l.length}点を、合計${sum}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell')) { l.forEach((x) => S.sellGear(g, x.uid)); store(); redraw(); toast(`${sum}Gを受け取りました。`); } };
     show(list[0]);
     return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'row', style: 'grid-column:1/-1' }, btn('「並」をまとめて売却', () => bulk(0, '並'), { class: 'tab', k: 'b0' }), btn('「良」以下をまとめて売却', () => bulk(1, '良'), { class: 'tab', k: 'b1' }), h('span', { class: 'sub', text: `所持 ${g.gear.length}/${S.STASH_MAX}` })),
-      h('div', { class: 'list scroll' }, list.map((it) => h('div', { class: 'row' }, h('div', { class: 'grow' }, plate([it.lock && icon('s_lock'), h('span', { style: `color:${gearColor(it)}`, text: gearName(it) })], async () => { if (it.rarity < 2) se('sell'); else if (!(await ask(`${gearName(it)}を${sellPrice(it)}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell'))) return; S.sellGear(g, it.uid); store(); redraw(); }, { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, style: 'width:100%', onsee: () => show(it), sub: rarityName(it), right: coins(sellPrice(it)), off: it.lock ? '保護中のため、売却できません。' : false })), btn(it.lock ? '解除' : '保護', () => { it.lock = !it.lock; store(); redraw(); }, { class: 'tab', k: `l${it.uid}`, se: 'lock' })))), info);
+      h('div', { class: 'list scroll' }, list.map((it) => h('div', { class: 'row' }, h('div', { class: 'grow' }, plate([it.lock && icon('s_lock'), h('span', { style: `color:${gearColor(it)}`, text: gearName(it) })], async () => { if (it.rarity < 2) se('sell'); else if (!(await ask(`${gearName(it)}を${sellPrice(it)}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell'))) return; S.sellGear(g, it.uid); store(); redraw(); }, { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, style: 'width:100%', onsee: () => show(it), sub: gearRank(it), right: coins(sellPrice(it)), off: it.lock ? '保護中のため、売却できません。' : false })), btn(it.lock ? '解除' : '保護', () => { it.lock = !it.lock; store(); redraw(); }, { class: 'tab', k: `l${it.uid}`, se: 'lock' })))), info);
   }, { back: done, pic: 'm_sell' });
 }
 function deliverSheet(done) {
@@ -180,7 +180,7 @@ function deliverSheet(done) {
 
 /* ---- 酒場 ---- */
 const prizes = (q) => h('div', { class: 'stuff', style: 'margin:8px 0' }, h('div', null, coins(q.gold, 'big')), Object.entries(q.items || {}).map(([k, n]) => h('div', null, itemSlot(k, { count: n }), ITEMS[k].name)), q.gear && h('div', null, slot('m_chest', { color: RARITY[q.gear].color }), `等級「${RARITY[q.gear].name}」以上の装備`));
-const reward = (q) => [`${q.gold}G`, ...Object.entries(q.items || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(q.gear ? [`等級「${['並', '良', '優', '稀', '極'][q.gear]}」以上の装備`] : [])].join('、');
+const reward = (q) => [`${q.gold}G`, ...Object.entries(q.items || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(q.gear ? [`レア度「${RARITY[q.gear].name}」以上の装備`] : [])].join('、');
 function questSheet(done) {
   sheet('依頼の掲示板', (redraw) => {
     const g = app.g, info = h('div', { class: 'box' }), st = (id) => { const q = g.quests[id]; return !q ? '未受注' : q.state === 'done' ? '達成済み' : S.questProgress(g, id) >= QUESTS[id].need ? '報告可' : `${S.questProgress(g, id)}/${QUESTS[id].need}${QUESTS[id].kind === 'map' ? '%' : ''}`; };

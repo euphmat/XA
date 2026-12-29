@@ -57,6 +57,8 @@ if __name__=='__main__':
     for r,k in enumerate(names):
         for c,d in enumerate(('diag','left','up')): W.paste((held if k in H else weapon)(k,d),(c*32,r*32))
     W.save('../../assets/weapons.png')
-    # 装備の id と、画像上の行の対応。段階1〜3は素材ごとの絵、赤い武器は地下1階で最初に作成した固有装備
-    row={**{t+str(i+1):names.index(f'{t}_{l}') for t in('sword','mace','staff','knife') for i,l in enumerate(('iron','fang','jade'))},**{u:names.index(t+'_relic') for u,t in(('gale','sword'),('warden','mace'),('firefly','staff'),('dew','knife'))},**{k:names.index(k) for k in H}}
+    # 素体の id と、画像上の行の対応。1〜3は素材ごとの絵、その他は held.py の絵。流用の割り当ては、アイコンと共通（gear_icons.py の HEIR）
+    from gear_icons import HEIR
+    art={**{t+str(i+1):f'{t}_{l}' for t in('sword','mace','staff','knife') for i,l in enumerate(('iron','fang','jade'))},**{u:t+'_relic' for u,t in(('gale','sword'),('warden','mace'),('firefly','staff'),('dew','knife'))},**{k:k for k in H}}
+    row={k:names.index(v) for k,v in {**{k:v for k,v in art.items() if k not in{*HEIR,*HEIR.values()}},**{k:art[v] for k,v in HEIR.items() if v in art}}.items()}
     open('../../js/weapon-map.js','w').write('// tools/art/weapons.py が出力した、assets/weapons.png 上の行。手作業では変更しない\nexport const WEAPON_ROW = '+json.dumps(row,separators=(',',':'))+';\n');print(len(names),row)

@@ -73,7 +73,7 @@ export function drawChar(g, c, pose, x, y, breath = 0, o = {}) {
   let s = sheet(c.job, c.look || 0); if (o.tone) s = toned(s, o.tone);
   const k = POSES.indexOf(pose) * 24, h = handOf(c, pose), w = c.equip?.weapon;
   if (h && w && (o.angle !== undefined || pose !== 'cast') && !o.bare) {
-    const row = WEAPON_ROW[w.unique || w.base], src = o.tone ? toned(img.weapons, o.tone) : img.weapons;
+    const row = WEAPON_ROW[w.base], src = o.tone ? toned(img.weapons, o.tone) : img.weapons;
     const X = x + h[0], Y = y - 24 + h[1], a = o.angle, still = a === undefined ? DIR[pose] ?? 0 : { 45: 0, [-90]: 1, 0: 2 }[a];
     if (still !== undefined) g.drawImage(src, still * 32, row * 32, 32, 32, X - 16, Y - 16, 32, 32);
     else { g.save(); g.translate(X + .5, Y + .5); g.rotate(a * Math.PI / 180); g.drawImage(src, 64, row * 32, 32, 32, -16.5, -16.5, 32, 32); g.restore(); }
