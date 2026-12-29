@@ -8,7 +8,7 @@ import { WEAPON_ROW } from '../js/weapon-map.js';
 import * as REAPER from '../js/reaper-frames.js';
 import { EPIC } from '../js/epic-frames.js';
 
-globalThis.document = { createElement: () => ({ getContext: () => ({}) }) }; const { LOOKS } = await import('../js/gfx.js'), { NEED } = await import('../js/epic.js'), { EPIC_MOVES } = await import('../js/epic-moves.js');
+globalThis.document = { createElement: () => ({ getContext: () => ({}) }) }; const { LOOKS } = await import('../js/gfx.js'), { NEED } = await import('../js/epic.js'), { MOVES } = await import('../js/moves.js');
 const size = (path) => { const f = new URL(`../assets/${path}.png`, import.meta.url); if (!existsSync(f)) return null; const b = readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 test('全職業に、全姿勢と外見の絵、手の位置がある', () => {
   for (const k in JOBS) { const art = JOBS[k].art || k; assert.deepEqual(size(`heroes/${art}`), [POSES.length * 64, LOOKS * 64], k); for (const p of POSES) assert.equal(HANDS[art][p]?.length, 2, `${k} ${p}`); }
@@ -30,5 +30,5 @@ test('大技の連続した絵が、画像の範囲に収まり、互いに重�
   }
 });
 test('大技の絵の組は、いずれかの技で使用し、すべての大技に動きがある', () => {
-  assert.deepEqual([...new Set(Object.values(NEED).flat())].sort(), Object.keys(EPIC).sort()); for (const id of Object.keys(NEED)) { assert.ok(SKILLS[id], id); assert.equal(typeof EPIC_MOVES[id], 'function', id); }
+  assert.deepEqual([...new Set(Object.values(NEED).flat())].sort(), Object.keys(EPIC).sort()); for (const id of Object.keys(NEED)) { assert.ok(SKILLS[id], id); assert.equal(typeof MOVES[id], 'function', id); }
 });

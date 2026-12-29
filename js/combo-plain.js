@@ -35,7 +35,7 @@ const SWORD = {
 
 /* ---- 盾兵。盾の体当たり、回し槌、突き上げ、跳躍からの大槌 ---- */
 const G = RAMP.guard, B = RAMP.bash;
-const MACE = {
+export const MACE = {
   /** 小さく跳び、体重を乗せて槌を落とす */
   async hop(S, u, t, hit, q) { u.pose = 'ready'; u.wa = 60; S.to(u, { sy: .86, sx: 1.08 }, 60); await S.wait(66 * q); snd('leap', u, { rate: 1, v: .7 }); S.to(u, { sy: 1.06, sx: 1, alt: 24, wa: 88, lean: -.16 }, 110, ease.out); await S.wait(112); snd('swing', u, { rate: .75 }); u.pose = 'strike'; S.to(u, { alt: 0, wa: -124, lean: .24, sy: 1, ax: u.ax - 9 }, 70, ease.in); await S.wait(58); const x = t.cx + 2, y = t.fy - t.tall * .36; sweep(S, u, x + 12, y - 4, 280, { r: 32, from: -84, to: -236, w: .7, ramp: B }); bang(S, x - 4, y, 27, { a: 150 }); quake(S, x - 2, t.fy, .15, { n: 6 }); hit({ heavy: .7 }); },
   /** 盾を前に構え、体ごとぶつかる */
