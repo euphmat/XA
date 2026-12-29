@@ -21,10 +21,10 @@ test('予告した順番のとおりに、全員が1ターンに1度ずつ行動
   for (let seed = 1; seed <= 40; seed++) {
     const { B, step } = setup([['wolf', 'moth', 'beetle'], ['mask', 'mask'], ['stag'], ['guardian']][seed % 4], seed);
     for (let n = 0; n < 6 && !B.over; n++) {
-      const plan = B.queue.map(name), next = B.next.slice(), turn = B.turn, done = [], fell = new Set(); assert.equal(new Set(plan).size, B.allies.filter(alive).length + B.foes.filter(alive).length);
-      while (!B.over && B.turn === turn) { done.push(name(B.queue[0])); for (const e of step()) if (e.t === 'die') fell.add(e.side + e.i); }
+      const plan = B.queue.map(name), next = B.next.slice(), turn = B.turn, done = [], fell = new Set(); assert.equal(new Set(plan).size, B.allies.filter(alive).length + B.foes.filter((f) => alive(f) && !f.broken).length);
+      while (!B.over && B.turn === turn) { done.push(name(B.queue[0])); for (const e of step()) if (e.t === 'die' || e.t === 'break') fell.add(e.side + e.i); } // ブレイクした敵は、行動できない
       assert.deepEqual(done, plan.filter((k) => done.includes(k)), '順番の入れ替わり'); if (B.over) break;
-      assert.deepEqual(plan.filter((k) => !done.includes(k) && !fell.has(k)), [], '行動していない者がいる'); assert.deepEqual(B.queue.map(name), next.filter(alive).map(name), '次のターンの予告と異なる');
+      assert.deepEqual(plan.filter((k) => !done.includes(k) && !fell.has(k)), [], '行動していない者がいる'); assert.deepEqual(B.queue.map(name), next.filter((u) => alive(u) && !u.broken).map(name), '次のターンの予告と異なる');
     }
   }
 });

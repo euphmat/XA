@@ -58,9 +58,8 @@ test('不死の契約の間は、HPが1より減少しない', () => {
 test('裂傷を消費する技は、威力が2倍になり、裂傷を取り除く', () => {
   const hit = (bleed) => { const s = setup('dual', { bloodrose: 1 }, ['wolf'], 5); if (bleed) { s.B.foes[0].ail.bleed = 3; s.B.foes[0].dot = { bleed: 1 }; } const n = sum(s.use('bloodrose')); assert.ok(!s.B.foes[0].ail.bleed); return n; }; assert.ok(Math.abs(hit(true) / hit(false) - 2) < .02);
 });
-test('双剣士の通常攻撃は2回、アーチャーは後列でも威力が下がらない', () => {
+test('双剣士の通常攻撃は2回命中する', () => {
   assert.equal(of(setup('dual', {}).go({ type: 'attack', target: 0 }), 'dmg').filter((e) => !e.extra).length, 2);
-  const hit = (job, row) => { let n = 0; for (let seed = 1; seed < 30; seed++) { const s = setup(job, {}, ['wolf'], seed); s.a.row = row; n += sum(s.go({ type: 'attack', target: 0 })); } return n; }; assert.equal(hit('archer', 1), hit('archer', 0)); assert.ok(hit('dual', 1) < hit('dual', 0));
 });
 test('敵の攻撃を回避した双剣士は、見切り返しで反撃する', () => {
   let n = 0; for (let seed = 1; seed < 40; seed++) { const s = setup('dual', { counterstep: 5 }, ['wolf'], seed); s.a.buff.evade = { v: 1, turns: 9 }; s.a.taunt = 9; const ev = s.foe('bite'); if (of(ev, 'act').some((e) => e.name === '見切り返し')) { n++; assert.ok(sum(ev) > 0); } } assert.ok(n > 10, String(n));

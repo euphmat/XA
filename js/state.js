@@ -47,7 +47,7 @@ function deepen(g) {
 }
 /** 4人編成の版で保存した進行状況を、前衛4人と後衛4人の版に移す。編成中の仲間は、全員が前衛となる */
 function widen(g) {
-  g.lineV = 2; const was = g.party.filter(Boolean); g.party = Array.from({ length: PARTY_MAX }, (_, i) => was[i] ?? null); g.roster.forEach(firstRear);
+  g.lineV = 2; const was = (g.party || []).filter(Boolean); g.party = Array.from({ length: PARTY_MAX }, (_, i) => was[i] ?? null); g.roster.forEach(firstRear);
   if (g.roster.length) g.flags.news8 = 1; // 初回の再開時に表示する案内
 }
 const blank = () => ({ seen: {}, walked: {}, open: {}, lit: {}, beaten: {}, taken: {} });

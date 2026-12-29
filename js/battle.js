@@ -310,7 +310,7 @@ function perform(B, actor, cmd, rng, bag) {
       push('act', { ...at(a), kind: 'item', name: it.name, item: c.id, ...(it.escape ? { move: 'smoke' } : hostile ? { move: 'fling', elem: it.elem, all: it.target === 'foes', target: list[0] && at(list[0]) } : {}) }); const act = ev[ev.length - 1];
       if (!(bag[c.id] > 0)) { push('msg', { text: 'アイテムが残っていません。' }); return; }
       if (it.escape ? !B.canFlee : hostile ? !list.length : one && (it.revive ? alive(u) : !alive(u))) { push('msg', { text: '効果がありませんでした。' }); return; }
-      if (d.fx.thrifty && rng.chance(d.fx.thrifty / 100)) act.gear = [gearOf(a, 'thrifty')]; else bag[c.id]--;
+      if (d.fx.thrifty && rng.chance(d.fx.thrifty / 100)) act.gear = [gearOf(a, 'thrifty')].filter(Boolean); else bag[c.id]--;
       if (it.escape) { push('flee', { ok: true }); B.over = 'flee'; return; }
       const more = 1 + passive(a, 'brewing') + (d.fx.itemp || 0) / 100, wide = d.fx.itemall && one && !it.revive && allies().length > 1; if (wide) (act.gear ||= []).push(gearOf(a, 'itemall'));
       for (const f of list) {
