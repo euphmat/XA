@@ -11,6 +11,7 @@ export const NEED = {
   elementalking: ['spiritking', 'rocks'], gaia: ['peak', 'rocks'], leviathan: ['leviathan'], bahamut: ['bahamut', 'rocks'], valkyrie: ['valkyrie', 'rocks'],
   miracle: ['holy', 'dew'], genesis: ['goddess'], utopia: ['sakura', 'censer'], ambrosia: ['chalice'],
   asura: ['asura', 'rocks'], meteor: ['rocks'], quake: ['rocks'], rockfall: ['rocks'], armbreak: ['rocks'], meteorfire: ['rocks'], acid: ['rocks'], awaken: ['rocks'],
+  gnome: ['rocks'], behemoth: ['rocks'], fusion: ['rocks'], stampede: ['rocks'], armageddon: ['rocks'],
   falcon: ['rocks'], firearrow: ['rocks'], arrowstorm: ['rocks'], blastrap: ['rocks'],
 };
 const jobs = {};

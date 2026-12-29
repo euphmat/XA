@@ -161,7 +161,7 @@ export function cloud(g, x, y, t, { r = 15, ramp = RAMP.poison, n = 9 }, s) {
 /** 空から差す柔らかな光の柱。上に向かって薄くなる */
 export function pillar(g, x, y, t, { w = 12, ramp = RAMP.heal }) {
   const k = Math.sin(Math.PI * clamp(t)) ** .6, H = y + 10, W = w * 1.15; if (k < .03) return; glow(g, x, y - 2, w * 2.4 * k, ramp[2], .6 * k);
-  lit(g, () => paint(g, x - W, y - H, W * 2, H + 3, tones(ramp, { steps: 12, fade: 1, top: .78 }), (u, v) => { const X = (u - W) / W, up = (H - v) / H, W1 = k * (1 - .18 * clamp(up)), e = 1 - (X / W1) ** 2; if (e <= 0) return 0; if (v > H && (X * X + ((v - H) / 3) ** 2) > .9) return 0; return e ** .8 * k * (.26 + .62 * fbm(X * 2.6 + 4, v * .012 + t * 1.6) + .3 * fbm(X * 7, t * 2.4)) * (1 - clamp(up) * .55); }));
+  lit(g, () => paint(g, x - W, y - H, W * 2, H + 3, tones(ramp, { steps: 12, fade: 1, top: .78 }), (u, v) => { const X = (u - W) / W, up = (H - v) / H, W1 = k * (1 - .18 * clamp(up)), e = 1 - (X / W1) ** 2; if (e <= 0) return 0; if (v > H && (X * X + ((v - H) / 3) ** 2) > .9) return 0; return e ** .8 * k * (.26 + .62 * fbm(X * 2.6 + 4, v * .012 + t * 1.6) + .3 * fbm(X * 7, t * 2.4)) * (1 - clamp(up) * .55) * clamp(v / 44); }));
   g.fillStyle = ramp[0]; for (let i = 0; i < 9; i++) { const u = (t * 1.5 + noise(i, 1)) % 1, q = 1.25 * Math.sin(Math.PI * u) * k; if (q > .3) dot(g, x + (noise(i, 2) - .5) * w * 1.7, y - u * Math.min(H, 62), q, ramp[i % 2]); }
 }
 /** 六角の障壁 */
