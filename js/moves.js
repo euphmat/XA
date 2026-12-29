@@ -6,6 +6,8 @@ import { elemHit, elemSound, onsetFx, tickFx } from './elem-fx.js';
 import { RAMP, ease, dot, glow, arc, cut, thrust, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
 import { ARTS } from './skill-moves.js';
 import { GRAND } from './grand-moves.js';
+import { ARCHER, bowPlain } from './archer-moves.js';
+import { SUMMONER, SPIRIT_MOVES, tomePlain } from './spirit-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
 import { KIT_MOVES, soundOf } from './foe-kit.js';
 import { GEAR_MOVES, flare, reborn } from './gear-moves.js';
@@ -105,11 +107,14 @@ const PLAIN = {
   async mage(c, i, rise) { const { S, u } = c, t = c.target(i), [x, y] = aim(u, t); await swing(S, u, { back: 90, down: 70, rise }); S.show(star, [x - 3, y - 4], 220, { r: 11, points: 6, delay: -40 }); S.show(arc, [x + 7, y - 2], 220, { r: 19, w: 6, ramp: RAMP.volt, delay: -60 }); S.burst(x - 3, y - 4, 7, { v: [30, 90], ramp: RAMP.volt }); c.hit(i); },
   async healer(c, i) { const { S, u } = c, t = c.target(i), [x, y] = aim(u, t), a = u.ax; u.pose = 'ready'; u.wa = -90; await S.to(u, { ax: a + 6, lean: -.1 }, 80); snd('swing', u, { rate: 1.3 }); u.pose = 'strike'; S.to(u, { ax: a - 6, lean: .2 }, 55); await S.wait(38); S.show(thrust, [x - 4, y], 210, { delay: -40 }); S.show(cut, [x - 4, y], 190, { a: 100, len: 22, w: 2, delay: -40 }); S.burst(x - 6, y, 8, { a: 180, fan: 60, v: [60, 140], kind: 'streak', len: 5 }); c.hit(i); S.to(u, { ax: a }, 120); },
 };
+/** 遠くから攻撃する職業 */
+const FAR = { archer: bowPlain, summoner: tomePlain };
 /* ---- 行動の一覧。スキル、敵の技の名称ごと。該当がない場合は、種類ごとの動きを使用する ---- */
 export const MOVES = {
   /** 通常攻撃と、専用の動きがない物理攻撃。chain は、同じ人物の連続攻撃（追い討ち） */
   async attack(c) {
     const { S, u } = c; if (u.side === 'f') return MOVES.flap(c); const t = c.target(); if (!t) return;
+    if (u.src.job in FAR) { for (let i = 0; i < c.count; i++) { await FAR[u.src.job](c, i); await S.wait(i < c.count - 1 ? 60 : 200); } return; }
     if (c.chain) { const [x, y] = reach(u, t); S.show(star, [u.cx - 4, u.my - 6], 180, { r: 8, points: 4 }); if (Math.hypot(x - u.cx, y - u.fy) > 24) await rush(S, u, t, { ms: 170 }); else { u.pose = 'ready'; await S.to(u, { ax: u.ax + 9 }, 70); u.trail = true; await S.to(u, { ax: u.ax - 9 }, 60, ease.in); u.trail = false; } } else await rush(S, u, t);
     for (let i = 0; i < c.count; i++) { await PLAIN[u.src.job](c, i, (i + (c.chain ? 1 : 0)) % 2 === 1); await S.wait(i < c.count - 1 ? 100 : 150); }
   },
@@ -227,7 +232,7 @@ export const MOVES = {
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
 MOVES.cast = MOVES.fire;
-Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, GEAR_MOVES, ITEM_MOVES);
+Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, ARCHER, SUMMONER, SPIRIT_MOVES, GEAR_MOVES, ITEM_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {

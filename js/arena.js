@@ -14,6 +14,8 @@ const HX = [219, 237, 255, 273], HY = [82, 99, 116, 133];
 const TRAIL = { swordsman: '#7fe0c4', guard: '#8fb0f0', mage: '#c79bf0', healer: '#a4f58c', archer: '#f0d880', summoner: '#d8a8ff', dual: '#ff9cb4', reaper: '#b088e8' };
 /** 召喚獣の足元の位置。前側から順に使用する。大型の召喚獣は、味方の後ろに立つ */
 const CAMP = [[199, 111], [224, 141], [192, 86], [206, 146]], REAR = [[268, 86], [214, 88]];
+/** 罠を置く位置。種類ごとに決まっている */
+const LAIR = { snare: [186, 122], venomtrap: [172, 100], blastrap: [180, 140] };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // 揺れと閃光を抑える設定
 const rnd = (a, b) => a + (b - a) * Math.random();
 const pick = (v) => (Array.isArray(v) ? rnd(v[0], v[1]) : v);
@@ -65,7 +67,7 @@ export function makeArena(P, B, spots, bg = img.bg_battle, { rows = 180, foot = 
   /** 召喚獣と罠の表示を、戦闘の状態に合わせる */
   S.gather = () => { for (const z of S.Z) if (z && !B.spirits.some((s) => s.i === z.i && s.id === z.src.id)) S.dismiss(z); for (const s of B.spirits) (S.Z[s.i]?.src.id === s.id && !S.Z[s.i].leaving ? S.Z[s.i] : S.enlist(s)).hp = s.hp; S.traps = S.traps.filter((t) => B.traps.some((b) => b.id === t.id)); for (const { id } of B.traps) S.lay(id); };
   /** 罠を地面に置く。すでにある場合は、何もしない */
-  S.lay = (id) => { if (S.traps.some((t) => t.id === id)) return; const n = [0, 1, 2].find((k) => !S.traps.some((t) => t.n === k)) ?? 0; S.traps.push({ id, n, x: [186, 172, 180][n], y: [122, 100, 140][n], t: S.T }); };
+  S.lay = (id) => { if (S.traps.some((t) => t.id === id)) return; const [x, y] = LAIR[id] || [178, 118]; S.traps.push({ id, x, y, t: S.T }); };
 
   /* ---- 時間 ---- */
   S.wait = (ms) => new Promise((r) => S.waits.push([S.T + ms, r]));

@@ -11,7 +11,7 @@ const right = (l) => [...l].sort((a, b) => b.cx - a.cx);
 /** 命中を、敵全体を一巡するごとに分ける */
 const rounds = (c) => { const out = []; c.beats.forEach((_, i) => { const t = c.target(i), r = out.at(-1); if (!r || r.some((k) => c.target(k) === t)) out.push([i]); else r.push(i); }); return out; };
 /** 番えた矢の先端 */
-const tip = (u) => [u.cx - 10, u.fy - u.alt - 12.5];
+const tip = (u) => [u.cx - 13, u.fy - u.alt - 12];
 /** 弓を引き絞る。a は矢の向き。ramp を渡すと、矢に力が宿る */
 async function draw(c, ms, { ramp, a = 180, rate = 1, len = 15 } = {}) {
   const { S, u } = c; u.pose = 'aim'; u.lean = 0; snd('draw', u, { rate }); S.to(u, { lean: -.05, sx: 1.03 }, ms);
@@ -166,7 +166,7 @@ export const ARCHER = {
   },
   /** 樽を転がし、導火線に火を付けて退く */
   async blastrap(c) {
-    const { S, u } = c, to = [180, 140]; u.bare = true; u.pose = 'run'; await go(S, u, 206, 134, 200, ease.both); u.pose = 'kneel'; snd('hoof', u, { rate: .8, v: .7 }); await S.wait(70); c.hit(0); S.dust(...to, 6); snd('spark', { cx: to[0] }, { v: .6 }); S.during(460, () => { S.grain({ kind: 'streak', len: 5, x: to[0] + 3, y: to[1] - 8, vx: rnd(-60, 60), vy: rnd(-80, 0), gy: 180, size: 1, ms: 220, ramp: RAMP.volt }); S.grain({ x: to[0] + 3, y: to[1] - 8, vy: rnd(-40, -10), size: 2.5, end: .5, ms: 260, ramp: RAMP.fire }); }); await S.wait(200); u.pose = 'leap'; snd('evade', u); u.flip = -1; await jump(S, u, 236, u.y, 230, 16); u.flip = 1; S.dust(u.cx, u.fy, 5); await S.wait(120); u.bare = false;
+    const { S, u } = c, to = [180, 140]; u.bare = true; u.pose = 'run'; await go(S, u, 206, 134, 200, ease.both); u.pose = 'kneel'; snd('hoof', u, { rate: .8, v: .7 }); await S.wait(70); c.hit(0); S.dust(...to, 6); snd('spark', { cx: to[0] }, { v: .6 }); S.during(460, () => { S.grain({ kind: 'streak', len: 5, x: to[0] + 1.5, y: to[1] - 7, vx: rnd(-60, 60), vy: rnd(-80, 0), gy: 180, size: 1, ms: 220, ramp: RAMP.volt }); S.grain({ x: to[0] + 1.5, y: to[1] - 7, vy: rnd(-40, -10), size: 2.5, end: .5, ms: 260, ramp: RAMP.fire }); }); await S.wait(200); u.pose = 'leap'; snd('evade', u); u.flip = -1; await jump(S, u, 236, u.y, 230, 16); u.flip = 1; S.dust(u.cx, u.fy, 5); await S.wait(120); u.bare = false;
   },
   /** 空を覆う陣から、途切れることのない矢の嵐が落ちる */
   async arrowstorm(c) {

@@ -67,7 +67,7 @@ export function shade(g, x, y, w) {
   for (let j = -5; j <= 5; j++) { const u = Math.round(w * 2 * Math.sqrt(1 - (j / 5.5) ** 2)) / 2; g.fillRect(X - u, Y + j / 2, u * 2, .5); }
 }
 function drawArm(g, c, p, a, tone) {
-  const w = c.equip?.weapon, row = w && WEAPON_ROW[w.base]; if (row === undefined || !p) return;
+  const w = c.equip?.weapon, row = w && WEAPON_ROW[w.base]; if (row == null || !p) return;
   const still = { 45: 0, [-90]: 1, 0: 2 }[a], n = 32 * DOT, sx = (still ?? 2) * n, sy = row * n, src = tone ? toned(img.weapons, tone, sx, sy, n) : img.weapons, [x, y] = tone ? [0, 0] : [sx, sy];
   if (still !== undefined) g.drawImage(src, x, y, n, n, p[0] - 16, p[1] - 16, 32, 32);
   else { g.save(); g.translate(p[0], p[1]); g.rotate(a * Math.PI / 180); g.drawImage(src, x, y, n, n, -16, -16, 32, 32); g.restore(); }
@@ -83,7 +83,8 @@ export function drawChar(g, c, pose, x, y, o = {}) {
   const src = img.hero[c.job]; if (!src) return; const f = frameOf(pose, o.t), n = CELL * DOT, sx = COLUMN[f] * n, sy = Math.min(c.look || 0, LOOKS - 1) * n, H_ = HANDS[artOf(c)]?.[f] || [], grip = JOBS[c.job].grip || 'main', a = o.angle ?? ANGLE[pose], show = a !== undefined && !o.bare;
   g.save(); g.translate(x, y); if (show && grip !== 'off') drawArm(g, c, H_[0], a, o.tone);
   if (o.tone) g.drawImage(toned(src, o.tone, sx, sy, n), -CELL / 2, -FOOT, CELL, CELL); else g.drawImage(src, sx, sy, n, n, -CELL / 2, -FOOT, CELL, CELL);
-  if (show && grip !== 'main') drawArm(g, c, H_[1], o.angle2 ?? a, o.tone); g.restore();
+  // 弓は、弦が顔に重ならないよう、少し前に描く
+  if (show && grip !== 'main' && H_[1]) drawArm(g, c, grip === 'off' ? [H_[1][0] - 3, H_[1][1]] : H_[1], o.angle2 ?? a, o.tone); g.restore();
 }
 export const NPC_T = 340;
 /** 町の人を描く。(x, y) は足元の中央。右向き */
