@@ -191,7 +191,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/combo-reap.js`、`combo-curse.js`、`combo-drain.js`、`arts-grim.js` | リーパーの、大鎌の大技を除くスキルの動き（断罪、呪詛、血）と、大鎌、髑髏、墓標、断頭台、死の時計、血の波、血脈の絵 |
 | `js/score.js`、`fuse-kit.js`、`fuse-moves.js`、`fuse-hunt-moves.js`、`fuse-edge-moves.js` | 合体技の動き。`score.js` が、譜面の時刻に、数値、音、揺れ、敵の反応を同期させます |
 | `js/apex-moves.js` | 真価の動き。23の型に、技の属性の色と命中の刻みを組み合わせます |
-| `js/skills-rear.js`、`rear-acts.js`、`rear-moves.js` | 後衛スキルの定義、発動のきっかけと効果の処理、発動時の動き |
+| `js/skills-rear.js`、`rear-acts.js`、`rear-moves.js`、`aid-moves.js` | 後衛スキルの定義、発動のきっかけと効果の処理、発動時の動き。動きは2つのファイルに分かれ、`aid-moves.js` には魔法、回復、援護射撃、死神の技と、値がたまったときの印があります |
 | `js/skills.js`、`skill-kit.js` | スキルと系統の定義、階級、強化と弱体の一覧。必要なレベルは `skill-kit.js` の `TIERS` の `lv` だけを変更すると、画面と判定の両方に反映されます |
 | `js/battle.js`、`beats.js`、`dungeon.js`、`items.js`、`chars.js`、`skill-text.js`、`state.js` | 画面に依存しない計算処理 |
 | `js/explore.js`、`town.js`、`panels.js`、`main.js` | 画面。画面の寸法は `main.js` の `fit` で決定します |

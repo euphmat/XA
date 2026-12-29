@@ -15,6 +15,7 @@ import { SUMMONER, SPIRIT_MOVES } from './spirit-moves.js';
 import { DUAL } from './dual-moves.js';
 import { REAPER } from './reaper-moves.js';
 import { REAR_MOVES, KEEPS, VOWS, sacrifice } from './rear-moves.js';
+import { AID, SIGNS } from './aid-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
 import { KIT_MOVES, soundOf } from './foe-kit.js';
 import { GEAR_MOVES, flare, reborn } from './gear-moves.js';
@@ -105,7 +106,7 @@ function react(S, e, by, act, ui, o) {
 /* ---- シールド、ブレイク、BP ---- */
 const GUARDS = {
   /** 後衛スキルが蓄える値の増加（闘気、解析、刻印） */
-  store(S, u, e) { S.keep(420); S.num(u, `${SKILLS[e.id].keep[1]}${e.val}`, { tone: u.side === 'a' ? 'up' : 'down', below: u.side !== 'a' }); KEEPS[e.id]?.(S, u, e); },
+  store(S, u, e) { S.keep(420); S.num(u, `${SKILLS[e.id].keep[1]}${e.val}`, { tone: u.side === 'a' ? 'up' : 'down', below: u.side !== 'a' }); (SIGNS[e.id] || KEEPS[e.id])?.(S, u, e); },
   /** 身代わりになった召喚獣。とどまる期間が減少する */
   wane(S, u, e) { u.hp = e.hp; S.keep(420); sacrifice(S, u); if (e.hp > 0) S.num(u, `残り${e.hp}`, { tone: 'down' }); },
   shield(S, u, e) { if (e.n < (u.seen ||= {}).shield) return; u.seen.shield = e.n; u.shield = e.val; u.guardMax = e.max; u.chipped = S.R; snd('clang', u, { rate: 1.6, v: .45, delay: .03 }); const at = S.badge(u); S.burst(at.x + 7, at.y + 7, 6, { a: -110, fan: 120, v: [30, 90], gy: 160, size: [1.5, 2.5], ramp: RAMP.guard }); },
@@ -295,7 +296,7 @@ export const MOVES = {
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
 MOVES.cast = MOVES.fire;
-Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, BLADE, SHIELD, CAST, HERBAL, ARCHER, BOWS, RUNES, SUMMONER, SPIRIT_MOVES, SUMMONS, SPELLS, BEASTS, DUAL, DANCE, WINDS, GORES, REAPER, REAPING, CURSING, DRAINING, EPIC_MOVES, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
+Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, BLADE, SHIELD, CAST, HERBAL, ARCHER, BOWS, RUNES, SUMMONER, SPIRIT_MOVES, SUMMONS, SPELLS, BEASTS, DUAL, DANCE, WINDS, GORES, REAPER, REAPING, CURSING, DRAINING, EPIC_MOVES, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, AID, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {

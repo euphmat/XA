@@ -1,25 +1,17 @@
 // 後衛スキルの動き。きっかけに応じて素早く手を貸すため、いずれも短い動きにまとめ、別々の仲間の動きが重なっても見分けられるよう、構図を変える。書き方の規則は skill-moves.js と同じ
 import { AILS } from './data.js';
 import { SPIRITS } from './spirits.js';
-import { RAMP, ease, clamp, mix, glow, arc, cut, star, ring, rays, circle, orb, flame, cloud, pillar, barrier, beam } from './effects.js';
-import { crescent, crack, emblem, tower, gloom, ribbon, blast, drop, link, sun } from './arts.js';
-import { shards, clock } from './arts-grand.js';
+import { RAMP, ease, mix, glow, arc, cut, star, ring, orb, flame, cloud, pillar, barrier } from './effects.js';
+import { crescent, crack, emblem, tower, ribbon, blast, link, sun } from './arts.js';
+import { shards } from './arts-grand.js';
 import { elemHit } from './elem-fx.js';
 import { crossed, sight, orbits, sigil } from './arts-hunt.js';
-import { SOUL, scythe, wisp } from './arts-soul.js';
 import { draw, loose, fly, thunk, stick } from './archer-moves.js';
 import { stamp } from './item-moves.js';
 import { drawFoe, beastOf } from './gfx.js';
 import { snd, rnd, go, jump, rush, swing, aim, lift, toss, soothe } from './motion.js';
 
-const PINK = RAMP.pink, DARK = RAMP.dark, BLOOD = RAMP.blood, GUARD = RAMP.guard;
-/** 術の構え。手元に光を集めてから、前へ放つ */
-async function cast(c, ramp, ms = 170) {
-  const { S, u } = c; u.pose = 'cast'; S.to(u, { ax: -7 }, 90); S.show(circle, u, ms + 260, { ramp, foot: true, under: true, r: 12 }); S.show((g, x, y, k) => { const [X, Y] = S.hand(u, 6); glow(g, X, Y, 5 + k * 9, ramp[2], .9); }, u, ms);
-  S.during(ms, () => { const [x, y] = S.hand(u, 6), a = rnd(0, 6.28); S.grain({ x: x + Math.cos(a) * 15, y: y + Math.sin(a) * 15, vx: -Math.cos(a) * 60, vy: -Math.sin(a) * 60, ms: 220, size: 1.75, ramp }); }); await S.wait(ms); u.pose = 'strike'; return S.hand(u, 6);
-}
-/** 光の筋が、相手のもとへ流れる */
-const stream = (S, from, t, ramp, i = 0) => S.show(ribbon, from, 420, { x1: t.cx, y1: t.my, amp: 7, w: 4.5, ramp, phase: i * 1.7, bend: 14 });
+const PINK = RAMP.pink, BLOOD = RAMP.blood, GUARD = RAMP.guard;
 /** 命中する全員（重複なし）と、その中央 */
 const crowd = (c) => [...new Set(c.beats.map((_, i) => c.target(i)))].filter(Boolean);
 const middle = (l) => [l.reduce((n, t) => n + t.cx, 0) / l.length, l.reduce((n, t) => n + t.my, 0) / l.length];
@@ -63,11 +55,6 @@ export const REAR_MOVES = {
     await rush(S, u, t, { ms: 170, gap: -3 }); u.pose = 'strike'; u.lean = .24; const [x, y] = [t.cx + t.w * .2, t.my]; S.show(star, [x, y], 300, { r: 32, points: 10, ramp: GUARD }); for (let i = 0; i < 3; i++) S.show(ring, [x, y], 440, { r: 26 + i * 18, w: 5 - i, ramp: i ? RAMP.sky : GUARD, delay: i * 55 }); S.show(crack, [x, t.fy], 460, { len: 46, n: 8, w: 3, ramp: GUARD, under: true }); S.dust(x, t.fy, 14); S.light('#dbe8ff', .32, 180); S.shake(4); S.burst(x, y, 20, { a: 180, fan: 120, v: [90, 230], kind: 'streak', len: 10, ramp: GUARD }); c.hit(0, { heavy: 1.8 }); await S.wait(260);
   },
   /* ---- 術師 ---- */
-  /** 味方の術の響きを杖で受け、山なりの光として重ねる */
-  async backcast(c) {
-    const { S, u } = c, t = c.target(), ramp = RAMP[c.act.elem] || RAMP.fire; snd('chant', u, { v: .5, rate: 1.3 }); for (let i = 0; i < 2; i++) S.show(ring, u, 340, { r: 30 - i * 11, w: 2, ramp, delay: i * 80 }); const from = await cast(c, ramp, 190); snd('shot', u, { v: .8, rate: 1.1 });
-    await toss(S, from, [t.cx, t.my], 230, 34, (g, x, y, k, s) => { orb(g, x, y, 1, { r: 4.4, ramp }, s); S.grain({ x: x + rnd(-2, 2), y: y + rnd(-2, 2), vx: rnd(10, 46), vy: rnd(-16, 16), size: rnd(1.5, 3), end: .5, ms: 260, ramp }); }); S.show(ring, [t.cx, t.my], 300, { r: 22, ramp }); elemHit(S, t, c.act.elem || 'fire', .7); c.hit(0); await S.wait(110);
-  },
   /** 炉に集めた魔力が頭上で膨れ上がり、流星のように敵全体へ降り注ぐ */
   async circulate(c) {
     const { S, u } = c, l = crowd(c), ramp = RAMP[c.act.elem] || RAMP.fire, at = () => [u.cx - 4, u.my - 34]; S.to(S, { dim: .5 }, 200); u.pose = 'summon'; snd('gather', u, { rate: 1.1 }); S.show(sigil, u, 640, { foot: true, under: true, r: 24, ramp });
@@ -81,35 +68,12 @@ export const REAR_MOVES = {
     await Promise.all(l.map(async (t, i) => { await S.wait(60 + i * 60); S.show(blast, [t.cx, t.my], 380, { r: 26, ramp: ramps[i % 3] }); elemHit(S, t, c.act.elem || 'fire', 1); c.beats.forEach((_, n) => { if (c.target(n) === t) c.hit(n, { heavy: .8 }); }); })); await S.wait(170);
   },
   /* ---- 薬師 ---- */
-  /** 傷ついた仲間へ駆け寄り、手のひらの光で傷をふさぐ */
-  async backheal(c) {
-    const { S, u } = c, t = c.target() || u; u.bare = true; if (t !== u) { u.pose = 'run'; snd('dash', u, { rate: 1.3, v: .6 }); await go(S, u, t.cx + 12, t.fy + 1, 130); } u.pose = 'cast'; S.show((g, x, y, k) => { glow(g, x + 4, y, 7 + k * 8, '#8fe06a', .9); }, t, 280); S.during(200, () => { if (Math.random() < .6) S.grain({ kind: 'leaf', x: t.cx + rnd(-10, 10), y: t.my + rnd(-8, 8), vy: rnd(-34, -8), size: 3.5, end: 1.5, ms: 360, ramp: RAMP.heal }); }); await S.wait(110); snd('heal', t, { v: .7, rate: 1.1 }); soothe(S, t); for (let i = 0; i < Math.max(1, c.count); i++) c.hit(i); await S.wait(170); u.bare = false;
-  },
-  /** 同じ薬をもう1つ調合し、必要とする仲間へ投げ渡す */
-  async sharedose(c) {
-    const { S, u, act } = c, t = c.target() || u, id = act.item || 'potion'; u.bare = true; u.pose = 'cast'; snd('cork', u, { rate: 1.3 }); const at = [u.cx - 13, u.my - 10]; S.show((g, x, y, k) => { glow(g, x, y, 11, '#8fe06a', .7); stamp(g, id, x - k * 5, y - 3, 11); if (k > .4) stamp(g, id, x + (k - .4) * 14, y - 3, 11 * ease.back(clamp((k - .4) * 3))); }, at, 250); await S.wait(250); snd('swing', u, { rate: 1.4, v: .5 }); u.pose = 'win';
-    await toss(S, at, [t.cx, t.my], 230, 24, (g, x, y, k) => stamp(g, id, x, y, 11, -k * 9)); S.burst(t.cx, t.my - 3, 11, { v: [20, 80], gy: 80, ramp: RAMP.heal }); soothe(S, t); for (let i = 0; i < c.count; i++) { c.hit(i); if (i < c.count - 1) await S.wait(110); } await S.wait(140); u.bare = false;
-  },
   /** 仲間から毒気を抜き取って薬瓶に詰め、受けた相手へ投げ返す */
   async purifier(c) {
     const { S, u, act } = c, t = c.target() || u, foe = act.from && S.unit(act.from), [tone] = AILS[act.ail]?.tint || ['#9a4fc4'], R = [...(RAMP[AILS[act.ail]?.ramp] || RAMP.poison)]; u.bare = true; u.pose = 'cast'; const at = [u.cx - 12, u.my - 8]; snd('seep', t, { rate: 1.4, v: .7 }); S.show(ribbon, [t.cx, t.my], 300, { x1: at[0], y1: at[1], amp: 6, w: 4, ramp: R, bend: -10 }); S.show(cloud, t, 260, { r: 11, ramp: R }); await S.wait(170); c.hit(0); S.show(pillar, t, 340, { w: 9, ramp: RAMP.holy, foot: true }); S.show((g, x, y) => { glow(g, x, y, 12, tone, .9); stamp(g, 'darkjar', x, y, 12); }, at, 190); snd('cork', u, { rate: 1.2 }); await S.wait(190);
     if (foe && foe.hp > 0) { u.pose = 'win'; snd('swing', u, { rate: 1.2, v: .6 }); await toss(S, at, [foe.cx, foe.my], 250, 32, (g, x, y, k) => { stamp(g, 'darkjar', x, y, 12, -k * 10); S.grain({ kind: 'puff', x, y, vy: rnd(-12, 0), size: 2, ms: 240, ramp: R }); }); snd('glass', foe, { rate: 1.1 }); S.show(cloud, foe, 480, { r: 20, ramp: R }); S.burst(foe.cx, foe.my, 14, { v: [30, 110], gy: 160, ramp: R }); } for (let i = 1; i < c.count; i++) c.hit(i); await S.wait(170); u.bare = false;
   },
-  /** あふれた癒しの光を器に受け、大きな一滴として注ぐ */
-  async blessing(c) {
-    const { S, u } = c, t = c.target() || u, at = [t.cx, t.my - 34]; u.bare = true; u.pose = 'kneel'; snd('drip', u, { rate: .8 }); S.show(sigil, u, 460, { foot: true, under: true, r: 15, ramp: RAMP.heal }); S.during(220, () => { const a = rnd(0, 6.28); S.grain({ kind: 'plus', x: at[0] + Math.cos(a) * 26, y: at[1] + Math.sin(a) * 16, vx: -Math.cos(a) * 90, vy: -Math.sin(a) * 56, size: rnd(2, 3), end: 1, ms: 260, ramp: RAMP.heal }); }); S.show(drop, at, 260, { r: 7 }); await S.wait(240);
-    await toss(S, at, [t.cx, t.my], 130, 0, (g, x, y) => drop(g, x, y, .5, { r: 7 })); snd('drip', t, { rate: 1.3 }); for (let i = 0; i < 2; i++) S.show(ring, t, 420, { r: 16 + i * 10, flat: .36, foot: true, under: true, ramp: RAMP.heal, delay: i * 80 }); S.burst(t.cx, t.my, 14, { a: -90, fan: 160, v: [30, 90], gy: 160, ramp: RAMP.heal }); for (let i = 0; i < c.count; i++) c.hit(i); await S.wait(160); u.bare = false;
-  },
   /* ---- アーチャー ---- */
-  /** 前衛の頭上を越える、山なりの援護射撃。段数に応じて、続けざまに放つ */
-  async coverfire(c) {
-    const { S, u } = c, R = RAMP.gold; S.to(u, { ax: -5 }, 80); await draw(c, 170, { a: 205, rate: 1.25 });
-    await Promise.all(c.beats.map(async (_, i) => { await S.wait(i * 85); const t = c.target(i), to = [t.cx + 3 + (i % 2 ? 5 : 0), t.my + (i % 3) * 3 - 2], from = loose(c, { ramp: R, kick: i ? 0 : 3, rate: 1 + i * .08 }); await fly(S, from, to, 230, 36, { tail: 14, ramp: R, w: 1.5 }); thunk(S, t, ...to, { n: 7, a: 210, ramp: R }); stick(S, t, to[0] - t.cx, to[1] - t.my, 145, 260); c.hit(i); })); await S.wait(90);
-  },
-  /** 敵が踏み出す瞬間に狙いを合わせ、一直線の矢で出鼻をくじく */
-  async intercept(c) {
-    const { S, u } = c, t = c.target(), to = [t.cx + 3, t.my - 2]; S.show(sight, [t.cx, t.my], 330, { r: 14, ramp: RAMP.sky }); S.to(u, { ax: -5 }, 60); await draw(c, 110, { rate: 1.5 }); const from = loose(c, { rate: 1.25 }); await fly(S, from, to, 105, 3, { tail: 26, w: 1.75, ramp: RAMP.sky }); snd('clang', t, { rate: 1.5, v: .6 }); S.show(star, to, 220, { r: 16, points: 4, ramp: RAMP.sky }); thunk(S, t, ...to, { n: 9 }); stick(S, t, 3, -2, 178, 260); c.hit(0, { heavy: .3 }); await S.wait(110);
-  },
   /** 片膝をついて照準を絞り、身動きの取れない敵を射抜く */
   async deadeye(c) {
     const { S, u } = c, t = c.target(), to = [t.cx + 2, t.my - 3], R = BLOOD; S.to(S, { dim: .45 }, 140); S.show(sight, to, 520, { r: 24, ramp: R }); snd('stare', u, { rate: 1.4, v: .5 }); S.to(u, { sy: .94 }, 120); const p = draw(c, 300, { ramp: RAMP.gold, rate: .95 }); await S.wait(60); S.show((g, x, y, k) => { const [X, Y] = [u.cx - 13, u.fy - 12]; for (let i = 0; i < 22; i++) { const q = i / 22; if ((i + Math.floor(k * 14)) % 3) glow(g, mix(X, to[0], q), mix(Y, to[1], q), 2.2, '#ff4a3a', .5); } }, u, 240); await p;
@@ -132,11 +96,6 @@ export const REAR_MOVES = {
   async farpact(c) {
     const { S, u, act } = c, z = S.Z[act.spirit]; u.pose = 'summon'; snd('rouse', u, { rate: 1.5, v: .7 }); const at = [u.cx - 7, u.my - 6]; S.show(star, at, 240, { r: 12, points: 4, ramp: RAMP.gold }); S.show(sigil, u, 420, { foot: true, under: true, r: 16, ramp: RAMP.gold }); await S.wait(110); if (z && !z.hide) { S.show(link, at, 280, { x1: z.cx, y1: z.my, ramp: RAMP.gold, w: 2.5 }); S.show(pillar, z, 420, { foot: true, w: z.size * .2, ramp: RAMP.gold }); z.flashTone = '#ffe08a'; z.flash = .8; S.to(z, { flash: 0 }, 360); S.to(z, { sy: 1.09 }, 100).then(() => S.to(z, { sy: 1 }, 140)); snd('raise', z, { v: .6, rate: 1.2 }); } await S.wait(170);
   },
-  /** 召喚獣が光の玉となって、入れ替わった仲間の武器へ宿る */
-  async possess(c) {
-    const { S, u, act } = c, t = act.target ? S.unit(act.target) : c.target() || u, z = S.Z[act.spirit], ramp = RAMP[act.elem] || RAMP.light, tone = z ? SPIRITS[z.src.id].tint : ramp[2]; u.pose = 'summon'; snd('chant', u, { rate: 1.4, v: .6 }); const [x0, y0] = z && !z.hide ? [z.cx, z.my] : [u.cx - 10, u.my - 20]; if (z && !z.hide) { z.flashTone = tone; z.flash = 1; S.to(z, { flash: 0 }, 520); } S.show(ring, [x0, y0], 300, { r: 20, ramp }); await S.wait(120);
-    S.show((g, x, y, k, o, s) => { const q = ease.both(k), a = k * 9, r = (1 - k) * 12; wisp(g, mix(x0, t.cx - 5, q) + Math.cos(a) * r, mix(y0, t.my, q) + Math.sin(a) * r * .6 - Math.sin(k * Math.PI) * 16, .5, { size: 1.5, ramp: [...ramp, ramp[3]], tail: [1, .2] }, s); }, [0, 0], 320); await S.wait(310); if (z && !z.hide) S.show((g, x, y, k) => shade(g, z.src.id, t.cx + 2, t.fy, tone, .55 + k * .2, .6 * (1 - k)), [0, 0], 420); snd('raise', t, { rate: 1.1 }); S.show(pillar, t, 420, { foot: true, w: 11, ramp }); S.show(star, [t.cx - 7, t.my], 260, { r: 15, points: 6, ramp }); t.flashTone = ramp[1]; t.flash = .9; S.to(t, { flash: 0 }, 360); for (let i = 0; i < c.count; i++) c.hit(i); await S.wait(190);
-  },
   /* ---- 双剣士 ---- */
   /** 影を引いて駆け抜け、行きと帰りに1度ずつ斬る */
   async shadowrun(c) {
@@ -152,41 +111,12 @@ export const REAR_MOVES = {
   async distance(c) {
     const { S, u } = c, t = c.target(), x = t.cx - t.w * .36 - 12; snd('evade', u, { rate: 1.4 }); blink(S, u, x, t.fy + 1); u.flip = -1; u.pose = 'ready'; u.wa = 60; u.wa2 = 70; await S.wait(120); u.pose = 'strike'; u.wa = -110; u.wa2 = -96; snd('swing', u, { rate: 1.5 }); S.show(arc, [t.cx - 4, t.my], 260, { r: 26, from: -115, to: 70, w: 11, ramp: PINK, delay: -50 }); S.show(cut, [t.cx, t.my], 260, { a: 52, len: 58, w: 4, ramp: PINK, delay: -30 }); S.burst(t.cx, t.my, 12, { a: 0, fan: 90, v: [60, 170], kind: 'streak', len: 8, ramp: PINK }); c.hit(0, { heavy: .6 }); await S.wait(150); blink(S, u, u.x + u.dx + u.w / 2, u.y); u.flip = 1; u.pose = null;
   },
-  /** 踏み鳴らした拍子が波となって重なり、仲間の力を引き出す */
-  async tempo(c) {
-    const { S, u } = c, t = c.target() || u; for (let i = 0; i < 3; i++) { u.pose = i % 2 ? 'ready' : 'win'; S.to(u, { alt: 5 }, 40).then(() => S.to(u, { alt: 0 }, 40, ease.in)); snd('clang', u, { rate: 1.5 + i * .3, v: .5 }); S.show(ring, u, 300, { r: 14 + i * 8, flat: .36, foot: true, under: true, w: 3, ramp: PINK }); S.show(crossed, [u.cx - 4, u.my - 8], 130, { len: 16, w: 2, ramp: PINK }); await S.wait(80); }
-    if (t !== u) await toss(S, [u.cx, u.my - 6], [t.cx, t.my], 130, 10, (g, x, y) => { glow(g, x, y, 8, '#ffd070', .9); star(g, x, y, .3, { r: 6, points: 4, ramp: RAMP.gold }); }); S.show(rays, t, 280, { r: 20, ramp: RAMP.gold }); for (let i = 0; i < Math.max(1, c.count); i++) c.hit(i); await S.wait(110); u.pose = null;
-  },
-  /* ---- リーパー ---- */
-  /** 弱った敵の背後に、死神の鎌が現れる */
-  async deathgaze(c) {
-    const { S, u } = c, t = c.target(); u.pose = 'cast'; snd('stare', u, { v: .8 }); S.show((g, x, y, k) => { for (const d of [-2, 3]) glow(g, u.cx - 2 + d, u.my - 5, 3 + k * 3, '#ff5ad0', 1); }, u, 330); S.show(gloom, [t.cx, t.my], 520, { r: 20 }); await S.wait(170); S.show(scythe, [t.cx + 6, t.my + 6], 380, { len: Math.min(64, 34 + t.tall * .4), a: -60 }); snd('reave', t, { v: .7, rate: 1.2 }); await S.wait(150);
-    S.show(cut, [t.cx, t.my], 260, { a: 154, len: 56, w: 4, ramp: DARK, delay: -30 }); S.burst(t.cx, t.my, 10, { kind: 'puff', v: [20, 80], size: [2, 4], drag: 2, ramp: DARK }); for (let i = 0; i < c.count; i++) c.hit(i); await S.wait(130);
-  },
-  /** 刈り取られた魂が、2人のもとへ流れ込む */
-  async reapgift(c) {
-    const { S, u } = c, x0 = 110, y0 = 78; u.pose = 'cast'; snd('seep', u, { v: .6, rate: 1.3 }); const seen = new Set();
-    for (let i = 0; i < c.count; i++) { const t = c.target(i) || u, first = !seen.has(t); seen.add(t); if (first) S.show((g, x, y, k, o, s) => { const q = ease.both(k); wisp(g, mix(x0, t.cx, q), mix(y0, t.my, q) - Math.sin(k * Math.PI) * 26, k, { size: .9, ramp: SOUL, tail: [-1, .3] }, s); }, [0, 0], 340); S.wait(320 + i * 30).then(() => { if (first) S.show(ring, t, 320, { r: 16, ramp: SOUL }); c.hit(i); }); } await S.wait(400);
-  },
-  /** 自らの腕を裂き、流れ出た血を魔力に変えて送る */
-  async bloodtithe(c) {
-    const { S, u } = c, t = c.target() || u; u.pose = 'cast'; u.shake = .6; S.to(u, { shake: 0 }, 180); u.flashTone = '#ff5a4a'; u.flash = .8; S.to(u, { flash: 0 }, 220); snd('gash', u, { rate: 1.4, v: .5 }); const at = [u.cx - 7, u.my - 2]; S.show(cut, at, 180, { a: 70, len: 18, w: 2, ramp: BLOOD }); S.burst(...at, 8, { v: [20, 80], gy: 220, ramp: BLOOD }); await S.wait(110); snd('seep', u, { rate: 1.2, v: .6 }); stream(S, at, t, BLOOD); await S.wait(230); S.show(ring, t, 340, { r: 15, flat: .36, foot: true, under: true, ramp: BLOOD }); S.burst(t.cx, t.my, 9, { v: [10, 50], gy: -60, ramp: BLOOD }); for (let i = 0; i < c.count; i++) c.hit(i); await S.wait(140);
-  },
-  /** 三つの刻印が時計の針を進め、刻限の鐘とともに、巨大な鎌が振り下ろされる */
-  async deathmark(c) {
-    const { S, u } = c, t = c.target(), R = RAMP.nether, p = { spin: .72 }, r = Math.min(50, 26 + t.tall * .4), at = [t.cx, t.my - 4]; S.to(S, { dim: .72 }, 200); u.pose = 'summon'; snd('toll', u, { rate: .8 }); S.show((g, x, y, k, o, s) => clock(g, x, y, k, { r, spin: p.spin, ramp: R }, s), at, 760, { under: true }); S.to(p, { spin: 1 }, 440, ease.in); S.show(gloom, at, 760, { r: r * .8 }); await S.wait(440); snd('toll', t, { rate: 1.1 });
-    S.show(scythe, [t.cx + 14, t.my + 12], 360, { len: Math.min(96, 54 + t.tall * .5), a: -52 }); snd('reave', t, { rate: .8 }); await S.wait(150); lift(S); S.light('#e0a0ff', .4, 220); S.shake(5); S.show(crescent, at, 360, { r: r * 1.1, w: 18, ramp: DARK }); S.show(cut, at, 340, { a: 140, len: 100, w: 6, ramp: DARK, delay: -30 }); S.show(shards, at, 560, { r: r * 1.5, n: 18, ramp: R }); S.burst(...at, 22, { kind: 'puff', v: [30, 140], size: [2, 5], drag: 2, ramp: DARK }); c.hit(0, { heavy: 2 }); await S.wait(280);
-  },
 };
 
 /** 値を蓄えた瞬間の印。u は、値が増えた者 */
 export const KEEPS = {
   /** 前の味方の闘気が、後ろの剣士へ流れ込む */
   warcry(S, u, e) { snd('kindle', u, { rate: 1.4, v: .5 }); S.show(flame, [u.cx, u.fy + 1], 380, { h: 18 + e.val * 7, w: 6 }); S.show(ring, u, 340, { r: 12 + e.val * 4, flat: .36, foot: true, under: true, ramp: RAMP.fire }); },
-  /** 解析の照準が、敵の弱みを示す */
-  analyze(S, u, e) { snd('beam', u, { rate: 1.8, v: .3 }); for (let i = 0; i < e.val; i++) S.show(sight, u, 460, { r: 11 + i * 6, ramp: RAMP.sky, spin: i % 2 ? -1 : 1, delay: i * 50 }); S.show(beam, [u.cx - 16, u.my - 14], 260, { x1: u.cx + 16, y1: u.my - 14, w: 1.5, ramp: RAMP.sky }); },
-  /** 死の刻印。数に応じて、時計の針が進む */
-  deathmark(S, u, e) { snd('hex', u, { rate: 1.3, v: .5 }); S.show(clock, [u.cx, u.my - 4], 520, { r: 13, spin: e.val / 3, ramp: RAMP.nether }); S.burst(u.cx, u.my - 4, 7, { kind: 'puff', v: [10, 40], size: [2, 3], ramp: RAMP.nether }); },
 };
 /** 後衛の仲間が、前衛 u へのダメージを防いだ瞬間。m は防いだ仲間 */
 export const VOWS = {
