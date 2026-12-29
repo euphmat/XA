@@ -1,4 +1,4 @@
-// 掘り出し物、固有効果の図鑑、所持数の上限の検査
+// 掘り出し物、固有効果の図鑑、装備の所持と売却の検査
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../js/state.js';
@@ -33,10 +33,18 @@ test('購入した品を売却しても、利益は生じない', () => {
   for (const depth of [1, 5, 12, 25]) { const g = game(depth), rng = makeRng(depth); for (let d = 0; d < 40; d++) { g.day++; for (const it of stall(g, rng)) assert.ok(sellPrice(it) < stallPrice(it) * .5); } let back = 0; const p = mysteryPrice(g, 'weapon'); g.gold = p * 100; for (let k = 0; k < 100; k++) back += sellPrice(buyMystery(g, 'weapon', rng)); assert.ok(back < p * 100 * .6, `${depth}階: ${back / p / 100}`); }
 });
 
-test('所持数の上限に達している場合は、価値の低い品を売却し、良い品と保護中の品を残す', () => {
-  const g = game(), rng = makeRng(1); while (g.gear.length < S.STASH_MAX) g.gear.push(plainGear('sword1', S.nextUid(g))); g.gear[0].lock = true; S.startRun(g, 1);
-  const good = rollGear(rng, S.nextUid(g), { level: 3, minRarity: 3, unique: 1 }), kept = g.gear[0], l = { gear: [good] }; S.gainLoot(g, l); assert.equal(g.gear.length, S.STASH_MAX); assert.ok(g.gear.includes(good) && g.gear.includes(kept)); assert.equal(l.sold, 1);
-  const poor = { ...plainGear('sword1', S.nextUid(g)), stats: { atk: 1 } }; g.gear.filter((x) => x !== kept && x !== good).forEach((x) => { x.rarity = 4; }); const l2 = { gear: [poor] }; S.gainLoot(g, l2); assert.ok(!g.gear.includes(poor)); assert.equal(l2.sold, 1);
+test('装備の所持数に上限はなく、獲得、購入、保存、再開のいずれでも失われない', () => {
+  const g = game(10), rng = makeRng(1), few = g.gear.length; S.startRun(g, 10);
+  for (let i = 0; i < 3000; i++) S.gainLoot(g, { gear: [rollGear(rng, S.nextUid(g), { level: 10 })] });
+  assert.equal(g.gear.length, few + 3000); assert.equal(g.run.loot.gear.length, 3000);
+  g.gold = 1e9; assert.ok(S.buyGear(g, 'sword1')); assert.ok(buyStall(g, stall(g, rng)[0].uid)); assert.ok(buyMystery(g, 'head', rng)); assert.equal(g.gear.length, few + 3003);
+  const mem = {}; globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  try { assert.equal(S.hasSave(), false); assert.ok(S.save(g)); assert.ok(S.hasSave()); assert.equal(S.load().gear.length, few + 3003); globalThis.localStorage.setItem = () => { throw new Error('容量の不足'); }; assert.equal(S.save(g), false); assert.ok(S.hasSave()); } finally { delete globalThis.localStorage; }
+});
+
+test('まとめて売却すると、保護中の品を除いて代金を受け取る', () => {
+  const g = game(), rng = makeRng(2), l = Array.from({ length: 50 }, () => rollGear(rng, S.nextUid(g), { level: 5 })); g.gear.push(...l); l[0].lock = true; g.gold = 0;
+  const kept = g.gear.filter((x) => !l.includes(x) || x === l[0]), sum = l.slice(1).reduce((s, x) => s + sellPrice(x), 0); assert.equal(S.sellAll(g, l), sum); assert.equal(g.gold, sum); assert.deepEqual(g.gear, kept);
 });
 
 test('以前の保存データからは、所持している固有効果を図鑑に登録する', () => {

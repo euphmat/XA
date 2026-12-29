@@ -1,6 +1,6 @@
 // 町と施設
 import { app, store } from './app.js';
-import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, toast, deny, notice, ask, fade } from './ui.js';
+import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, long, toast, deny, notice, ask, fade } from './ui.js';
 import { se, orElse, lootSound } from './sound.js';
 import { bgm } from './music.js';
 import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, ITEM_TINT } from './icons.js';
@@ -10,9 +10,9 @@ import { drawTown, drawRoom, spotOf } from './townscape.js';
 import { FACILITIES, AREAS, ENEMIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
 import { REAR } from './skills-rear.js';
 import { FRONT } from './rules.js';
-import { GOODS, BAG_MAX } from './goods.js';
+import { GOODS } from './goods.js';
 import * as S from './state.js';
-import { gearName, gearColor, gearPrice, sellPrice, plainGear, canEquip } from './items.js';
+import { gearName, gearColor, sellPrice, plainGear, canEquip } from './items.js';
 import { stall, stallPrice, buyStall, mysteryPrice, buyMystery } from './market.js';
 import { sheet, partyStrip, seating, gearCard, changeList, lootCard, gearRank, stars, statTable } from './panels.js';
 import { openMenu } from './menu.js';
@@ -116,7 +116,7 @@ const ordered = () => [...S.party(app.g), ...roster().filter((c) => !app.g.party
 const MENU = {
   guild: (redraw) => [
     plate('メンバーの編成', need(() => formation(redraw)), { k: 'form', icon: 'm_form', c: '#c4503c', sub: '前衛と後衛のメンバーを決めます。' }), plate('冒険者の登録', () => register(redraw), { k: 'reg', icon: 'm_reg', c: '#d0963c', sub: `仲間を登録します（${roster().length}/${S.ROSTER_MAX}人）。`, off: roster().length >= S.ROSTER_MAX ? `登録は${S.ROSTER_MAX}人までです。` : false })],
-  shop: (redraw) => [plate('アイテムを購入する', () => buyItems(redraw), { k: 'item', icon: 'potion', c: '#c4503c', sub: '回復薬などを取り扱っています。' }), plate('装備を購入する', () => buyGear(redraw), { k: 'gear', icon: 'm_equip', c: '#5f9a4c', sub: '武器、防具、装飾品です。' }), plate('掘り出し物を確認する', () => stallSheet(redraw), { k: 'stall', icon: 'm_chest', c: '#a8503c', sub: '日替わりの逸品と、未鑑定の装備です。', right: `${stall(app.g, app.rng).length}点` }), plate('装備を売却する', () => sellSheet(redraw), { k: 'sell', icon: 'm_sell', c: '#d0963c', sub: `所持数 ${app.g.gear.length}/${S.STASH_MAX}点`, right: `${app.g.gear.length}/${S.STASH_MAX}点` }), plate('素材を納品する', () => deliverSheet(redraw), { k: 'mat', icon: 'm_deliver', c: '#8a6a44', sub: '品揃えが増えます。', right: `${owned()}個` })],
+  shop: (redraw) => [plate('アイテムを購入する', () => buyItems(redraw), { k: 'item', icon: 'potion', c: '#c4503c', sub: '回復薬などを取り扱っています。' }), plate('装備を購入する', () => buyGear(redraw), { k: 'gear', icon: 'm_equip', c: '#5f9a4c', sub: '武器、防具、装飾品です。' }), plate('掘り出し物を確認する', () => stallSheet(redraw), { k: 'stall', icon: 'm_chest', c: '#a8503c', sub: '日替わりの逸品と、未鑑定の装備です。', right: `${stall(app.g, app.rng).length}点` }), plate('装備を売却する', () => sellSheet(redraw), { k: 'sell', icon: 'm_sell', c: '#d0963c', sub: '不要な装備を売却します。', right: `${app.g.gear.length}点` }), plate('素材を納品する', () => deliverSheet(redraw), { k: 'mat', icon: 'm_deliver', c: '#8a6a44', sub: '品揃えが増えます。', right: `${owned()}個` })],
   inn: (redraw, say) => {
     const g = app.g, { total, down } = S.innBill(g), stay = async () => {
       const b = S.innBill(g), left = b.down.length - b.able.length; if (g.gold < b.base) { se('no'); say('申し訳ございません。お代が足りないようです。'); return; }
@@ -181,7 +181,7 @@ function buyItems(done) {
   sheet('アイテムの購入', (redraw) => {
     const g = app.g, lock = S.lockedGoods(g).filter((d) => ITEMS[d.id] && ITEMS[d.id].group === tab), ids = S.shopItems(g).filter((k) => ITEMS[k].group === tab);
     return [h('div', { class: 'cols', style: `grid-template-columns:minmax(0,1.6fr)${lock.length ? ' minmax(0,1fr)' : ''};grid-template-rows:auto minmax(0,1fr);grid-column:1/-1` }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(GOODS).map(([k, n]) => [k, n, { heal: 'potion', attack: 'fireflask', aid: 'mightpill', field: 'bell' }[k]]), tab, (k) => { tab = k; redraw(); })),
-      h('div', { class: 'list scroll' }, ids.map((id) => { const it = ITEMS[id], n = g.bag[id] || 0; return plate(it.name, () => { if (S.buyItem(g, id)) { se('coin'); store(); redraw(); } }, { icon: itemSlot(id), c: ITEM_TINT[id], sub: it.desc, k: id, right: h('span', { class: 'row', style: 'gap:18px' }, h('span', { class: 'sub', text: `所持 ${n}` }), coins(it.price)), off: g.gold < it.price ? '所持金が不足しています。' : n >= BAG_MAX ? 'これ以上は所持できません。' : false }); }), !ids.length && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'この分類の品は、まだ並んでいません。素材を納品すると、品揃えが増えます。' }), tab === 'attack' && ids.length > 0 && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'ダメージは、使用者のレベルに応じて増加します。' })),
+      h('div', { class: 'list scroll' }, ids.map((id) => { const it = ITEMS[id], n = g.bag[id] || 0; return plate(it.name, () => { if (S.buyItem(g, id)) { se('coin'); store(); redraw(); } }, { icon: itemSlot(id), c: ITEM_TINT[id], sub: it.desc, k: id, right: h('span', { class: 'row', style: 'gap:18px' }, h('span', { class: 'sub', text: `所持 ${n}` }), coins(it.price)), off: g.gold < it.price ? '所持金が不足しています。' : false }); }), !ids.length && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'この分類の品は、まだ並んでいません。素材を納品すると、品揃えが増えます。' }), tab === 'attack' && ids.length > 0 && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'ダメージは、使用者のレベルに応じて増加します。' })),
       lock.length > 0 && h('div', { class: 'box scroll' }, lockList(lock)))];
   }, { back: done, pic: 'potion' });
 }
@@ -191,7 +191,7 @@ function buyGear(done) {
     const g = app.g, info = h('div', { class: 'box scroll' }), all = S.shopGear(g).filter((k) => GEAR[k].slot === tab), mine = all.filter((k) => S.party(g).some((c) => canEquip(c.job, { base: k }))), ids = [...mine, ...all.filter((k) => !mine.includes(k))], lock = S.lockedGoods(g).filter((d) => d.slot === tab);
     const show = (id) => { const it = plainGear(id, 0), gd = GEAR[id], P = S.party(g).filter((c) => (gd.slot === 'weapon' ? JOBS[c.job].weapon === gd.kind : gd.kind === 'any' || JOBS[c.job].armor.includes(gd.kind))); paint(info, [gearCard(it), changeList(it, P)]); };
     if (ids[0]) show(ids[0]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(SLOTS).map(([k, n]) => [k, n, PIC[k]]), tab, (k) => { tab = k; redraw(); })), h('div', { class: 'list scroll' }, ids.map((id, i) => [mine.length < ids.length && (i === 0 && mine.length ? sec('メンバーが装備できる品') : i === mine.length && sec(i ? 'そのほかの品' : 'メンバーが装備できない品')), plate(GEAR[id].name, () => { if (S.buyGear(g, id)) { se('coin'); store(); redraw(); toast(`${GEAR[id].name}を購入しました。メニューの「装備」で装備できます。`); } }, { icon: gearSlot(plainGear(id, 0)), kind: 'slim', k: id, onsee: () => show(id), right: h('span', { class: 'row', style: 'gap:16px' }, stars(plainGear(id, 0), true), coins(GEAR[id].price)), off: g.gold < GEAR[id].price ? '所持金が不足しています。' : g.gear.length >= S.STASH_MAX ? '装備の所持数が上限に達しています。' : false })]), lockList(lock)), info);
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(SLOTS).map(([k, n]) => [k, n, PIC[k]]), tab, (k) => { tab = k; redraw(); })), h('div', { class: 'list scroll' }, ids.map((id, i) => [mine.length < ids.length && (i === 0 && mine.length ? sec('メンバーが装備できる品') : i === mine.length && sec(i ? 'そのほかの品' : 'メンバーが装備できない品')), plate(GEAR[id].name, () => { if (S.buyGear(g, id)) { se('coin'); store(); redraw(); toast(`${GEAR[id].name}を購入しました。メニューの「装備」で装備できます。`); } }, { icon: gearSlot(plainGear(id, 0)), kind: 'slim', k: id, onsee: () => show(id), right: h('span', { class: 'row', style: 'gap:16px' }, stars(plainGear(id, 0), true), coins(GEAR[id].price)), off: g.gold < GEAR[id].price ? '所持金が不足しています。' : false })]), lockList(lock)), info);
   }, { back: done, pic: 'm_equip' });
 }
 /** 掘り出し物。日替わりの品と、購入後に性能が決まる未鑑定品 */
@@ -199,7 +199,7 @@ const PIC = { weapon: 'sword1', head: 'helm3', body: 'mail1', hand: 'gaunt1', fo
 function stallSheet(done) {
   const show = (it, title) => { store(); se('coin'); se(lootSound(it), { delay: .25 }); notice(lootCard(it), { title, pic: 'm_chest', width: 560 }); };
   sheet('掘り出し物', (redraw) => {
-    const g = app.g, list = stall(g, app.rng), info = h('div', { class: 'box scroll' }), full = g.gear.length >= S.STASH_MAX && '装備の所持数が上限に達しています。', dear = (p) => full || (g.gold < p ? '所持金が不足しています。' : false);
+    const g = app.g, list = stall(g, app.rng), info = h('div', { class: 'box scroll' }), dear = (p) => (g.gold < p ? '所持金が不足しています。' : false);
     const see = (it) => paint(info, [gearCard(it), changeList(it, S.party(g).filter((c) => canEquip(c.job, it)))]);
     const about = (k) => paint(info, [h('div', { class: 'row', style: 'gap:14px;margin-bottom:8px' }, slot(PIC[k], { z: 3, cls: 'void unknown' }), h('div', { class: 'grow' }, h('div', { style: 'font-size:26px;line-height:1.3', text: `未鑑定の${SLOTS[k]}` }), h('span', { class: 'sub', text: `所持金 ${g.gold}G` }))), h('p', { text: '購入すると鑑定が行われ、品名と性能が決まります。' }), h('ul', { style: 'margin-top:8px' }, h('li', { text: 'レア度は「良」以上です。' }), h('li', { text: '固有効果が付く場合もあります。' }), h('li', { text: `性能と価格は、到達した階（地下${g.depth}階）に応じて変わります。` }))]);
     const take = async (it) => { const p = stallPrice(it); if (!(await ask(`${gearName(it)}を${p.toLocaleString('en-US')}Gで購入します。よろしいですか？`, '購入する', 'やめる', null))) return; const got = buyStall(g, it.uid); if (!got) return; redraw(); show(got, '装備を購入しました'); };
@@ -210,13 +210,19 @@ function stallSheet(done) {
       sec('未鑑定の装備', '購入後に、性能が決まります'), h('div', { class: 'grid2' }, Object.entries(SLOTS).map(([k, n]) => { const p = mysteryPrice(g, k); return plate(`未鑑定の${n}`, () => draw(k), { icon: slot(PIC[k], { cls: 'void unknown' }), c: '#8a6ab0', k: `u${k}`, se: null, sub: coins(p), off: dear(p), onsee: () => about(k) }); }))), info);
   }, { back: done, pic: 'm_chest' });
 }
+/** 売却の一覧の並び順 */
+const SELL = [['価値の低い順', (a, b) => a.rarity - b.rarity || sellPrice(a) - sellPrice(b)], ['売却額の高い順', (a, b) => sellPrice(b) - sellPrice(a)], ['新着順', (a, b) => b.uid - a.uid]];
 function sellSheet(done) {
+  let part = 'all', order = 0, shown = {}, box;
   sheet('装備の売却', (redraw) => {
-    const g = app.g, info = h('div', { class: 'box scroll' }), list = [...g.gear].sort((a, b) => a.rarity - b.rarity || gearPrice(a) - gearPrice(b)), show = (it) => paint(info, it ? [gearCard(it), h('p', { class: 'gold', style: 'margin-top:8px', text: `売却額 ${sellPrice(it)}G` }), it.lock && h('p', { class: 'hot', text: '保護中のため、売却できません。' })] : h('p', { class: 'sub', text: '売却できる装備を所持していません。' }));
-    const bulk = async (r, name) => { const l = g.gear.filter((x) => x.rarity <= r && !x.lock && !x.effect), sum = l.reduce((s, x) => s + sellPrice(x), 0); if (!l.length) return deny('対象の装備はありません。'); if (await ask(`レア度「${name}」以下で、固有効果のない装備${l.length}点を、合計${sum}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell')) { l.forEach((x) => S.sellGear(g, x.uid)); store(); redraw(); toast(`${sum}Gを受け取りました。`); } };
-    show(list[0]);
-    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'row', style: 'grid-column:1/-1' }, btn('「並」をまとめて売却', () => bulk(0, '並'), { class: 'tab', k: 'b0' }), btn('「良」以下をまとめて売却', () => bulk(1, '良'), { class: 'tab', k: 'b1' }), btn('「優」以下をまとめて売却', () => bulk(2, '優'), { class: 'tab', k: 'b2' }), h('span', { class: 'sub', text: `所持 ${g.gear.length}/${S.STASH_MAX}` })),
-      h('div', { class: 'list scroll' }, list.map((it) => h('div', { class: 'row' }, h('div', { class: 'grow' }, plate([it.lock && icon('s_lock'), h('span', { style: `color:${gearColor(it)}`, text: gearName(it) })], async () => { if (it.rarity < 2) se('sell'); else if (!(await ask(`${gearName(it)}を${sellPrice(it)}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell'))) return; S.sellGear(g, it.uid); store(); redraw(); }, { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, style: 'width:100%', onsee: () => show(it), sub: gearRank(it), right: coins(sellPrice(it)), off: it.lock ? '保護中のため、売却できません。' : false })), btn(it.lock ? '解除' : '保護', () => { it.lock = !it.lock; store(); redraw(); }, { class: 'tab', k: `l${it.uid}`, se: 'lock' })))), info);
+    const g = app.g, info = h('div', { class: 'box scroll' }), here = g.gear.filter((x) => part === 'all' || GEAR[x.base].slot === part), list = [...here].sort(SELL[order][1]), show = (it) => paint(info, it ? [gearCard(it), h('p', { class: 'gold', style: 'margin-top:8px', text: `売却額 ${sellPrice(it)}G` }), it.lock && h('p', { class: 'hot', text: '保護中のため、売却できません。' })] : h('p', { class: 'sub', text: '売却できる装備を所持していません。' }));
+    const bulk = async (r) => { const l = here.filter((x) => x.rarity <= r && !x.lock && !x.effect), sum = l.reduce((s, x) => s + sellPrice(x), 0); if (!l.length) return deny('対象の装備はありません。'); if (await ask(`${part === 'all' ? '' : `${SLOTS[part]}のうち、`}レア度「${RARITY[r].name}」以下で、固有効果のない装備${l.length}点を、合計${sum.toLocaleString('en-US')}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell')) { S.sellAll(g, l); shown = {}; store(); redraw(); toast(`${sum.toLocaleString('en-US')}Gを受け取りました。`); } };
+    const fresh = (fn) => () => { fn(); shown = {}; box.scrollTop = 0; redraw(); };
+    const row = (it) => h('div', { class: 'row' }, h('div', { class: 'grow' }, plate([it.lock && icon('s_lock'), h('span', { style: `color:${gearColor(it)}`, text: gearName(it) })], async () => { if (it.rarity < 2) se('sell'); else if (!(await ask(`${gearName(it)}を${sellPrice(it)}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell'))) return; S.sellGear(g, it.uid); store(); redraw(); }, { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, style: 'width:100%', onsee: () => show(it), sub: gearRank(it), right: coins(sellPrice(it)), off: it.lock ? '保護中のため、売却できません。' : false })), btn(it.lock ? '解除' : '保護', () => { it.lock = !it.lock; store(); redraw(); }, { class: 'tab', k: `l${it.uid}`, se: 'lock' }));
+    show(list[0]); box = long(list, row, shown);
+    return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs([['all', 'すべて', 'm_equip'], ...Object.entries(SLOTS).map(([k, n]) => [k, n, PIC[k]])], part, (k) => fresh(() => { part = k; })())),
+      h('div', { class: 'row', style: 'grid-column:1/-1;gap:8px' }, btn(['並び順', h('b', { text: SELL[order][0] })], fresh(() => { order = (order + 1) % SELL.length; }), { class: 'tab sort', k: 'order', se: 'tab' }), [0, 1, 2].map((r) => btn([`「${RARITY[r].name}」${r ? '以下' : ''}をまとめて売却`], () => bulk(r), { class: 'tab sort', k: `b${r}` })), h('span', { class: 'sub', style: 'margin-left:auto', text: part === 'all' ? `${g.gear.length}点` : `${here.length}点 / 合計 ${g.gear.length}点` })),
+      box, info);
   }, { back: done, pic: 'm_sell' });
 }
 function deliverSheet(done) {
