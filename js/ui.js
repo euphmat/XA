@@ -43,6 +43,21 @@ export function paint(box, kids) {
   if (t && isFocusable(t)) t.focus({ preventScroll: true }); else { const l = focusables(box); (l[Math.min(Math.max(old, 0), l.length - 1)] || l[0])?.focus({ preventScroll: true }); }
 }
 
+/** 件数の多い一覧で、一度に描画する件数 */
+const STEP = 60;
+/**
+ * 件数の多い一覧。先頭の STEP 件だけを描画し、末尾に近づいた時点で続きを加える。row(項目) は、1件分の要素を返す。
+ * shown は、描き直した後も同じ件数を維持するための記録 { n } で、呼び出し側が保持する
+ */
+export function long(items, row, shown = {}) {
+  const box = h('div', { class: 'list scroll' }); let n = 0;
+  const add = (to) => { box.append(...items.slice(n, to).flatMap((x) => row(x) || [])); n = shown.n = Math.min(items.length, Math.max(n, to)); };
+  const more = () => { if (n < items.length) add(n + STEP); };
+  box.addEventListener('scroll', () => { if (box.scrollTop + box.clientHeight > box.scrollHeight - 900) more(); });
+  box.addEventListener('focusin', (e) => { let i = 0, x = box.lastElementChild; while (x && i++ < 12) { if (x.contains(e.target)) return more(); x = x.previousElementSibling; } });
+  add(Math.max(STEP, shown.n || 0)); return box;
+}
+
 /* ---- 選択位置の表示 ----
  * 選択中の項目に .sel を付ける。別のウィンドウを操作している間は、ブラウザーが :focus の適用と focus の通知を止めるため、
  * どちらにも頼らず、document.activeElement の変化を毎フレーム確認する。通知（btn の onsee）は、代わりにここで行う */

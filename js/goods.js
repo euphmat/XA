@@ -6,8 +6,6 @@
 //   field 探索中だけに使用する（return 帰還, scent 香）。scent: { steps 歩数, rate 敵との遭遇率の倍率, mf 発見率の加算 }
 //   price のない品は、店に並ばない。find は宝箱と戦利品での [出現し始める階, 出現しなくなる階, 出やすさ]
 export const GOODS = { heal: '回復', attack: '攻撃', aid: '補助', field: '探索' };
-/** 1種類あたりの所持数の上限 */
-export const BAG_MAX = 20;
 const flask = (elem, name, price, unlock, tint, ail, text, find) => ({ group: 'attack', target: 'foe', name, price, unlock, tint, elem, dmg: [45, 5], ail, find, desc: `敵1体に${text}` });
 const jar = (elem, name, price, unlock, tint, ail, text, dmg, find) => ({ group: 'attack', target: 'foes', name, price, unlock, tint, elem, dmg, ail, find, desc: `敵全体に${text}` });
 

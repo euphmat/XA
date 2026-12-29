@@ -43,7 +43,7 @@ export function showSpoils(P, r) {
     const z = r.gear.length + bag.length + mats.length <= 5 && !fine.length ? 4 : 3;
     const all = [...plain.map((it) => [gearSlot(it, z), [gearName(it), stars(it, true)], gearColor(it)]), ...bag.map(([k, n]) => [itemSlot(k, { z, count: n }), ITEMS[k].name]), ...mats.map(([k, n]) => [slot(k, { z, count: n }), MATERIALS[k].name])];
     const kinds = all.length + fine.length, tally = (name, n, d, unit = '') => h('div', { class: 'tally' }, h('span', { class: 'sub', text: name }), h('span', { class: 'v' }, count(n, d), unit));
-    const notes = [r.ups.length > 0 && 'SPを獲得しました。メニューの「スキル」で習得できます。', r.sold > 0 && `所持数が上限に達しているため、価値の低い装備${r.sold}点を自動で売却しました。`].filter(Boolean);
+    const notes = r.ups.length ? ['SPを獲得しました。メニューの「スキル」で習得できます。'] : [];
     open(h('div', { class: 'spoils' },
       h('div', { class: 'haul' }, h('h2', { class: 'won', text: '勝利' }),
         h('div', { class: 'split' }, h('div', { class: 'pane' }, sec('報酬'), tally('経験値', r.exp, 150), tally('所持金', r.gold, 300, 'G')),
