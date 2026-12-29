@@ -70,4 +70,4 @@ export function setVolume(n) {
 }
 
 /** 装備の等級に応じた、獲得時の音 */
-export const lootSound = (it) => (it.unique || it.rarity >= 4 ? 'loot3' : ['loot0', 'loot1', 'loot1', 'loot2'][it.rarity]);
+export const lootSound = (it) => (it.effect || it.rarity >= 4 ? 'loot3' : ['loot0', 'loot1', 'loot1', 'loot2'][it.rarity]);

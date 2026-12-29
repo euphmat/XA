@@ -1,6 +1,7 @@
 // アイコンの表示。画像は assets/icons.png、位置は icon-map.js（いずれも tools/art/icons.py が出力）
 import { MAP } from './icon-map.js';
-import { RARITY, UNIQUES, ELEMENT, ELEMENTS } from './data.js';
+import { RARITY, JOBS, ELEMENT, ELEMENTS } from './data.js';
+import { effectOf } from './arcana.js';
 
 const el = (cls, css) => { const e = document.createElement('span'); e.className = cls; e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); return e; };
 /** z は拡大の段階（1〜4、または切り捨ての '2s'）。1単位（2ドット）の実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
@@ -16,12 +17,12 @@ export function slot(id, o = {}) {
 }
 
 /* ---- 品物 ---- */
-export const gearIcon = (it) => it.unique || it.base;
-export const gearTint = (it) => (it.unique ? UNIQUES[it.unique].tint || '#ff8f7a' : RARITY[it.rarity].color);
-export const gearSlot = (it, z = 2) => slot(gearIcon(it), { z, color: gearTint(it), cls: it.unique ? 'rare uniq' : it.rarity >= 3 ? 'rare' : it.rarity ? '' : 'plain' });
+export const gearIcon = (it) => it.base;
+export const gearTint = (it) => effectOf(it)?.tint || RARITY[it.rarity].color;
+export const gearSlot = (it, z = 2) => slot(gearIcon(it), { z, color: gearTint(it), cls: effectOf(it) ? 'rare uniq' : it.rarity >= 3 ? 'rare' : it.rarity ? '' : 'plain' });
 /** 空の装備欄 */
-export const emptySlot = (kind, z = 2) => slot({ weapon: 'sword1', head: 'cap1', body: 'cloth1', acc: 'charm3' }[kind], { z, cls: 'void' });
-export const weaponIcon = (c) => (c.equip.weapon ? gearIcon(c.equip.weapon) : { swordsman: 'sword1', guard: 'mace1', mage: 'staff1', healer: 'knife1' }[c.job]);
+export const emptySlot = (kind, z = 2) => slot({ weapon: 'sword1', head: 'cap1', body: 'cloth1', hand: 'glove1', foot: 'shoes1', acc: 'charm4' }[kind], { z, cls: 'void' });
+export const weaponIcon = (c) => (c.equip.weapon ? gearIcon(c.equip.weapon) : `${JOBS[c.job].weapon}1`);
 export const ITEM_TINT = { potion: '#e06a5a', potion2: '#e87898', tonic: '#58a0d8', antidote: '#5fb04c', salts: '#9468c8', bell: '#e0a83c' };
 export const itemSlot = (id, o = {}) => slot(id, { color: ITEM_TINT[id] || '#8fb8a6', ...o });
 

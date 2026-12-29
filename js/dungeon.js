@@ -171,15 +171,15 @@ const GATHER = { g: [['herb', 2, 3, 1], ['resin', 1, 1, .5]], l: [['lotus', 1, 2
 /** 正面のものを調べる。戻り値 {text, gear, battle, exit, up, down, first} */
 export function interact(g, rng) {
   const f = facing(g); if (!f) return null;
-  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = party(g).reduce((s, c) => s + (derive(c).fx.mf || 0), 0), { level } = here(g);
+  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = party(g).reduce((s, c) => s + (derive(c).fx.mf || 0), 0), { level, gear: grade = level } = here(g), jobs = party(g).map((c) => c.job);
   const names = (l) => [...Object.entries(l.mats || {}).map(([k, n]) => `${MATERIALS[k].name}×${n}`), ...Object.entries(l.bag || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(l.gold ? [`${l.gold}G`] : [])].join('、');
   if (f.kind === 'chest') {
     r.opened[f.k] = 1; const l = { gear: [], bag: {}, gold: 0 };
-    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .05, from: 'chest' }));
+    if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level: grade, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .03, from: 'chest', jobs }));
     else l.bag[rng.weighted([['potion', level > 2 ? 1 : 5], ['potion2', 2 + level], ['tonic', 1 + level], ['salts', 1 + level * .3]])] = rng.int(1, 2);
     l.gold = Math.round(rng.int(20, 60) * (.5 + level * .5)); gainLoot(g, l); return { text: `宝箱を開け、${names(l)}を獲得しました。`, gear: l.gear };
   }
-  if (f.kind === 'special') { st.taken[at] = 1; const gold = 300 * level, l = { gear: [rollGear(rng, nextUid(g), { level: level + 1, minRarity: 3, luck, unique: .5, from: 'chest' })], gold }; gainLoot(g, l); return { text: `特別な宝箱を開け、${gold}Gと装備を獲得しました。`, gear: l.gear }; }
+  if (f.kind === 'special') { st.taken[at] = 1; const gold = 300 * level, l = { gear: [rollGear(rng, nextUid(g), { level: grade + 1, minRarity: 3, luck, unique: .4, from: 'chest', jobs })], gold }; gainLoot(g, l); return { text: `特別な宝箱を開け、${gold}Gと装備を獲得しました。`, gear: l.gear }; }
   if (f.kind === 'gather') {
     r.used[f.k] = 1; if (rng.chance(.12)) return { text: '採取の最中に、魔物が現れました。', battle: { ids: pickGroup(g, rng) } };
     const l = { mats: {} }; for (const [m, a, b, p] of GATHER[cellAt(g, f.x, f.y)]) if (rng.chance(p)) l.mats[m] = rng.int(a, b); gainLoot(g, l); return { text: `${names(l)}を採取しました。` };

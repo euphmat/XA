@@ -61,7 +61,7 @@ export function shade(g, x, y, w) {
   for (let j = -5; j <= 5; j++) { const u = Math.round(w * 2 * Math.sqrt(1 - (j / 5.5) ** 2)) / 2; g.fillRect(X - u, Y + j / 2, u * 2, .5); }
 }
 function drawArm(g, c, p, a, tone) {
-  const w = c.equip?.weapon, row = w && WEAPON_ROW[w.unique || w.base]; if (row === undefined || !p) return;
+  const w = c.equip?.weapon, row = w && WEAPON_ROW[w.base]; if (row === undefined || !p) return;
   const still = { 45: 0, [-90]: 1, 0: 2 }[a], n = 32 * DOT, sx = (still ?? 2) * n, sy = row * n, src = tone ? toned(img.weapons, tone, sx, sy, n) : img.weapons, [x, y] = tone ? [0, 0] : [sx, sy];
   if (still !== undefined) g.drawImage(src, x, y, n, n, p[0] - 16, p[1] - 16, 32, 32);
   else { g.save(); g.translate(p[0], p[1]); g.rotate(a * Math.PI / 180); g.drawImage(src, x, y, n, n, -16, -16, 32, 32); g.restore(); }

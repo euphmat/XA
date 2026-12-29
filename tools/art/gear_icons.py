@@ -399,3 +399,25 @@ def mane(s):
 def rebirth(s):
     s.l(arc(12,3.6,2,170,370,8),.7,.7,'gold');s.b(cv([(12,3.6),(17,7),(19.4,13.4),(17,19.6),(12,22.4),(7,19.6),(4.6,13.4),(7,7)],6),'honey',4.4);s.up();s.c((12,19.4),(12,13),.7,.6,'leaf');leaf(s,(12,14.4),(8,10),1.8,'leaf');leaf(s,(12,14.4),(16,10),1.8,'leaf');s.l(F([(9,19.4),(12,20.4),(15,19.4)]),.8,.6,'bark')
     s.dot((8,8,'#fff2a8'),(9,7,'#fff2a8'),(7,10,'#fff2a8'));s.star(20,5,'#fff2a8',1);s.star(3,17,'#fff2a8',0)
+
+# ---- 素体への割り当て ----
+# 固有装備として描いた絵を、通常の装備に流用する。{ 素体の id: 描く関数の名称 }。記載のないものは、関数と同じ名称の素体になる
+HEIR={
+ 'sword4':'gale','sword5':'sword4','sword6':'crimson','sword7':'sword5','sword8':'crag','sword9':'sword6','sword10':'dragonfang',
+ 'mace4':'jaws','mace5':'mace4','mace6':'payback','mace7':'mace5','mace8':'moonbreak','mace9':'mace6','mace10':'dragonhorn',
+ 'staff4':'sleet','staff5':'staff4','staff6':'firefly','staff7':'staff5','staff8':'witchlight','staff9':'staff6','staff10':'dragoneye',
+ 'knife4':'dew','knife5':'knife4','knife6':'mercy','knife7':'knife5','knife8':'requiem','knife9':'knife6','knife10':'dragonclaw',
+ 'cloth5':'censer','cloth6':'emberrobe','cloth7':'cloth5','cloth8':'starcloak','cloth9':'cloth6','cloth10':'mistveil',
+ 'mail5':'brier','mail6':'flamemail','mail7':'moonshell','mail8':'mail5','mail9':'whiteguard','mail10':'mail6',
+ 'cap3':'wreath','cap4':'cap3','cap5':'cap4','cap8':'cap5','cap9':'cap6','cap10':'rime','helm4':'tailwind','helm5':'helm4','helm6':'roar','helm7':'helm5','helm8':'vow','helm9':'helm6',
+ 'charm3':'charm2','charm4':'charm3','charm5':'charm4','charm6':'alchemy','charm7':'charm5','charm8':'swiftband','charm9':'charm6','charm11':'redclaws','charm13':'charm7','charm14':'charm8','charm15':'bloodpact','charm16':'relicring','charm17':'charm9','charm18':'prairie','charm19':'charm10',
+}
+def assign(I,ORDER):
+    """登録済みの関数を、素体の id に付け替える"""
+    old=dict(I)
+    for k in {*HEIR,*HEIR.values()}: I.pop(k,None)
+    for k,f in HEIR.items(): I[k]=old[f]
+    ORDER[:]=list(dict.fromkeys(k for k in [*ORDER,*HEIR] if k in I))
+from icons import I,ORDER
+assign(I,ORDER)
+import gear_more # 腕と足の防具、頭と装飾の追加分

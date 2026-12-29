@@ -1,5 +1,6 @@
 // スキルの性能と習得の条件を、説明文に変換する
-import { SKILLS, TIERS, UNIQUES, AIL, ELEMENT } from './data.js';
+import { SKILLS, TIERS, AIL, ELEMENT } from './data.js';
+import { lookOf } from './arcana.js';
 import { skillOf } from './powers.js';
 import { skillCost } from './battle.js';
 import { needs } from './chars.js';
@@ -34,8 +35,8 @@ export function figures(id, n, s = SKILLS[id]) {
   if (s.cost) put('消費TP', String(skillCost(s, n)));
   return o;
 }
-/** スキルに影響を与えている固有装備の説明。d は derive の結果。[{ key, name, text }] */
-export const gearNotes = (d, id) => skillOf(d, id).gear.map((key) => ({ key, name: UNIQUES[key].name, text: UNIQUES[key].text }));
+/** スキルに影響を与えている固有効果の説明。c は冒険者、d は derive の結果。[{ key, name, text }] */
+export const gearNotes = (c, d, id) => skillOf(d, id).gear.map((key) => { const { name, text } = lookOf(c, key); return { key, name, text }; });
 export const needText = (x) => (x.lv ? `レベル ${x.need}` : `${SKILLS[x.id].name} Lv${x.need}`);
 /** 習得できない理由。習得できる場合は null */
 export function lockText(c, id) {
