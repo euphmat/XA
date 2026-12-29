@@ -9,7 +9,7 @@ import { SPIRITS } from '../js/spirits.js';
 import { HIT, WEAPON } from '../js/hit-sounds.js';
 import { se, orElse, listen, lootSound } from '../js/sound.js';
 
-const dir = new URL('../js/', import.meta.url), code = readdirSync(dir).filter((f) => f !== 'sounds.js').map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+const dir = new URL('../js/', import.meta.url), code = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js') && f !== 'sounds.js').map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
 
 test('音名から、正しい周波数を求める', () => { assert.equal(hz('A4'), 440); assert.ok(Math.abs(hz('C4') - 261.626) < .01); assert.ok(Math.abs(hz('Eb4') - 311.127) < .01); });
 

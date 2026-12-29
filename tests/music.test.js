@@ -8,7 +8,7 @@ import { battleTrack, bgm, playing } from '../js/music.js';
 import { ENEMIES, FLOORS } from '../js/data.js';
 import { volume, setVolume, LEVELS } from '../js/sound.js';
 
-const dir = new URL('../assets/bgm/', import.meta.url), js = new URL('../js/', import.meta.url), code = readdirSync(js).filter((f) => f !== 'tracks.js').map((f) => readFileSync(new URL(f, js), 'utf8')).join('\n');
+const dir = new URL('../assets/bgm/', import.meta.url), js = new URL('../js/', import.meta.url), code = readdirSync(js, { recursive: true }).filter((f) => f.endsWith('.js') && f !== 'tracks.js').map((f) => readFileSync(new URL(f, js), 'utf8')).join('\n');
 /** Ogg Opus の内容。[チャンネル数, 長さ（秒）] */
 function opus(b) { const h = b.indexOf('OpusHead'), end = b.lastIndexOf('OggS'); assert.ok(h > 0 && end > h, 'Ogg Opus ではない'); return [b[h + 9], (Number(b.readBigInt64LE(end + 6)) - b.readUInt16LE(h + 10)) / 48000]; }
 

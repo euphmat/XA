@@ -2,7 +2,7 @@
 import { app, store } from './app.js';
 import { h, btn, coins, bar, key, sec, scene, open, close, toast, notice, ask, choose, fade, depth } from './ui.js';
 import { icon, slot } from './icons.js';
-import { renderView, drawMap, MARK } from './view3d.js';
+import { renderView, prepareView, easeView, drawMap, MARK } from './view3d.js';
 import * as D from './dungeon.js';
 import * as S from './state.js';
 import { FLOORS, ENEMIES, QUESTS } from './data.js';
@@ -12,16 +12,19 @@ import { battle } from './fight.js';
 import { se, orElse, lootSound } from './sound.js';
 import { bgm, battleTrack, fieldMusic } from './music.js';
 
-let cam = null, busy = false, anim = null, ui = null, dirty = true, last = -1;
+let cam = null, busy = false, anim = null, ui = null, dirty = true, last = -1, slow = 0;
+/** 移動中に、描画の間隔が長い状態（1秒に25回未満）が続いた場合は、迷宮の細かさを下げる */
+function pace(gap) { if (gap > 400) return; slow = gap > 40 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45) { slow = -Infinity; easeView(); } }
 const angle = (d) => d * Math.PI / 2;
 
+/** 探索画面を表示する。迷宮の部品の準備が済むと完了する */
 export function explore(first = false) {
   const g = app.g, r = g.run, f = FLOORS[r.floor]; fieldMusic(r.floor, first);
   D.reveal(g); store(); cam = { x: r.x, y: r.y, a: angle(r.dir) }; busy = false; anim = null; dirty = true;
   app.draw = (x, t) => {
     if (!g.run) return; // 帰還または全滅の直後。画面が切り替わるまで、直前の描画を保つ
-    if (anim) { const k = Math.min(1, (t - anim.t) / anim.ms), e = anim.steady ? k : k * (2 - k); cam.x = anim.a.x + (anim.b.x - anim.a.x) * e; cam.y = anim.a.y + (anim.b.y - anim.a.y) * e; cam.a = anim.a.a + (anim.b.a - anim.a.a) * e; cam.foes = anim.f0?.map((p, i) => ({ x: p.x + (anim.f1[i].x - p.x) * e, y: p.y + (anim.f1[i].y - p.y) * e })); dirty = true; if (k >= 1) { const d = anim.done; anim = null; cam.foes = null; d(); } }
-    if (dirty || t - last > (f.map.some((l) => l.includes('~')) ? 70 : 140)) { renderView(x, g, cam, t); last = t; dirty = false; }
+    if (anim) { const k = Math.min(1, (t - anim.t) / anim.ms), e = anim.steady ? k : k * (2 - k); cam.x = anim.a.x + (anim.b.x - anim.a.x) * e; cam.y = anim.a.y + (anim.b.y - anim.a.y) * e; cam.a = anim.a.a + (anim.b.a - anim.a.a) * e; cam.z = anim.bob ? -Math.sin(k * Math.PI) * anim.bob : 0; cam.foes = anim.f0?.map((p, i) => ({ x: p.x + (anim.f1[i].x - p.x) * e, y: p.y + (anim.f1[i].y - p.y) * e })); dirty = true; if (k >= 1) { const d = anim.done; anim = null; cam.foes = null; cam.z = 0; d(); } }
+    if (dirty || t - last > (depth() > 1 ? 150 : 30)) { if (anim) pace(t - last); if (renderView(x, g, cam, t)) dirty = false; last = t; }
   };
   const chart = h('canvas', { width: CHART[0] * 2, height: CHART[1] * 2, class: 'px', style: `width:${CHART[0]}px;height:${CHART[1]}px` }), mv = (t, fn, aria) => btn(t, fn, { class: 'pad', aria, se: null, skip: true });
   ui = { chart, log: h('div', { class: 'log', style: 'display:none' }), diary: h('ul', { class: 'journal' }), strip: h('div'), prompt: h('div'), chips: h('div', { class: 'chips' }), rate: h('span'), quests: h('div', { class: 'list', style: 'gap:7px' }), loot: h('div', { class: 'list', style: 'gap:6px' }), timer: 0 };
@@ -33,7 +36,7 @@ export function explore(first = false) {
       h('div', { class: 'pane' }, sec('探索の記録'), ui.diary, sec('受注中の依頼'), ui.quests),
       h('div', { class: 'pane' }, sec('今回の獲得品'), ui.loot, h('div', { class: 'pad', style: 'margin-top:auto' }, mv('↶', () => rotate(-1), '左を向く'), mv('↑', () => walk(0), '前へ進む'), mv('↷', () => rotate(1), '右を向く'), mv('←', () => walk(3), '左へ平行移動する'), mv('↓', () => walk(2), '後ろへ下がる'), mv('→', () => walk(1), '右へ平行移動する')),
         h('div', { class: 'row', style: 'gap:6px' }, btn([icon('m_map', 1), '地図'], bigMap, { class: 'pad wide', style: 'flex:1', skip: true }), btn([icon('m_bag', 1), 'メニュー', key('Esc', '＋')], camp, { class: 'pad wide', style: 'flex:1.6', skip: true })))), ui.strip)), { back: camp, keys, hold: true });
-  hud(); if (first) say(`地下${r.floor}階「${f.sub}」に到着しました。`); else record();
+  hud(); if (first) say(`地下${r.floor}階「${f.sub}」に到着しました。`); else record(); return prepareView(f.area);
 }
 /** 情報欄に表示する地図の大きさ */
 const CHART = [340, 288];
@@ -60,7 +63,7 @@ function hud() {
 }
 function say(text) { diary.push(text); if (diary.length > 30) diary.shift(); record(); ui.log.textContent = text; ui.log.style.display = ''; clearTimeout(ui.timer); const l = ui.log; ui.timer = setTimeout(() => { l.style.display = 'none'; }, 3600); }
 const foes = () => app.g.run.foes.map((_, i) => D.foePos(app.g, i));
-function tween(b, ms, f0, steady = false) { return new Promise((done) => { anim = { t: performance.now(), ms, steady, a: { x: cam.x, y: cam.y, a: cam.a }, b, f0, f1: foes(), done }; }); }
+function tween(b, ms, f0, steady = false, bob = 0) { return new Promise((done) => { anim = { t: performance.now(), ms, steady, bob, a: { x: cam.x, y: cam.y, a: cam.a }, b, f0, f1: foes(), done }; }); }
 
 async function rotate(d) { if (busy) return; busy = true; se('turn'); D.turn(app.g, d); await tween({ x: cam.x, y: cam.y, a: cam.a + d * Math.PI / 2 }, 170); cam.a = angle(app.g.run.dir); busy = false; hud(); store(); }
 async function walk(side) {
@@ -68,7 +71,7 @@ async function walk(side) {
   const g = app.g, r = g.run, from = { x: r.x, y: r.y }, [dx, dy] = D.DIRS[(r.dir + side) % 4], next = D.cellAt(g, r.x + dx, r.y + dy), f0 = foes(), res = D.step(g, side, app.rng), far = res.door || res.hop ? 2 : 1, first = { x: from.x + dx * far, y: from.y + dy * far }, a = cam.a;
   if (res.moved) { if (res.door) se(next === 'D' ? 'slab' : 'bush'); else if (res.hop) { se('leap'); se('collapse', { delay: .26, v: .5 }); } else if (next === '=') se('levitate', { v: .7, rate: 1.3 }); else se(next in D.FLOW ? 'splash' : next === '.' || next === '*' ? 'grass' : 'stone', { delay: .06, x: r.steps % 2 ? 140 : 180 }); } else if (res.opened) se('bush'); else if (!res.battle) se('bump');
   if (res.moved) {
-    if (res.door) await fade(() => { cam.x = first.x; cam.y = first.y; dirty = true; hud(); }); else await tween({ ...first, a }, res.hop ? 300 : 190, res.flow ? undefined : f0);
+    if (res.door) await fade(() => { cam.x = first.x; cam.y = first.y; dirty = true; hud(); }); else await tween({ ...first, a }, res.hop ? 300 : 190, res.flow ? undefined : f0, false, res.hop ? -.16 : .014);
     for (const [i, p] of (res.flow || []).entries()) { if (i % 3 === 1 && !res.slide) se('splash', { v: .5, rate: 1.1 }); await tween({ ...p, a }, res.slide ? 80 : 105, undefined, true); }
     if (res.fall) { se('quake'); se('rock', { delay: .15 }); await tween({ x: cam.x, y: cam.y, a: a + .06 }, 90); await tween({ x: cam.x, y: cam.y, a: a - .06 }, 90); return travel(r.floor + 1, res.fall); }
     if (res.thorn !== undefined) { se('sting'); flash('#d8304c', .3); }
@@ -110,7 +113,7 @@ async function act() {
   if (res.battle) meet(res.battle);
 }
 /** 別の階へ移る。at は、床が崩れて落ちた場合の到着位置 */
-function travel(n, at) { busy = true; const first = S.moveFloor(app.g, n, at), f = FLOORS[n]; store(); fade(() => { explore(true); if (at) say(`床が崩れ、地下${n}階へ落ちました。`); if (first) setTimeout(() => arrive(f), 500); }); }
+function travel(n, at) { busy = true; const first = S.moveFloor(app.g, n, at), f = FLOORS[n]; store(); fade(() => { const done = explore(true); if (at) say(`床が崩れ、地下${n}階へ落ちました。`); if (first) setTimeout(() => arrive(f), 500); return done; }); }
 /** 初めて到達した階の案内 */
 export function arrive(f) { notice([h('p', { text: f.desc }), f.arrive && h('p', { class: 'gold', style: 'margin-top:10px', text: f.arrive }), h('p', { class: 'sub', style: 'margin-top:10px', text: `推奨レベル　${f.advice}` })], { title: `${f.name}「${f.sub}」`, pic: 'm_stairs' }); }
 function home() { const g = app.g, l = g.run.loot; S.endRun(g); store(); fade(() => { app.go.town('gate'); toast(`町へ戻りました。今回の収入は${l.gold}G、装備${l.gear.length}点です。`); }); }
@@ -124,7 +127,7 @@ async function meet(b) {
   if (result === 'win') { if (b.foe !== undefined) g.run.foes[b.foe].alive = false; if (b.spot) first = D.beat(g, b.spot); }
   if (result === 'lose') { se('lose'); bgm(null, { fade: 1 }); const l = S.loseRun(g); store(); await notice([h('p', { text: 'メンバーは全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town('inn')); return; }
   if (result === 'flee' && b.foe !== undefined) D.retreat(g, b.foe);
-  store(); fade(() => { explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { text: `${FLOORS[g.run.floor].title}の主、${foe.name}を討伐しました。奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: `次回以降の探索では、${FLOORS[g.run.floor].relic}に触れると、再び戦うことができます。` })], { title: `${foe.name}　討伐`, pic: foe.loot }); }, 500); });
+  store(); fade(() => { const done = explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { text: `${FLOORS[g.run.floor].title}の主、${foe.name}を討伐しました。奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: `次回以降の探索では、${FLOORS[g.run.floor].relic}に触れると、再び戦うことができます。` })], { title: `${foe.name}　討伐`, pic: foe.loot }); }, 500); return done; });
 }
 
 /** 地図の凡例。その階にあるものだけを表示する */
