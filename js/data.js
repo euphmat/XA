@@ -69,7 +69,7 @@ export const JOBS = {
 };
 
 // スキルとスキルツリーの定義は skills.js
-export { SKILLS, TIERS, PATHS, COMMON, REAR, MODS, isGood, skillsOf } from './skills.js';
+export { SKILLS, TIERS, PATHS, COMMON, REAR, MODS, isGood, skillsOf, fusesOf } from './skills.js';
 export { REAR_TEXT } from './skills-rear.js';
 
 // 敵とその行動の定義は enemies.js、階層と地図の定義は floors.js

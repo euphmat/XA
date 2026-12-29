@@ -19,7 +19,7 @@ const TRAIL = { swordsman: '#7fe0c4', guard: '#8fb0f0', mage: '#c79bf0', healer:
 /** 召喚獣の足元の位置。前側から順に使用する。大型の召喚獣は、味方の後ろに立つ */
 const CAMP = [[190, 111], [212, 141], [184, 86], [196, 146]], REAR = [[262, 86], [206, 88]];
 /** 罠を置く位置。種類ごとに決まっている */
-const LAIR = { snare: [178, 122], venomtrap: [166, 100], blastrap: [172, 140] };
+export const LAIR = { snare: [178, 122], venomtrap: [166, 100], blastrap: [172, 140], arrowgarden: [192, 110] };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // 揺れと閃光を抑える設定
 const rnd = (a, b) => a + (b - a) * Math.random();
 const pick = (v) => (Array.isArray(v) ? rnd(v[0], v[1]) : v);
@@ -199,6 +199,6 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['ブースト3', 'up'], ['BP増加', 'crit'], ['庇護', 'crit'], ['身代わり', 'crit'], ...['闘気', '解析', '刻印'].flatMap((k) => [1, 2, 3].map((n) => [`${k}${n}`, k === '闘気' ? 'up' : 'down'])), ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal'], [`${a.name}を消費`, 'down']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['真価', 'crit'], ['ブレイク延長', 'crit'], ['滞在延長', 'up'], ['行動遅延', 'down'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['ブースト3', 'up'], ['BP増加', 'crit'], ['庇護', 'crit'], ['身代わり', 'crit'], ...['闘気', '解析', '刻印'].flatMap((k) => [1, 2, 3].map((n) => [`${k}${n}`, k === '闘気' ? 'up' : 'down'])), ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
   S.modify(); return S;
 }

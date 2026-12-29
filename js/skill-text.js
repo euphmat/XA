@@ -8,6 +8,8 @@ import { LINGER } from './spirits.js';
 import { skillCost } from './battle.js';
 import { needs } from './chars.js';
 import { keepOf } from './skills-rear.js';
+import { APEX } from './apex.js';
+import { sumOf } from './rite.js';
 
 const pc = (v) => `${Math.round(v * 100)}%`, up = (v) => `＋${pc(v)}`, off = (v) => `−${pc(v)}`, sign = (v) => (v < 0 ? off(-v) : up(v));
 /** value を持つスキルの、値の意味と書式 */
@@ -37,6 +39,7 @@ const modLine = (l, who, turns, n) => Object.entries(l).map(([k, f]) => { const 
 /** 習得レベル n での性能。[[項目, 値], ...]。s に skillOf の結果を渡すと、装備の効果を反映する */
 export function figures(id, n, s = SKILLS[id]) {
   const o = [], put = (k, v) => o.push([k, v]), val = (f) => (typeof f === 'function' ? f(n) : f);
+  if (s.fuse) { put('攻撃回数', `${s.score.filter((x) => x.p).length}回`); put('1体への威力の合計', pc(sumOf(s))); if (s.hpcost) put('消費HP', pc(s.hpcost(n))); put('消費TP', String(skillCost(s, n))); return o; }
   if (s.type === 'rear') { if (s.keep) put(`${s.keep[1]}の上限`, `${keepOf(s, n)}${id === 'backlash' ? '%' : ''}`); for (const k in REAR_TEXT) if (s[k] !== undefined && val(s[k])) put(REAR_TEXT[k][0], REAR_FORM[REAR_TEXT[k][1]](val(s[k]))); for (const k in s.ail) put(`${AIL[k]}の発生率`, pc(s.ail[k](n))); if (s.turns) put('期間', `${val(s.turns)}ターン`); return o; }
   if (s.power) { const p = s.power(n); if (s.type === 'tp') put('TP回復', `${Math.round(p)}`); else put(['phys', 'magic', 'trap'].includes(s.type) || (s.type === 'summon' && s.target !== 'allies') ? '威力' : '回復の威力', pc(p) + (s.hits ? `×${s.hits}回` : s.chain ? `×最大${s.chain}回` : '') + (s.repeat ? `×${s.repeat}` : '')); }
   if (s.smite) put('攻撃の威力', pc(s.smite(n))); if (s.tend) put('回復の威力', pc(s.tend(n))); if (s.boost) put('召喚獣の威力', pc(s.boost(n))); if (s.type === 'summon') put('とどまる間の効果', pc(s.linger ?? LINGER));
@@ -89,3 +92,27 @@ export function lockText(c, id) {
   if (l.length) return l[0].lv ? `${TIERS[s.tier].name}のスキルは、レベル${l[0].need}から習得できます。` : `習得条件：${l.map(needText).join('、')}`;
   return c.sp > 0 ? null : 'SPが不足しています。レベルが上昇すると獲得できます。';
 }
+
+/* ---- 真価の説明 ---- */
+const WHOM = { self: '自分', mate: '真後ろの後衛', low: 'HPが最も少ない前衛', one: '対象の味方', front: '前衛全員', rear: '後衛全員', all: '味方全員' };
+const AIM = { foe: '対象', foes: '敵全体', rest: 'ほかの敵', any: '無作為に選んだ敵' };
+const WHEN = { broken: '対象がブレイク中の場合', sick: '状態異常の敵がいる場合', low: '自分のHPが半分以下の場合', doom: '死の宣告を受けた敵がいる場合', trap: '罠を仕掛けている場合', spirit: '召喚獣がとどまっている場合' };
+/** 真価の内容の一部を、文の一覧に変換する。to は対象、el は属性の名前 */
+function plan(x, to, el) {
+  const o = [], n = x.h?.length || 0, mods = (l) => Object.entries(l).map(([k, v]) => MOD[k][0] + MOD[k][1](v)).join('、'), extra = [x.crit && `会心率＋${x.crit}%`, x.pierce && `防御力を${pc(x.pierce)}無視`, x.execute && `HPが${x.execute.at * 10}割以下の敵には威力${x.execute.mul}倍`].filter(Boolean);
+  if (n) o.push(`${AIM[to]}に、${el}${n > 1 ? `${n}連続の追撃` : '重い追撃'}${extra.length ? `（${extra.join('、')}）` : ''}`);
+  if (x.pry) o.push(`シールドをさらに${x.pry}減少`); if (x.hold) o.push(`ブレイクが${x.hold}ターン延長`); if (x.ail) o.push(...Object.entries(x.ail).map(([k, v]) => `${pc(v)}の確率で${AIL[k]}`));
+  if (x.weaken) o.push(`敵の${Object.entries(x.weaken).map(([k, v]) => `${k === 'might' ? '攻撃力' : k === 'aegis' ? '被ダメージ' : MOD[k][0]}${MOD[k][1](v)}`).join('、')}（${x.turns || 2}ターン）`); if (x.delay) o.push('敵の行動を後回しにする'); if (x.doom) o.push(`死の宣告が${x.doom}ターン早まる`);
+  if (x.leech) o.push(`与えたダメージの${pc(x.leech)}を吸収`); if (x.spread) o.push(`状態異常が${pc(x.spread)}の確率でほかの敵に伝染`); if (x.burst) o.push(`${AIL[x.burst[0]]}を消費して炸裂`);
+  for (const [who, a] of x.aid || []) { const l = [a.heal && 'HPを回復', a.hp && `HPが${pc(a.hp)}回復`, a.cure && '状態異常を治療', a.bp && `BPが${a.bp}回復`, a.tp && `TPが${pc(a.tp)}回復`, a.mods && `${mods(a.mods)}（${a.turns || x.turns || 2}ターン）`].filter(Boolean); o.push(`${WHOM[who]}：${l.join('、')}`); }
+  if (x.stay) o.push(`召喚獣のとどまる期間が${x.stay}ターン延長`); if (x.again) o.push('続けてもう1度行動'); if (x.serve) o.push('召喚獣が続いて行動'); if (x.mate) o.push('真後ろの後衛が続いて攻撃'); if (x.spring) o.push('仕掛けた罠が直ちに作動');
+  return o;
+}
+/** 真価の名称と説明。真価を持たないスキルは null */
+export function apexText(id) {
+  const x = APEX[id], s = SKILLS[id]; if (!x) return null; const to = x.to || (s.target === 'foes' ? 'foes' : 'foe'), kind = x.el || s.elem, el = x.cycle ? '属性が変わる' : kind ? `${ELEMENT[kind].name}属性の` : '';
+  const l = plan(x, to, el), [cond, more] = x.x || []; if (more) l.push(`${WHEN[cond]}、${plan(more, to, el).join('、')}`);
+  return { name: x.name, text: `${l.join('。')}。` };
+}
+/** 合体技の進み具合。習得済みの場合は null */
+export const fuseText = (l) => { const rest = l.filter((x) => !x.ok); return rest.length ? `あと、${rest.map((x) => `${SKILLS[x.id].name} Lv${x.need}（現在 ${x.now}）`).join('と')}` : null; };

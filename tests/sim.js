@@ -1,11 +1,14 @@
 // 難易度の確認用（自動検査の対象外）。簡易な判断で、地下1階から最下層の主までを通しで進め、各階の到達レベル、全滅の回数、強敵の勝率を集計する。
-// 使用方法: node tests/sim.js [試行回数] [踏破の割合（1=すべての床を探索、.6=寄り道が少ない場合）] [何階まで進めるか] [編成（職業を「,」で区切る。先頭の4人が前衛、続く4人が、その真後ろの後衛。薬師を1人以上含める）] [最初の乱数の種]
+// 使用方法: node tests/sim.js [試行回数] [踏破の割合（1=すべての床を探索、.6=寄り道が少ない場合）] [何階まで進めるか] [編成（職業を「,」で区切る。先頭の4人が前衛、続く4人が、その真後ろの後衛。薬師を1人以上含める）] [最初の乱数の種] [1=合体技の条件を優先して習得する]
 import { makeBattle, alive, skillCost, trade, canTrade, mateOf, frontOf } from '../js/battle.js';
 import { BP, BOOST, BREAK, matchup } from '../js/rules.js';
 import { round } from './round.js';
 import * as S from '../js/state.js';
 import { SKILLS, DEEPEST, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS, SLOTS, JOBS, REAR } from '../js/data.js';
-import { derive, learn, restore } from '../js/chars.js';
+import { derive, learn, restore, usableSkills } from '../js/chars.js';
+import { fusesOf } from '../js/skills.js';
+import { APEX } from '../js/apex.js';
+import { mastered, sumOf } from '../js/rite.js';
 import { skillOf } from '../js/powers.js';
 import { GATHER, pickGroup } from '../js/dungeon.js';
 import { rollGear, canEquip, sellPrice, plainGear } from '../js/items.js';
@@ -25,7 +28,10 @@ const PLAN = {
 const magical = (job) => !!JOBS[job].plain?.magic, caster = (job) => job === 'mage' || magical(job), striker = (job) => job === 'swordsman' || (!magical(job) && !['guard', 'healer', 'mage'].includes(job));
 /** 後衛スキルは、通常のスキルの合間に習得する */
 for (const j in PLAN) { const [a, b, c, d] = REAR[j]; [[4, a, 2], [8, b, 1], [11, a, 3], [13, c, 1], [15, d, 1], [18, b, 3], [21, a, 5], [23, c, 3], [25, d, 3]].reverse().forEach(([at, id, n]) => PLAN[j].splice(at, 0, [id, Math.min(n, SKILLS[id].max)])); }
-export function spend(c) { for (const [k, n] of PLAN[c.job]) while (c.sp && (c.skills[k] || 0) < n && learn(c, k)); }
+/** 合体技を優先する場合は、条件となる2つのスキルを、前提も含めて先に習得する */
+const RUSH = {}; for (const j in PLAN) { const l = [], need = (id, n) => { for (const [k, v] of Object.entries(SKILLS[id].req || {})) need(k, v); l.push([id, n]); }; for (const f of fusesOf(j)) for (const id of SKILLS[f].fuse) need(id, SKILLS[id].max); RUSH[j] = [...PLAN[j].slice(0, 6), ...l, ...PLAN[j]]; }
+const plans = process.argv[7] === '1' ? RUSH : PLAN;
+export function spend(c) { for (const [k, n] of plans[c.job]) while (c.sp && (c.skills[k] || 0) < n && learn(c, k)); }
 const score = (c) => { const d = derive(c), main = striker(c.job) ? d.atk * 2.4 : c.job === 'guard' ? d.atk * .7 : d.mat * 2.2; return main + d.def * 1.7 + d.mdf * 1.4 + d.hp * .4 + d.tp * .4 + d.agi * .4 + d.crit + Object.values(d.fx).reduce((s, v) => s + Math.min(20, +v || 0) * .5, 0) + Object.keys(d.alter).length * 4; };
 /** 所持品から、評価の高い装備を身に付け、残りを売却する */
 export function dress(g) {
@@ -43,11 +49,12 @@ function bestHit(B, a) {
   const base = (f, magic) => Math.max(3, (magic ? d.mat : d.atk) * .95 - (magic ? f.e.mdf : f.e.def) * .5), out = [0, { type: 'guard' }];
   const worth = (f, p, elem, magic, hits) => { const m = matchup(f.e.mod, elem), one = base(f, magic), dmg = one * p * m * (f.broken ? BREAK.mul : 1) * (1 + (d.fx[`p${elem}`] || 0) / 100); return Math.min(f.hp, dmg) + (m > 1 && !f.broken && dmg < f.hp ? Math.min(hits, f.shield) * one * .3 + (hits >= f.shield ? one * 1.5 : 0) : 0); };
   const put = (v, n, f, cmd) => { const cost = n * base(f, magicPlain) * (f.broken || a.bp >= 4 ? .15 : boss ? .75 : .4); if (v - cost > out[0] * 1.02) { out[0] = v - cost; out[1] = { ...cmd, boost: n }; } };
-  const s0 = skillOf(d, 'attack'), top = Math.min(BP.most, a.bp);
+  const s0 = skillOf(d, 'attack'), top = Math.min(BP.most, a.bp), able = usableSkills(a.ref, d);
   for (let n = 0; n <= top; n++) {
     for (const f of foes) put(worth(f, (s0.power?.(1) ?? 1) * (s0.hits || 1) * (1 + n), plain.elem, magicPlain, (s0.hits || 1) * (1 + n)), n, f, { type: 'attack', target: f.i });
-    if (rich) for (const id in a.ref.skills) {
-      const s = skillOf(d, id), lv = a.ref.skills[id]; if (!lv || !['phys', 'magic'].includes(s.type) || tp < skillCost(SKILLS[id], lv)) continue; const hits = s.hits || s.chain || 1, p = s.power(lv) * hits * (1 + BOOST.power * n), magic = s.type === 'magic', el = s.elems ? s.elems[0] : s.elem;
+    if (rich) for (const id of able) {
+      const s = skillOf(d, id), lv = s.fuse ? 1 : a.ref.skills[id]; if (!lv || !['phys', 'magic'].includes(s.type) || tp < skillCost(SKILLS[id], lv)) continue;
+      const peak = n >= BP.most && mastered(a.ref, id) ? (APEX[id].h || []).reduce((t, v) => t + v, 0) / 100 : 0, hits = (s.fuse ? s.score.filter((x) => x.p).length : s.hits || s.chain || 1), p = (s.fuse ? sumOf(s) / (s.target === 'foes' && s.score.some((x) => x.brand || x.to === 'any') ? foes.length : 1) : s.power(lv) * hits) * (1 + BOOST.power * n) * (1 + peak), magic = s.type === 'magic', el = s.elems ? s.elems[0] : s.elem;
       if (s.target === 'foes') put(foes.reduce((t, f) => t + worth(f, p, el, magic, hits), 0) * .95, n, foes[0], { type: 'skill', id, target: 0 }); else for (const f of foes) put((worth(f, p, el, magic, hits) + (s.blast ? foes.filter((x) => x !== f).reduce((t, x) => t + Math.min(x.hp, base(x, magic) * p * s.blast), 0) : 0)) * .95, n, f, { type: 'skill', id, target: f.i });
     }
   }

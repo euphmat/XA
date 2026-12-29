@@ -2,6 +2,7 @@
 import { lv, TIERS, MODS, isGood } from './skill-kit.js';
 import { MORE, MORE_PATHS, MORE_COMMON } from './skills-more.js'; // アーチャー、サモナー、双剣士、リーパー
 import { REAR_SKILLS, REAR } from './skills-rear.js';
+import { FUSE_SKILLS } from './skills-fuse.js'; // 合体技
 export { TIERS, MODS, isGood, REAR };
 
 /**
@@ -174,6 +175,7 @@ export const SKILLS = {
   ambrosia: { job: 'healer', name: '神々の美酒', type: 'buff', target: 'allies', max: 3, mods: { might: lv(1.45, .08), crit: lv(20, 5), haste: lv(1.3, .05), aegis: lv(.8, -.05) }, turns: 5, tpall: lv(15, 10), cost: lv(76, 6), req: { utopia: 2, hourglass: 1 }, desc: '味方全員の威力、会心率、「速」、防御力を上昇させ、自分以外のTPを回復します。' },
   ...MORE,
   ...REAR_SKILLS,
+  ...FUSE_SKILLS,
 };
 
 /* ---- スキルツリー ---- */
@@ -208,4 +210,8 @@ export const COMMON = {
 const TIER_OF = [1, 1, 1, 2, 2, 2, 3, 3, 4, 5];
 for (const job in PATHS) { PATHS[job].forEach((p, n) => p.ids.forEach((id, i) => { SKILLS[id].tier = TIER_OF[i]; SKILLS[id].path = n; })); COMMON[job].forEach((id, i) => { SKILLS[id].tier = i < 2 ? 1 : 2; SKILLS[id].path = -1; }); }
 for (const id in REAR_SKILLS) { SKILLS[id].tier ||= 1; SKILLS[id].path = -2; }
-export const skillsOf = (job) => Object.keys(SKILLS).filter((k) => SKILLS[k].job === job);
+for (const id in FUSE_SKILLS) { SKILLS[id].tier = Math.max(...SKILLS[id].fuse.map((k) => SKILLS[k].tier)); SKILLS[id].path = -3; }
+/** 職業のスキル。合体技は含まない */
+export const skillsOf = (job) => Object.keys(SKILLS).filter((k) => SKILLS[k].job === job && !SKILLS[k].fuse);
+/** 職業の合体技 */
+export const fusesOf = (job) => Object.keys(FUSE_SKILLS).filter((k) => SKILLS[k].job === job);

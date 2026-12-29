@@ -9,6 +9,8 @@ import { derive, skillLevel, healPower, costOf } from './chars.js';
 import { skillOf } from './powers.js';
 import { laid, stageOf } from './buffs.js';
 import { makeSupport } from './rear-acts.js';
+import { APEX } from './apex.js';
+import { makeRite, mastered } from './rite.js';
 import { FRONT, PARTY_MAX, BP, BREAK, REST, BOOST, STAGES, matchup, isFront, across } from './rules.js';
 
 /**
@@ -113,7 +115,7 @@ export function startTurn(B, rng) {
 export const takeTurn = (B, cmd, rng, bag = {}) => perform(B, B.queue[0], cmd, rng, bag);
 
 function perform(B, actor, cmd, rng, bag) {
-  const ev = [], push = (t, o) => ev.push({ t, ...o });
+  let note; const ev = [], push = (t, o) => ev.push(note === undefined ? { t, ...o } : { t, ...o, note }); // note は、合体技と真価の段の番号
   const foes = () => B.foes.filter(alive), allies = () => frontOf(B), crew = () => B.allies.filter(alive); // allies は前衛、crew は後衛を含む全員
   let dealt = 0, hand = null, zest = 1; // dealt は、行動した者が、この番に相手へ与えたダメージ（呪いのダメージの計算に使用する）、hand は、現在、敵を攻撃している味方（後衛スキルを除く）、zest は、闘気による威力の倍率
   const at = (u) => ({ side: u.side, i: u.i }), fallen = []; // fallen は、この行動で倒れた敵と、その時点の状態異常
@@ -151,7 +153,7 @@ function perform(B, actor, cmd, rng, bag) {
   /** シールドを n 減らす。0になると、ブレイクする */
   const chip = (f, n = 1) => { if (f.side !== 'f' || !alive(f) || f.broken || !(f.shield > 0)) return; f.shield = Math.max(0, f.shield - n); push('shield', { ...at(f), val: f.shield, max: f.guardMax }); if (!f.shield) shatter(f); else if (f.shield === 1) sup.thin(f); };
   /** ブレイク。溜めていた力を失い、このターンと次のターンは行動できない */
-  const shatter = (f) => { f.broken = BREAK.turns; if (f.plan) relax(f); B.queue = B.queue.filter((x) => x !== f); push('break', at(f)); sup.broke(f); };
+  const shatter = (f) => { f.broken = BREAK.turns; f.held = false; if (f.plan) relax(f); B.queue = B.queue.filter((x) => x !== f); push('break', at(f)); sup.broke(f); };
   const restore = (f) => { if (!f.guardMax || !f.broken && f.shield === f.guardMax) return; f.broken = 0; f.shield = f.guardMax; push('restore', { ...at(f), val: f.shield, max: f.guardMax }); };
   /** 常時発動のスキルの値。未習得の場合は 0 */
   const passive = (a, id) => { const n = skillLevel(a.ref, id, a.d); return n ? skillOf(a.d, id).value(n) : 0; };
@@ -230,8 +232,8 @@ function perform(B, actor, cmd, rng, bag) {
   const lingering = (sp) => (skillOf(sp.owner.d, sp.skill).linger ?? LINGER) * (1 + passive(sp.owner, 'beastlore')) * (sp.zeal || 1);
   /** 罠の作動。f は行動しようとした敵。行動を阻止した場合は true を返す */
   const spring = (f) => {
-    const { a, id, lv, up = 0 } = B.traps.shift(), s = skillOf(a.d, id), all = s.target === 'foes', was = !!f.ail.stun; push('act', { ...at(a), kind: 'cast', move: `${id}_go`, name: `${s.name}が作動`, elem: s.elem, all, target: at(f), counter: true, sprung: id });
-    barrage(a, { ...s, type: 'phys' }, lv, all ? foes() : [f], up ? 1 + BOOST.power * up : 1, 0, up); if (!alive(f)) return true; sup.sprung(f); if (was || !f.ail.stun) return false; push('msg', { text: `${f.name}は罠にかかり、行動できません。` }); if (f.plan) relax(f); return true;
+    const { a, id, lv, up = 0, apex } = B.traps.shift(), s = skillOf(a.d, id), all = s.target === 'foes', was = !!f.ail.stun, k = up ? 1 + BOOST.power * up : 1; push('act', { ...at(a), kind: 'cast', move: `${id}_go`, name: `${s.name}が作動`, elem: s.elem, all, target: at(f), counter: true, sprung: id, ...(s.snap ? { score: true } : {}) });
+    if (s.snap) rite.play(a, s, s.snap, { main: f, k, lv, up }); else barrage(a, { ...s, type: 'phys' }, lv, all ? foes() : [f], k, 0, up); if (apex) rite.apex(a, id, s, { target: f.i, k, lv, up }); if (!alive(f)) return true; sup.sprung(f); if (was || !f.ail.stun) return false; push('msg', { text: `${f.name}は罠にかかり、行動できません。` }); if (f.plan) relax(f); return true;
   };
   const foeTarget = (i) => { const f = B.foes[i]; return f && alive(f) ? f : foes().length ? rng.pick(foes()) : null; };
 
@@ -242,10 +244,10 @@ function perform(B, actor, cmd, rng, bag) {
    * gear は、発動のきっかけとなった固有効果
    */
   const useSkill = (a, id, target, { lv = Math.max(1, skillLevel(a.ref, id, a.d)), free = false, k = 1, name, gear, counter, up = 0 } = {}) => {
-    const d = a.d, s = skillOf(d, id), spent = free ? 0 : costOf(a.ref, id, d), need = s.target === 'ally' || s.target === 'dead' ? B.allies[target] : null, turns = s.turns && s.type !== 'taunt' ? s.turns + passive(a, 'lasting') + (d.fx.last || 0) + up : undefined, stages = up >= BP.most ? STAGES : 1, team = () => (s.reach ? crew() : allies()), mend = 1 + BOOST.heal * up;
+    const d = a.d, s = skillOf(d, id), spent = free ? 0 : costOf(a.ref, id, d), need = s.target === 'ally' || s.target === 'dead' ? B.allies[target] : null, turns = s.turns && s.type !== 'taunt' ? s.turns + passive(a, 'lasting') + (d.fx.last || 0) + up : undefined, stages = up >= BP.most ? STAGES : 1, team = () => (s.reach ? crew() : allies()), mend = 1 + BOOST.heal * up, real = !free && up >= BP.most && mastered(a.ref, id); // real は、真価を発動するかどうか
     if (s.hpcost && !free) a.ref.hp = Math.max(1, a.ref.hp - Math.round(d.hp * s.hpcost(lv)));
     const from = gear || s.gear.length ? { gear: gear ? [gear] : s.gear } : {}, more = { name: name || s.name, skill: id, ...from, ...(counter ? { counter } : {}) };
-    if (s.type === 'phys' || s.type === 'magic') {
+    if (s.score) { rite.fuse(a, s, target, { k: k * (1 + BOOST.power * up), lv, up, spent, more }); delete a.buff[s.type === 'magic' ? 'surge' : 'charge']; } else if (s.type === 'phys' || s.type === 'magic') {
       const magic = s.type === 'magic', all = s.target === 'foes';
       const calls = s.release ? spiritsOf(a) : []; if (calls.length > 1) k *= 1.8; k *= 1 + BOOST.power * up;
       for (let n = 0; n < (s.repeat || 1); n++) {
@@ -258,7 +260,7 @@ function perform(B, actor, cmd, rng, bag) {
     } else {
       const marks = s.type !== 'debuff' ? [] : s.target === 'foes' ? foes() : [foeTarget(target)].filter(Boolean); push('act', { ...at(a), kind: 'cast', ...more, support: true, elem: s.elem, tp: a.ref.tp, hp: a.ref.hp, ...(marks.length ? { target: at(marks[0]), all: s.target === 'foes' } : {}) });
       for (const f of marks) { if (s.weaken) bless(f, s.weaken, lv, s.turns + (d.fx.last || 0) + up, undefined, stages); for (const x in s.ail) { inflict(f, x, s.ail[x](lv) + BOOST.ail * up, a); if (x === 'doom' && !f.ail.doom) push('miss', at(f)); } }
-      if (s.type === 'trap') { B.traps = [...B.traps.filter((t) => t.id !== id), { a, id, lv, up }]; push('trap', { ...at(a), id, text: '罠を仕掛けました。' }); }
+      if (s.type === 'trap') { B.traps = [...B.traps.filter((t) => t.id !== id), { a, id, lv, up, apex: real }]; push('trap', { ...at(a), id, text: real ? `真価「${APEX[id].name}」を仕込みました。` : '罠を仕掛けました。' }); }
       if (s.type === 'summon') { const most = Math.max(1, passive(a, 'twinpact')), same = spiritsOf(a).find((sp) => sp.id === s.spirit); if (same) leave(same); while (spiritsOf(a).length >= most) leave(spiritsOf(a)[0]); const sp = makeSpirit(a, s.spirit, id, lv, s.turns + up, [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !B.spirits.some((x) => x.i === i))); sp.roll = rng.range(.85, 1.15); sp.zeal = 1 + BOOST.spirit * up; B.spirits.push(sp); B.next = inOrder([...B.next, sp]); push('join', { ...at(sp), id: sp.id, name: sp.name, hp: sp.hp, max: sp.max }); serve(sp, k * (1 + BOOST.power * up), up); }
       if (s.type === 'command') for (const sp of spiritsOf(a)) if (foes().length) serve(sp, s.boost(lv) * (1 + BOOST.power * up));
       if (s.type === 'heal') {
@@ -277,11 +279,12 @@ function perform(B, actor, cmd, rng, bag) {
     }
     if (s.rally) for (const u of team()) if (u.ref.hp < u.d.hp) heal(u, u.d.hp * s.rally * mend); if (s.gain && !free) gainBp(a, s.gain);
     if (s.self && alive(a)) bless(a, Object.fromEntries(Object.entries(s.self).map(([m, v]) => [m, () => v])), lv, s.span); if (s.rouse) for (const u of allies()) bless(u, Object.fromEntries(Object.entries(s.rouse).map(([m, v]) => [m, () => v])), lv, s.span);
-    if (free || !alive(a)) return;
+    if (free || !alive(a)) return; if (real && s.type !== 'trap' && !s.snap) rite.apex(a, id, s, { target, one: need, k: s.type === 'phys' || s.type === 'magic' ? s.score ? k * (1 + BOOST.power * up) : k : k * (1 + BOOST.power * up), lv, up }); if (!alive(a)) return;
     const { after } = s; if (after && (SKILLS[after.id].type !== 'magic' && SKILLS[after.id].type !== 'phys' || foes().length)) useSkill(a, after.id, SKILLS[after.id].target === 'foe' ? target ?? 0 : target, { free: true, k: after.k, gear: s.by.after, up });
     if (d.fx.echo && s.type !== 'again' && rng.chance(d.fx.echo / 100) && (need ? alive(need) !== (s.target === 'dead') : s.type !== 'phys' && s.type !== 'magic' || foes().length)) useSkill(a, id, target, { free: true, gear: gearOf(a, 'echo') });
   };
 
+  const rite = makeRite({ B, rng, push, tag: (n) => { note = n; }, at, alive, foes, allies, crew, strike, heal, cure, bless, inflict, chip, gainBp, gainTp, serve, lingering, spiritsOf, passive, foeTarget, mateOf: (a) => mateOf(B, a), rearOf: () => rearOf(B), healPower, matchup, spring, relay: (a, f) => { B.aim[a.slot % FRONT] = f.i; } });
   const allyAct = (a, c, up = 0) => {
     const d = a.d;
     if (c.type === 'attack') {
@@ -382,7 +385,7 @@ function perform(B, actor, cmd, rng, bag) {
   hand = null; if (cmd && actor.side === 'a') sup.turned(actor); sup.flush();
   if (cmd?.type !== 'stun' && cmd?.type !== 'flee') suffer(actor);
   const down = fallen.length; settle(); const more = actor.side === 'a' && alive(actor) && isFront(actor.slot) && down && actor.d.fx.again && !actor.again && foes().length;
-  if (more) { actor.again = true; push('again', { ...at(actor), gear: gearOf(actor, 'again') }); } else { if (B.queue[0] === actor) B.queue.shift(); actor.extra = false; }
+  if (more) { actor.again = true; push('again', { ...at(actor), gear: gearOf(actor, 'again') }); } else { if (B.queue[0] === actor) B.queue.shift(); actor.extra = B.queue[0] === actor; }
   while (!B.queue.length && foes().length && allies().length) nextRound();
   return finish();
 

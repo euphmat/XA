@@ -5,11 +5,12 @@ import { makeBattle, startTurn, takeTurn, modOf, alive, frontOf } from '../js/ba
 import * as State from '../js/state.js';
 import { SKILLS, PATHS, COMMON, REAR, TIERS, JOBS, skillsOf } from '../js/data.js';
 import { derive, learn, canLearn, forget, spentOn, titleOf, MAX_LEVEL } from '../js/chars.js';
+import { fusesOf } from '../js/skills.js';
 import { figures, lockText } from '../js/skill-text.js';
 import { makeRng } from '../js/rng.js';
 
 globalThis.document ||= { createElement: () => ({ getContext: () => ({}), style: {} }) };
-const { places, limbs, route, flowOf, bands, WH, TW } = await import('../js/tree-art.js');
+const { pagesOf, pageOf, wire } = await import('../js/tree-map.js');
 
 const hero = (job, lv = 1) => { const g = State.newGame(); State.addChar(g, '隊員', job, 0); const c = g.roster[0]; c.lv = lv; c.sp = 2 + lv; return c; };
 /** 8つの職業が1人ずつ参加する戦闘。前衛は、剣士、盾兵、術師、薬師。後衛スキルは習得せず、敵のシールドも減らないようにする */
@@ -43,13 +44,16 @@ test('以前の版で習得したスキルとSPは、そのまま引き継がれ
 });
 test('性能の説明に、不明な値がない', () => { for (const id in SKILLS) for (const n of [1, SKILLS[id].max]) for (const [k, v] of figures(id, n)) assert.ok(k && v && !/undefined|NaN|Infinity/.test(k + v), id); });
 
-test('ツリーは上から下へ進み、スキル同士が重ならず、根は前提スキルと一致する', () => {
-  const range = bands(); assert.equal(range[5][1], WH); for (const job in JOBS) {
-    const at = places(job), all = limbs(job), ids = Object.keys(at); assert.deepEqual(ids.sort(), skillsOf(job).sort());
-    for (const a of ids) { const [x, y] = at[a], t = SKILLS[a].tier; assert.ok(x > 60 && x < TW - 60, a); if (SKILLS[a].type === 'rear') { assert.equal(y, at[REAR[job][0]][1], `${a}は横一列`); assert.ok(ids.every((b) => !(SKILLS[b].path >= 0) || at[b][1] > y), `${a}は系統のスキルより上`); } else assert.ok(y - 25 > range[t][0] && y + 45 < range[t][1] + 5, `${a}の段`); for (const b of ids) if (a < b) assert.ok(Math.abs(at[b][0] - x) >= 60 || Math.abs(at[b][1] - y) >= ([a, b].some((k) => SKILLS[k].type === 'rear') ? 75 : 95), `${a}と${b}の重なり`); }
-    for (const l of all) if (l.from) assert.ok(at[l.to][1] >= at[l.from][1] + 95, `${l.to}は${l.from}より下`);
-    for (const id of ids) { assert.deepEqual(all.filter((l) => l.to === id && l.from).map((l) => l.from).sort(), Object.keys(SKILLS[id].req || {}).sort()); const w = route(job, id); assert.equal(w[0].from, null); assert.equal(w.at(-1).to, id); w.slice(1).forEach((l, i) => assert.equal(l.from, w[i].to)); }
-    const c = hero(job); assert.ok(all.filter((l) => !l.from).every((l) => flowOf(c, l) === 1), '初めから習得しているスキルはない'); assert.ok(all.filter((l) => l.from).every((l) => flowOf(c, l) === 0));
+test('スキル画面は、1頁10枚以下の札で全スキルを掲載し、札が重ならず、線は前提スキルと一致する', () => {
+  const W = 712, H = 1010, half = 113, tall = 44, seg = (d) => { const n = d.match(/[MHV][\d. ]+/g), out = []; let [x, y] = n[0].slice(1).split(' ').map(Number); for (const c of n.slice(1)) { const v = +c.slice(1), [X, Y] = c[0] === 'H' ? [v, y] : [x, v]; out.push([Math.min(x, X) * W / 100, Math.min(y, Y) * H / 100, Math.max(x, X) * W / 100, Math.max(y, Y) * H / 100]); [x, y] = [X, Y]; } return { end: [x, y], list: out }; };
+  for (const job in JOBS) {
+    const all = pagesOf(job); assert.equal(all.length, 5); assert.deepEqual(all.flatMap((p) => p.cards.filter((k) => !k.part).map((k) => k.id)).sort(), [...skillsOf(job), ...fusesOf(job)].sort(), '全スキルを1度ずつ掲載する'); for (const id of [...skillsOf(job), ...fusesOf(job)]) assert.ok(all[pageOf(job, id)].cards.some((k) => k.id === id));
+    for (const p of all) {
+      assert.ok(p.cards.length <= 10, `${job}の${p.name}は${p.cards.length}枚`); const at = Object.fromEntries(p.cards.map((k) => [k.id, [(k.x + .5) / p.cols * W, (k.y + .5) / p.rows.length * H]]));
+      for (const a in at) for (const b in at) if (a < b) assert.ok(Math.abs(at[a][0] - at[b][0]) >= half * 2 || Math.abs(at[a][1] - at[b][1]) >= tall * 2 + 8, `${a}と${b}が重なる`);
+      for (const k of p.cards) { if (SKILLS[k.id].path >= 0 && p.key !== 'fuse') { assert.equal(k.y, SKILLS[k.id].tier - 1, `${k.id}の段は、階級と一致する`); assert.deepEqual(p.links.filter((l) => l.to === k.id).map((l) => [l.from, l.need]).sort(), Object.entries(SKILLS[k.id].req || {}).sort()); } if (SKILLS[k.id].fuse && !k.part) assert.deepEqual(p.links.filter((l) => l.to === k.id).map((l) => l.from), SKILLS[k.id].fuse); }
+      for (const l of p.links) { const { end, list } = seg(wire(p, l)); assert.ok(Math.hypot(end[0] * W / 100 - at[l.to][0], end[1] * H / 100 - at[l.to][1]) < 1, '線は、札の中央へ届く'); for (const id in at) if (id !== l.from && id !== l.to) for (const [x, y, X, Y] of list) assert.ok(X < at[id][0] - half || x > at[id][0] + half || Y < at[id][1] - tall || y > at[id][1] + tall, `${l.from}から${l.to}への線が、${id}と重なる`); }
+    }
   }
 });
 

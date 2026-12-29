@@ -94,7 +94,7 @@ test('習得レベルの節目では、段数や範囲などが増え、説明�
     const s = SKILLS[id]; assert.ok(s, id); for (const [n, o] of Object.entries(steps)) { assert.ok(+n > 1 && +n <= s.max, `${id}のLv${n}`); assert.ok(!/undefined|NaN/.test([].concat(growthText(id, o)).join('')) && [].concat(growthText(id, o)).join(''), id); if (o.hits) hits++; if (o.target) wide++; if (o.blast) blast++; }
     const low = skillOf(d(s.job), id, 1), top = skillOf(d(s.job), id, s.max), last = Object.values(steps).at(-1) || {}; if (last.hits) assert.ok(top.hits > (low.hits || 1), id); if (last.target) assert.notEqual(top.target, low.target, id);
   }
-  assert.ok(hits > 100 && wide >= 8 && blast > 20, `段数${hits} 範囲${wide} 周囲${blast}`); for (const id in SKILLS) { const s = SKILLS[id]; if (s.type === 'rear') continue; assert.ok(GROWTH[id], `${id}の節目`); if (s.type !== 'passive') for (const n of [1, 2, 3]) assert.doesNotMatch(boostText(skillOf(d(s.job), id, s.max), n), /変化はありません|undefined|NaN/, `${id}のブースト`); }
+  assert.ok(hits > 100 && wide >= 8 && blast > 20, `段数${hits} 範囲${wide} 周囲${blast}`); for (const id in SKILLS) { const s = SKILLS[id]; if (s.type === 'rear') continue; assert.ok(GROWTH[id] || s.fuse, `${id}の節目`); if (s.type !== 'passive') for (const n of [1, 2, 3]) assert.doesNotMatch(boostText(skillOf(d(s.job), id, s.max), n), /変化はありません|undefined|NaN/, `${id}のブースト`); }
 });
 test('段数が増えた攻撃は、総威力も増える', () => {
   for (const id in GROWTH) { const s = SKILLS[id]; if (!['phys', 'magic'].includes(s.type) || s.chain) continue; const { d } = setup([s.job, null, null, null, null, null, null, null]).B.allies[0]; let last = 0; for (let n = 1; n <= s.max; n++) { const x = skillOf(d, id, n), v = x.power(n) * (x.hits || 1) * (x.repeat || 1); assert.ok(v > last, `${id} Lv${n}`); last = v; } }
