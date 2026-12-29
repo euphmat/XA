@@ -84,7 +84,7 @@ export function plate(label, onpick, o = {}) {
   const kind = o.kind || '', tile = kind.includes('tile'), pic = typeof o.icon === 'string' ? (tile ? icon(o.icon, o.z || 4) : slot(o.icon, { color: o.c, z: o.z })) : o.icon;
   return btn([pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
 }
-export const coins = (n, cls = '') => h('span', { class: `coins ${cls}` }, icon('s_gold'), h('b', { text: String(n) }), 'G');
+export const coins = (n, cls = '') => h('span', { class: `coins ${cls}` }, icon('s_gold'), h('b', { text: n.toLocaleString('en-US') }), 'G');
 export const tabs = (list, cur, pick) => h('div', { class: 'row', role: 'tablist' }, list.map(([k, n, i]) => btn([i && icon(i, 1), n], () => pick(k), { class: 'tab', k: `tab-${k}`, selected: k === cur })));
 /** 残量。lag を渡すと、直前の値との差を帯で示す */
 export const bar = (v, m, cls = '', lag = v) => { const w = (x) => `width:${Math.max(0, Math.min(100, x / m * 100))}%`; return h('div', { class: `bar ${cls} ${cls ? '' : v / m <= .25 ? 'low' : v / m <= .5 ? 'mid' : ''}` }, h('s', { style: w(lag) }), h('i', { style: w(v) })); };

@@ -83,6 +83,14 @@ export function gearCard(it, c, slot) {
     rows.length ? h('div', { class: 'box' }, h('table', null, rows)) : null];
 }
 
+/** 獲得時に、光の演出と効果音の対象とする品か */
+export const isFine = (it) => !!it.effect || it.rarity >= 2;
+/** 獲得した装備の詳細。レア度「稀」以上の品と、固有効果の付いた品には、光の柱を添える。i は登場の順番 */
+export function lootCard(it, i = 0) {
+  const fresh = it.effect && app.g.arcana?.[it.effect.id] === it.uid;
+  return h('div', { class: `box loot ${it.effect || it.rarity >= 3 ? 'glow' : ''}`, style: `--c:${gearColor(it)};--d:${i * 160}ms` }, h('div', { class: 'beam', 'aria-hidden': 'true' }), fresh && h('p', { class: 'fresh' }, h('b', { text: '新発見' }), '固有効果を図鑑に登録しました。'), gearCard(it));
+}
+
 /** 画面いっぱいの作業画面。hint は下端に表示する説明、rows は行の高さの配分 */
 export function sheet(title, build, { back, pic, hint = '', rows = 'minmax(0,1fr)' } = {}) {
   const body = h('div', { class: 'cols body', style: `grid-template-rows:${rows}` }), head = h('div', { class: 'head' }), foot = h('div', { class: 'foot-bar' }), box = h('div', { class: 'page' }, head, body, foot);

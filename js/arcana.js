@@ -177,3 +177,8 @@ export function sourcesOf(c) {
 export const lookOf = (c, key) => (c?.equip && sourcesOf(c).find((x) => x.key === key)) || { key, name: ARCANA[key].name, tint: ARCANA[key].tint, art: ARCANA[key].art === 's' ? 's_sp' : ARCANA[key].art, text: typeof ARCANA[key].text === 'string' ? ARCANA[key].text : '' };
 /** 固有効果が影響するスキルの id（通常攻撃は含まない） */
 export const touches = (e) => [...new Set([...Object.keys(e.alter || {}), ...Object.values(e.alter || {}).flatMap((a) => [a.as, a.after?.id]), ...Object.keys(e.grant || {})])].filter((k) => k && k !== 'attack');
+/** 図鑑に掲載する内容。値は★1の下限から★5の上限まで、対象が装備ごとに決まる効果は、総称で表す */
+export function codexOf(key) {
+  const a = ARCANA[key], job = Object.keys(JOBS)[0], o = { el: 'fire', job, path: 0, skill: PATHS[job][0].ids[0] }, v = a.at && `${a.at[0]}〜${a.to[1]}`, name = { magic: `${ELEMENTS.fire}属性`, path: `「${PATHS[job][0].name}」の系統`, skill: `「${SKILLS[o.skill].name}」` }[a.of], text = typeof a.text === 'function' ? a.text(v, o) : a.text;
+  return { key, name: a.name, tint: a.tint, art: a.art === 's' ? { magic: 's_fire', path: 's_buff', skill: 's_sp' }[a.of] : a.art, job: a.job, from: a.from, floor: a.floor, slots: Object.keys(SLOT).filter((c) => a.slots.includes(c)).map((c) => SLOT[c]), text: name ? text.replace(name, { magic: '特定の属性', path: '特定の系統', skill: '特定の攻撃スキル' }[a.of]) : text, note: a.of ? `対象となる${{ magic: '属性', path: '系統', skill: 'スキル' }[a.of]}は、装備ごとに異なります。` : '', range: arcanaRange(key, 1) && [1, 5].map((s) => { const [x, y] = arcanaRange(key, s); return `★${s}　${x}〜${y}`; }), alter: a.alter, grant: a.grant };
+}

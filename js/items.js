@@ -104,13 +104,13 @@ export function makeGear(rng, uid, base, { rarity = 0, effect, jobs, luck = 0 } 
 const MORE = [0, 0, .005, .02, .08];
 /**
  * 無作為の装備を生成する。opts: level（階の番号。強敵は+1、ボスは+2）, minRarity（レア度の下限）, luck（発見率の補正 %）,
- * unique（固有効果が付与される確率）, from（入手元の敵の id）, jobs（編成中の職業。装備できる品が出やすくなる）
+ * unique（固有効果が付与される確率）, from（入手元の敵の id）, jobs（編成中の職業。装備できる品が出やすくなる）, slot（部位を限定する場合に指定する）
  */
 export function rollGear(rng, uid, opts = {}) {
-  const { level = 1, minRarity = 0, luck = 0, unique = 0, from, jobs } = opts, f = 1 + luck / 100, rank = rollRank(rng, level);
+  const { level = 1, minRarity = 0, luck = 0, unique = 0, from, jobs, slot } = opts, f = 1 + luck / 100, rank = rollRank(rng, level), here = (g) => !slot || g.slot === slot;
   const rarity = Math.max(rng.weighted([[0, 46], [1, 32 * f], [2, 15 * f], [3, 5.4 * f], [4, 1.6 * f]]), minRarity);
-  const has = rng.chance(Math.min(.95, (unique + (unique ? MORE[rarity] : 0)) * f)), party = Object.keys(GEAR).filter((k) => GEAR[k].rank === rank && inUse(GEAR[k]) && (!jobs?.length || jobs.some((j) => wears(j, GEAR[k]))));
-  const effect = has ? pickEffect(rng, level, from, (k) => party.some((id) => fits(k, GEAR[id])), jobs) : null, base = rollBase(rng, rank, jobs, effect ? (g) => fits(effect, g) : undefined);
+  const has = rng.chance(Math.min(.95, (unique + (unique ? MORE[rarity] : 0)) * f)), party = Object.keys(GEAR).filter((k) => GEAR[k].rank === rank && here(GEAR[k]) && inUse(GEAR[k]) && (!jobs?.length || jobs.some((j) => wears(j, GEAR[k]))));
+  const effect = has ? pickEffect(rng, level, from, (k) => party.some((id) => fits(k, GEAR[id])), jobs) : null, base = rollBase(rng, rank, jobs, (g) => here(g) && (!effect || fits(effect, g)));
   return makeGear(rng, uid, base, { rarity, effect, jobs, luck });
 }
 
@@ -137,4 +137,5 @@ export const markText = (it) => { const { mark } = GEAR[it.base]; return mark ? 
 /** 固有効果の値の範囲。値が決まっている効果は空の文字列 */
 export const effectRange = (it) => { const r = it.effect && arcanaRange(it.effect.id, starOf(it)); return r && r[1] > r[0] ? `[${r[0]}〜${r[1]}]` : ''; };
 export const gearPrice = (it) => Math.round(GEAR[it.base].price * (1 + it.rarity * .55 + (it.effect ? 1.5 : 0)));
-export const sellPrice = (it) => Math.max(5, Math.round(gearPrice(it) * .22));
+/** 売却額。深い階層の品ほど、価格に対する割合が下がる（1番目の素材で22%、10番目の素材で約5%） */
+export const sellPrice = (it) => Math.max(5, Math.round(gearPrice(it) * .22 / (1 + (rankOf(it) - 1) * .35)));
