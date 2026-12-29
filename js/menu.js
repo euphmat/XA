@@ -11,6 +11,7 @@ import { skillOf } from './powers.js';
 import { gearName, gearColor, markText, rankOf, canEquip } from './items.js';
 import { effectOf, sourcesOf } from './arcana.js';
 import * as S from './state.js';
+import { isFront } from './rules.js';
 import { gearCard, gearRank, affixRows, statTable, pickAlly, useItem, ails } from './panels.js';
 import { skillSheet } from './tree.js';
 import { codexSheet, codexCount } from './codex.js';
@@ -53,7 +54,7 @@ export function openMenu({ list, field = false, home, onclose }) {
   function draw() {
     paint(body, blank(cur) ? [sec(ITEMS_OF.find(([k]) => k === cur)[1]), none('ギルドで冒険者を登録すると、ここに表示されます。')] : PANE[cur]()); body.querySelector('.crewbar [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     purse.replaceChildren(h('span', { class: 'sub', text: field ? `地下${g.run.floor}階　${FLOORS[g.run.floor].title}` : '根方の町' }), h('span', { class: 'sub', text: `${g.day}日目` }), coins(g.gold, 'big'));
-    crew.replaceChildren(...S.party(g).map((c) => { const d = derive(c), line = (n, v, m, cls) => [h('div', { class: 'row sp' }, h('em', { text: n }), h('span', null, h('b', { text: v }), h('small', { text: `/${m}` }))), bar(v, m, cls)]; return h('div', { class: c.hp > 0 ? 'mate' : 'mate ko' }, h('div', { class: 'face' }, slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down'), { color: c.hp > 0 ? '#6f8a62' : '#5a6078' }), h('small', { text: `Lv${c.lv}` })), h('div', { class: 'grow' }, h('div', { class: 'row sp nm' }, c.name, c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko')) : ails(c, true)), line('HP', c.hp, d.hp, ''), line('TP', c.tp, d.tp, 'tp'))); }));
+    crew.replaceChildren(...S.line(g).map((c, i) => { if (!c) return null; const d = derive(c), line = (n, v, m, cls) => h('div', { class: 'gauge' }, h('em', { text: n }), h('span', { class: 'grow' }, bar(v, m, cls)), h('b', { text: v })); return h('div', { class: `mate ${c.hp > 0 ? '' : 'ko'} ${isFront(i) ? '' : 'rear'}` }, slot(charFace(c, 2, c.hp > 0 ? 'idle' : 'down'), { color: c.hp <= 0 ? '#5a6078' : isFront(i) ? '#6f8a62' : '#4f7c8c' }), h('div', { class: 'grow' }, h('div', { class: 'row sp nm' }, h('span', { text: c.name }), c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko')) : Object.keys(c.ail || {}).length ? h('span', { class: 'row', style: 'gap:2px' }, ails(c, true)) : h('small', { text: `Lv${c.lv}` })), line('HP', c.hp, d.hp, ''), line('TP', c.tp, d.tp, 'tp'))); }).filter(Boolean));
   }
   const see = (k) => { if (cur === k && body.childNodes.length) return; cur = k; stage = null; draw(); tell(ITEMS_OF.find(([x]) => x === k)[4])(); guide(); };
   const save = () => { store(); draw(); };
@@ -93,7 +94,7 @@ export function openMenu({ list, field = false, home, onclose }) {
   /** ステータスの画面から、選択した欄の装備の変更へ移る */
   const change = (k) => { part = k; see('equip'); enter(true); body.querySelector(`[data-k="s${k}"]`)?.focus({ preventScroll: true }); };
   function equipPane() {
-    const c = who, detail = h('div', { class: 'scroll grow' }), stock = h('div', { class: 'pane' }), P = S.party(g), pos = P.indexOf(c);
+    const c = who, detail = h('div', { class: 'scroll grow' }), stock = h('div', { class: 'pane' }), pos = S.slotOf(g, c);
     const show = (it) => paint(detail, it ? gearCard(it, c, part) : none(`${SLOTS[part]}を装備していません。`));
     const put = (uid) => { se(uid ? 'equip' : 'strip'); S.equip(g, c, part, uid); stage = null; save(); body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); };
     const goods = () => {
@@ -104,7 +105,7 @@ export function openMenu({ list, field = false, home, onclose }) {
     goods(); show(c.equip[part]);
     return [people(),
       h('div', { class: 'cols', style: 'flex:none;grid-template-columns:1fr 1fr' },
-        h('div', { class: 'pane' }, sec('現在の装備', `${JOBS[c.job].name}　${pos < 0 ? '待機中' : pos < 2 ? '前列' : '後列'}`), h('div', { class: 'list', style: 'gap:5px' }, slots)),
+        h('div', { class: 'pane' }, sec('現在の装備', `${JOBS[c.job].name}　${pos < 0 ? '待機中' : isFront(pos) ? '前衛' : '後衛'}`), h('div', { class: 'list', style: 'gap:5px' }, slots)),
         h('div', { class: 'pane' }, sec('能力値'), h('div', { class: 'row tight', style: 'align-items:stretch' }, h('div', { class: 'pose' }, portrait(c, 'idle', 5)), h('div', { class: 'grow' }, statTable(c))), sec('発揮している固有効果'), h('div', { class: 'scroll list boons' }, boons(c)))),
       h('div', { class: 'cols grow', style: 'grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr)' }, stock, h('div', { class: 'pane' }, sec('性能と、現在の装備との差'), h('div', { class: 'box pane grow' }, detail))),
     ];
@@ -123,11 +124,11 @@ export function openMenu({ list, field = false, home, onclose }) {
 
   /* ---- ステータス ---- */
   function statusPane() {
-    const c = who, d = derive(c), t = titleOf(c), max = c.lv >= MAX_LEVEL, l = Object.keys(c.skills).filter((k) => c.skills[k]), pos = S.party(g).indexOf(c), sick = ails(c);
+    const c = who, d = derive(c), t = titleOf(c), max = c.lv >= MAX_LEVEL, l = Object.keys(c.skills).filter((k) => c.skills[k]), pos = S.slotOf(g, c), sick = ails(c);
     const gauge = (n, v, m, cls) => h('div', { class: 'vital' }, h('div', { class: 'row sp' }, h('em', { text: n }), h('span', null, h('b', { text: v }), h('small', { text: ` / ${m}` }))), bar(v, m, cls));
     return [people(),
       h('div', { class: 'cols', style: 'flex:none;grid-template-columns:270px minmax(0,1fr)' }, h('div', { class: 'figure' }, portrait(c, c.hp > 0 ? 'idle' : 'down', 9)),
-        h('div', { class: 'pane', style: 'gap:12px' }, h('div', { class: 'row sp' }, h('div', null, h('div', { style: 'font-size:36px;line-height:1.2;color:#fff3d4;letter-spacing:.08em', text: c.name }), h('div', { class: 'gold', text: `${JOBS[c.job].name}　${t ? t.text : '駆け出し'}` })), h('div', { style: 'text-align:right' }, h('div', { class: 'gold', style: 'font-size:34px;line-height:1.2', text: `Lv ${c.lv}` }), h('div', { class: 'sub', text: pos < 0 ? '待機中' : pos < 2 ? '編成中　前列' : '編成中　後列' }))),
+        h('div', { class: 'pane', style: 'gap:12px' }, h('div', { class: 'row sp' }, h('div', null, h('div', { style: 'font-size:36px;line-height:1.2;color:#fff3d4;letter-spacing:.08em', text: c.name }), h('div', { class: 'gold', text: `${JOBS[c.job].name}　${t ? t.text : '駆け出し'}` })), h('div', { style: 'text-align:right' }, h('div', { class: 'gold', style: 'font-size:34px;line-height:1.2', text: `Lv ${c.lv}` }), h('div', { class: 'sub', text: pos < 0 ? '待機中' : isFront(pos) ? '編成中　前衛' : '編成中　後衛' }))),
           h('p', { class: 'sub', text: JOBS[c.job].desc }), gauge('HP', c.hp, d.hp, ''), gauge('TP', c.tp, d.tp, 'tp'), h('div', { class: 'vital' }, h('div', { class: 'row sp' }, h('em', { text: '経験値' }), h('small', { text: max ? 'レベルは上限に達しています。' : `次のレベルまで ${expToNext(c.lv) - c.exp}` })), bar(max ? 1 : c.exp, max ? 1 : expToNext(c.lv), 'exp')),
           h('div', { class: 'row', style: 'gap:8px;min-height:28px' }, h('span', { class: 'sub', text: '状態' }), c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko'), '戦闘不能') : sick.length ? sick : h('span', { class: 'good', style: 'font-size:18px', text: '良好' }), h('span', { class: 'sub', style: 'margin-left:20px', text: '残りSP' }), h('span', { class: 'gold', text: c.sp })))),
       h('div', { class: 'cols grow', style: 'grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr)' },

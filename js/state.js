@@ -83,6 +83,9 @@ export function addChar(g, name, job, look) {
   const at = vacancy(g); if (at >= 0) g.party[at] = c.id;
   return c;
 }
+/** 推奨の8人。先頭の4人が前衛、続く4人が後衛となる */
+export const STARTERS = [['アオイ', 'swordsman'], ['レン', 'guard'], ['ミオ', 'dual'], ['カイ', 'reaper'], ['ユズ', 'archer'], ['ソラ', 'healer'], ['ナギ', 'mage'], ['トウヤ', 'summoner']];
+export const enroll = (g) => STARTERS.map(([name, job]) => addChar(g, name, job, 0));
 export function removeChar(g, id) {
   const c = g.roster.find((x) => x.id === id); if (!c) return;
   for (const s in c.equip) if (c.equip[s]) g.gear.push(c.equip[s]);

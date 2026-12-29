@@ -3,16 +3,18 @@ import { app, store } from './app.js';
 import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, toast, deny, notice, ask, fade } from './ui.js';
 import { se, orElse, lootSound } from './sound.js';
 import { bgm } from './music.js';
-import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, weaponIcon, ITEM_TINT } from './icons.js';
+import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, ITEM_TINT } from './icons.js';
 import { npcFace, charFace, foeFace, questSlot } from './faces.js';
 import { portrait, LOOKS, loadBack } from './gfx.js';
 import { drawTown, drawRoom, spotOf } from './townscape.js';
 import { FACILITIES, AREAS, ENEMIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
+import { REAR } from './skills-rear.js';
+import { FRONT } from './rules.js';
 import { GOODS, BAG_MAX } from './goods.js';
 import * as S from './state.js';
 import { gearName, gearColor, gearPrice, sellPrice, plainGear, canEquip } from './items.js';
 import { stall, stallPrice, buyStall, mysteryPrice, buyMystery } from './market.js';
-import { sheet, partyStrip, gearCard, lootCard, gearRank, stars, statTable } from './panels.js';
+import { sheet, partyStrip, seating, gearCard, lootCard, gearRank, stars, statTable } from './panels.js';
 import { openMenu } from './menu.js';
 
 const NAMES = ['アオイ', 'レン', 'ナギ', 'ソラ', 'ミオ', 'カイ', 'ユズ', 'トウヤ', 'シオン', 'リク', 'ハル', 'イツキ', 'サクヤ', 'アキ', 'ルイ', 'コハク', 'ヒナタ', 'ツバサ', 'マコト', 'ユウキ', 'カエデ', 'スバル', 'ホタル', 'ミナト', 'チハヤ', 'アサヒ', 'シズク', 'ヒスイ', 'タマキ', 'ハヤテ', 'ミヤビ', 'イブキ', 'カナデ', 'ツムギ', 'ヨルカ', 'セツナ'];
@@ -113,7 +115,7 @@ const need = (fn) => () => (roster().length ? fn() : deny('先に冒険者を登
 const ordered = () => [...S.party(app.g), ...roster().filter((c) => !app.g.party.includes(c.id))];
 const MENU = {
   guild: (redraw) => [
-    plate('メンバーの編成', need(() => formation(redraw)), { k: 'form', icon: 'm_form', c: '#c4503c', sub: 'メンバーと並び順を決めます。' }), plate('冒険者の登録', () => register(redraw), { k: 'reg', icon: 'm_reg', c: '#d0963c', sub: `仲間を登録します（${roster().length}/${S.ROSTER_MAX}人）。`, off: roster().length >= S.ROSTER_MAX ? `登録は${S.ROSTER_MAX}人までです。` : false })],
+    plate('メンバーの編成', need(() => formation(redraw)), { k: 'form', icon: 'm_form', c: '#c4503c', sub: '前衛と後衛のメンバーを決めます。' }), plate('冒険者の登録', () => register(redraw), { k: 'reg', icon: 'm_reg', c: '#d0963c', sub: `仲間を登録します（${roster().length}/${S.ROSTER_MAX}人）。`, off: roster().length >= S.ROSTER_MAX ? `登録は${S.ROSTER_MAX}人までです。` : false })],
   shop: (redraw) => [plate('アイテムを購入する', () => buyItems(redraw), { k: 'item', icon: 'potion', c: '#c4503c', sub: '回復薬などを取り扱っています。' }), plate('装備を購入する', () => buyGear(redraw), { k: 'gear', icon: 'm_equip', c: '#5f9a4c', sub: '武器、防具、装飾品です。' }), plate('掘り出し物を確認する', () => stallSheet(redraw), { k: 'stall', icon: 'm_chest', c: '#a8503c', sub: '日替わりの逸品と、未鑑定の装備です。', right: `${stall(app.g, app.rng).length}点` }), plate('装備を売却する', () => sellSheet(redraw), { k: 'sell', icon: 'm_sell', c: '#d0963c', sub: `所持数 ${app.g.gear.length}/${S.STASH_MAX}点`, right: `${app.g.gear.length}/${S.STASH_MAX}点` }), plate('素材を納品する', () => deliverSheet(redraw), { k: 'mat', icon: 'm_deliver', c: '#8a6a44', sub: '品揃えが増えます。', right: `${owned()}個` })],
   inn: (redraw, say) => {
     const g = app.g, { total, down } = S.innBill(g), stay = async () => {
@@ -127,23 +129,26 @@ const MENU = {
 };
 
 /* ---- ギルド ---- */
+/** 編成。上段が前衛、下段が後衛。1人目を選び、続けて入れ替え先（空いている枠を含む）を選ぶ */
 function formation(done) {
-  let held = null;
+  let held = null; // {slot} または {id}
   sheet('メンバーの編成', (redraw) => {
-    const g = app.g, P = S.party(g), rest = roster().filter((c) => !g.party.includes(c.id)), info = h('div', { class: 'pane' });
-    const show = (c) => paint(info, c ? [sec(c.name, `${JOBS[c.job].name}　Lv${c.lv}`), h('div', { class: 'row', style: 'gap:18px;align-items:center' }, h('div', { class: 'pose' }, portrait(c, c.hp > 0 ? 'idle' : 'down', 6)), h('div', { class: 'grow' }, statTable(c))), h('div', { class: 'goods' }, Object.keys(SLOTS).map((k) => { const it = c.equip[k]; return h('div', null, it ? gearSlot(it, 1) : emptySlot(k, 1), h('span', { style: `color:${it ? gearColor(it) : 'var(--sub)'}`, text: it ? gearName(it) : 'なし' })); }))] : [sec('空きの枠'), h('p', { class: 'sub', style: 'padding:4px 10px', text: '待機中の仲間を選択すると、この枠に加わります。' })]);
-    const swap = (a, b) => { // a, b は {slot} または {id}
-      const p = g.party, i = a.slot ?? p.indexOf(a.id), j = b.slot ?? p.indexOf(b.id);
-      if (i >= 0 && j >= 0) { [p[i], p[j]] = [p[j], p[i]]; g.party = p.filter(Boolean); } else { const s = i >= 0 ? i : j, id = i >= 0 ? b.id : a.id; if (s >= 0 && id) p[Math.min(s, p.length)] = id; }
-      store();
-    };
-    const pick = (me) => { if (!held) { held = me; } else { const same = held.slot === me.slot && held.id === me.id; if (!same) { swap(held, me); se('swap'); } held = null; } redraw(); };
-    const cell = (c, me, k) => plate(c ? c.name : '（空き）', () => pick(me), { icon: c ? slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down')) : slot('m_form', { cls: 'void' }), c: held ? '#c8862c' : '#4c78c0', burst: false, sub: c ? `${JOBS[c.job].name}　Lv${c.lv}` : '', right: c ? icon(weaponIcon(c)) : undefined, k, pressed: !!held && held.slot === me.slot && held.id === me.id, onsee: () => show(c) });
-    show(P[0]);
-    return [h('div', { class: 'cols', style: 'grid-template-columns:1fr 1.12fr;grid-column:1/-1' }, h('div', { class: 'list', style: 'gap:7px' }, [0, 1, 2, 3].map((i) => [i % 2 === 0 && sec(i ? '後列' : '前列', h('span', { class: 'sub', style: 'font-size:15px;letter-spacing:0', text: i ? '物理のダメージが、与える側も受ける側も低下' : '敵に狙われやすい' })), cell(P[i], { slot: i }, `p${i}`)]),
-      held && (held.id || P[held.slot]) ? h('div', { class: 'row', style: 'gap:8px;margin-top:6px' }, held.slot !== undefined && plate('外す', () => { g.party.splice(held.slot, 1); held = null; store(); redraw(); }, { icon: 'm_leave', c: '#6c84a8', kind: 'slim', k: 'out', se: 'part', style: 'flex:1' }), plate('登録を抹消する', async () => { const c = held.id ? roster().find((x) => x.id === held.id) : P[held.slot]; if (await ask(`${c.name}の登録を抹消します。元に戻すことはできません。よろしいですか？`, 'はい', 'いいえ', 'part')) { S.removeChar(g, c.id); held = null; store(); redraw(); } }, { icon: 'm_close', c: '#a04c4c', kind: 'slim', k: 'del', style: 'flex:1.6' })) : h('p', { class: 'sub', style: 'padding:10px 8px', text: '1人目を選択し、続けて入れ替え先を選択します。' })), info),
-    h('div', { class: 'pane', style: 'grid-column:1/-1' }, sec('待機中', `登録 ${roster().length}/${S.ROSTER_MAX}人`), h('div', { class: 'scroll grid3' }, rest.map((c) => cell(c, { id: c.id }, `r${c.id}`)), !rest.length && h('p', { class: 'sub', style: 'padding:4px 10px', text: '待機中の冒険者はいません。' })))];
-  }, { back: done, pic: 'm_form', rows: 'auto minmax(0,1fr)' });
+    const g = app.g, seats = S.line(g), rest = roster().filter((c) => !g.party.includes(c.id)), info = h('div', { class: 'pane' }), who = (me) => (me.id ? roster().find((c) => c.id === me.id) : seats[me.slot]);
+    const rear = (c) => { const l = REAR[c.job].filter((id) => c.skills[id]); return [sec('後衛スキル', '後衛にいる間、自動で発動します'), h('div', { class: 'goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow', text: SKILLS[id].name }), h('span', { class: 'gold', text: `Lv${c.skills[id]}` }))), !l.length && h('p', { class: 'sub', text: '習得している後衛スキルはありません。' }))]; };
+    const show = (c, i) => paint(info, c ? [sec(c.name, `${JOBS[c.job].name}　Lv${c.lv}`), h('div', { class: 'row', style: 'gap:18px;align-items:center' }, h('div', { class: 'pose' }, portrait(c, c.hp > 0 ? 'idle' : 'down', 6)), h('div', { class: 'grow' }, statTable(c))), h('div', { class: 'goods' }, Object.keys(SLOTS).map((k) => { const it = c.equip[k]; return h('div', null, it ? gearSlot(it, 1) : emptySlot(k, 1), h('span', { style: `color:${it ? gearColor(it) : 'var(--sub)'}`, text: it ? gearName(it) : 'なし' })); })), rear(c)] : [sec('空きの枠', i < FRONT ? '前衛' : '後衛'), h('p', { class: 'sub', style: 'padding:4px 10px', text: 'この枠と仲間を続けて選択すると、仲間がこの枠に移ります。' })]);
+    const swap = (a, b) => { if (a.id && b.id) return false; if (a.id || b.id) return S.assign(g, a.slot ?? b.slot, who(a.id ? a : b)); const p = g.party; [p[a.slot], p[b.slot]] = [p[b.slot] ?? null, p[a.slot] ?? null]; return true; };
+    const same = (a, b) => a.slot === b.slot && a.id === b.id;
+    const pick = (me) => { if (!held) held = me; else if (same(held, me)) held = null; else if (swap(held, me)) { se('swap'); held = null; store(); } else held = me; redraw(); };
+    const cell = (c, me, k) => plate(c ? c.name : '空き', () => pick(me), { class: 'ally', icon: c ? slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down')) : slot('m_form', { cls: 'void' }), c: held ? '#c8862c' : me.slot >= FRONT ? '#3f7f8c' : '#4c78c0', sub: c ? `${JOBS[c.job].name}　Lv${c.lv}` : me.slot < FRONT ? '前衛の枠' : '後衛の枠', k, pressed: !!held && same(held, me), onsee: () => show(c, me.slot) });
+    const c = held && who(held); show(c || seats.find(Boolean), 0);
+    const remove = async () => { if (!(await ask(`${c.name}の登録を抹消します。元に戻すことはできません。よろしいですか？`, 'はい', 'いいえ', 'part'))) return; S.removeChar(g, c.id); held = null; store(); redraw(); };
+    const out = () => { if (!S.assign(g, held.slot, null)) return deny('編成には、1人以上のメンバーが必要です。'); se('part'); held = null; store(); redraw(); };
+    return [h('div', { class: 'pane', style: 'grid-column:1/-1;gap:10px' }, seating(seats, (x, i) => cell(x, { slot: i }, `p${i}`), true),
+      h('div', { class: 'row', style: 'gap:14px;min-height:52px;padding:0 4px' }, h('p', { class: 'grow sub', style: 'font-size:18px;line-height:1.45' }, c ? `${c.name}の入れ替え先を選択してください。空いている枠も選択できます。` : ['前衛は、行動と攻撃を担当します。後衛は敵に狙われず、毎ターン、HPとTPが回復します。', h('br'), '戦闘中は、上下に並ぶ2人が自由に交代できます。']),
+        c && held.slot !== undefined && plate('外す', out, { icon: 'm_leave', c: '#6c84a8', kind: 'slim', k: 'out', se: null, style: 'width:150px' }), c && plate('登録を抹消する', remove, { icon: 'm_close', c: '#a04c4c', kind: 'slim', k: 'del', style: 'width:270px' }))),
+    h('div', { class: 'cols', style: 'grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);grid-column:1/-1' }, info,
+      h('div', { class: 'pane' }, sec('待機中', `編成中 ${S.party(g).length}/${S.PARTY_MAX}人　登録 ${roster().length}/${S.ROSTER_MAX}人`), h('div', { class: 'scroll grid2', style: 'flex:1;align-content:start;padding:3px 6px 3px 3px' }, rest.map((x) => cell(x, { id: x.id }, `r${x.id}`)), !rest.length && h('p', { class: 'sub', style: 'padding:4px 10px;grid-column:1/-1', text: '待機中の冒険者はいません。' }))))];
+  }, { back: done, pic: 'm_form', rows: 'auto minmax(0,1fr)', hint: '2人を続けて選択すると、配置を入れ替えます。' });
 }
 /** 職業の説明に表示する能力値と、棒の長さの基準 */
 const TRAIT = [['hp', 'HP', 76], ['tp', 'TP', 40], ['str', '力', 15], ['vit', '体', 15], ['int', '知', 15], ['agi', '速', 15], ['luk', '運', 15]];

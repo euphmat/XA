@@ -3,7 +3,7 @@ import { h, plate, sec, bar, open, close, burst } from './ui.js';
 import { se } from './sound.js';
 import { slot, gearSlot, itemSlot } from './icons.js';
 import { charFace } from './faces.js';
-import { JOBS, ITEMS, MATERIALS } from './data.js';
+import { ITEMS, MATERIALS } from './data.js';
 import { derive, expToNext, MAX_LEVEL } from './chars.js';
 import { gearName, gearColor } from './items.js';
 import { isFine, lootCard, stars } from './panels.js';
@@ -22,12 +22,12 @@ const gained = (c, was) => { let n = c.exp - was.exp; for (let l = was.lv; l < c
 function growth(c, was, delay, onup) {
   const total = gained(c, was), up = c.lv - was.lv, lv = h('b'), line = bar(0, 1, 'exp'), fill = line.querySelector('i'), rest = h('small'), a = up && derive({ ...c, lv: was.lv }), b = up && derive(c);
   const gains = up ? h('div', { class: 'gains' }, [['HP', b.hp - a.hp], ['TP', b.tp - a.tp], ['SP', up]].filter(([, n]) => n > 0).map(([k, n]) => h('span', null, k, h('b', { text: `+${n}` })))) : null;
-  const e = h('div', { class: `grow1 ${c.hp > 0 ? '' : 'ko'}` }, h('div', { class: 'face' }, slot(charFace(c, 4, c.hp > 0 ? 'win' : 'down'), { z: 4, color: '#6f8a62' }), h('span', { class: 'job', text: JOBS[c.job].name })),
-    h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'lv' }, 'Lv', lv)), h('div', { class: 'row sp got' }, h('span', { class: 'sub', text: c.hp > 0 ? '経験値' : '戦闘不能' }), h('span', { class: 'gold', text: total ? `+${total.toLocaleString('en-US')}` : '－' })), line, gains || h('div', { class: 'gains' }, rest)), up > 0 && h('div', { class: 'rise', text: 'レベル上昇' }));
+  const e = h('div', { class: `grow1 ${c.hp > 0 ? '' : 'ko'}` }, slot(charFace(c, 3, c.hp > 0 ? 'win' : 'down'), { z: 3, color: '#6f8a62' }),
+    h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'lv' }, 'Lv', lv)), line, gains || h('div', { class: 'gains' }, rest)), up > 0 && h('div', { class: 'rise', text: 'レベル上昇' }));
   let shown = was.lv;
   run(e, 900 + Math.min(3, up) * 350, delay, (k) => {
     let l = was.lv, x = was.exp + total * k; while (l < c.lv && x >= expToNext(l) - 1e-6) { x -= expToNext(l); l++; }
-    const top = l >= MAX_LEVEL; lv.textContent = l; fill.style.width = `${top ? 100 : Math.min(100, x / expToNext(l) * 100)}%`; rest.textContent = top ? 'レベルは上限に達しています。' : `次のレベルまで ${Math.max(0, Math.round(expToNext(l) - x))}`;
+    const top = l >= MAX_LEVEL; lv.textContent = l; fill.style.width = `${top ? 100 : Math.min(100, x / expToNext(l) * 100)}%`; rest.textContent = c.hp <= 0 && !total ? '戦闘不能のため、獲得なし' : top ? 'レベルは上限に達しています。' : `次のレベルまで ${Math.max(0, Math.round(expToNext(l) - x))}`;
     if (l > shown) { shown = l; if (!e.classList.contains('up')) { e.classList.add('up'); if (e.isConnected) { burst(e, 22); onup(); } } }
   });
   return e;

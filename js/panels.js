@@ -51,7 +51,7 @@ export function partyStrip(seats = line(app.g), { on = null, view = null } = {})
     const name = h('span', { text: c.name }), state_ = h('span', { class: 'row', style: 'gap:3px;flex:none' }, extra), cls = `pc ${c === on ? 'on' : ''} ${hp <= 0 ? 'ko' : low ? 'low' : ''}`;
     if (front) return h('div', { class: cls }, h('div', { class: 'face' }, face, h('span', { class: 'lv', text: `Lv${c.lv}` }), h('span', { class: 'job', text: JOBS[c.job].name })),
       h('div', null, h('div', { class: 'n' }, name, state_), gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), points ? h('div', { class: 'pts' }, h('em', { text: 'BP' }), points) : bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
-    return h('div', { class: `${cls} rear` }, h('div', { class: 'face' }, face), h('div', null, h('div', { class: 'n' }, name, state_, points || h('span', { class: 'job', text: `${JOBS[c.job].name}　Lv${c.lv}` })), h('div', { class: 'two' }, h('div', null, gauge(c, 'hp', hp, d.hp, '')), h('div', null, gauge(c, 'tp', tp, d.tp, 'tp')))));
+    return h('div', { class: `${cls} rear` }, h('div', { class: 'face' }, face), h('div', null, h('div', { class: 'n' }, name, state_, points || h('span', { class: 'job', title: JOBS[c.job].name, text: `Lv${c.lv}` })), h('div', { class: 'two' }, h('div', null, gauge(c, 'hp', hp, d.hp, '')), h('div', null, gauge(c, 'tp', tp, d.tp, 'tp')))));
   }));
 }
 /** 仲間を選ぶための札 */
@@ -113,8 +113,8 @@ export function statTable(c) {
 }
 
 /* ---- 対象の選択 ---- */
-/** 仲間の札を、前衛と後衛の2段に並べる。card(仲間) は札を返す */
-export const seating = (seats, card) => h('div', { class: 'seating' }, ['前衛', '後衛'].flatMap((t, r) => [h('span', { class: 'rank', text: t }), ...Array.from({ length: FRONT }, (_, i) => { const c = seats[r * FRONT + i]; return c ? card(c) : h('span', { class: 'vacant', text: '空き' }); })]));
+/** 仲間の札を、前衛と後衛の2段に並べる。card(仲間, 枠) は札を返す。open を指定すると、空いている枠も card で作成する */
+export const seating = (seats, card, open = false) => h('div', { class: 'seating' }, ['前衛', '後衛'].flatMap((t, r) => [h('span', { class: 'rank', text: t }), ...Array.from({ length: FRONT }, (_, i) => { const n = r * FRONT + i, c = seats[n]; return c || open ? card(c, n) : h('span', { class: 'vacant', text: '空き' }); })]));
 export function pickAlly(title, ok, done, back) {
   open(enter(h('div', { class: 'win list', style: 'left:90px;width:1100px;top:50%;translate:0 -50%;gap:14px' }, h('h2', { text: title }), seating(line(app.g), (c) => allyPlate(c, () => { close(); done(c); }, { off: ok(c) ? false : '対象にできません。' })))), { back: () => { close(); back?.(); } });
 }
