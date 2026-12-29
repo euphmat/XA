@@ -292,7 +292,7 @@ function perform(B, actor, cmd, rng, bag) {
   /** 全員が行動を終えた後の処理。毒の損害と、効果の残り期間を反映し、次のターンへ進む */
   function nextRound() {
     for (const a of allies()) for (const [el, n] of each(a.d.fx, 'n', INFUSE)) { // 固有効果による、ターン終了時の損害
-      if (!foes().length) break; push('act', { ...at(a), kind: 'cast', move: 'halo', name: '光環', all: true, elem: el, target: at(foes()[0]), gear: [gearOf(a, `n${el}`)] });
+      if (!foes().length) break; const src = sourcesOf(a.ref).find((x) => x.on?.[`n${el}`]); push('act', { ...at(a), kind: 'cast', move: 'halo', name: src?.name || '光環', all: true, elem: el, target: at(foes()[0]), gear: src ? [src.key] : [] });
       for (const f of foes()) { const m = f.e.mod[el] ?? 1; hurt(f, Math.max(a.d.mat, a.d.atk) * n / 100 * m * modOf(f, 'aegis', 1) * soaked(f.ail, el) * (1 + (a.d.fx[`p${el}`] || 0) / 100) * rng.range(.93, 1.07), { elem: el, weak: m > 1, resist: m < 1, magic: true }); }
     }
     const top = (k) => Math.max(0, ...allies().map((a) => a.d.fx[k] || 0)), warm = top('campfire') / 100, flow = top('wellspring');

@@ -21,7 +21,7 @@ export async function playTurn(S, ev, ui) {
     if (seg.flee) { await flee(S, seg.flee, ui); continue; }
     if (!seg.act) { await aftermath(S, seg, ui); continue; }
     const act = seg.act, u = S.unit(act); let done = 0;
-    ui.say(`${ui.nameOf(act)}　${act.name}${act.gear?.length ? `　${act.gear.map((k) => `「${lookOf(u.src, k).name}」`).join('')}` : ''}`); if (act.tp !== undefined) u.tp = act.tp; if (act.hp !== undefined) u.hp = act.hp; if (act.gear?.length) flare(S, u, act.gear); if (act.side === 'a') ui.status(act.i);
+    ui.say(`${ui.nameOf(act)}　${act.name}${act.gear?.length && act.move !== 'halo' ? `　${act.gear.map((k) => `「${lookOf(u.src, k).name}」`).join('')}` : ''}`); if (act.tp !== undefined) u.tp = act.tp; if (act.hp !== undefined) u.hp = act.hp; if (act.gear?.length) flare(S, u, act.gear); if (act.side === 'a') ui.status(act.i);
     const c = {
       S, u, act, ui, beats: seg.beats, count: seg.beats.length, chain: same(prev, act), target: (i = 0) => (seg.beats[i]?.side ? S.unit(seg.beats[i]) : act.target ? S.unit(act.target) : null),
       /** i 番目の命中を反映する */
