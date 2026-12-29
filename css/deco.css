@@ -1,0 +1,80 @@
+/* ---- 装飾の共通規則 ----
+ * 枠、文字の色、帯、グラフの見た目を1か所にまとめる。1単位は2px（書体と絵の1ドット）とし、角は丸みではなく、1ドットの欠けで表す
+ * 枠は3種類。
+ *   部品の枠（札、切り替え、ボタン）… 青灰の線と、上辺の明るい段、下辺の暗い段。選択中は金
+ *   欄の枠（選択肢、記録、注記）…… 青灰の線だけ
+ *   窓の枠（確認、勝利後）…………… 真鍮色の線と、四隅の留め具
+ * 文字の色は、意味の分類（.w-）ごとに1色とする。分類とアイコンの対応は js/text.js の TERM が定める */
+:root {
+  --edge: #48595e; --edge2: #33434a; --brass: #a98a52; --lit1: rgba(255, 255, 255, .13); --dim1: rgba(0, 0, 0, .3); --shade: rgba(0, 0, 0, .55); --r1: 0px; --r2: 0px;
+  --notch: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+}
+
+/* ---- 文字の影。書体の1ドット分だけ、右下へずらす ---- */
+:where(#ui, #toast) *, #toast { text-shadow: calc(1em / 12) calc(1em / 12) 0 var(--shade); }
+button.sel:not(.card, .worn, .gauge), .pin { --shade: transparent; }
+
+/* ---- 意味ごとの文字の色 ---- */
+.w { color: color-mix(in srgb, var(--w, currentColor) 82%, #fff); } .nb { white-space: nowrap; }
+.w-hp { --w: #f47c74; } .w-tp { --w: #6cc4f0; } .w-bp { --w: #ffb23e; } .w-sp { --w: #b8a0ff; } .w-exp { --w: #6fd8c4; } .w-gold { --w: #f0c860; }
+.w-atk { --w: #ff9a72; } .w-mat { --w: #d0a0f8; } .w-def { --w: #7cb8f0; } .w-mdf { --w: #a8a4f4; } .w-agi { --w: #a0dc7c; } .w-crit { --w: #f2cf7c; }
+.w-heal { --w: #6ee08a; } .w-revive { --w: #f59cc0; } .w-up { --w: #ffe06a; } .w-down { --w: #b49cf0; } .w-crack { --w: #ffd05c; } .w-turn { --w: #a4dcec; } .w-odds { --w: #e8c8a0; } .w-num { --w: #ffe9b4; } .w-name { --w: #ffd9a0; }
+.w-ko { --w: #c8a0a0; } .w-foe { --w: #f0907c; } .w-ally { --w: #8cc4f4; } .w-summon { --w: #8ce0d0; } .w-trap { --w: #d8b070; } .w-place { --w: #8cd8a8; } .w-stuff { --w: #d8c084; } .w-day { --w: #ffc890; }
+.w-ail { --w: #d898f0; } .w-ail-poison { --w: #cf80f4; } .w-ail-burn { --w: #ff9a3c; } .w-ail-bleed { --w: #ff6a7a; } .w-ail-freeze { --w: #8cd8ff; } .w-ail-wet { --w: #6ab0ff; } .w-ail-stun { --w: #ffe04a; } .w-ail-blind { --w: #a99be0; } .w-ail-curse { --w: #d07af0; } .w-ail-doom { --w: #c98cff; }
+/* 文字に添えるアイコン。行の高さを変えない */
+.gl { display: inline-block; vertical-align: middle; margin: -.5em 3px -.35em 0; } .term { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .term .gl { margin: -4px 0; }
+button:is(.plate, .tab, .pad, .opt, .member).sel .w { color: inherit; }
+
+/* ---- 枠 ---- */
+/* 部品の枠 --part は、線 --line、上辺 --hi、下辺 --lo の色を変えて使用する。欄の枠 --rim は、線 --rl の色を変えて使用し、外側へ描く */
+button { --line: var(--edge); --hi: var(--lit1); --lo: var(--dim1); --part: inset 0 0 0 2px var(--line), inset 0 4px 0 var(--hi), inset 0 -5px 0 var(--lo); }
+.win, .haul, .cmds, .brief, .near, button.prompt, .log, #toast { --rl: var(--edge); --rim: 0 -2px 0 var(--rl), 0 2px 0 var(--rl), -2px 0 0 var(--rl), 2px 0 0 var(--rl); }
+button:is(.plate, .tab, .pad, .card), button.member, .member, .slot, .badge, .tag, .chip, .bar, .key, .box, .uniq-box, .cells i, .grow1, .gv-bar, .gv-stats.base, .chips > *, .hit, .times { clip-path: var(--notch); border-radius: 0 !important; }
+button:is(.plate, .tab, .pad) { box-shadow: var(--part); background: linear-gradient(rgba(255, 255, 255, .035), transparent 60%) var(--s2); }
+button:is(.plate, .tab, .pad):not(.sel, [aria-disabled=true]):hover { --line: #6d8288; background-color: var(--s3); }
+button:is(.plate, .tab, .pad).sel { --line: #fff1c4; --hi: rgba(255, 255, 255, .5); --lo: rgba(150, 92, 20, .5); background: linear-gradient(#f8dc94, #e8bc5c); }
+button:is(.plate, .tab, .pad)[aria-disabled=true] { --line: #313d41; --hi: transparent; --lo: transparent; background: rgba(255, 255, 255, .03); } button:is(.plate, .tab, .pad)[aria-disabled=true].sel { --line: #cdbf94; background: #8f8567; }
+button.plate[aria-pressed=true]:not(.sel), button.plate.cur:not(.sel) { --line: var(--acc); box-shadow: inset 6px 0 0 var(--acc), var(--part); }
+button.tab:is([aria-selected=true], [aria-pressed=true]):not(.sel) { --line: #7a8c90; box-shadow: inset 0 -5px 0 var(--acc), var(--part); }
+button.card { box-shadow: var(--part); background: linear-gradient(rgba(255, 255, 255, .04), transparent 50%) var(--s2); } button:is(.card, .worn).sel, .vol .gauge.sel { box-shadow: inset 0 0 0 3px var(--acc); background: linear-gradient(rgba(242, 207, 124, .14), rgba(242, 207, 124, .04)) var(--s3); } button.worn { clip-path: var(--notch); }
+button.card[aria-pressed=true]:not(.sel) { --line: var(--acc); }
+input[type=text] { box-shadow: inset 0 0 0 2px var(--edge), inset 0 5px 0 rgba(0, 0, 0, .3); } input.sel { box-shadow: inset 0 0 0 3px var(--acc); }
+
+/* 窓。四隅の留め具は、背景に重ねて描く */
+.win, .haul { --rl: var(--brass); --k: var(--acc); background: linear-gradient(var(--k) 0 0) 6px 6px/6px 6px, linear-gradient(var(--k) 0 0) calc(100% - 6px) 6px/6px 6px, linear-gradient(var(--k) 0 0) 6px calc(100% - 6px)/6px 6px, linear-gradient(var(--k) 0 0) calc(100% - 6px) calc(100% - 6px)/6px 6px, linear-gradient(#1d2a2f, #141c1f); background-repeat: no-repeat; box-shadow: inset 0 0 0 2px #0b1012, inset 0 0 0 3px rgba(169, 138, 82, .35), var(--rim), 0 0 0 2px #0b1012, 0 -4px 0 #0b1012, 0 4px 0 #0b1012, -4px 0 0 #0b1012, 4px 0 0 #0b1012, 0 20px 50px rgba(0, 0, 0, .55); }
+/* 欄 */
+.cmds, .brief, .near, button.prompt, .log, #toast { box-shadow: var(--rim), 0 10px 28px rgba(0, 0, 0, .45); } .near[class*="lv"] { --rl: var(--lv); box-shadow: var(--rim); } button.prompt.sel { --rl: #fff1c4; }
+#toast { --rl: var(--brass); } .chips > * { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
+.box { box-shadow: inset 0 0 0 2px var(--edge2); background: linear-gradient(rgba(255, 255, 255, .045), rgba(255, 255, 255, .02)); } .box .box { box-shadow: none; clip-path: none; background: none; }
+.mbody { box-shadow: inset 0 0 0 2px var(--edge2); clip-path: var(--notch); }
+/* 絵と欄の境目。真鍮色の線を1本引く */
+.deck { box-shadow: inset 0 2px 0 var(--brass), inset 0 4px 0 #0b1012; background: linear-gradient(#1b272b, var(--s0) 90px); } .crewbar, .grown { box-shadow: inset 0 2px 0 var(--edge2); }
+.page { background: radial-gradient(rgba(255, 255, 255, .028) 1px, transparent 1.5px) 0 0/16px 16px, linear-gradient(#1a262a, var(--s0) 260px); } .page > .head { box-shadow: inset 0 -2px 0 var(--edge2); background: linear-gradient(90deg, var(--brass), transparent) 0 100%/420px 2px no-repeat; }
+.member { box-shadow: inset 0 0 0 2px var(--edge2), inset 0 4px 0 rgba(255, 255, 255, .06); } .member.rear { box-shadow: inset 0 0 0 2px var(--edge2); } .member.on { box-shadow: inset 0 0 0 2px var(--acc); background: linear-gradient(rgba(242, 207, 124, .16), rgba(242, 207, 124, .04)) var(--s2); } button.member { box-shadow: var(--part); } button.member.sel { box-shadow: inset 0 0 0 2px #fff1c4; }
+.grow1 { box-shadow: inset 0 0 0 2px var(--edge2); }
+
+/* アイコンの枠。基調色のある品は、地にその色を薄く敷く */
+.slot { box-shadow: inset 0 0 0 2px var(--m); } .slot[style*="--c"]:not(.void, .t1, .t2, .t3, .t4, .t5) { --m: color-mix(in srgb, var(--c) 62%, #20282b); background: color-mix(in srgb, var(--c) 26%, #10171a); } button:is(.plate, .tab).sel .slot { --m: rgba(60, 40, 8, .75); }
+
+/* 見出し。左に印またはアイコンを置き、右へ消える線を引く */
+.sec { color: #e6dcc0; background: linear-gradient(90deg, var(--brass), rgba(169, 138, 82, .12) 70%) 0 100%/100% 2px no-repeat; padding-bottom: 4px; } .sec::before { content: ""; flex: none; width: 8px; height: 8px; margin: 0 2px 0 4px; rotate: 45deg; background: var(--acc); box-shadow: inset -2px -2px 0 rgba(120, 72, 10, .5); } .sec:has(> .ic:first-child)::before { content: none; } .sec > .r { color: var(--sub); }
+
+/* ---- 帯。上端の光と下端の影で、1ドットずつ段を付ける。目盛りは4等分 ---- */
+.bar, .gv-bar { height: 10px; background: #0a0f11; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .07); } .bar :is(i, s), .gv-bar i { border-radius: 0; } .bar i, .gv-bar i { background-image: linear-gradient(rgba(255, 255, 255, .42) 0 2px, transparent 2px calc(100% - 3px), rgba(0, 0, 0, .28) calc(100% - 3px)); } .gv-bar.spot { height: 6px; }
+.bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(100% - 2px), rgba(0, 0, 0, .34) 0) 0 0/25% 100%; }
+.bar i { background-color: #6cc85c; } .bar.mid i { background-color: #eab53c; } .bar.low i { background-color: #f0604a; } .bar.tp i { background-color: #4fa8ec; } .bar.exp i { background-color: #58cdb8; } .bar.foe i { background-color: var(--foe); } .bar.map i { background-color: #5cba84; } .bar.stat i { background-color: var(--w); }
+.mate .bar { height: 6px; } .meter em { display: inline-flex; align-items: center; gap: 2px; }
+
+/* ---- グラフ（js/charts.js） ---- */
+.radar { display: block; overflow: visible; } .radar .web { fill: none; stroke: rgba(255, 255, 255, .13); stroke-width: 2; } .radar .web.out { fill: rgba(0, 0, 0, .28); stroke: var(--edge); } .radar .now { fill: rgba(242, 207, 124, .34); stroke: var(--acc); stroke-width: 3; stroke-linejoin: round; } .radar .dot { fill: #fff3c8; }
+.radar-box { position: relative; flex: none; } .radar-box .tip { position: absolute; translate: -50% -50%; display: grid; justify-items: center; font-size: var(--t5); line-height: 1.15; white-space: nowrap; } .radar-box .tip b { display: flex; align-items: center; gap: 4px; font-weight: 400; font-size: var(--t3); color: #fff; }
+.ring { position: relative; flex: none; display: grid; place-items: center; width: var(--d, 92px); height: var(--d, 92px); border-radius: 50%; background: radial-gradient(#141d21 0 57%, transparent calc(57% + 1px)), conic-gradient(var(--w, #5cba84) calc(var(--v) * 1%), rgba(255, 255, 255, .12) 0); box-shadow: 0 0 0 2px #0a0f11, 0 0 0 4px var(--edge2); } .ring b { font-weight: 400; font-size: var(--t3); line-height: 1; color: #fff; } .ring small { font-size: var(--t5); }
+.power { display: grid; gap: 4px; } .power > div { display: grid; grid-template-columns: 24px 7.2em minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; min-height: 28px; font-size: var(--t4); line-height: 1.2; white-space: nowrap; } .power b { font-weight: 400; font-size: var(--t3); text-align: right; color: #fff; } /* 幅の狭い欄では、帯を名称の下へ置く */
+.power.slim { gap: 6px; } .power.slim > div { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 1px 6px; min-height: 0; line-height: 24px; } .power.slim > div > div { grid-area: 2/1/3/4; } .power.slim .bar { height: 8px; } .power.two { grid-template-columns: 1fr 1fr; gap: 4px 22px; }
+.stats { display: flex; align-items: center; gap: 10px; } .stats .power { flex: 1; min-width: 0; }
+.vitals-box { display: grid; gap: 8px; font-size: var(--t4); line-height: 1.3; } .vitals-box b { font-weight: 400; font-size: var(--t3); color: #fff; } .vitals-box b.gold { color: var(--gold); } .vitals-box small { font-size: var(--t4); color: var(--sub); }
+.rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 8px 4px; } .rings > div { display: grid; justify-items: center; gap: 10px; text-align: center; font-size: var(--t4); line-height: 1.3; } .rings small { display: block; font-size: var(--t5); } .ring small { color: inherit; } .under { flex: none; display: grid; justify-items: center; gap: 8px; font-size: var(--t4); line-height: 1.2; } .mate .two b { display: flex; align-items: center; gap: 5px; }
+/* 推奨レベルの範囲（緑）と、メンバーの平均（白い印） */
+.scale { position: relative; height: 10px; margin: 8px 0 6px; background: #0a0f11; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .07); } .scale i { position: absolute; top: 0; bottom: 0; background: #4f9a5c linear-gradient(rgba(255, 255, 255, .42) 0 2px, transparent 2px); } .scale s { position: absolute; top: -5px; bottom: -5px; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 0 2px #0b1012; } .scale s.under { background: #ff8a68; }
+/* 後衛の欄は幅が狭いため、HPとTPはアイコンだけで示す */
+.member.rear .meter .term { font-size: 0; gap: 0; }

@@ -12,13 +12,15 @@ import { rankOf, canEquip } from './items.js';
 import { effectOf, sourcesOf } from './arcana.js';
 import * as S from './state.js';
 import { isFront } from './rules.js';
-import { statTable, pickAlly, useItem, ails } from './panels.js';
+import { pickAlly, useItem, ails } from './panels.js';
 import { gearCard, gearTitle, gearLine, gearRank, gearGain, affixRows, powerTable, powerScale } from './gear-view.js';
 import { skillSheet } from './tree.js';
 import { changeText } from './skill-text.js';
 import { codexSheet, codexCount } from './codex.js';
 import { volumeRow } from './volume.js';
 import { swapped, toggleSwap } from './pad.js';
+import { rich, term } from './text.js';
+import { powerBars, statRadar, ring } from './charts.js';
 
 const ITEMS_OF = [
   ['item', 'アイテム', 'm_bag', '#d0963c', '回復薬などの使用と、所持している素材の確認を行います。'],
@@ -43,7 +45,7 @@ const none = (text) => h('p', { class: 'sub', style: 'padding:8px 12px', text })
 export function openMenu({ list, field = false, home, onclose }) {
   const g = app.g; let cur = 'item', inside = false, at = '', who = list[0], part = 'weapon', stage = null;
   const nav = h('div', { class: 'list', style: 'gap:8px' }), crew = h('div', { class: 'list', style: 'gap:8px' }), body = h('div', { class: 'body mbody' }), hint = h('span'), foot = h('div', { class: 'tips' }), purse = h('div', { class: 'row', style: 'gap:22px' });
-  const vols = [volumeRow('bgm'), volumeRow()], tell = (t) => () => { hint.textContent = t; };
+  const vols = [volumeRow('bgm'), volumeRow()], tell = (t) => () => { hint.replaceChildren(...rich(t)); };
   const end = () => { close(); onclose?.(); };
 
   /** 右側へ移る、または左側へ戻る */
@@ -57,9 +59,9 @@ export function openMenu({ list, field = false, home, onclose }) {
   const blank = (k) => !list.length && ['equip', 'skill', 'status'].includes(k);
   function draw() {
     paint(body, blank(cur) ? [sec(ITEMS_OF.find(([k]) => k === cur)[1]), none('ギルドで冒険者を登録すると、ここに表示されます。')] : PANE[cur]()); body.querySelector('.crewtabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-    purse.replaceChildren(h('span', { class: 'sub', text: field ? `地下${g.run.floor}階　${FLOORS[g.run.floor].title}` : 'ルートタウン' }), h('span', { class: 'sub', text: `${g.day}日目` }), coins(g.gold, 'big'));
+    purse.replaceChildren(h('span', { class: 'sub', text: field ? `地下${g.run.floor}階　${FLOORS[g.run.floor].title}` : 'ルートタウン' }), term('day', `${g.day}日目`), coins(g.gold, 'big'));
     crew.replaceChildren(...S.line(g).map((c, i) => {
-      if (!c) return null; const d = derive(c), line = (n, v, m, cls) => h('div', null, h('b', null, `${n} `, h('span', { text: v })), bar(v, m, cls)), sick = Object.keys(c.ail || {}).length;
+      if (!c) return null; const d = derive(c), line = (n, v, m, cls) => h('div', null, h('b', null, term(cls || 'hp', n), h('span', { text: v })), bar(v, m, cls)), sick = Object.keys(c.ail || {}).length;
       return h('div', { class: `mate ${c.hp > 0 ? '' : 'ko'} ${isFront(i) ? '' : 'rear'}` }, h('div', { class: 'who1' }, charFace(c, 2, c.hp > 0 ? 'idle' : 'down')), h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), c.hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko')) : sick ? h('span', { class: 'row', style: 'gap:2px' }, ails(c, true)) : h('small', { text: `Lv${c.lv}` })), h('div', { class: 'two' }, line('HP', c.hp, d.hp, ''), line('TP', c.tp, d.tp, 'tp'))));
     }).filter(Boolean));
   }
@@ -97,7 +99,7 @@ export function openMenu({ list, field = false, home, onclose }) {
   }
 
   /* ---- 装備。欄を選ぶと、装備できる品の一覧へ移る ---- */
-  const boons = (c) => { const l = sourcesOf(c); return l.length ? l.map((e) => h('div', { style: `--c:${e.tint}` }, icon(e.art, e.art.startsWith('s_') ? 2 : 1), h('p', null, h('b', { text: e.name }), e.text))) : none('ユニーク効果の付いた装備は、ありません。'); };
+  const boons = (c) => { const l = sourcesOf(c); return l.length ? l.map((e) => h('div', { style: `--c:${e.tint}` }, icon(e.art, e.art.startsWith('s_') ? 2 : 1), h('p', null, h('b', { text: e.name }), rich(e.text)))) : none('ユニーク効果の付いた装備は、ありません。'); };
   /** ステータスの画面から、選択した欄の装備の変更へ移る */
   const change = (k) => { part = k; see('equip'); enter(true); body.querySelector(`[data-k="s${k}"]`)?.focus({ preventScroll: true }); };
   function equipPane() {
@@ -126,7 +128,7 @@ export function openMenu({ list, field = false, home, onclose }) {
   function skillPane() {
     return [sec('スキルを習得する仲間', '決定すると、スキルツリーを表示します。'), h('div', { class: 'scroll cards' }, list.map((c) => {
       const t = titleOf(c);
-      return btn([h('div', { class: 'row', style: 'gap:12px;width:100%' }, slot(charFace(c, 3)), h('div', { class: 'grow', style: 'text-align:left;white-space:nowrap' }, h('div', { style: 'font-size: var(--t3);line-height:1.3' }, c.name, h('span', { class: 'sub', style: 'margin-left:10px', text: `Lv${c.lv}` })), h('div', { class: 'sub', style: 'font-size: var(--t5)', text: `${JOBS[c.job].name} ${t ? t.text : 'ビギナー'}` })), h('div', { class: c.sp ? 'spare on' : 'spare' }, h('span', { text: '残りSP' }), h('b', { text: c.sp }))),
+      return btn([h('div', { class: 'row', style: 'gap:12px;width:100%' }, slot(charFace(c, 3)), h('div', { class: 'grow', style: 'text-align:left;white-space:nowrap' }, h('div', { style: 'font-size: var(--t3);line-height:1.3' }, c.name, h('span', { class: 'sub', style: 'margin-left:10px', text: `Lv${c.lv}` })), h('div', { class: 'sub', style: 'font-size: var(--t5)', text: `${JOBS[c.job].name} ${t ? t.text : 'ビギナー'}` })), h('div', { class: c.sp ? 'spare on' : 'spare' }, term('sp', '残りSP'), h('b', { text: c.sp }))),
         PATHS[c.job].map((p) => { const max = p.ids.reduce((a, id) => a + SKILLS[id].max, 0), n = spentOn(c, p); return h('div', { class: 'row road', style: `--c:${p.color}` }, h('span', { text: p.name }), h('div', { class: 'grow' }, h('div', { class: 'bar' }, h('i', { style: `width:${n / max * 100}%` }))), h('small', { text: `${n}/${max}` })); })],
       () => skillSheet(list, field, c), { class: 'card', k: `k${c.id}`, first: c === who, se: 'open', onsee: () => { who = c; hint.textContent = `${c.name}のスキルツリーを表示します。`; } });
     }))];
@@ -135,15 +137,15 @@ export function openMenu({ list, field = false, home, onclose }) {
   /* ---- ステータス ---- */
   function statusPane() {
     const c = who, d = derive(c), t = titleOf(c), max = c.lv >= MAX_LEVEL, l = Object.keys(c.skills).filter((k) => c.skills[k]), pos = S.slotOf(g, c), sick = ails(c);
-    const gauge = (n, v, m, cls) => h('div', { class: 'vital' }, h('div', { class: 'row sp' }, h('em', { text: n }), h('span', null, h('b', { text: v }), h('small', { text: ` / ${m}` }))), bar(v, m, cls));
+    const gauge = (n, v, m, cls) => h('div', { class: 'vital' }, h('div', { class: 'row sp' }, term(cls || 'hp', n), h('span', null, h('b', { text: v }), h('small', { text: ` / ${m}` }))), bar(v, m, cls));
     return [people(),
       h('div', { class: 'cols', style: 'flex:none;grid-template-columns:270px minmax(0,1fr)' }, h('div', { class: 'figure' }, portrait(c, c.hp > 0 ? 'idle' : 'down', 9)),
         h('div', { class: 'pane', style: 'gap:12px' }, h('div', { class: 'row sp' }, h('div', null, h('div', { style: 'font-size: var(--t1);line-height:1.2;color:#fff', text: c.name }), h('div', { class: 'sub', text: `${JOBS[c.job].name}　${t ? t.text : 'ビギナー'}` })), h('div', { style: 'text-align:right' }, h('div', { style: 'font-size: var(--t1);line-height:1.2;color:#fff', text: `Lv ${c.lv}` }), h('div', { class: 'sub', text: pos < 0 ? '待機中' : isFront(pos) ? '編成中　前衛' : '編成中　後衛' }))),
-          h('p', { class: 'sub', text: JOBS[c.job].desc }), gauge('HP', c.hp, d.hp, ''), gauge('TP', c.tp, d.tp, 'tp'), h('div', { class: 'vital' }, h('div', { class: 'row sp' }, h('em', { text: '経験値' }), h('small', { text: max ? 'レベルは最大です。' : `次のレベルまで ${expToNext(c.lv) - c.exp}` })), bar(max ? 1 : c.exp, max ? 1 : expToNext(c.lv), 'exp')),
-          h('div', { class: 'row', style: 'gap:8px;min-height:28px' }, h('span', { class: 'sub', text: '状態' }), c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko'), '戦闘不能') : sick.length ? sick : h('span', { class: 'good', style: 'font-size: var(--t4)', text: '良好' }), h('span', { class: 'sub', style: 'margin-left:20px', text: '残りSP' }), h('span', { class: 'gold', text: c.sp })))),
+          h('p', { class: 'sub', rich: JOBS[c.job].desc }), gauge('HP', c.hp, d.hp, ''), gauge('TP', c.tp, d.tp, 'tp'), h('div', { class: 'vital' }, h('div', { class: 'row sp' }, term('exp', '経験値'), h('small', { text: max ? 'レベルは最大です。' : `次のレベルまで ${expToNext(c.lv) - c.exp}` })), bar(max ? 1 : c.exp, max ? 1 : expToNext(c.lv), 'exp')),
+          h('div', { class: 'row', style: 'gap:8px;min-height:28px' }, h('span', { class: 'sub', text: '状態' }), c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko'), '戦闘不能') : sick.length ? sick : h('span', { class: 'good', style: 'font-size: var(--t4)', text: '良好' }), h('span', { style: 'margin-left:20px' }, term('sp', '残りSP')), h('span', { class: 'gold', text: c.sp })))),
       h('div', { class: 'cols grow', style: 'grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr)' },
-        h('div', { class: 'pane' }, sec('ステータス'), statTable(c, false)),
-        h('div', { class: 'pane', style: 'grid-row:1/3;grid-column:2' }, sec('装備と追加効果'), h('div', { class: 'scroll list', style: 'gap:8px' }, Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return btn([it ? gearSlot(it) : emptySlot(k), h('div', { class: 'grow' }, it ? h('div', null, gearTitle(it)) : h('div', { class: 'sub', style: 'font-size:inherit', text: 'なし' }), h('div', { class: 'gv-rank sub' }, n, it && gearRank(it, false), it && gearGain(it)), it && h('div', { class: 'gv-brief' }, affixRows(it, false), effectOf(it) && h('p', { class: 'gv-note', style: `--c:${effectOf(it).tint}` }, h('b', { text: effectOf(it).name }), effectOf(it).text)))], () => change(k), { class: 'worn', k: `w${k}`, onsee: tell(`決定すると、${c.name}の「${n}」の装備を変更します。`) }); }))),
+        h('div', { class: 'pane' }, sec('ステータス'), h('div', { class: 'stats' }, statRadar(c, list, 64), powerBars(c, list, 'slim'))),
+        h('div', { class: 'pane', style: 'grid-row:1/3;grid-column:2' }, sec('装備と追加効果'), h('div', { class: 'scroll list', style: 'gap:8px' }, Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return btn([it ? gearSlot(it) : emptySlot(k), h('div', { class: 'grow' }, it ? h('div', null, gearTitle(it)) : h('div', { class: 'sub', style: 'font-size:inherit', text: 'なし' }), h('div', { class: 'gv-rank sub' }, n, it && gearRank(it, false), it && gearGain(it)), it && h('div', { class: 'gv-brief' }, affixRows(it, false), effectOf(it) && h('p', { class: 'gv-note', style: `--c:${effectOf(it).tint}` }, h('b', { text: effectOf(it).name }), rich(effectOf(it).text))))], () => change(k), { class: 'worn', k: `w${k}`, onsee: tell(`決定すると、${c.name}の「${n}」の装備を変更します。`) }); }))),
         h('div', { class: 'pane' }, sec('習得済みのスキル', `${l.length}種`), l.length ? h('div', { class: 'scroll goods known' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: SKILLS[id].name.length > 8 ? 'grow long' : 'grow', text: SKILLS[id].name }), skillLevel(c, id, d) ? h('span', { class: 'gold', text: `Lv${skillLevel(c, id, d)}` }) : h('span', { class: 'sub', style: 'font-size:inherit', text: '不可' })))) : none('習得済みのスキルはありません。'))),
     ];
   }
@@ -151,11 +153,14 @@ export function openMenu({ list, field = false, home, onclose }) {
   /* ---- 記録・設定 ---- */
   function recordPane() {
     const done = Object.values(g.quests).filter((q) => q.state === 'done').length, all = Object.keys(QUESTS).length, kills = Object.values(g.kills).reduce((a, b) => a + b, 0), big = Object.keys(ENEMIES).filter((k) => ENEMIES[k].boss || ENEMIES[k].lord);
-    const cell = (n, v) => h('div', { class: 'fact' }, h('span', { class: 'sub', text: n }), h('b', { text: v }));
+    const cell = (id, n, v) => h('div', { class: 'fact' }, icon(id, id.startsWith('s_') ? 2 : 1), h('span', { class: 'sub grow', text: n }), h('b', null, v));
+    const slain = big.filter((k) => g.kills[k]).length, found = codexCount(g), walked = Math.round(Array.from({ length: g.depth }, (_, i) => S.mapRate(g, i + 1)).reduce((a, b) => a + b, 0) / g.depth);
+    const part = (n, v, max, color, note) => h('div', null, ring(Math.round(v / max * 100), { d: 92, color }), h('div', null, h('span', { text: n }), h('small', { class: 'sub', text: note })));
     const swap = btn([h('span', { class: 'grow', text: 'コントローラーのAとBの入れ替え' }), h('b', { class: 'gold', text: swapped() ? 'あり' : 'なし' })], () => { toggleSwap(); draw(); }, { class: 'gauge', k: 'swap', se: 'tab', onsee: tell('AとBの働きが逆になる場合に、切り替えてください。') });
     return [
-      sec('冒険の記録'), h('div', { class: 'facts' }, cell('経過日数', `${g.day}日目`), cell('ゴールド', `${g.gold}G`), cell('到達した階', `地下${g.depth}階`), cell('登録した冒険者', `${g.roster.length}/${S.ROSTER_MAX}人`), cell('達成したクエスト', `${done}/${all}件`), cell('所持している装備', `${g.gear.length}点`), cell('倒したモンスター', `${kills}体`), cell('討伐した強敵', `${big.filter((k) => g.kills[k]).length}/${big.length}種`)),
-      plate('ユニーク効果の図鑑', () => codexSheet(), { icon: 'm_record', c: '#a8503c', kind: 'slim', k: 'codex', se: 'open', sub: '発見した効果の内容と、未発見の効果の手がかりを確認します。', right: h('span', { class: 'gold', text: `${codexCount(g).join('/')}種` }), onsee: tell('装備に付くユニーク効果のうち、これまでに発見したものを一覧で表示します。') }),
+      sec('冒険の記録'), h('div', { class: 'facts' }, cell('s_day', '経過日数', `${g.day}日目`), cell('m_gold', 'ゴールド', h('span', { class: 'gold', text: `${g.gold.toLocaleString('en-US')}G` })), cell('m_stairs', '到達した階', `地下${g.depth}階`), cell('s_men', '登録した冒険者', `${g.roster.length}/${S.ROSTER_MAX}人`), cell('m_equip', '所持している装備', `${g.gear.length}点`), cell('s_ko', '倒したモンスター', `${kills}体`)),
+      h('div', { class: 'rings' }, part('地図の探索率', walked, 100, '#5cc8b4', `地下1階〜地下${g.depth}階`), part('達成したクエスト', done, all, '#e8b84c', `${done}/${all}件`), part('討伐した強敵', slain, big.length, '#f0705a', `${slain}/${big.length}種`), part('発見した効果', found[0], found[1], '#b48cf0', `${found.join('/')}種`)),
+      plate('ユニーク効果の図鑑', () => codexSheet(), { icon: 'm_record', c: '#a8503c', kind: 'slim', k: 'codex', se: 'open', sub: '発見した効果の内容と、未発見の効果の手がかりを確認します。', right: h('span', { class: 'gold', text: `${found.join('/')}種` }), onsee: tell('装備に付くユニーク効果のうち、これまでに発見したものを一覧で表示します。') }),
       sec('地図の探索率'), h('div', { class: 'list', style: 'gap:12px;padding:4px 10px' }, Object.values(AREAS).filter((a) => a.from <= g.depth).map((a) => h('div', { class: 'row', style: 'font-size: var(--t4);gap:14px' }, h('span', { style: 'flex:none;width:10.2em', text: a.name }), h('div', { class: 'grow', style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:12px' }, Array.from({ length: 5 }, (_, i) => a.from + i).map((n) => { const v = n <= g.depth ? S.mapRate(g, n) : 0; return h('div', { style: n <= g.depth ? '' : 'opacity:.4' }, h('div', { class: 'row sp', style: 'font-size: var(--t5);line-height:1.4' }, `地下${n}階`, h('span', { class: 'sub', text: n <= g.depth ? `${v}%` : '－' })), bar(v, 100, 'exp')); }))))),
       sec('設定'), h('div', { class: 'list vol', style: 'gap:10px;justify-content:start' }, ...vols.map((v) => v.node), swap),
       h('p', { class: 'sub', style: 'padding:0 10px' }, S.canSave() ? '進行状況は、行動のたびに自動で保存されます。ブラウザーを閉じても、続きから再開できます。' : 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。'),
@@ -164,7 +169,7 @@ export function openMenu({ list, field = false, home, onclose }) {
   const PANE = { item: itemPane, equip: equipPane, skill: skillPane, status: statusPane, record: recordPane };
 
   const sp = S.party(g).filter((c) => c.sp > 0).length;
-  const box = h('div', { class: 'page menu' }, h('div', { class: 'head' }, h('h2', { class: 'cap', text: 'メニュー' }), purse),
+  const box = h('div', { class: 'page menu' }, h('div', { class: 'head' }, h('h2', { class: 'cap' }, icon('m_bag'), 'メニュー'), purse),
     // マウスでは、重ねた側をそのまま操作できるようにする
     h('div', { class: 'mcols', onpointermove: (e) => { if (e.pointerType !== 'mouse' || at === `${e.clientX},${e.clientY}`) return; at = `${e.clientX},${e.clientY}`; const r = body.getBoundingClientRect(), over = e.clientX >= r.left && e.clientX <= r.right; if (over !== inside && !(over && blank(cur))) enter(over, true); else { const t = e.target.closest('button:not([tabindex])'); if (t && t !== document.activeElement) { t.focus({ preventScroll: true }); se('move'); } } } }, h('div', { class: 'mside' }, nav, h('div', { class: 'crewbox' }, sec('メンバー'), crew)), body), h('div', { class: 'foot-bar' }, hint, foot));
   nav.append(...ITEMS_OF.map(([k, n, id, c]) => plate(n, () => (blank(k) ? deny('先に、ギルドで冒険者を登録してください。') : enter(true)), { icon: id, c, k, badge: k === 'skill' && sp ? sp : null, burst: false, onsee: () => { if (!inside) see(k); } })));

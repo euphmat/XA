@@ -1,6 +1,6 @@
 # アイコンの生成。立体の部品を組み合わせて描画し、1枚の画像（assets/icons.png）と対応表（js/icon-map.js）を出力する
 # 座標は 24×24 で指定し、画像は1単位を2ドットとする 48×48 で出力する。icons3d/＜id＞.png（model/item.py が出力した立体の絵）がある品物は、その絵を使用する
-import math, os
+import json, math, os, re, sys
 import numpy as np
 from PIL import Image
 from engine import Scene, rgb, twice
@@ -832,12 +832,18 @@ def build(only=None):
         if os.path.exists(f'{D3}/{k}.png'): out[k]=Image.open(f'{D3}/{k}.png').convert('RGBA');continue
         s=Ic();I[k](s);out[k]=s.out()
     return out
+def save(W,M):
+    W.save('../../assets/icons.png',optimize=True)
+    open('../../js/icon-map.js','w').write('// tools/art/icons.py が出力した、assets/icons.png 上の位置（画像の2ドットを1とする）。手作業では変更しない\n'+f'export const ATLAS = [{W.width//2}, {W.height//2}];\nexport const MAP = '+json.dumps(M,separators=(', ',':')).replace('"','')+';\n')
 if __name__=='__main__':
-    import json
-    import gear_icons,elem_icons,skill_icons,job_icons,rear_icons,fuse_icons,icons # 装備のアイコンと、属性の印を、部品と同じ登録先（モジュール icons）に加える
+    if sys.argv[1:]==['small']: # 小さな記号だけを描き直す。24×24 の絵は、現在の画像から引き継ぐ
+        import gear_icons,stat_icons,elem_icons,skill_icons,job_icons,rear_icons,fuse_icons,icons;old=Image.open('../../assets/icons.png').convert('RGBA');M=json.loads(re.search(r'MAP = (.*);',re.sub(r'([\w]+):\[',r'"\1":[',open('../../js/icon-map.js',encoding='utf-8').read())).group(1));top=min(y for k,(x,y) in M.items() if k[:2]=='s_')
+        M={k:v for k,v in M.items() if k[:2]!='s_'};sm=list(icons.SMALL);W=Image.new('RGBA',(COLS*52,top*2+-(-len(sm)//32)*26));W.paste(old.crop((0,0,W.width,top*2)),(0,0))
+        for i,k in enumerate(sm): x,y=i%32*13,top+i//32*13;W.paste(icons.small(k),(x*2,y*2));M[k]=[x,y]
+        save(W,M);sys.exit()
+    import gear_icons,stat_icons,elem_icons,skill_icons,job_icons,rear_icons,fuse_icons,icons # 装備のアイコンと、属性の印を、部品と同じ登録先（モジュール icons）に加える
     SMALL=icons.SMALL;small=icons.small;A=icons.build();n=len(A);rows=-(-n//COLS);sm=list(SMALL);sr=-(-len(sm)//32);W=Image.new('RGBA',(COLS*52,rows*52+sr*26));M={}
     for i,k in enumerate(A): x,y=i%COLS*26+1,i//COLS*26+1;W.paste(A[k],(x*2,y*2));M[k]=[x,y]
     for i,k in enumerate(sm): x,y=i%32*13,rows*26+i//32*13;W.paste(small(k),(x*2,y*2));M[k]=[x,y]
-    W.save('../../assets/icons.png',optimize=True)
-    open('../../js/icon-map.js','w').write('// tools/art/icons.py が出力した、assets/icons.png 上の位置（画像の2ドットを1とする）。手作業では変更しない\n'+f'export const ATLAS = [{W.width//2}, {W.height//2}];\nexport const MAP = '+json.dumps(M,separators=(', ',':')).replace('"','')+';\n')
+    save(W,M)
     print(n,W.size)

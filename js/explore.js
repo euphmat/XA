@@ -12,6 +12,7 @@ import { openMenu } from './menu.js';
 import { battle } from './fight.js';
 import { se, orElse, lootSound } from './sound.js';
 import { bgm, battleTrack, fieldMusic } from './music.js';
+import { rich } from './text.js';
 
 let cam = null, busy = false, anim = null, ui = null, dirty = true, last = -1, slow = 0;
 /** 移動中に、描画の間隔が長い状態（1秒に25回未満）が続いた場合は、迷宮の細かさを下げる */
@@ -64,7 +65,7 @@ function hud() {
   const f = D.facing(g); ui.prompt.replaceChildren(...(f && !busy ? [btn([icon(ICON[f.kind] || GATHER[D.cellAt(g, f.x, f.y)], 1), f.label, key('Enter', 'A')], () => act(), { class: 'prompt' })] : []));
   ui.strip.replaceChildren(partyStrip()); dirty = true;
 }
-function say(text) { diary.push(text); if (diary.length > 30) diary.shift(); record(); ui.log.textContent = text; ui.log.style.display = ''; clearTimeout(ui.timer); const l = ui.log; ui.timer = setTimeout(() => { l.style.display = 'none'; }, 3600); }
+function say(text) { diary.push(text); if (diary.length > 30) diary.shift(); record(); ui.log.replaceChildren(...rich(text)); ui.log.style.display = ''; clearTimeout(ui.timer); const l = ui.log; ui.timer = setTimeout(() => { l.style.display = 'none'; }, 3600); }
 const foes = () => app.g.run.foes.map((_, i) => D.foePos(app.g, i));
 function tween(b, ms, f0, steady = false, bob = 0) { return new Promise((done) => { anim = { t: performance.now(), ms, steady, bob, a: { x: cam.x, y: cam.y, a: cam.a }, b, f0, f1: foes(), done }; }); }
 
@@ -118,7 +119,7 @@ async function act() {
 /** 別の階へ移る。at は、床が崩れて落ちた場合の到着位置 */
 function travel(n, at) { busy = true; const first = S.moveFloor(app.g, n, at), f = FLOORS[n]; store(); fade(() => { const done = explore(true); if (at) say(`床がくずれ、地下${n}階へ落ちました。`); if (first) setTimeout(() => arrive(f), 500); return done; }); }
 /** 初めて到達した階の案内 */
-export function arrive(f) { notice([h('p', { text: f.desc }), f.arrive && h('p', { class: 'gold', style: 'margin-top:10px', text: f.arrive }), h('p', { class: 'sub', style: 'margin-top:10px', text: `推奨レベル　${f.advice}` })], { title: `${f.name}「${f.sub}」`, pic: 'm_stairs' }); }
+export function arrive(f) { notice([h('p', { rich: f.desc }), f.arrive && h('p', { class: 'gold', style: 'margin-top:10px', rich: f.arrive }), h('p', { class: 'sub', style: 'margin-top:10px', rich: `推奨レベル　${f.advice}` })], { title: `${f.name}「${f.sub}」`, pic: 'm_stairs' }); }
 function home() { const g = app.g, l = g.run.loot; S.endRun(g); store(); fade(() => { app.go.town('gate'); toast(`町へ戻りました。今回の収入は${l.gold}G、装備${l.gear.length}点です。`); }); }
 
 async function meet(b) {
@@ -128,9 +129,9 @@ async function meet(b) {
   let result = null, first = false;
   se(foe.boss ? 'menace' : 'encounter'); bgm(battleTrack(b.ids, g.run.floor), { fade: .25 }); await fade(() => {}, true); result = await battle(b.ids);
   if (result === 'win') { if (b.foe !== undefined) g.run.foes[b.foe].alive = false; if (b.spot) first = D.beat(g, b.spot); }
-  if (result === 'lose') { se('lose'); bgm(null, { fade: 1 }); const l = S.loseRun(g); store(); await notice([h('p', { text: 'メンバーは全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の戦利品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town('inn')); return; }
+  if (result === 'lose') { se('lose'); bgm(null, { fade: 1 }); const l = S.loseRun(g); store(); await notice([h('p', { text: 'メンバーは全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', rich: `今回の戦利品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', rich: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town('inn')); return; }
   if (result === 'flee' && b.foe !== undefined) D.retreat(g, b.foe);
-  store(); fade(() => { const done = explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { text: `${FLOORS[g.run.floor].title}のボス、${foe.name}を討伐しました。奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: `次回以降の探索では、${FLOORS[g.run.floor].relic}に触れると、再び戦うことができます。` })], { title: `${foe.name}　討伐`, pic: foe.loot }); }, 500); return done; });
+  store(); fade(() => { const done = explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { rich: `${FLOORS[g.run.floor].title}のボス、${foe.name}を討伐しました。奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: `次回以降の探索では、${FLOORS[g.run.floor].relic}に触れると、再び戦うことができます。` })], { title: `${foe.name}　討伐`, pic: foe.loot }); }, 500); return done; });
 }
 
 /** 地図の凡例。その階にあるものだけを表示する */

@@ -1,7 +1,8 @@
 // 勝利後の画面。経験値、所持金、獲得品と、メンバーの成長を表示する
 import { h, plate, sec, bar, open, close, burst } from './ui.js';
 import { se } from './sound.js';
-import { slot, gearSlot, itemSlot } from './icons.js';
+import { term } from './text.js';
+import { icon, slot, gearSlot, itemSlot } from './icons.js';
 import { charFace } from './faces.js';
 import { ITEMS, MATERIALS } from './data.js';
 import { derive, expToNext, MAX_LEVEL } from './chars.js';
@@ -21,7 +22,7 @@ const gained = (c, was) => { let n = c.exp - was.exp; for (let l = was.lv; l < c
 /** メンバー1人の成長。経験値の帯を戦闘前の値から伸ばし、レベルが上がった時点で知らせる。onup は、その際に一度だけ呼ばれる */
 function growth(c, was, delay, onup) {
   const total = gained(c, was), up = c.lv - was.lv, lv = h('b'), line = bar(0, 1, 'exp'), fill = line.querySelector('i'), rest = h('small'), a = up && derive({ ...c, lv: was.lv }), b = up && derive(c);
-  const gains = up ? h('div', { class: 'gains' }, [['HP', b.hp - a.hp], ['TP', b.tp - a.tp], ['SP', up]].filter(([, n]) => n > 0).map(([k, n]) => h('span', null, k, h('b', { text: `+${n}` })))) : null;
+  const gains = up ? h('div', { class: 'gains' }, [['hp', 'HP', b.hp - a.hp], ['tp', 'TP', b.tp - a.tp], ['sp', 'SP', up]].filter(([, , n]) => n > 0).map(([k, name, n]) => h('span', null, term(k, name), h('b', { text: `+${n}` })))) : null;
   const e = h('div', { class: `grow1 ${c.hp > 0 ? '' : 'ko'}` }, charFace(c, 3, c.hp > 0 ? 'win' : 'down'),
     h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'lv' }, up > 0 && h('span', { class: 'rise', text: 'UP ' }), 'Lv', lv)), line, gains || h('div', { class: 'gains' }, rest)));
   let shown = was.lv;
@@ -42,14 +43,14 @@ export function showSpoils(P, r) {
     let rung = false; const ring = () => { if (!rung) { rung = true; se('levelup'); } };
     const z = r.gear.length + bag.length + mats.length <= 5 && !fine.length ? 4 : 3;
     const all = [...plain.map((it) => [gearSlot(it, z), [gearName(it), stars(it, true)], gearColor(it)]), ...bag.map(([k, n]) => [itemSlot(k, { z, count: n }), ITEMS[k].name]), ...mats.map(([k, n]) => [slot(k, { z, count: n }), MATERIALS[k].name])];
-    const kinds = all.length + fine.length, tally = (name, n, d, unit = '') => h('div', { class: 'tally' }, h('span', { class: 'sub', text: name }), h('span', { class: 'v' }, count(n, d), unit));
+    const kinds = all.length + fine.length, tally = (k, name, n, d, unit = '') => h('div', { class: `tally w-${k}` }, icon(`m_${k}`), h('span', { class: 'w', text: name }), h('span', { class: 'v w' }, count(n, d), unit));
     const notes = r.ups.length ? ['SPを獲得しました。メニューの「スキル」で習得できます。'] : [];
     open(h('div', { class: 'spoils' },
       h('div', { class: 'haul' }, h('h2', { class: 'won', text: '勝利' }),
-        h('div', { class: 'split' }, h('div', { class: 'pane' }, sec('報酬'), tally('経験値', r.exp, 150), tally('ゴールド', r.gold, 300, 'G')),
+        h('div', { class: 'split' }, h('div', { class: 'pane' }, sec('報酬'), tally('exp', '経験値', r.exp, 150), tally('gold', 'ゴールド', r.gold, 300, 'G')),
           h('div', { class: 'pane' }, sec('戦利品', kinds ? `${kinds}種` : ''), all.length ? h('div', { class: `pieces ${z > 3 ? 'big' : ''} ${all.length > 7 ? 'scroll' : ''}` }, all.map(([pic, name, color], i) => piece(pic, name, i, color))) : h('p', { class: 'sub', style: 'padding:8px 12px', text: fine.length ? '良質な装備を獲得しました。' : '今回の戦闘では、戦利品はありませんでした。' }))),
         fine.length > 0 && h('div', { class: 'fine scroll', style: `grid-template-columns:repeat(${Math.min(3, fine.length)},minmax(0,1fr))` }, fine.map((it, i) => lootCard(it, i + 2, fine.length > 2))),
-        h('div', { class: 'row', style: 'gap:20px;flex:none' }, h('div', { class: 'grow' }, notes.map((t) => h('p', { class: 'sub', text: t }))), plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px', first: true }))),
+        h('div', { class: 'row', style: 'gap:20px;flex:none' }, h('div', { class: 'grow' }, notes.map((t) => h('p', { class: 'sub', rich: t }))), plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px', first: true }))),
       h('div', { class: 'grown' }, P.map((c, i) => growth(c, r.was[i], 450 + i * 90, ring)))), { back: end });
     se('tally', { delay: .1 });
   });

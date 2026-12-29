@@ -2,10 +2,11 @@
 import { app } from './app.js';
 import { h, btn, coins, bar, tips, open, close, paint } from './ui.js';
 import { icon } from './icons.js';
+import { term } from './text.js';
 import { charFace } from './faces.js';
 import { SKILLS, ITEMS, AILS, MODS, isGood } from './data.js';
 import { stageOf } from './buffs.js';
-import { derive, expToNext, MAX_LEVEL } from './chars.js';
+import { derive } from './chars.js';
 import { line } from './state.js';
 import { BP, FRONT, PARTY_MAX, isFront } from './rules.js';
 
@@ -38,7 +39,7 @@ const thin = (v, max) => (v / max <= .25 ? 'low' : v / max <= .5 ? 'mid' : '');
 /** 1行に収めた残量。名称、帯、数値の順に並べる */
 function meter(c, key, v, max, cls) {
   const num = h('b', { class: cls ? '' : thin(v, max) }), line = bar(v, max, cls); flow(c, key, v, max, num, line);
-  return h('div', { class: 'meter' }, h('em', { text: cls ? 'TP' : 'HP' }), line, num);
+  return h('div', { class: 'meter' }, term(cls ? 'tp' : 'hp', cls ? 'TP' : 'HP'), line, num);
 }
 /** BPの印。n は現在の値、use はこれから消費する分。dry は、次のターンにBPが増加しないことを示し、次に増加するはずの印に斜線を引く */
 export const pips = (n, use = 0, dry = false) => { const halt = dry && n - use < BP.max, note = `BP ${n}${use ? `（${use}を消費）` : ''}${halt ? '。次のターンは増えません' : ''}`; return h('span', { class: `bp${use ? ` lv${use}` : ''}`, role: 'img', 'aria-label': note, title: note }, Array.from({ length: BP.max }, (_, i) => h('i', { class: i >= n ? (halt && i === n ? 'halt' : '') : i >= n - use ? 'use' : 'on' }))); };
@@ -66,14 +67,9 @@ export const partyStrip = (seats = line(app.g)) => h('div', { class: 'crewbar' }
 export function sheet(title, build, { back, pic, hint = '', rows = 'minmax(0,1fr)' } = {}) {
   const body = h('div', { class: 'cols body', style: `grid-template-rows:${rows}` }), head = h('div', { class: 'head' }), foot = h('div', { class: 'foot-bar' }), box = h('div', { class: 'page' }, head, body, foot);
   const end = () => { close(); back?.(); };
-  const redraw = () => { paint(head, [h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'row', style: 'gap:24px' }, coins(app.g.gold, 'big'), btn('戻る', end, { class: 'tab', k: 'back', se: 'back', skip: true }))]); paint(body, build(redraw)); foot.replaceChildren(h('span', { text: hint }), tips(body.querySelector('[role=tablist], [data-cycle]') && ['Q E', 'L R', '切り替え'], ['Enter', 'A', '決定'], ['Esc', 'B', '戻る'])); };
+  const redraw = () => { paint(head, [h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'row', style: 'gap:24px' }, coins(app.g.gold, 'big'), btn('戻る', end, { class: 'tab', k: 'back', se: 'back', skip: true }))]); paint(body, build(redraw)); foot.replaceChildren(h('span', { rich: hint }), tips(body.querySelector('[role=tablist], [data-cycle]') && ['Q E', 'L R', '切り替え'], ['Enter', 'A', '決定'], ['Esc', 'B', '戻る'])); };
   const layer = open(box, { back: end }); redraw(); (layer.querySelector('.cols button[data-first]') || layer.querySelector('.cols button:not([disabled], .tab)') || layer.querySelector('.cols button'))?.focus({ preventScroll: true });
   return { redraw, end };
-}
-/** 能力値の表。full を false にすると、別の欄で表示する項目（HP、TP、次のレベルまで、SP）を省く */
-export function statTable(c, full = true) {
-  const d = derive(c), r = (a, b, x, y) => h('tr', null, h('td', { text: a }), h('td', { text: b }), h('td', { text: x, style: 'text-align:left;padding-left:24px' }), h('td', { text: y }));
-  return h('table', { class: 'stats' }, full && r('HP', `${c.hp}/${d.hp}`, 'TP', `${c.tp}/${d.tp}`), r('攻撃力', d.atk, '防御力', d.def), r('魔法攻撃力', d.mat, '魔法防御力', d.mdf), r('パワー', d.str, 'タフネス', d.vit), r('マジック', d.int, 'スピード', d.agi), r('ラック', d.luk, 'クリティカル率', `${Math.round(d.crit)}%`), full && r('次のLvまで', c.lv >= MAX_LEVEL ? '—' : expToNext(c.lv) - c.exp, 'SP', c.sp));
 }
 
 /* ---- 対象の選択 ---- */

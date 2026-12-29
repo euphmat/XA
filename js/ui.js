@@ -1,13 +1,15 @@
 // 画面部品と、キーボードおよびコントローラー操作の共通処理
 import { icon, slot } from './icons.js';
 import { se, orElse } from './sound.js';
+import { rich, HEADS } from './text.js';
 
 const $ = (id) => document.getElementById(id);
+/** 要素を作成する。text は文字列をそのまま、rich は、意味ごとの色とアイコンを付けて表示する */
 export function h(tag, p, ...kids) {
   const e = document.createElement(tag);
   for (const k in p || {}) {
     const v = p[k]; if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k === 'data') Object.assign(e.dataset, v); else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v);
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k === 'data') Object.assign(e.dataset, v); else if (k === 'text') e.textContent = v; else if (k === 'rich') e.append(...rich(v)); else e.setAttribute(k, v === true ? '' : v);
   }
   e.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false));
   return e;
@@ -81,8 +83,8 @@ export const key = (kb, pad) => h('span', { class: 'key' }, h('span', { class: '
 
 /** 操作の案内を並べる。項目は [キー名, ボタン名, 説明] */
 export const tips = (...l) => h('div', { class: 'tips' }, l.filter(Boolean).map(([kb, pad, t]) => h('span', null, key(kb, pad), t)));
-/** 見出しの帯。right は右端の補足 */
-export const sec = (text, right, id) => h('div', { class: 'sec' }, id && icon(id, 1), text, right !== undefined && h('span', { class: 'r' }, right));
+/** 見出しの帯。right は右端の補足、id はアイコン。省略した場合は、見出しの文字に対応するアイコン（text.js の HEADS）を使用する */
+export const sec = (text, right, id = HEADS[text]) => h('div', { class: 'sec' }, id && icon(id, id.startsWith('s_') ? 2 : 1), text, right !== undefined && h('span', { class: 'r' }, typeof right === 'string' ? rich(right) : right));
 
 /**
  * 選択肢。onpick は決定時、onsee は選択時に呼ばれる。skip は、方向キーによる選択の対象外とする。
@@ -97,9 +99,9 @@ export function btn(label, onpick, o = {}) {
  */
 export function plate(label, onpick, o = {}) {
   const kind = o.kind || '', tile = kind.includes('tile'), pic = typeof o.icon === 'string' ? (tile ? icon(o.icon, o.z || 4) : slot(o.icon, { color: o.c, z: o.z })) : o.icon;
-  return btn([pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
+  return btn([pic, h('span', { class: 't' }, h('span', { class: 'n' }, label), o.sub ? h('span', { class: 'sub' }, typeof o.sub === 'string' ? rich(o.sub) : o.sub) : null), o.badge ? h('span', { class: 'badge' }, o.badge === true ? '!' : o.badge) : null], onpick, { burst: true, ...o, class: `plate ${kind} ${o.class || ''}`, style: `${o.c ? `--c:${o.c};` : ''}${o.style || ''}` });
 }
-export const coins = (n, cls = '') => h('span', { class: `coins ${cls}` }, icon('s_gold'), h('b', { text: n.toLocaleString('en-US') }), 'G');
+export const coins = (n, cls = '') => h('span', { class: `coins ${cls}` }, icon('s_gold', 2, 'gl'), h('b', { text: n.toLocaleString('en-US') }), 'G');
 export const tabs = (list, cur, pick) => h('div', { class: 'row', role: 'tablist' }, list.map(([k, n, i]) => btn([i && icon(i, 1), n], () => pick(k), { class: 'tab', k: `tab-${k}`, selected: k === cur })));
 /** 残量。lag を渡すと、直前の値との差を帯で示す */
 export const bar = (v, m, cls = '', lag = v) => { const w = (x) => `width:${Math.max(0, Math.min(100, x / m * 100))}%`; return h('div', { class: `bar ${cls} ${cls ? '' : v / m <= .25 ? 'low' : v / m <= .5 ? 'mid' : ''}` }, h('s', { style: w(lag) }), h('i', { style: w(v) })); };
@@ -115,20 +117,20 @@ export function burst(e, n = 14) {
 export function enter(e) { if (still()) return e; [...e.children].forEach((x, i) => x.style.setProperty('--i', i)); e.classList.add('enter'); setTimeout(() => e.classList.remove('enter'), 700); return e; }
 
 let tt = 0;
-export function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+export function toast(text) { const t = $('toast'); t.replaceChildren(...rich(text)); t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 /** 操作を受け付けられない理由を知らせる */
 export function deny(text) { se('no'); toast(text); }
 /** 文章を表示し、確認を待つ */
 export function notice(kids, { title, ok = '確認', width = 700, left = (1280 - width) / 2, pic } = {}) {
-  return new Promise((done) => { const end = () => { close(); done(); }; open(h('div', { class: 'win', style: `left:${left}px;width:${width}px;top:50%;translate:0 -50%;max-height:calc(var(--sh) - 160px);gap:16px` }, title && h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'scroll' }, typeof kids === 'string' ? h('p', { text: kids }) : kids), plate(ok, end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center' })), { back: end }); });
+  return new Promise((done) => { const end = () => { close(); done(); }; open(h('div', { class: 'win', style: `left:${left}px;width:${width}px;top:50%;translate:0 -50%;max-height:calc(var(--sh) - 160px);gap:16px` }, title && h('h2', { class: 'cap' }, pic && icon(pic), title), h('div', { class: 'scroll' }, typeof kids === 'string' ? h('p', { rich: kids }) : kids), plate(ok, end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px;align-self:center' })), { back: end }); });
 }
 /** 確認を求める。sound は、承諾した際の効果音 */
 export function ask(text, yes = 'はい', no = 'いいえ', sound = 'ok') {
-  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:320px;width:640px;top:50%;translate:0 -50%;gap:12px' }, h('p', { text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim', se: 'back' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim', se: sound })), { back: () => end(false) }); });
+  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:320px;width:640px;top:50%;translate:0 -50%;gap:12px' }, h('p', { rich: text }), plate(no, () => end(false), { first: true, icon: 'm_prev', c: '#6c84a8', kind: 'slim', se: 'back' }), plate(yes, () => end(true), { icon: 'm_ok', c: '#4fa060', kind: 'slim', se: sound })), { back: () => end(false) }); });
 }
 /** 3つ以上の選択肢から1つを選ぶ。list は [表示名, 値, plate の指定]。取消した場合は null */
 export function choose(text, list) {
-  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:320px;width:640px;top:50%;translate:0 -50%;gap:12px' }, h('p', { text }), list.map(([label, v, o], i) => plate(label, () => end(v), { kind: 'slim', first: !i, ...o }))), { back: () => end(null) }); });
+  return new Promise((done) => { const end = (v) => { close(); done(v); }; open(h('div', { class: 'win', style: 'left:320px;width:640px;top:50%;translate:0 -50%;gap:12px' }, h('p', { rich: text }), list.map(([label, v, o], i) => plate(label, () => end(v), { kind: 'slim', first: !i, ...o }))), { back: () => end(null) }); });
 }
 export async function fade(fn, flash) { const f = $('fade'); if (flash) { f.classList.add('flash'); await new Promise((r) => setTimeout(r, 70)); f.classList.remove('flash'); } f.classList.add('on'); await new Promise((r) => setTimeout(r, 230)); await fn(); await new Promise((r) => setTimeout(r, 40)); f.classList.remove('on'); }
 
