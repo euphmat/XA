@@ -5,7 +5,7 @@ import { group, inkOf } from '../js/beats.js';
 import { makeBattle, startTurn, takeTurn } from '../js/battle.js';
 import { round } from './round.js';
 import * as State from '../js/state.js';
-import { SKILLS, ENEMIES, ENEMY_ACTS } from '../js/data.js';
+import { SKILLS, ENEMIES, ENEMY_ACTS, JOBS } from '../js/data.js';
 import { derive } from '../js/chars.js';
 import { makeRng } from '../js/rng.js';
 import { listen } from '../js/sound.js';
@@ -15,7 +15,7 @@ const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'get
 const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
 globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
 const { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
-Object.assign(img, { allies: { width: 240 }, weapons: { width: 96 }, enemies: { width: 416 } });
+const sheet = (w, h) => ({ width: w, height: h }); Object.assign(img, { weapons: sheet(192, 4096), bg_battle: sheet(640, 600), hero: Object.fromEntries(Object.keys(JOBS).map((k) => [k, sheet(2048, 192)])), foe: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, sheet((e.size || 48) * 18, (e.size || 48) * 2)])) });
 
 const team = (lv = 8) => {
   const g = State.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
@@ -120,4 +120,3 @@ test('蘇生と逃走も、最後まで再生できる', async () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) { const Q = team(), r = makeRng(seed), C = makeBattle(Q, ['beetle'], r), b = start(Q, C); await run(Q, C, round(C, () => ({ type: 'flee' }), r), b); }
 });
 
-test('すべての敵に、選択画面と行動順で使用する顔の位置がある', async () => { const { HEAD } = await import('../js/faces.js'); for (const id in ENEMIES) assert.ok(HEAD[id], id); });

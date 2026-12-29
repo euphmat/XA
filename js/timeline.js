@@ -15,7 +15,7 @@ export function makeTimeline(B) {
     const seat = { now: 0, wait: 0, next: 0 }, rest = items.filter((x) => x.zone === 'wait').length, end = rest ? `${REST + 10}px + ${step('wait', rest)} + 4 * var(--p3)` : `${REST - 40}px`;
     soon.style.opacity = rest ? 1 : 0; label.style.left = `calc(${end})`;
     for (const x of items) {
-      const p = `var(--p${Z[x.zone]})`, n = seat[x.zone]++; x.el.style.cssText = `width:calc(${TOKEN.w} * ${p});height:calc(${TOKEN.h} * ${p});top:calc(${MID}px - 13 * ${p});left:${x.zone === 'now' ? `${LEFT}px` : x.zone === 'wait' ? `calc(${REST}px + ${step('wait', n)})` : `calc(${end} + ${LABEL}px + ${step('next', n)})`}`;
+      const p = `var(--p${Z[x.zone]})`, n = seat[x.zone]++; x.el.style.cssText = `width:calc(${TOKEN.w} * ${p});height:calc(${TOKEN.h} * ${p});image-rendering:var(--i${Z[x.zone]});top:calc(${MID}px - 13 * ${p});left:${x.zone === 'now' ? `${LEFT}px` : x.zone === 'wait' ? `calc(${REST}px + ${step('wait', n)})` : `calc(${end} + ${LABEL}px + ${step('next', n)})`}`;
     }
   }
   function drop(x, how) { x.el.classList.add(how); setTimeout(() => x.el.remove(), 420); }

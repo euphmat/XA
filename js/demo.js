@@ -9,7 +9,7 @@ import { skillOf } from './powers.js';
 import { party } from './state.js';
 import { makeRng } from './rng.js';
 
-const FOES = ['wolf', 'beetle', 'mask'], SPOTS = [[98, 110], [36, 126], [52, 92]], rng = makeRng();
+const FOES = ['wolf', 'beetle', 'mask'], SPOTS = [[122, 112], [62, 130], [70, 94]], rng = makeRng();
 /** 実演を行う4人。c を必ず含める。不足する場合は、見本の仲間で補う */
 export function troupe(c) {
   const l = party(app.g); if (!l.includes(c)) { l.unshift(c); l.length = Math.min(l.length, 4); }
