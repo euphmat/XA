@@ -14,7 +14,7 @@ const USED = Object.keys(SKILLS).filter((id) => !['passive', 'rear'].includes(SK
 /** 使用者が先頭に立つ戦闘。skills に [id, Lv] を指定した場合は、そのLvとする */
 function setup(id, { ids = ['stag'], seed = 1, tough = 1e7, lv = SKILLS[id].max, boost = 3, more = {} } = {}) {
   const g = State.newGame(), job = SKILLS[id].job; [job, ...Object.keys(JOBS).filter((j) => j !== job)].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g), rng = makeRng(seed);
-  for (const c of P) { c.lv = 50; c.skills = {}; } Object.assign(P[0].skills, more); if (SKILLS[id].fuse) for (const k of SKILLS[id].fuse) P[0].skills[k] = SKILLS[k].max; else P[0].skills[id] = lv; for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 999; }
+  for (const c of P) { c.lv = 50; c.skills = {}; c.drill = true; } Object.assign(P[0].skills, more); if (SKILLS[id].fuse) for (const k of SKILLS[id].fuse) P[0].skills[k] = SKILLS[k].max; else P[0].skills[id] = lv; for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 999; }
   const B = makeBattle(P, ids, rng), a = B.allies[0], s = SKILLS[id]; B.foes.forEach((f) => { f.hp = f.max = tough; f.shield = f.guardMax = 99; f.e = { ...f.e, mod: {} }; }); const first = () => { B.queue = [a, ...B.queue.filter((x) => x !== a)]; };
   if (s.release || s.type === 'command') { a.bp = 0; P[0].skills.salamander ||= 1; first(); takeTurn(B, { type: 'skill', id: 'salamander', target: 0 }, rng, {}); } if (s.target === 'dead') B.allies[1].ref.hp = 0;
   const act = (n = boost) => { a.bp = Math.max(3, n); a.ref.tp = 999; first(); return startTurn(B, rng) || takeTurn(B, { type: 'skill', id, target: ['ally', 'dead'].includes(s.target) ? 1 : 0, boost: n }, rng, {}); };

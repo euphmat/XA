@@ -88,7 +88,7 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
   /** 直前の行動 x を、a が現在も取れない場合は、その理由を返す */
   function blocked(a, x) {
     const c = a.ref, s = skill(a, x), t = B.allies[x.target];
-    if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? '習得していないスキルです。' : lack(a, s, costOf(c, x.id, a.d)) || (['ally', 'dead'].includes(s.target) && !fits(a, s, t) ? '対象にできません。' : false);
+    if (x.type === 'skill') return !usableSkills(c, a.d).includes(x.id) ? c.skills[x.id] || s.fuse ? '条件を満たしていないため、使用できません。' : '習得していないスキルです。' : lack(a, s, costOf(c, x.id, a.d)) || (['ally', 'dead'].includes(s.target) && !fits(a, s, t) ? '対象にできません。' : false);
     if (x.type === 'item') { const it = ITEMS[x.id]; return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : it.escape && !B.canFlee ? 'この戦闘からは逃げられません。' : ['ally', 'dead'].includes(it.target) && (!t || alive(t) === !!it.revive) ? '対象にできません。' : false; }
     return false;
   }

@@ -17,7 +17,7 @@ const master = (c, id, n = SKILLS[id].max) => { for (const [k, v] of Object.entr
 /** 合体技の使用者が先頭に立つ戦闘。敵の体力とシールドは、途中で尽きない値とする */
 function setup(id, ids = ['stag'], seed = 1, tough = 1e7) {
   const g = State.newGame(), job = SKILLS[id].job; [job, ...Object.keys(JOBS).filter((j) => j !== job)].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g), rng = makeRng(seed);
-  for (const c of P) { c.lv = 50; c.skills = {}; } for (const k of SKILLS[id].fuse) P[0].skills[k] = SKILLS[k].max; for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 999; }
+  for (const c of P) { c.lv = 50; c.skills = {}; c.drill = true; } for (const k of SKILLS[id].fuse) P[0].skills[k] = SKILLS[k].max; for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 999; }
   const B = makeBattle(P, ids, rng), a = B.allies[0]; B.foes.forEach((f) => { f.hp = f.max = tough; f.shield = f.guardMax = 99; f.e = { ...f.e, mod: {} }; });
   const act = (cmd = {}) => { a.bp = 5; a.ref.tp = 999; B.queue = [a, ...B.queue.filter((x) => x !== a)]; return startTurn(B, rng) || takeTurn(B, { type: 'skill', id, target: 0, ...cmd }, rng, {}); };
   return { B, P, a, rng, act };
@@ -39,7 +39,8 @@ test('合体技に必要なSPは、職業の間で大きく偏らない', () => 
 test('元の2つのスキルを両方とも最大まで習得した間だけ使用でき、やり直すと使用できなくなる', () => {
   for (const id of ARTS) {
     const [x, y] = SKILLS[id].fuse, c = hero(SKILLS[id].job, 99); c.sp = 99; const has = () => fused(c, id) && usableSkills(c, derive(c)).includes(id); assert.ok(!has()); master(c, x); assert.ok(!has(), `${id}：片方だけ`); const p = parts(c, id); assert.deepEqual(p.map((q) => q.ok), [true, false]); assert.ok(fuseText(p));
-    master(c, y, SKILLS[y].max - 1); assert.ok(!has(), `${id}：Lvが1不足`); const it = c.equip.weapon; if (it) { const was = it.affixes; it.affixes = [{ id: 'plus', v: 1 }]; assert.ok(!has()); it.affixes = was; } master(c, y); assert.ok(has(), id); assert.equal(fuseText(parts(c, id)), null);
+    master(c, y, SKILLS[y].max - 1); assert.ok(!has(), `${id}：Lvが1不足`); // 装備の加算は、合体技の条件にも含める。外すと使用できなくなる
+    c.equip.acc = { uid: 900, base: 'charm1', rarity: 3, affixes: [{ id: 'skill', skill: y, v: 1 }] }; assert.equal(has(), SKILLS[y].max > 1, `${id}：装備の加算`); c.equip.acc = null; assert.ok(!has(), `${id}：装備を外した後`); master(c, y); assert.ok(has(), id); assert.equal(fuseText(parts(c, id)), null);
     assert.ok(!(id in c.skills), '保存する内容には含めない'); forget(c); assert.ok(!has(), `${id}：やり直し後`); master(c, x); master(c, y); assert.ok(has(), `${id}：再度の習得`);
   }
 });

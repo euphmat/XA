@@ -6,7 +6,7 @@ import { growFx } from './growth.js';
 import { BOOST, BP } from './rules.js';
 import { LINGER } from './spirits.js';
 import { skillCost } from './battle.js';
-import { needs } from './chars.js';
+import { needs, readyOf } from './chars.js';
 import { keepOf } from './skills-rear.js';
 import { APEX } from './apex.js';
 import { sumOf } from './rite.js';
@@ -36,8 +36,8 @@ const REAR_FORM = { p: pc, x: pc, n: String, '+p': up, '-p': off, '+n%': (v) => 
 const fxLine = (k, v) => { const t = FX[k]; return Array.isArray(t) ? [t[0], t[1] ? t[1](v) : `${v}%`] : [t, `＋${v}%`]; };
 /** 強化の一覧の表示。who は対象、turns は期間 */
 const modLine = (l, who, turns, n) => Object.entries(l).map(([k, f]) => { const [t, form] = MOD[k]; return [`${who}${t}`, `${form(typeof f === 'function' ? f(n) : f)}（${turns}ターン）`]; });
-/** 習得レベル n での性能。[[項目, 値], ...]。s に skillOf の結果を渡すと、装備の効果を反映する */
-export function figures(id, n, s = SKILLS[id]) {
+/** 習得レベル n での性能。[[項目, 値], ...]。s に skillOf の結果を渡すと、装備の効果を反映する。base は、装備の加算を除いたレベル（消費TPは、加算では増加しない） */
+export function figures(id, n, s = SKILLS[id], base = n) {
   const o = [], put = (k, v) => o.push([k, v]), val = (f) => (typeof f === 'function' ? f(n) : f);
   if (s.fuse) { put('攻撃回数', `${s.score.filter((x) => x.p).length}回`); put('1体への威力の合計', pc(sumOf(s))); if (s.hpcost) put('消費HP', pc(s.hpcost(n))); put('消費TP', String(skillCost(s, n))); return o; }
   if (s.type === 'rear') { if (s.keep) put(`${s.keep[1]}の上限`, `${keepOf(s, n)}${id === 'backlash' ? '%' : ''}`); for (const k in REAR_TEXT) if (s[k] !== undefined && val(s[k])) put(REAR_TEXT[k][0], REAR_FORM[REAR_TEXT[k][1]](val(s[k]))); for (const k in s.ail) put(`${AIL[k]}の確率`, pc(s.ail[k](n))); if (s.turns) put('期間', `${val(s.turns)}ターン`); return o; }
@@ -57,7 +57,7 @@ export function figures(id, n, s = SKILLS[id]) {
   if (s.turns) put('期間', `${val(s.turns)}ターン`);
   if (s.self) o.push(...modLine(s.self, '自分の', s.span || 3, n)); if (s.rouse) o.push(...modLine(s.rouse, '味方全員の', s.span || 3, n));
   if (s.rally) put('使用時の全員の回復', pc(s.rally)); if (s.gain) put('自分のBP', `＋${s.gain}`); if (s.boon) put('対象のBP', `＋${s.boon}`); if (s.reach) put('後衛の味方', '効果あり');
-  if (s.cost) put('消費TP', String(skillCost(s, n)));
+  if (s.cost) put('消費TP', String(skillCost(s, base)));
   return o;
 }
 
@@ -82,7 +82,7 @@ export function boostText(s, n) {
   if (s.ail) o.push(`状態異常の確率＋${Math.round(BOOST.ail * n * 100)}%`); if (s.mods?.charge || s.mods?.surge) o.push(`次の威力${x(BOOST.hold)}`); if (s.turns && s.type !== 'guard') o.push(`期間＋${n}ターン`); if (helps && n >= BP.most) o.push('強化と弱体が2段階');
   return o.length ? `${o.join('、')}。` : '効果に変化はありません。';
 }
-/** スキルに影響を与えている固有効果の説明。c は冒険者、d は derive の結果。[{ key, name, text }] */
+/** スキルに影響を与えているユニーク効果の説明。c は冒険者、d は derive の結果。[{ key, name, text }] */
 export const gearNotes = (c, d, id) => skillOf(d, id).gear.map((key) => { const { name, text } = lookOf(c, key); return { key, name, text }; });
 export const needText = (x) => (x.lv ? `レベル ${x.need}` : `${SKILLS[x.id].name} Lv${x.need}`);
 /** 習得できない理由。習得できる場合は null */
@@ -93,11 +93,17 @@ export function lockText(c, id) {
   return c.sp > 0 ? null : 'SPが不足しています。レベルが上がると獲得できます。';
 }
 
-/* ---- 真価の説明 ---- */
+/** 使用できるスキルの変化の説明。had は、操作の前の readyOf の結果。except は、説明から除くスキル。変化がない場合は空の文字列 */
+export function changeText(c, had, except) {
+  const now = readyOf(c), names = (l) => `${l.slice(0, 3).map((k) => `「${SKILLS[k].name}」`).join('')}${l.length > 3 ? `ほか${l.length - 3}種` : ''}`, lost = had.filter((k) => !now.includes(k) && k !== except && (SKILLS[k].fuse || c.skills[k])), back = now.filter((k) => !had.includes(k) && k !== except);
+  return `${lost.length ? `${names(lost)}は、条件を満たさなくなったため、使用できません。` : ''}${back.length ? `${names(back)}を使用できます。` : ''}`;
+}
+
+/* ---- MAXボーナスの説明 ---- */
 const WHOM = { self: '自分', mate: '真後ろの後衛', low: 'HPが最も少ない前衛', one: '対象の味方', front: '前衛全員', rear: '後衛全員', all: '味方全員' };
 const AIM = { foe: '対象', foes: '敵全体', rest: 'ほかの敵', any: 'ランダムに選んだ敵' };
 const WHEN = { broken: '対象がブレイク中の場合', sick: '状態異常の敵がいる場合', low: '自分のHPが半分以下の場合', doom: '死の宣告を受けた敵がいる場合', trap: 'ワナを仕掛けている場合', spirit: '召喚獣が場にいる場合' };
-/** 真価の内容の一部を、文の一覧に変換する。to は対象、el は属性の名前 */
+/** MAXボーナスの内容の一部を、文の一覧に変換する。to は対象、el は属性の名前 */
 function plan(x, to, el) {
   const o = [], n = x.h?.length || 0, mods = (l) => Object.entries(l).map(([k, v]) => MOD[k][0] + MOD[k][1](v)).join('、'), extra = [x.crit && `クリティカル率＋${x.crit}%`, x.pierce && `防御力を${pc(x.pierce)}無視`, x.execute && `HPが${x.execute.at * 10}割以下の敵には威力${x.execute.mul}倍`].filter(Boolean);
   if (n) o.push(`${AIM[to]}に、${el}${n > 1 ? `${n}連続の追撃` : '重い追撃'}${extra.length ? `（${extra.join('、')}）` : ''}`);
@@ -108,7 +114,7 @@ function plan(x, to, el) {
   if (x.stay) o.push(`召喚獣のとどまる期間が${x.stay}ターン延長`); if (x.again) o.push('続けてもう1度行動'); if (x.serve) o.push('召喚獣が続いて行動'); if (x.mate) o.push('真後ろの後衛が続いて攻撃'); if (x.spring) o.push('仕掛けたワナがすぐに作動');
   return o;
 }
-/** 真価の名称と説明。真価を持たないスキルは null */
+/** MAXボーナスの名称と説明。MAXボーナスを持たないスキルは null */
 export function apexText(id) {
   const x = APEX[id], s = SKILLS[id]; if (!x) return null; const to = x.to || (s.target === 'foes' ? 'foes' : 'foe'), kind = x.el || s.elem, el = x.cycle ? '属性が変わる' : kind ? `${ELEMENT[kind].name}属性の` : '';
   const l = plan(x, to, el), [cond, more] = x.x || []; if (more) l.push(`${WHEN[cond]}、${plan(more, to, el).join('、')}`);

@@ -15,22 +15,39 @@ export function newChar(id, name, job, look = 0) {
   return c;
 }
 
-/** 合体技の条件となる2つのスキルと、その進み具合。装備による Lv+ は含めない。[{ id, need, now, ok }] */
-export const parts = (c, id) => SKILLS[id].fuse.map((k) => { const need = SKILLS[k].max, now = c.skills[k] || 0; return { id: k, need, now, ok: now >= need }; });
-/** 合体技を使用できるかどうか。スキルの習得から毎回求めるため、保存データには含めない */
-export const fused = (c, id) => parts(c, id).every((x) => x.ok);
-/** 系統のスキル Lv+（path）が対象とするスキル */
-const pathIds = (a) => PATHS[a.job][a.path].ids;
+/* ---- 習得レベル。c.skills は、SPを使用して習得したレベルだけを保存する。前提の判定と使用には、装備の加算を含めたレベルを使用する ---- */
+/** 装備による習得レベルの加算（特定のスキル、系統、全スキル）。{ スキル: 加算 }。未習得のスキルへの加算も含む */
+export function plusOf(c) {
+  const plus = {}, put = (id, v) => { plus[id] = (plus[id] || 0) + v; };
+  const affix = (a) => { if (a.id === 'skill') put(a.skill, a.v); else if (a.id === 'path') { if (a.job === c.job) for (const id of PATHS[a.job][a.path].ids) put(id, a.v); } else if (a.id === 'allsk') for (const id of skillsOf(c.job)) put(id, a.v); };
+  for (const it of Object.values(c.equip)) { if (!it) continue; it.affixes.forEach(affix); const { mark } = GEAR[it.base]; if (mark) affix(mark); }
+  return plus;
+}
+/**
+ * 習得済みのスキルの、装備の加算を含めたレベル。{ スキル: レベル }。未習得のスキルは含まない。
+ * 装備を外したことなどにより前提を満たさなくなったスキルは 0 とする。習得した内容とSPは変化せず、再び前提を満たすと、元のレベルに戻る。
+ * 前提となるスキルも使用できることを条件とするため、使用できない状態は、その先のスキルにも及ぶ。c.drill は、前提を問わない場合（技の実演）
+ */
+export function levelsOf(c, plus = plusOf(c)) {
+  const out = {}, level = (id) => { if (id in out) return out[id]; const n = c.skills[id]; if (!n) return 0; return (out[id] = c.drill || Object.entries(SKILLS[id].req || {}).every(([k, need]) => level(k) >= need) ? n + (plus[id] || 0) : 0); };
+  for (const id in c.skills) if (SKILLS[id]) level(id); return out;
+}
+/** 合体技の条件となる2つのスキルと、その進み具合。前提と同じく、装備の加算を含める。[{ id, need, now, ok }] */
+export const parts = (c, id, has = levelsOf(c)) => SKILLS[id].fuse.map((k) => { const need = SKILLS[k].max, now = has[k] || 0; return { id: k, need, now, ok: now >= need }; });
+/** 合体技を使用できるかどうか。スキルの習得と装備から毎回求めるため、保存データには含めない */
+export const fused = (c, id, has) => parts(c, id, has).every((x) => x.ok);
+/** 習得済みのスキルと合体技のうち、使用できるもの */
+export const readyOf = (c) => { const has = levelsOf(c); return [...Object.keys(has).filter((k) => has[k]), ...fusesOf(c.job).filter((k) => fused(c, k, has))]; };
 /**
  * 装備を含めた能力値。付加性能は同種を合算する。
- * alter、grant、open は、固有効果によるスキルの変化、未習得でも使用できるスキル、戦闘開始時の強化（内容は arcana.js）
+ * alter、grant、open は、固有効果によるスキルの変化、未習得でも使用できるスキル、戦闘開始時の強化（内容は arcana.js）。has は levelsOf の結果
  */
 export function derive(c) {
-  const j = JOBS[c.job], s = {}, fx = {}, plus = {}, alter = {}, grant = {}, open = {}, add = { atk: 0, mat: 0, def: 0, mdf: 0, hp: 0, tp: 0, agi: 0 }; let every = 0;
+  const j = JOBS[c.job], s = {}, fx = {}, plus = plusOf(c), has = levelsOf(c, plus), alter = {}, grant = {}, open = {}, add = { atk: 0, mat: 0, def: 0, mdf: 0, hp: 0, tp: 0, agi: 0 };
   const put = (k, v) => { fx[k] = (fx[k] || 0) + v; };
   const affix = (a) => {
-    if (a.id === 'skill') plus[a.skill] = (plus[a.skill] || 0) + a.v; else if (a.id === 'path') { if (a.job === c.job) for (const id of pathIds(a)) plus[id] = (plus[id] || 0) + a.v; } else if (a.id === 'allsk') every += a.v;
-    else if (a.id === 'allst') for (const k in s) s[k] += a.v; else if (a.id in s) s[a.id] += a.v; else put(fxKey(a), a.v);
+    if (['skill', 'path', 'allsk'].includes(a.id)) return; // 習得レベルの加算は plusOf で求める
+    if (a.id === 'allst') for (const k in s) s[k] += a.v; else if (a.id in s) s[a.id] += a.v; else put(fxKey(a), a.v);
   };
   for (const k of Object.keys(STATS)) s[k] = j.base[k] + j.grow[k] * (c.lv - 1);
   for (const it of Object.values(c.equip)) {
@@ -44,15 +61,14 @@ export function derive(c) {
     for (const id in u.grant) if (SKILLS[id].job === c.job) { const g = grant[id] ||= { lv: 0, by: [] }; g.lv = Math.max(g.lv, u.grant[id]); g.by.push(u.key); }
     for (const k in u.open) if (!open[k] || open[k][0] < u.open[k][0]) open[k] = [...u.open[k], u.key];
   }
-  for (const id of fusesOf(c.job)) if (fused(c, id)) grant[id] = { lv: 1, by: [] };
-  if (every) for (const id of skillsOf(c.job)) plus[id] = (plus[id] || 0) + every;
-  for (const id in c.skills) if (c.skills[id] && SKILLS[id]?.fx) for (const k in SKILLS[id].fx) fx[k] = (fx[k] || 0) + SKILLS[id].fx[k](c.skills[id] + (plus[id] || 0)); // 常時発動のスキル
-  const rank = {}; for (const id of new Set([...Object.keys(c.skills), ...Object.keys(grant)])) { const n = Math.max(c.skills[id] || 0, grant[id]?.lv || 0); if (!n || !SKILLS[id]) continue; rank[id] = n + (plus[id] || 0); if (SKILLS[id].type === 'passive') for (const [k, v] of growFx(id, rank[id])) put(k, v); } // rank は装備の加算を含めた習得レベル
+  for (const id of fusesOf(c.job)) if (fused(c, id, has)) grant[id] = { lv: 1, by: [] };
+  for (const id in has) if (has[id] && SKILLS[id].fx) for (const k in SKILLS[id].fx) put(k, SKILLS[id].fx[k](has[id])); // 常時発動のスキル
+  const rank = {}; for (const id of new Set([...Object.keys(has), ...Object.keys(grant)])) { const n = Math.max(has[id] || 0, grant[id] ? grant[id].lv + (plus[id] || 0) : 0); if (!n) continue; rank[id] = n; if (SKILLS[id].type === 'passive') for (const [k, v] of growFx(id, rank[id])) put(k, v); } // rank は装備の加算を含めた習得レベル
   s.agi = (s.agi + add.agi) * (1 + (fx.agip || 0) / 100);
   for (const k in s) s[k] = Math.floor(s[k]);
   const pct = (v, p) => Math.round(v * (1 + (p || 0) / 100));
   return convert({
-    ...s, job: c.job, fx, plus, rank, alter, grant, open,
+    ...s, job: c.job, fx, plus, has, rank, alter, grant, open,
     hp: pct(j.base.hp + j.grow.hp * (c.lv - 1) + s.vit * 1.2 + add.hp, fx.hpp),
     tp: pct(j.base.tp + j.grow.tp * (c.lv - 1) + add.tp + (fx.tpf || 0), fx.tpp),
     atk: pct(s.str + add.atk, fx.atkp), mat: pct(s.int + add.mat, fx.matp),
@@ -61,20 +77,20 @@ export function derive(c) {
   });
 }
 
-/** 装備の加算を含めた習得レベル。未習得の技は、装備による Lv+ があっても使用できない（固有効果の grant を除く） */
+/** 装備の加算を含めた習得レベル。未習得の技と、前提を満たさなくなった技は、装備による Lv+ があっても使用できない（固有効果の grant を除く） */
 export function skillLevel(c, id, d = derive(c)) {
-  const base = Math.max(c.skills[id] || 0, d.grant[id]?.lv || 0);
+  const base = Math.max(d.has[id] === 0 ? 0 : c.skills[id] || 0, d.grant[id]?.lv || 0);
   return base ? base + (d.plus[id] || 0) : 0;
 }
-export const usableSkills = (c, d = derive(c)) => [...skillsOf(c.job).filter((k) => !['passive', 'rear'].includes(SKILLS[k].type) && (c.skills[k] || d.grant[k])), ...fusesOf(c.job).filter((k) => d.grant[k])];
+export const usableSkills = (c, d = derive(c)) => [...skillsOf(c.job).filter((k) => !['passive', 'rear'].includes(SKILLS[k].type) && (c.skills[k] && d.has[k] !== 0 || d.grant[k])), ...fusesOf(c.job).filter((k) => d.grant[k])];
 /** 消費TP。装備による Lv+ では増加しない */
 export const costOf = (c, id, d = derive(c)) => Math.max(1, Math.round(skillOf(d, id).cost(c.skills[id] || 1)));
 /** スキルによる回復量。乱数は含まない */
 export const healPower = (d, s, lv) => (d.mat * 1.15 + 8) * s.power(lv) * (1 + (d.fx.pheal || 0) / 100);
-/** 習得の条件と、それぞれを満たしているか。[{ lv | id, need, now, ok }] */
-export function needs(c, id) {
+/** 習得の条件と、それぞれを満たしているか。前提となるスキルのLvには、装備の加算を含める。gear は、装備の加算によって満たしている場合。[{ lv | id, need, now, ok, gear }] */
+export function needs(c, id, has = levelsOf(c)) {
   const s = SKILLS[id], lv = TIERS[s.tier].lv, out = lv > 1 ? [{ lv: true, need: lv, now: c.lv, ok: c.lv >= lv }] : [];
-  for (const [k, n] of Object.entries(s.req || {})) out.push({ id: k, need: n, now: c.skills[k] || 0, ok: (c.skills[k] || 0) >= n });
+  for (const [k, n] of Object.entries(s.req || {})) { const now = has[k] || 0; out.push({ id: k, need: n, now, ok: now >= n, gear: now >= n && c.skills[k] < n }); }
   return out;
 }
 export const canLearn = (c, id) => c.sp > 0 && SKILLS[id].job === c.job && (c.skills[id] || 0) < SKILLS[id].max && needs(c, id).every((x) => x.ok);
@@ -97,15 +113,15 @@ export function forget(c) { const was = c.skills; note(c, { all: was }); c.sp +=
 const LOG_MAX = 200, total = (skills) => Object.values(skills).reduce((a, b) => a + b, 0);
 function note(c, what) { (c.log ||= []).push(what); if (c.log.length > LOG_MAX) c.log.shift(); }
 const shift = (c, id, by) => { const n = (c.skills[id] || 0) + by; if (n > 0) c.skills[id] = n; else delete c.skills[id]; c.sp -= by; clampVitals(c); };
-/** Lvを1つ下げると条件を満たさなくなる、習得済みのスキルの一覧 */
-export const leaning = (c, id) => skillsOf(c.job).filter((k) => c.skills[k] && SKILLS[k].req?.[id] > (c.skills[id] || 0) - 1);
-/** スキルのLvを1つ下げ、SPを1戻す。習得済みのスキルの前提となっている場合は、下げられない */
+/** Lvを1つ下げると前提を満たさなくなる、使用中のスキルの一覧。既に使用できないスキルは含まない */
+export function leaning(c, id) { const plus = plusOf(c), now = levelsOf(c, plus), then = levelsOf({ ...c, skills: { ...c.skills, [id]: (c.skills[id] || 0) - 1 } }, plus); return skillsOf(c.job).filter((k) => SKILLS[k].req?.[id] && now[k] && !then[k]); }
+/** スキルのLvを1つ下げ、SPを1戻す。使用中のスキルの前提となっている場合は、下げられない */
 export function lower(c, id) { if (!c.skills[id] || leaning(c, id).length) return false; shift(c, id, -1); note(c, `-${id}`); return true; }
-/** 直前の操作を取り消す。{ id, by }（by は、取り消しによるLvの増減）を返す。やり直しを取り消した場合は { all: true }、取り消せない場合は null を返す */
+/** 直前の操作を取り消す。{ id, by }（by は、取り消しによるLvの増減）を返す。やり直しを取り消した場合は { all: true }、取り消せない場合は null を返す。習得後に装備を変更した場合も、必ず直前の習得状況に戻す（前提を満たさなくなったスキルは、使用できない状態になる） */
 export function undo(c) {
   const what = c.log?.pop(); if (!what) return null;
   if (what.all) { const need = total(what.all) - total(c.skills); if (need > c.sp) { c.log = []; return null; } c.sp -= need; c.skills = what.all; clampVitals(c); return { all: true }; }
-  const by = what[0] === '-' ? 1 : -1, id = by > 0 ? what.slice(1) : what; if (by > 0 ? !(c.sp > 0 && SKILLS[id]) : !c.skills[id] || leaning(c, id).length) { c.log = []; return null; } // 記録と習得状況が一致しない場合
+  const by = what[0] === '-' ? 1 : -1, id = by > 0 ? what.slice(1) : what; if (by > 0 ? !(c.sp > 0 && SKILLS[id]) : !c.skills[id]) { c.log = []; return null; } // 記録と習得状況が一致しない場合
   shift(c, id, by); return { id, by };
 }
 
