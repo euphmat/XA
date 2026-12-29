@@ -96,33 +96,33 @@ export const ENEMIES = {
   pitcher: { name: '蜜壺草', lv: 31, r: [.98, .92, .95, .8, 1.05, .6], race: 'plant', size: 60, head: [36, 37], mouth: [33, 25], mod: { fire: 1.5, cut: 1.2, wind: 1.2, volt: .8, water: .5 }, acts: [['dissolve', 2], ['vine', 3]], loot: 'nectar' },
   spider: { name: '琥珀蜘蛛', lv: 31, r: [.88, 1, .75, .8, .8, 1.25], race: 'insect', size: 64, head: [43, 41], mouth: [45, 45], mod: { fire: 1.4, bash: 1.3, stab: 1.1, ice: 1.1, wind: .8 }, acts: [['venomfang', 3], ['web', 2]], loot: 'silk' },
   treant: { name: '朽木の古株', lv: 31, r: [1.35, 1.03, .6, 1.25, .9, .4], race: 'plant', size: 64, head: [33, 36], mouth: [34, 44], mod: { fire: 1.6, cut: 1.1, bash: .8, ice: .8, water: .5, earth: .6 }, acts: [['mallet', 3], ['takeroot', 1]], loot: 'heartwood' },
-  bat: { name: '赤銅の蝙蝠', lv: 34, r: [.72, .98, .6, .7, .85, 1.6], race: 'beast', art: 'owl', hue: -40, float: true, mod: { light: 1.4, stab: 1.2, volt: 1.2, dark: .5, earth: .5, wind: .8 }, acts: [['bat.drain', 3], ['bat.screech', 1]], loot: 'copperwing' },
-  mole: { name: '岩掘りの土竜', lv: 34, r: [1.15, 1.08, .4, 1.1, .8, .8], race: 'beast', art: 'treant', hue: 20, mod: { water: 1.3, ice: 1.3, stab: 1.1, earth: .4 }, acts: [['mole.claw', 3], ['mole.burrow', 2]], loot: 'digclaw' },
-  scorpion: { name: '紅葉の蠍', lv: 36, r: [.95, 1.05, .5, 1.25, .9, 1], race: 'insect', art: 'spider', hue: -30, mod: { ice: 1.4, bash: 1.2, stab: 1.1, cut: .8, fire: .8, earth: .7 }, acts: [['scorpion.sting', 3], ['scorpion.claws', 2]], loot: 'stinger' },
-  salamander: { name: '熾火の山椒魚', lv: 38, r: [1.1, 1, .95, .9, 1, .75], race: 'beast', art: 'lizard', hue: 180, mod: { water: 1.5, ice: 1.3, stab: 1.15, fire: .1 }, acts: [['salamander.jaw', 3], ['salamander.breath', 2]], loot: 'emberskin' },
-  centipede: { name: '朽葉百足', lv: 38, r: [.95, 1.05, .4, 1.15, .85, 1.25], race: 'insect', art: 'spider', hue: -60, mod: { fire: 1.4, bash: 1.2, cut: .8, earth: .7 }, acts: [['centipede.legs', 3], ['centipede.coil', 2]], loot: 'legplate' },
+  bat: { name: '赤銅の蝙蝠', lv: 34, r: [.72, .98, .6, .7, .85, 1.6], race: 'beast', size: 70, head: [38, 31], mouth: [42, 35], float: true, mod: { light: 1.4, stab: 1.2, volt: 1.2, dark: .5, earth: .5, wind: .8 }, acts: [['bat.drain', 3], ['bat.screech', 1]], loot: 'copperwing' },
+  mole: { name: '岩掘りの土竜', lv: 34, r: [1.15, 1.08, .4, 1.1, .8, .8], race: 'beast', size: 66, head: [36, 30], mouth: [44, 36], mod: { water: 1.3, ice: 1.3, stab: 1.1, earth: .4 }, acts: [['mole.claw', 3], ['mole.burrow', 2]], loot: 'digclaw' },
+  scorpion: { name: '紅葉の蠍', lv: 36, r: [.95, 1.05, .5, 1.25, .9, 1], race: 'insect', size: 72, head: [37, 52], mouth: [43, 58], mod: { ice: 1.4, bash: 1.2, stab: 1.1, cut: .8, fire: .8, earth: .7 }, acts: [['scorpion.sting', 3], ['scorpion.claws', 2]], loot: 'stinger' },
+  salamander: { name: '熾火の山椒魚', lv: 38, r: [1.1, 1, .95, .9, 1, .75], race: 'beast', size: 64, head: [44, 44], mouth: [50, 47], mod: { water: 1.5, ice: 1.3, stab: 1.15, fire: .1 }, acts: [['salamander.jaw', 3], ['salamander.breath', 2]], loot: 'emberskin' },
+  centipede: { name: '朽葉百足', lv: 38, r: [.95, 1.05, .4, 1.15, .85, 1.25], race: 'insect', size: 68, head: [43, 26], mouth: [48, 29], mod: { fire: 1.4, bash: 1.2, cut: .8, earth: .7 }, acts: [['centipede.legs', 3], ['centipede.coil', 2]], loot: 'legplate' },
   bear: {
     name: '紅葉熊', lv: 32, rank: 'foe', r: [1.12, 1.05, .4, 1.05, .9, .9], race: 'beast', size: 104, head: [58, 35], mouth: [68, 41], mod: { fire: 1.4, stab: 1.25, ice: .9, earth: .75 }, stun: .3, acts: [['rend', 3], ['bearhug', 2], ['bellow', 1]], loot: 'redclaw',
     phases: [{ at: .4, say: '紅葉熊が激昂しました。以後、攻撃力と「速」が上昇し、全体への攻撃を行います。', acts: [['rend', 4], ['bearhug', 2], ['leafstorm', 2]], mods: { might: 1.2, haste: 1.2 } }],
   },
   antlion: {
-    name: '流砂の蟻地獄', lv: 34, rank: 'foe', r: [.97, 1.08, .75, 1.2, .9, .7], race: 'insect', art: 'croc', hue: -90, mod: { water: 1.35, ice: 1.25, stab: 1.1, earth: .3, fire: .8 }, stun: .3, acts: [['antlion.jaws', 3], ['antlion.sand', 2], ['antlion.blind', 1]], loot: 'sandjaw',
+    name: '流砂の蟻地獄', lv: 34, rank: 'foe', r: [.97, 1.08, .75, 1.2, .9, .7], race: 'insect', size: 108, head: [57, 64], mouth: [67, 68], mod: { water: 1.35, ice: 1.25, stab: 1.1, earth: .3, fire: .8 }, stun: .3, acts: [['antlion.jaws', 3], ['antlion.sand', 2], ['antlion.blind', 1]], loot: 'sandjaw',
     phases: [{ at: .5, say: '足元の流砂が、激しく渦巻いています。以後、全体への攻撃を多用します。', acts: [['antlion.jaws', 3], ['antlion.sand', 3], ['antlion.blind', 2]], mods: { might: 1.12 } }],
   },
   vampbat: {
-    name: '紅翼の夜王', lv: 36, rank: 'foe', r: [1.06, .98, .92, .9, 1.1, 1.4], race: 'beast', art: 'bear', hue: -30, float: true, mod: { light: 1.45, stab: 1.2, fire: 1.1, dark: .3, earth: .4 }, stun: .3, acts: [['vampbat.feast', 3], ['vampbat.wing', 2], ['vampbat.night', 2]], loot: 'crimsonwing',
+    name: '紅翼の夜王', lv: 36, rank: 'foe', r: [1.06, .98, .92, .9, 1.1, 1.4], race: 'beast', size: 112, head: [60, 46], mouth: [66, 53], float: true, mod: { light: 1.45, stab: 1.2, fire: 1.1, dark: .3, earth: .4 }, stun: .3, acts: [['vampbat.feast', 3], ['vampbat.wing', 2], ['vampbat.night', 2]], loot: 'crimsonwing',
     phases: [{ at: .5, say: '夜王の翼が、紅く染まりました。以後、攻撃力が上昇し、吸血を多用します。', acts: [['vampbat.feast', 4], ['vampbat.wing', 2], ['vampbat.night', 2]], mods: { might: 1.15 } }],
   },
   scorpking: {
-    name: '琥珀鎧の大蠍', lv: 38, rank: 'foe', r: [1.2, 1.08, .5, 1.35, .95, .9], race: 'insect', art: 'croc', hue: -110, mod: { fire: 1.35, bash: 1.2, stab: 1.1, cut: .7, volt: .6 }, stun: .3, acts: [['scorpking.stinger', 3], ['scorpking.claws', 2], ['scorpking.amber', 1]], loot: 'amberplate',
+    name: '琥珀鎧の大蠍', lv: 38, rank: 'foe', r: [1.2, 1.08, .5, 1.35, .95, .9], race: 'insect', size: 112, head: [62, 81], mouth: [70, 88], mod: { fire: 1.35, bash: 1.2, stab: 1.1, cut: .7, volt: .6 }, stun: .3, acts: [['scorpking.stinger', 3], ['scorpking.claws', 2], ['scorpking.amber', 1]], loot: 'amberplate',
     phases: [{ at: .5, say: '琥珀の鎧が砕けました。以後、受けるダメージが増加し、「速」が上昇します。', acts: [['scorpking.stinger', 3], ['scorpking.claws', 3]], mods: { aegis: 1.2, haste: 1.35 } }],
   },
   rootworm: {
-    name: '根喰いの巨蟲', lv: 40, rank: 'foe', r: [1.5, 1.06, .75, 1, .9, .7], race: 'insect', art: 'croc', hue: -140, mod: { fire: 1.4, stab: 1.25, earth: .4, water: .8 }, stun: .3, acts: [['rootworm.gulp', 3], ['rootworm.crawl', 2], ['rootworm.acid', 2]], loot: 'rootcore',
+    name: '根喰いの巨蟲', lv: 40, rank: 'foe', r: [1.5, 1.06, .75, 1, .9, .7], race: 'insect', size: 108, head: [69, 59], mouth: [74, 63], mod: { fire: 1.4, stab: 1.25, earth: .4, water: .8 }, stun: .3, acts: [['rootworm.gulp', 3], ['rootworm.crawl', 2], ['rootworm.acid', 2]], loot: 'rootcore',
     phases: [{ at: .4, say: '巨蟲が、周囲の根を喰い始めました。以後、HPを回復する技を使用します。', acts: [['rootworm.gulp', 3], ['rootworm.crawl', 2], ['rootworm.acid', 2], ['rootworm.feed', 1]], mods: { might: 1.12 } }],
   },
   arachne: {
-    name: '朽葉の織姫', lv: 41, rank: 'lord', r: [1.1, 1.1, 1.04, 1, 1.05, 1.1], race: 'insect', art: 'dragon', hue: -20, mod: { fire: 1.4, stab: 1.15, ice: 1.1, cut: .8, earth: .7 }, stun: .2, suite: ['spider', 'spider'], acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 2]], loot: 'goldsilk',
+    name: '朽葉の織姫', lv: 41, rank: 'lord', r: [1.1, 1.1, 1.04, 1, 1.05, 1.1], race: 'insect', size: 156, head: [88, 61], mouth: [97, 114], mod: { fire: 1.4, stab: 1.15, ice: 1.1, cut: .8, earth: .7 }, stun: .2, suite: ['spider', 'spider'], acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 2]], loot: 'goldsilk',
     phases: [
       { at: .66, say: '織姫が、子蜘蛛を呼び寄せました。以後、全体に毒を与える技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 2], ['arachne.weave', 1], ['arachne.brood', 2]], mods: { haste: 1.12 } },
       { at: .33, say: '広間の全ての糸が、金色に輝きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['arachne.needle', 3], ['arachne.bind', 1], ['arachne.weave', 1], ['arachne.brood', 2], ['arachne.loom', 2]], mods: { might: 1.12 } },
