@@ -24,7 +24,7 @@
 2. 確認: `python3 foe.py wolf -p 0,6,7,8 -o /tmp/p.png`（0〜5 が待機、6 が溜め、7 が攻撃、8 が負傷。1枚 1〜3秒）
 3. 出力: `python3 foe.py wolf`（1体 5〜20秒）。`js/enemies.js` に登録済みの敵は、`size`、`head`（`s.mark('head', …)`）、`mouth`（技の起点。頭と異なる場合）が自動で書き換わります。未登録の場合は、表示された値を記入します。「枠からはみ出ています」と表示された場合は、`@foe` の `size`、`foot`、`cx`（左右の中心）を調整します。
 
-見本: 獣 `wolf`、`bear`、`lion`、虫 `beetle`、`spider`、翅と翼 `moth`、`serpent`、石像 `golem`、鎧 `knight`、植物 `pitcher`、`treant`、灯り `wisp`、竜 `dragon`。毛（`fur`）、苔（`moss`）、目（`eye`）、牙と爪（`spikes`）、蔦（`vine`）、花（`blossom`）、炎（`flame`）、翅や布（`panel`）は `parts.py` にあります。画面から見た向きで部品を置く場合は `scr` を使用します。光は、画面の中央の上（敵から見て右上）から当たります。
+見本: 獣 `wolf`、`bear`、`lion`、虫 `beetle`、`spider`、翅と翼 `moth`、`serpent`、石像 `golem`、鎧 `knight`、植物 `pitcher`、`treant`、灯り `wisp`、竜 `dragon`。毛（`fur`）、苔（`moss`）、目（`eye`）、牙と爪（`spikes`）、蔦（`vine`）、花（`blossom`）、炎（`flame`）、翅や布（`panel`）は `parts.py` に、朽葉の根窟、月影の祭殿、樹心の聖域の敵で共用する部品は `parts_b.py` にあります。画面から見た向きで部品を置く場合は `scr` を使用します。光は、画面の中央の上（敵から見て右上）から当たります。
 
 `js/enemies.js` の `boss`（強敵）と `lord`（階層の主）により、戦闘での位置と演出の大きさが変わります。
 
@@ -41,7 +41,7 @@
 
 ## 品物（装備、アイテム、素材）
 
-`items_＜名称＞.py` に、形（`@shape`）と、「形 × 素材 × 寸法」の組み合わせ（`item(...)`）を登録します。見本は `items_1.py` の剣と帽子。武器は `items_weapons.py`、胴と頭は `items_armor.py`、腕と足は `items_limbs.py`、装飾品は `items_charms.py`、消耗品は `items_goods.py`。共通の部品（刃、三日月、葉、紅葉、炎、雫、翼、角、刻印、鱗など）は `gear_parts.py` にあります。
+`items_＜名称＞.py` に、形（`@shape`）と、「形 × 素材 × 寸法」の組み合わせ（`item(...)`）を登録します。見本は `items_1.py` の剣と帽子。武器は `items_weapons.py`、胴と頭は `items_armor.py`、腕と足は `items_limbs.py`、装飾品は `items_charms.py`、消耗品は `items_goods.py`、素材は `items_materials.py`。共通の部品（刃、三日月、葉、紅葉、炎、雫、翼、角、刻印、鱗など）は `gear_parts.py` にあります。
 
 1. 確認: `python3 item.py sword1 cap1 -o /tmp/p.png`
 2. 出力: `python3 item.py`（全て）、`python3 item.py -n`（未出力の品物だけ）。`tools/art/icons3d/` と `tools/art/held3d/` に保存されます。1点 0.5秒ほど。
