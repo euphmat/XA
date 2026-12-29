@@ -58,7 +58,7 @@ export const FUSE_SKILLS = Object.fromEntries([
     { t: 1640, p: 5, pierce: .4, pry: 1, crit: 15, big: 3 }, { t: 1800, p: .9, to: 'rest', big: 1 },
   ]),
   /* ---- 薬師 ---- */
-  fuse('healer', 'alchemy', '薬毒転化', ['heal', 'acid'], 'magic', 'foe', 'dark', 16, [340, 460], '酸の小瓶を2本投げて毒をまわし、触媒の一滴で毒を抜き取ります。抜き取った毒は薬に変わり、前衛全員のHPを回復します。毒を抜き取れた場合は、回復量が増加します。', [
+  fuse('healer', 'antivenin', '薬毒転化', ['heal', 'acid'], 'magic', 'foe', 'dark', 16, [340, 460], '酸の小瓶を2本投げて毒をまわし、触媒の一滴で毒を抜き取ります。抜き取った毒は薬に変わり、前衛全員のHPを回復します。毒を抜き取れた場合は、回復量が増加します。', [
     { t: 0, p: .9, ail: ['poison', .9] }, { t: 170, p: .9, ail: ['poison', .9], weaken: { aegis: 1.15 }, turns: 3 }, { t: 700, p: 2, el: 'light', versus: { ail: 'poison', mul: 1.35 }, eat: 'poison', big: 1 }, { t: 1080, aid: { to: 'front', heal: .85, bonus: 1.7 } },
   ]),
   fuse('healer', 'cleardrop', '明鏡滴下', ['plague', 'focusherb'], 'magic', 'foe', 'dark', 28, [420, 460], '毒霧を敵全体に漂わせた後、霧を一点に集めて澄んだしずくに変えます。不規則に落ちる5つのしずくは敵の守りを溶かし、最後の一滴は必ず会心となります。味方の会心率も上昇します。', [
@@ -80,7 +80,7 @@ export const FUSE_SKILLS = Object.fromEntries([
     ...at([0, 170, 310, 430, 530, 610, 680], { p: .42, to: 'foes', el: 'stab' }), { t: 1580, p: 5.4, pierce: .3, crit: 30, pry: 1, big: 3 }, { t: 1690, p: 1.3, to: 'rest', big: 1 },
   ]),
   /* ---- サモナー ---- */
-  fuse('summoner', 'twinfang', '氷炎双牙', ['salamander', 'fenrir'], 'magic', 'foe', 'fire', 18, [420, 440], '火精と魔狼が左右から交互に襲いかかり、最後に同時に牙を立てます。とどまっている召喚獣も、続いて行動します。', [
+  fuse('summoner', 'duofang', '氷炎双牙', ['salamander', 'fenrir'], 'magic', 'foe', 'fire', 18, [420, 440], '火精と魔狼が左右から交互に襲いかかり、最後に同時に牙を立てます。とどまっている召喚獣も、続いて行動します。', [
     { t: 0, p: .8 }, { t: 240, p: .8, el: 'ice' }, { t: 420, p: .8 }, { t: 550, p: .8, el: 'ice' }, { t: 1000, p: 1.1, ail: ['burn', .3], big: 1 }, { t: 1020, p: 1.1, el: 'ice', ail: ['freeze', .3], pry: 1, big: 1, serve: .6 },
   ]),
   fuse('summoner', 'colossalance', '巨獣聖槍', ['behemoth', 'seraph'], 'magic', 'foe', 'light', 33, [480, 480], '巨獣が重い爪を二度振り下ろして敵を押さえ込み、逃げ場を失った敵へ、天から3本の聖槍を続けて落とします。4本目の槍は、間を置いて急所を貫きます。', [

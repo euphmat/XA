@@ -92,7 +92,7 @@ const recite = (c, ramp, ms, dim = .45) => { const { S, u } = c; S.to(S, { dim }
 const call = (S, u, ramp) => { u.pose = 'strike'; u.lean = .1; S.to(u, { lean: 0 }, 240); S.show(ring, book(u), 240, { r: 18, ramp }); };
 const CALL = {
   /** 氷炎双牙: 炎の獣と氷の獣が左右から交互に襲い、間合いを取り直した後、同時に牙を立てて交差する */
-  async twinfang(c) {
+  async duofang(c) {
     const k = open(c), { S, u, main: t } = k, gap = t.w * .5 + 34, sal = { x: t.cx - gap - 34, y: t.fy + 4, a: 0, z: .92, flip: 1 }, fen = { x: t.cx + gap + 34, y: t.fy + 5, a: 0, z: .92, flip: -1 }, who = [sal, fen], R = [FIRE, ICE], home = [t.cx - gap, t.cx + gap];
     for (const n of [0, 1, 2, 3]) k.on(n, (v) => { const i = n % 2; if (i) { snd('bite', v, { rate: 1.1, v: .7 }); S.show(fangs, [v.cx + 4, v.my], 260, { size: .8, ramp: ICE }); S.show(spikes, [v.cx + 4, v.fy], 380, { h: 26, n: 4, w: 14, ramp: ICE }); } else { snd('flare', v, { rate: 1.2 }); S.show(blast, [v.cx - 4, v.my], 320, { r: 19, ramp: FIRE }); S.show(flame, [v.cx - 4, v.fy], 420, { h: 30, w: 12 }); } S.burst(v.cx, v.my, 9, { a: i ? 180 : 0, fan: 70, v: [70, 190], kind: 'streak', len: 8, ramp: R[i] }); });
     k.on(4, (v) => { thud(v, 2); snd('bite', v, { rate: .7, v: 1.2 }); S.show(fangs, [v.cx - 5, v.my], 420, { size: 1.5, ramp: FIRE }); S.show(blast, [v.cx - 6, v.my], 420, { r: 28, ramp: FIRE }); });

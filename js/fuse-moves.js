@@ -165,7 +165,7 @@ const MAGE = {
 };
 const HEAL = {
   /** 薬毒転化: 酸の瓶を続けて割り、敵の体から毒のしずくを抜き取って、味方の薬に変える */
-  async alchemy(c) {
+  async antivenin(c) {
     const k = open(c), { S, u, main: t } = k, ACID = RAMP.acid, d = { x: t.cx, y: t.my, r: 0, m: 0 };
     for (const n of [0, 1]) k.on(n, (v) => { snd('glass', v, { rate: 1.1 + n * .12 }); S.show(cloud, [v.cx, v.my], 460, { r: 18 + n * 4, n: 8, ramp: n ? RAMP.poison : ACID }); S.burst(v.cx, v.my, 12, { v: [50, 150], gy: 260, ramp: n ? RAMP.poison : ACID, size: [2, 3.5] }); S.burst(v.cx, v.my, 6, { v: [60, 150], gy: 240, ramp: RAMP.guard, size: [1, 2] }); });
     k.on(2, (v) => { snd('reave', v, { rate: 1.4, v: .7 }); snd('gleam', v); S.show(star, [v.cx, v.my], 300, { r: 24, points: 4, ramp: HOLY }); S.show(ring, [v.cx, v.my], 340, { r: 28, ramp: RAMP.poison }); S.burst(v.cx, v.my, 14, { a: 0, fan: 70, v: [60, 170], ramp: RAMP.poison, kind: 'streak', len: 7 }); });
