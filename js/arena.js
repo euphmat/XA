@@ -102,9 +102,9 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
 
   /* ---- 数字と文字 ---- */
   /** 対象の頭上に、数字または文字を跳ね上げる。短い間隔で続く場合は、重ならない位置へずらす */
-  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false } = {}) => {
+  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false, dx = 0 } = {}) => {
     u.count = S.T - u.last < 620 ? u.count + 1 : 0; u.last = S.T; const n = u.count;
-    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
+    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + dx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
     S.keep(340);
   };
   function drawNum(n) {

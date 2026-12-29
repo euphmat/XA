@@ -155,7 +155,7 @@ export function makeSupport(B, c) {
     ailed(u, kind) {
       if (u.side === 'f') { brand(u); if (kind === 'stun' || kind === 'freeze') this.sprung(u); return; }
       if (actor.side !== 'f' || !isFront(u.slot)) return; const f = actor, who = every('purifier')[0];
-      later(who, 'purifier', (m, n, s) => { if (!alive(u) || !u.ref.ail[kind] || !rng.chance(s.rate(n))) return false; note(m, 'purifier', { target: at(u), ...(alive(f) ? { from: at(f) } : {}), ail: kind }); delete u.ref.ail[kind]; push('recover', { ...at(u), kind }); if (alive(f)) c.inflict(f, kind === 'doom' ? 'curse' : kind, s.giveback(n), m); });
+      later(who, 'purifier', (m, n, s) => { if (!alive(u) || !u.ref.ail[kind] || !rng.chance(s.rate(n))) return false; note(m, 'purifier', { target: at(u), ...(alive(f) ? { from: at(f) } : {}), ail: kind }); delete u.ref.ail[kind]; push('recover', { ...at(u), kind, taken: true }); if (alive(f)) c.inflict(f, kind === 'doom' ? 'curse' : kind, s.giveback(n), m); });
     },
 
     /* ---- 召喚獣と回復 ---- */

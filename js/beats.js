@@ -15,7 +15,7 @@ export function group(ev) {
     if (e.t === 'act') { out.push(cur = { act: e, beats: [] }); continue; }
     if (e.t === 'flee') { out.push({ flee: e, beats: [] }); cur = null; continue; }
     if (ALONE.includes(e.t) || e.t === 'restore' && !cur?.beats.length) { out.push({ alone: e, beats: [] }); cur = null; continue; }
-    const tick = e.dot || e.tick || e.t === 'recover'; if (tick && !cur?.tick) out.push(cur = { tick: true, beats: [] });
+    const tick = e.dot || e.tick || e.t === 'recover' && !e.taken; /* taken は、後衛スキルが取り除いた場合 */ if (tick && !cur?.tick) out.push(cur = { tick: true, beats: [] });
     if (!cur) out.push(cur = { beats: [] });
     const last = cur.beats[cur.beats.length - 1], a = cur.act, attack = a && !a.support && (['attack', 'magic', 'cast'].includes(a.kind) || a.move === 'fling');
     const join = last && (attack ? !['dmg', 'miss'].includes(e.t) || e.extra : ['die', 'shield', 'break', 'bp', 'restore', 'store', 'wane'].includes(e.t) || ['cure', 'mod'].includes(e.t) && last.i === e.i);

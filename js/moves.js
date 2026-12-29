@@ -103,7 +103,7 @@ function impact(S, u, e, by, act) {
   if (act?.skill === 'flame') snd('flare', u); if (act?.move === 'pebble') snd('hurt', u, { v: .6 }); if (e.resist) snd('dull', u); if (e.weak) snd('weak', u, { delay: .03 }); if (e.crit) snd('crit', u); if (shield) snd('block', u); if (e.endure) snd('ward', u, { delay: .12 });
 }
 function damage(S, u, e, by, act, o) {
-  const heavy = o.heavy || 0, away = u.side === 'a' ? 1 : -1; gauge(u, e, 'hp'); S.num(u, e.val, inkOf(e));
+  const heavy = o.heavy || 0, away = u.side === 'a' ? 1 : -1; gauge(u, e, 'hp'); S.num(u, e.val, { ...inkOf(e), dx: e.borne ? -22 : 0 }); // 引き受けた分は、味方のダメージと重ならない位置に表示する
   if (e.dot) { if (AILS[e.dot].fate) delete u.ail[e.dot]; tickFx(S, u, e.dot); u.flash = .8; S.to(u, { flash: 0 }, 260); wince(S, u, 2, away); return; }
   if (e.borne) { S.show(star, [u.cx - 9, u.my], 240, { r: 11, ramp: RAMP.guard }); u.flash = .5; S.to(u, { flash: 0 }, 140); return; }
   if (e.extra) { elemHit(S, u, e.elem, .7); u.flash = .7; S.to(u, { flash: 0 }, 140); return; }
