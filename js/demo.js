@@ -4,9 +4,11 @@ import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, takeTurn } from './battle.js';
 import { newChar, derive } from './chars.js';
-import { JOBS } from './data.js';
+import { JOBS, SKILLS } from './data.js';
 import { skillOf } from './powers.js';
 import { party } from './state.js';
+import { SPIRITS } from './spirits.js';
+import { loadFoes } from './gfx.js';
 import { makeRng } from './rng.js';
 
 const FOES = ['wolf', 'beetle', 'mask'], SPOTS = [[122, 112], [62, 130], [70, 94]], rng = makeRng();
@@ -23,5 +25,18 @@ export function makeDemo(c, id, size) {
   const B = makeBattle(P, FOES, rng, {}); for (const f of B.foes) { f.hp = f.max = 99999; f.e = { ...f.e, mod: {} }; } // 弱点と耐性は、実演では明かさない
   B.queue = [B.allies[me]]; const S = makeArena(P, B, SPOTS, undefined, size); for (const u of [...S.A, ...S.F]) u.ox = 0;
   const target = s.target === 'foe' ? 0 : s.target === 'dead' || s.other ? P.findIndex((x, i) => i !== me && (x.hp <= 0) === (s.target === 'dead')) : me;
-  return { view: S.view, frame: S.frame, wait: S.wait, async play() { await S.wait(350); await playTurn(S, takeTurn(B, { type: 'skill', id, target }, rng, {}), { say() {}, status() {}, nameOf: () => '' }); await S.wait(450); } };
+  const mute = { say() {}, status() {}, nameOf: () => '' }, cut = (ev) => { const i = ev.findIndex((e, n) => n && e.t === 'act'); return i < 0 ? ev : ev.slice(0, i); };
+  /** 召喚獣を利用する術では、習得済みの召喚獣（未習得の場合は火と水の精霊）を、あらかじめ2体とどめておく */
+  function muster() {
+    const own = Object.keys(SKILLS).filter((k) => SKILLS[k].spirit && c.skills[k]).slice(-2), ref = P[me]; for (const k of ['salamander', 'undine']) if (own.length < 2 && !own.includes(k)) own.push(k);
+    const lvs = ref.skills; ref.skills = { ...lvs, twinpact: 1 }; for (const k of own) { ref.skills[k] ||= 1; B.queue = [B.allies[me]]; for (const e of takeTurn(B, { type: 'skill', id: k, target: 0 }, rng, {})) if (e.t === 'join') S.enlist(e).ox = 0; }
+    ref.skills = { ...lvs, twinpact: 1 }; S.gather(); B.queue = [B.allies[me]];
+  }
+  return { view: S.view, frame: S.frame, wait: S.wait, async play() {
+    if (c.job === 'summoner') await loadFoes(Object.keys(SPIRITS)); if (s.release || s.perspirit || s.type === 'command') muster(); await S.wait(350);
+    await playTurn(S, takeTurn(B, { type: 'skill', id, target }, rng, {}), mute);
+    // 罠は敵の行動で作動し、召喚獣はとどまっている間に行動する。いずれも、その場面まで続けて表示する
+    const next = s.type === 'trap' ? B.foes[0] : s.type === 'summon' ? B.spirits.at(-1) : null; if (next) { await S.wait(260); B.queue = [next]; await playTurn(S, cut(takeTurn(B, null, rng, {})), mute); }
+    await S.wait(450);
+  } };
 }
