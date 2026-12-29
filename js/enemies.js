@@ -170,29 +170,29 @@ export const ENEMIES = {
   knight: { name: '白亜の守人', lv: 52, r: [1.34, 1.03, .6, 1.35, .95, .7], race: 'plant', size: 66, head: [33, 22], mod: { dark: 1.4, volt: 1.3, bash: 1.2, cut: .85, light: .4 }, acts: [['lance', 3], ['hymn', 1]], loot: 'whitebranch' },
   lizard: { name: '晶蜥蜴', lv: 52, r: [1.22, 1, .85, 1.15, 1.05, .8], race: 'dragon', size: 62, head: [44, 42], mouth: [51, 44], mod: { bash: 1.4, fire: 1.3, earth: 1.2, dark: 1.1, light: .6, ice: .3 }, acts: [['crystalfang', 3], ['icebreath', 2]], loot: 'prism' },
   serpent: { name: '翼蛇', lv: 52, r: [1.08, 1, .95, .9, 1, 1.35], race: 'dragon', size: 76, head: [52, 30], mouth: [59, 32], float: true, mod: { ice: 1.4, stab: 1.3, cut: 1.2, dark: 1.1, wind: .5, volt: .3 }, acts: [['thunderbolt', 2], ['constrict', 3]], loot: 'skyfeather' },
-  crystal: { name: '琥珀の結晶体', lv: 55, r: [1.01, .4, 1.05, 1.5, 1.2, .8], race: 'stone', art: 'mask', hue: -40, float: true, mod: { dark: 1.5, bash: 1.3, light: .2, cut: .5, stab: .5, fire: .7 }, acts: [['crystal.ray', 3], ['crystal.scatter', 2]], loot: 'ambercrystal' },
-  griffin: { name: '陽光の鷲獅子', lv: 55, r: [1.2, 1.08, .85, .95, .95, 1.4], race: 'bird', art: 'owl', hue: 30, mod: { dark: 1.3, volt: 1.3, stab: 1.2, light: .6, wind: .3, earth: .5 }, acts: [['griffin.dive', 3], ['griffin.gale', 2]], loot: 'sunfeather' },
-  unicorn: { name: '白枝の一角獣', lv: 57, r: [1.26, 1.05, .8, 1, 1.15, 1.2], race: 'beast', art: 'wolf', hue: -20, mod: { dark: 1.5, fire: 1.2, light: .2 }, acts: [['unicorn.horn', 3], ['unicorn.light', 1]], loot: 'whitehorn' },
-  diva: { name: '聖域の歌い手', lv: 58, r: [.98, .4, 1, .8, 1.25, 1], race: 'plant', art: 'pitcher', hue: -50, mod: { dark: 1.4, fire: 1.4, cut: 1.1, water: .6, light: .6 }, acts: [['diva.petals', 2], ['diva.lullaby', 2], ['diva.lament', 1]], loot: 'songpetal' },
-  angel: { name: '金環の御使い', lv: 58, r: [1.14, .95, 1.03, .95, 1.2, 1.15], race: 'spirit', art: 'knight', hue: 20, float: true, mod: { dark: 1.5, stab: 1.1, light: .1 }, acts: [['angel.rain', 3], ['angel.halo', 2], ['angel.aegis', 1]], loot: 'goldhalo' },
+  crystal: { name: '琥珀の結晶体', lv: 55, r: [1.01, .4, 1.05, 1.5, 1.2, .8], race: 'stone', size: 74, head: [40, 33], float: true, mod: { dark: 1.5, bash: 1.3, light: .2, cut: .5, stab: .5, fire: .7 }, acts: [['crystal.ray', 3], ['crystal.scatter', 2]], loot: 'ambercrystal' },
+  griffin: { name: '陽光の鷲獅子', lv: 55, r: [1.2, 1.08, .85, .95, .95, 1.4], race: 'bird', size: 82, head: [49, 36], mouth: [56, 38], mod: { dark: 1.3, volt: 1.3, stab: 1.2, light: .6, wind: .3, earth: .5 }, acts: [['griffin.dive', 3], ['griffin.gale', 2]], loot: 'sunfeather' },
+  unicorn: { name: '白枝の一角獣', lv: 57, r: [1.26, 1.05, .8, 1, 1.15, 1.2], race: 'beast', size: 88, head: [57, 35], mouth: [63, 41], mod: { dark: 1.5, fire: 1.2, light: .2 }, acts: [['unicorn.horn', 3], ['unicorn.light', 1]], loot: 'whitehorn' },
+  diva: { name: '聖域の歌い手', lv: 58, r: [.98, .4, 1, .8, 1.25, 1], race: 'plant', size: 76, head: [38, 27], mouth: [43, 31], mod: { dark: 1.4, fire: 1.4, cut: 1.1, water: .6, light: .6 }, acts: [['diva.petals', 2], ['diva.lullaby', 2], ['diva.lament', 1]], loot: 'songpetal' },
+  angel: { name: '金環の御使い', lv: 58, r: [1.14, .95, 1.03, .95, 1.2, 1.15], race: 'spirit', size: 92, head: [47, 31], mouth: [50, 36], float: true, mod: { dark: 1.5, stab: 1.1, light: .1 }, acts: [['angel.rain', 3], ['angel.halo', 2], ['angel.aegis', 1]], loot: 'goldhalo' },
   lion: {
     name: '翠角の獅子', lv: 53, rank: 'foe', r: [1.17, 1.05, .88, 1, 1, 1.4], race: 'beast', size: 108, head: [71, 56], mouth: [81, 61], mod: { ice: 1.35, dark: 1.3, wind: .7, volt: .5 }, stun: .3, acts: [['pounce', 3], ['volley', 2], ['goldroar', 1]], loot: 'goldmane',
     phases: [{ at: .5, say: '獅子のたてがみに、雷光が走りました。以後、攻撃力と「速」が上昇します。', acts: [['pounce', 3], ['volley', 3], ['goldroar', 1]], mods: { haste: 1.2, might: 1.12 } }],
   },
   phoenix: {
-    name: '金焔の霊鳥', lv: 55, rank: 'foe', r: [.6, 1, .98, .85, 1.1, 1.3], race: 'bird', art: 'stag', hue: -60, float: true, mod: { water: 1.45, ice: 1.2, dark: 1.2, fire: .1, wind: .6, earth: .5 }, stun: .3, acts: [['phoenix.wing', 3], ['phoenix.blaze', 3]], loot: 'flameplume', rise: { hp: .4, say: '灰の中から、霊鳥が蘇りました。復活は、一度だけです。' },
+    name: '金焔の霊鳥', lv: 55, rank: 'foe', r: [.6, 1, .98, .85, 1.1, 1.3], race: 'bird', size: 122, head: [69, 45], mouth: [77, 49], float: true, mod: { water: 1.45, ice: 1.2, dark: 1.2, fire: .1, wind: .6, earth: .5 }, stun: .3, acts: [['phoenix.wing', 3], ['phoenix.blaze', 3]], loot: 'flameplume', rise: { hp: .4, say: '灰の中から、霊鳥が蘇りました。復活は、一度だけです。' },
     phases: [{ at: .5, say: '霊鳥の羽が、白熱しています。以後、全体への大技を使用します。', acts: [['phoenix.wing', 3], ['phoenix.blaze', 2], ['phoenix.sun', 2]], mods: { might: 1.1 } }],
   },
   colossus: {
-    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [1.1, 1.06, .85, 1.3, 1, .5], race: 'stone', art: 'golem', hue: -160, mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
+    name: '白亜の大守護者', lv: 57, rank: 'foe', r: [1.1, 1.06, .85, 1.3, 1, .5], race: 'stone', size: 118, head: [58, 38], mod: { dark: 1.35, bash: 1.25, water: 1.1, light: .4, cut: .7, stab: .7 }, stun: .3, acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.mend', 1]], loot: 'whitecore',
     phases: [{ at: .5, say: '守護者の核が、露わになりました。以後、受けるダメージが増加し、大技を使用します。', acts: [['colossus.hammer', 3], ['colossus.pulse', 2], ['colossus.core', 2]], mods: { aegis: 1.12, might: 1.12 } }],
   },
   hydra: {
-    name: '晶鱗の多頭竜', lv: 58, rank: 'foe', r: [1.06, 1, .92, 1.1, 1, .95], race: 'dragon', art: 'croc', hue: 100, mod: { dark: 1.35, volt: 1.2, stab: 1.1, ice: .7, water: .7, fire: .7 }, stun: .3, acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2]], loot: 'hydrahorn',
+    name: '晶鱗の多頭竜', lv: 58, rank: 'foe', r: [1.06, 1, .92, 1.1, 1, .95], race: 'dragon', size: 118, head: [63, 68], mouth: [73, 72], mod: { dark: 1.35, volt: 1.2, stab: 1.1, ice: .7, water: .7, fire: .7 }, stun: .3, acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2]], loot: 'hydrahorn',
     phases: [{ at: .5, say: '失われた首が、再び生え始めました。以後、HPを回復する技を使用します。', acts: [['hydra.heads', 3], ['hydra.frost', 2], ['hydra.flame', 2], ['hydra.regrow', 1]], mods: { haste: 1.2 } }],
   },
   seraph: {
-    name: '樹翼の熾天', lv: 59, rank: 'foe', r: [1.12, 1.02, 1.02, .95, 1.2, 1.25], race: 'spirit', art: 'golem', hue: 150, float: true, mod: { dark: 1.55, stab: 1.1, light: .1 }, stun: .3, acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.hymn', 2]], loot: 'seraphwing',
+    name: '樹翼の熾天', lv: 59, rank: 'foe', r: [1.12, 1.02, 1.02, .95, 1.2, 1.25], race: 'spirit', size: 118, head: [57, 47], mouth: [61, 53], float: true, mod: { dark: 1.55, stab: 1.1, light: .1 }, stun: .3, acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.hymn', 2]], loot: 'seraphwing',
     phases: [{ at: .5, say: '六枚の翼が、すべて開きました。以後、攻撃力が上昇し、全体への大技を使用します。', acts: [['seraph.lance', 3], ['seraph.wings', 2], ['seraph.judge', 2]], mods: { might: 1.12 } }],
   },
   dragon: {
