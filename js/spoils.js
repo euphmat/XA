@@ -23,11 +23,11 @@ function growth(c, was, delay, onup) {
   const total = gained(c, was), up = c.lv - was.lv, lv = h('b'), line = bar(0, 1, 'exp'), fill = line.querySelector('i'), rest = h('small'), a = up && derive({ ...c, lv: was.lv }), b = up && derive(c);
   const gains = up ? h('div', { class: 'gains' }, [['HP', b.hp - a.hp], ['TP', b.tp - a.tp], ['SP', up]].filter(([, n]) => n > 0).map(([k, n]) => h('span', null, k, h('b', { text: `+${n}` })))) : null;
   const e = h('div', { class: `grow1 ${c.hp > 0 ? '' : 'ko'}` }, charFace(c, 3, c.hp > 0 ? 'win' : 'down'),
-    h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'lv' }, up > 0 && h('span', { class: 'rise', text: 'レベル上昇　' }), 'Lv', lv)), line, gains || h('div', { class: 'gains' }, rest)));
+    h('div', { class: 'grow' }, h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'lv' }, up > 0 && h('span', { class: 'rise', text: 'UP ' }), 'Lv', lv)), line, gains || h('div', { class: 'gains' }, rest)));
   let shown = was.lv;
   run(e, 900 + Math.min(3, up) * 350, delay, (k) => {
     let l = was.lv, x = was.exp + total * k; while (l < c.lv && x >= expToNext(l) - 1e-6) { x -= expToNext(l); l++; }
-    const top = l >= MAX_LEVEL; lv.textContent = l; fill.style.width = `${top ? 100 : Math.min(100, x / expToNext(l) * 100)}%`; rest.textContent = c.hp <= 0 && !total ? '戦闘不能のため、獲得なし' : top ? 'レベルは上限に達しています。' : `次まで ${Math.max(0, Math.round(expToNext(l) - x))}`;
+    const top = l >= MAX_LEVEL; lv.textContent = l; fill.style.width = `${top ? 100 : Math.min(100, x / expToNext(l) * 100)}%`; rest.textContent = c.hp <= 0 && !total ? '戦闘不能のため、獲得なし' : top ? 'レベルは最大です。' : `次まで ${Math.max(0, Math.round(expToNext(l) - x))}`;
     if (l > shown) { shown = l; if (!e.classList.contains('up')) { e.classList.add('up'); if (e.isConnected) { burst(e, 22); onup(); } } }
   });
   return e;
@@ -46,8 +46,8 @@ export function showSpoils(P, r) {
     const notes = r.ups.length ? ['SPを獲得しました。メニューの「スキル」で習得できます。'] : [];
     open(h('div', { class: 'spoils' },
       h('div', { class: 'haul' }, h('h2', { class: 'won', text: '勝利' }),
-        h('div', { class: 'split' }, h('div', { class: 'pane' }, sec('報酬'), tally('経験値', r.exp, 150), tally('所持金', r.gold, 300, 'G')),
-          h('div', { class: 'pane' }, sec('獲得品', kinds ? `${kinds}種` : ''), all.length ? h('div', { class: `pieces ${z > 3 ? 'big' : ''} ${all.length > 7 ? 'scroll' : ''}` }, all.map(([pic, name, color], i) => piece(pic, name, i, color))) : h('p', { class: 'sub', style: 'padding:8px 12px', text: fine.length ? '良質な装備を獲得しました。' : '今回の戦闘では、獲得品はありませんでした。' }))),
+        h('div', { class: 'split' }, h('div', { class: 'pane' }, sec('報酬'), tally('経験値', r.exp, 150), tally('ゴールド', r.gold, 300, 'G')),
+          h('div', { class: 'pane' }, sec('戦利品', kinds ? `${kinds}種` : ''), all.length ? h('div', { class: `pieces ${z > 3 ? 'big' : ''} ${all.length > 7 ? 'scroll' : ''}` }, all.map(([pic, name, color], i) => piece(pic, name, i, color))) : h('p', { class: 'sub', style: 'padding:8px 12px', text: fine.length ? '良質な装備を獲得しました。' : '今回の戦闘では、戦利品はありませんでした。' }))),
         fine.length > 0 && h('div', { class: 'fine scroll', style: `grid-template-columns:repeat(${Math.min(3, fine.length)},minmax(0,1fr))` }, fine.map((it, i) => lootCard(it, i + 2))),
         h('div', { class: 'row', style: 'gap:20px;flex:none' }, h('div', { class: 'grow' }, notes.map((t) => h('p', { class: 'sub', text: t }))), plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px', first: true }))),
       h('div', { class: 'grown' }, P.map((c, i) => growth(c, r.was[i], 450 + i * 90, ring)))), { back: end });

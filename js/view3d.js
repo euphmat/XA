@@ -7,7 +7,7 @@ import { floorState } from './state.js';
 let draw = null, waiting = null;
 /** 迷宮の表示を準備する。area を渡すと、その領域の部品も組み立てる */
 export function prepareView(area) {
-  return waiting ||= import('./maze/view.js').then(async (V) => { V.warm(area); draw = V; }).catch(async (e) => { console.warn(`迷宮の簡易表示を使用します: ${e.message}`); const { loadPlain, renderPlain } = await import('./view-plain.js'); await loadPlain(); draw = { renderView: renderPlain, warm() {} }; }).finally(() => { waiting = null; });
+  return waiting ||= import('./maze/view.js').then(async (V) => { V.warm(area); draw = V; }).catch(async (e) => { console.warn(`迷宮の簡易表示を使います: ${e.message}`); const { loadPlain, renderPlain } = await import('./view-plain.js'); await loadPlain(); draw = { renderView: renderPlain, warm() {} }; }).finally(() => { waiting = null; });
 }
 /** 準備が済んでいる場合だけ描画し、描画の有無を返す。cam: {x, y, z, a}。a は北を0とする時計回りの角度 */
 export function renderView(out, game, cam, time) { if (!draw) { prepareView(FLOORS[game.run.floor].area); return false; } draw.renderView(out, game, cam, time, H - DECK); return true; }
