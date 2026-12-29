@@ -72,10 +72,10 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   S.seat = (u, slot, ms = 230) => { u.slot = slot; const [x, y] = SEAT[slot]; if (!ms) return Object.assign(u, { x, y }); u.pose = 'run'; u.trail = isFront(slot); return S.to(u, { x, y }, ms, ease.both).then(() => { u.trail = false; if (u.pose === 'run') u.pose = null; }); };
   /** 前衛の味方 */
   S.front = () => S.A.filter((a) => isFront(a.slot));
-  /** 表示する行数を変更する */
   /** 敵の足元の表示の範囲 */
   S.badge = (u) => hudBox(u, foot);
-  S.fit = (n) => { if (n === rows) return; rows = n; S.top = foot - n; view.height = n * FINE; };
+  /** 表示する行数と、下端の座標を変更する */
+  S.fit = (n, low = foot) => { if (n === rows && low === foot) return; rows = n; foot = low; S.top = low - n; view.height = n * FINE; };
   S.unit = (r) => (r.side === 'a' ? S.A : r.side === 's' ? S.Z : S.F)[r.i];
   /** 召喚獣を舞台に加える。src は battle.js の召喚獣。show が false の場合は、演出の側で hide を解除するまで表示しない */
   S.enlist = (src, show = true) => {
@@ -161,9 +161,9 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     if (u.mods.enchant) every(u, 'enchant', 90, () => { const [x, y] = S.hand(u, rnd(3, 14)); S.grain({ x, y, vy: rnd(-34, -14), size: rnd(1.5, 3), end: .5, ms: rnd(180, 340), ramp: RAMP[u.infuse || 'fire'] }); });
     if (u.mods.haste || u.mods.evade) every(u, 'haste', 150, () => S.grain({ kind: 'streak', len: 6, x: u.cx + rnd(4, 11), y: low - rnd(2, 20), vx: rnd(30, 60), vy: rnd(-4, 4), size: .75, ms: rnd(160, 300), ramp: RAMP.jade }));
   }
-  /** 強化と弱体の印。味方は頭の右側に縦に、敵は頭上の状態異常の上に並べる。2段階まで重なった効果は、印を二重にする */
+  /** 強化と弱体の印。前衛は頭の右側に縦に、敵は頭上の状態異常の上に並べる。2段階まで重なった効果は、印を二重にする。後衛の分は、戦況の一覧（fight.js の brief）で確認する */
   function drawMods(u, now) {
-    const l = Object.keys(u.mods); if (!l.length || u.hp <= 0 || u.hide || u.gone) return; const foe = u.side === 'f', high = Object.keys(u.ail).length || u.broken;
+    const l = Object.keys(u.mods), foe = u.side === 'f'; if (!l.length || u.hp <= 0 || u.hide || u.gone || (!foe && !isFront(u.slot))) return; const high = Object.keys(u.ail).length || u.broken;
     l.forEach((k, i) => {
       const up = u.mods[k], name = `${up ? 'up' : 'down'}_${k}`, y0 = Math.sin(now / 300 + i * .8) * (up ? -.75 : .75), x = foe ? u.cx - (l.length - 1) * 4 + i * 8 : u.cx + 11 + Math.floor(i / 3) * 8, y = foe ? u.top - (high ? 17 : 7) : u.top + 2 + (i % 3) * 8;
       if (u.stage[k] > 1) drawPic(g, name, x, y + y0 + (up ? 3 : -3)); drawPic(g, name, x, y + y0);

@@ -13,16 +13,14 @@ export const charFace = (c, z = 3, pose = 'idle') => dots(18, 17, z, (g) => (pos
 export const npcFace = (n, z = 4) => dots(16, 15, z, (g) => drawNpc(g, n, 7.5, 26));
 export const questSlot = (id, o = {}) => { const q = QUESTS[id]; return slot(q.kind === 'kill' ? foeFace(q.enemy) : q.kind === 'map' ? 'm_map' : q.kind === 'mat' ? q.mat : 'm_stairs', { color: q.kind === 'kill' ? '#d8604c' : '#d0a050', ...o }); };
 
-/* ---- 行動順の表示に使用する、ひし形の顔。青は味方、緑は召喚獣、赤は敵。同種の敵は、下端の文字で区別する ---- */
-const R = 13, TONE = { a: ['#3f78c4', '#14264c', '#cfe6ff'], f: ['#b8483c', '#3a1220', '#ffd0bc'], s: ['#2f9c86', '#0e3430', '#c8fff0'] };
-export const TOKEN = { w: R * 2 + 1, h: R * 2 + 3 };
-/** u は戦闘中の1体（battle.js の allies、foes の要素）。now は、行動中の者を示す金色の枠 */
+/* ---- 行動順の表示に使用する、丸い顔。縁の色は、青が味方、緑が召喚獣、赤が敵を表す ---- */
+const TONE = { a: ['#6ea8e0', '#1d2f45'], f: ['#e0786a', '#40201e'], s: ['#5cc4a8', '#17382f'] };
+/** 顔の幅（基準の画素数）と、描画の細かさ。表示の大きさによらず輪郭が滑らかになるように、大きく描いてから縮める */
+const ROUND = 18, SHARP = 8;
+/** u は戦闘中の1体（battle.js の allies、foes の要素）。now は、行動中の者を示す明るい縁 */
 export function drawToken(c, u, now = false) {
-  c.width = TOKEN.w * DOT; c.height = TOKEN.h * DOT; const g = c.getContext('2d'), [top, low, edge] = TONE[u.side], m = R + .5; g.scale(DOT, DOT); g.imageSmoothingEnabled = false;
-  const rows = (r, fill) => { for (let y = -r * 2; y <= r * 2; y++) { g.fillStyle = fill(y / 2); const w = r - Math.abs(y / 2); g.fillRect(m - w - .25, m + y / 2 - .25, w * 2 + .5, .5); } }, diamond = (r) => { g.beginPath(); g.moveTo(m, m - r); g.lineTo(m + r, m); g.lineTo(m, m + r); g.lineTo(m - r, m); g.closePath(); };
-  rows(R, () => '#050f10'); rows(R - .75, (y) => (now ? (y < 0 ? '#fff3c4' : '#f0b848') : y < 0 ? edge : top)); rows(R - 1.75, () => '#0a1416'); g.save(); diamond(R - 2); g.clip();
-  const sky = g.createRadialGradient(m, m - 3, 1, m, m, R); sky.addColorStop(0, top); sky.addColorStop(1, low); g.fillStyle = sky; g.fillRect(0, 0, TOKEN.w, TOKEN.h);
-  const seal = g.getTransform(), body = () => { g.save(); g.setTransform(seal); diamond(R - 2); g.clip(); if (u.side === 'a') drawChar(g, { ...u.ref, equip: {} }, 'idle', m, m + 18.5); else face(g, u.id, m, m); g.restore(); mark(); };
-  const mark = () => { const l = u.side === 'f' && /[A-H]$/.test(u.name) && u.name.at(-1); if (!l) return; g.fillStyle = '#050f10'; g.fillRect(m - 4, 20, 8, 9); g.fillStyle = now ? '#ffd873' : edge; g.fillRect(m - 3.5, 20.5, 7, 8); g.fillStyle = '#5a1420'; g.font = '700 8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(l, m, 27.5); };
-  g.restore(); if (u.side === 'a') body(); else later(u.id, body);
+  c.width = c.height = ROUND * SHARP; const g = c.getContext('2d'), [edge, base] = TONE[u.side], m = ROUND / 2, circle = (r, fill) => { g.beginPath(); g.arc(m, m, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); }; g.scale(SHARP, SHARP);
+  circle(m, now ? '#fff6dc' : edge); circle(m - 1, base); const at = g.getTransform();
+  const body = () => { g.save(); g.setTransform(at); g.beginPath(); g.arc(m, m, m - 1, 0, Math.PI * 2); g.clip(); g.imageSmoothingEnabled = false; if (u.side === 'a') drawChar(g, { ...u.ref, equip: {} }, 'idle', m, m + 17.5); else face(g, u.id, m, m); g.restore(); };
+  if (u.side === 'a') body(); else later(u.id, body);
 }

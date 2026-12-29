@@ -1,33 +1,30 @@
 // 戦闘画面。行動順に従って1人ずつ、行動の入力、計算、再生（moves.js）を繰り返す。
 import { app, store } from './app.js';
-import { h, scene } from './ui.js';
-import { elem, slot } from './icons.js';
+import { h, btn, key, open, close, scene } from './ui.js';
+import { se } from './sound.js';
 import { charFace, foeFace } from './faces.js';
 import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, startTurn, takeTurn } from './battle.js';
 import { stored } from './rear-acts.js';
-import { stageOf } from './buffs.js';
-import { H, DECK_WAR, loadFoes, loadBack, loadReaper } from './gfx.js';
+import { H, DECK_WAR, CROWN, loadFoes, loadBack, loadReaper } from './gfx.js';
 import { loadEpic } from './epic.js';
 import { usableSkills } from './chars.js';
-import { ENEMIES, FLOORS, MODS, SKILLS, isGood } from './data.js';
+import { ENEMIES, FLOORS, SKILLS } from './data.js';
 import { SPIRITS } from './spirits.js';
 import { line as seatsOf, party, battleRewards } from './state.js';
-import { partyStrip, ails, isFine } from './panels.js';
-import { commands, known, learn, resists } from './command.js';
+import { ranks, ails, effects, isFine } from './panels.js';
+import { commands, known, learn, affinity } from './command.js';
 import { charge } from './boost-fx.js';
 import { showSpoils } from './spoils.js';
 import { makeTimeline } from './timeline.js';
-import { se } from './sound.js';
 import { bgm } from './music.js';
 import { dropLoot } from './loot.js';
 
-/** 敵1体の状態。HP、シールド、弱点は敵の足元に表示するため（foe-hud.js）、ここには、耐性と、受けている効果を示す。表示中の値（f）を優先する */
+/** 戦況の一覧に示す、敵1体の状態。HPとシールドは敵の足元に表示するため（foe-hud.js）、ここには、相性と、受けている効果を示す。表示中の値（f）を優先する */
 export function foeCard(u, f) {
-  const mods = Object.entries(u.buff).filter(([k]) => MODS[k]), proof = resists(u);
-  return h('div', { class: f.hp > 0 ? '' : 'dead' }, slot(foeFace(u.id), { color: '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'n' }, h('span', { text: u.name }), u.e.boss && h('small', { text: u.e.lord ? '領域の主' : '強敵' })), h('div', { class: 'state' },
-    f.broken > 0 && h('span', { class: 'chip crack', title: '行動できず、受けるダメージが増加します', text: 'ブレイク' }), proof.length > 0 && h('span', { class: 'chip res' }, h('span', { class: 'lbl', text: '耐性' }), proof.map((k) => elem(k))), ails(f, true), f.lore ? h('span', { class: 'chip lore', title: `弱点から受けるダメージ＋${Math.round(u.lore.n * u.lore.v * 100)}%`, text: `解析${f.lore}` }) : null, f.brand ? h('span', { class: 'chip brand', title: '3つ揃うと、リーパーの「死の刻限」が発動します', text: `刻印${f.brand}` }) : null, mods.map(([k, b]) => { const good = isGood(k, b.v); return h('span', { class: `chip ${good ? 'res' : ''}`, text: `${good ? MODS[k].up : MODS[k].down || MODS[k].up}${stageOf(b) > 1 ? '×2' : ''}` }); }))));
+  return h('div', { class: `brief1 ${f.hp > 0 ? '' : 'dead'}` }, foeFace(u.id), h('div', { class: 'grow' }, h('div', { class: 'name' }, h('span', { text: u.name }), u.e.boss && h('small', { text: u.e.lord ? '領域の主' : '強敵' })), f.hp > 0 && h('div', { class: 'kins' }, u.shown !== false && affinity(u), ails(f), effects(u),
+    f.lore > 0 && h('span', { class: 'fx1 down', text: `解析${f.lore}　弱点のダメージ＋${Math.round(u.lore.n * u.lore.v * 100)}%` }), f.brand > 0 && h('span', { class: 'fx1 down', text: `刻印${f.brand}　3つで「死の刻限」が発動` }), f.broken > 0 && h('span', { class: 'fx1 crack', text: 'ブレイク' }))));
 }
 
 /** 敵の数ごとの、足元の中央の位置。足元の下側の表示（foe-hud.js）が互いに重ならないように、手前と奥の2列に並べる */
@@ -41,25 +38,33 @@ export function spotsFor(ids) {
   const e = ENEMIES[ids[0]]; if (!e.boss) return SPOT[ids.length]; const [x, y] = BIG[e.lord ? 2 : (e.size || 48) < 80 ? 0 : 1];
   return [ids.length > 1 ? [x - 18, y - 2] : [x, y], ...SUITE].slice(0, ids.length);
 }
-/** 戦闘の画面の下端に当たる、舞台の座標 */
-const FOOT = 154, rows = () => H - DECK_WAR;
+/**
+ * 舞台の広さ。foot は下端の座標、rows は表示する行数（h は画面全体の行数）。敵の足元の表示が収まる高さを確保し、残りを上へ広げる。
+ * 背景の絵が届かない分の余白は、画面の下端の、味方の状態の欄に回す
+ */
+export const stageFit = (h = H) => { const foot = Math.min(180, Math.max(160, h - DECK_WAR - CROWN)); return { foot, rows: Math.min(h - DECK_WAR, foot + CROWN) }; };
 
 /** 戦闘を行い、'win' / 'lose' / 'flee' を返す */
 export async function battle(ids) {
   const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(party(app.g).some((c) => c.job === 'summoner') ? [...ids, ...Object.keys(SPIRITS)] : ids), party(app.g).some((c) => c.job === 'reaper') && loadReaper(), loadEpic(party(app.g).flatMap((c) => usableSkills(c)))]); return new Promise((finish) => {
     const g = app.g, B = makeBattle(seatsOf(g), ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), P = B.allies.map((a) => a.ref), spots = spotsFor(ids), { floor } = g.run;
-    const S = makeArena(P, B, spots, back, { rows: rows(), foot: FOOT, area, known }), line = makeTimeline(B);
-    const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), pets = h('div', { class: 'row wrap', style: 'gap:4px 6px' }), foes = h('div', { class: `foes ${ids.length > 3 ? 'tight' : ''}`, style: `--cols:${Math.max(3, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
-    const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck war' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, pets, hint, log), acting, cmd);
-    const resize = () => S.fit(rows()); addEventListener('stagechange', resize);
+    const S = makeArena(P, B, spots, back, { ...stageFit(), area, known }), line = makeTimeline(B);
+    const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { class: 'crewbar' }), cmd = h('div'), note = h('div', { class: 'telling' }), log = [];
+    const node = h('div', { class: 'war' }, h('div', { class: 'field' }, S.view), line.node, banner, strip, cmd);
+    /** 画面の高さに合わせて、舞台と欄の境界を決める。--low は下端の欄の高さ、--rest は選択肢の下端の位置（先頭の味方の頭上） */
+    const resize = () => { const { foot, rows } = stageFit(); S.fit(rows, foot); node.style.setProperty('--low', `${(H - rows) * 4}px`); node.parentNode?.parentNode.style.setProperty('--rest', `${(H - (56 - S.top)) * 4 + 26}px`); node.parentNode?.parentNode.style.setProperty('--low', `${(H - rows) * 4}px`); }; addEventListener('stagechange', resize);
     /** 味方の状態。戦闘中の隊列（交代の結果）に合わせて並べる */
-    const lineup = (on) => { const seats = []; S.A.forEach((a, i) => { seats[a.slot] = P[i]; }); return partyStrip(seats, { on: P[on], view: (c) => { const a = S.A[P.indexOf(c)]; return { hp: a.hp, tp: a.tp, ail: a.ail, bp: a.bp, use: a.dry ? 0 : a.boost, dry: a.dry, keep: a.keep }; } }); };
-    const status = (on) => { strip.replaceChildren(lineup(on)); foes.replaceChildren(...S.F.map((f, i) => foeCard(B.foes[i], f))); pets.replaceChildren(...S.Z.filter((z) => z && z.hp > 0).map((z) => h('span', { class: 'chip res', text: `${z.src.name}　残り${z.hp}ターン` })), ...S.traps.map((t) => h('span', { class: 'chip', text: `罠　${SKILLS[t.id].name}` }))); };
-    const tell = (t) => { hint.replaceChildren(...[t].flat().filter(Boolean)); };
-    /** 行動中の者。再生中、選択肢の代わりに左側へ表示する */
-    let actor = null;
-    const showActor = (u, text = '') => { actor = u; if (!u) return acting.replaceChildren(); const ally = u.side === 'a', beast = u.side === 's', who = beast ? u : (ally ? P : B.foes)[u.i]; acting.replaceChildren(h('div', { class: 'sec' }, `第${B.turn}ターン`), h('div', { class: 'row' }, slot(ally ? charFace(who, 4, S.A[u.i].hp > 0 ? 'idle' : 'down') : foeFace(who.id, 3), { color: ally ? '#4c78c0' : beast ? SPIRITS[who.id].tint : '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'sub', text: ally ? '味方の行動' : beast ? '召喚獣の行動' : '敵の行動' }), h('div', { class: 'n', text: who.name }))), h('p', { text })); };
-    const say = (t) => { if (t && actor) showActor(actor, t.replace(`${actor.name}　`, '')); banner.style.display = t ? '' : 'none'; banner.textContent = t || ''; if (t) { log.prepend(h('li', { text: t })); while (log.children.length > 5) log.lastChild.remove(); } };
+    const status = (on) => { const seats = []; S.A.forEach((a, i) => { seats[a.slot] = P[i]; }); strip.replaceChildren(ranks(seats, { on: P[on], view: (c) => { const a = S.A[P.indexOf(c)]; return { hp: a.hp, tp: a.tp, ail: a.ail, bp: a.bp, use: a.dry ? 0 : a.boost, dry: a.dry, keep: a.keep }; } })); };
+    const tell = (t) => { note.replaceChildren(...[t].flat().filter(Boolean)); };
+    const say = (t) => { banner.style.display = t ? '' : 'none'; banner.textContent = t || ''; if (t) { log.unshift(t); log.length = Math.min(log.length, 8); } };
+    /** 戦況の一覧。常に表示する必要のない情報（相性、効果、召喚獣、罠、直前の経過）を、求められた時だけまとめて示す */
+    function brief() {
+      const part = (title, ...kids) => { const l = kids.flat().filter(Boolean); return l.length > 0 && h('section', null, h('h3', { text: title }), l); }, back = () => close();
+      const crew = B.allies.filter((a) => a.ref.hp > 0).map((a) => { const l = [...ails(a.ref), ...effects(a)]; return l.length > 0 && h('div', { class: 'brief1' }, charFace(a.ref, 2), h('div', { class: 'grow' }, h('div', { class: 'name' }, h('span', { text: a.name })), h('div', { class: 'kins' }, l))); });
+      const aid = [...S.Z.filter((z) => z && z.hp > 0).map((z) => h('p', { text: `召喚獣　${z.src.name}　あと${z.hp}ターン` })), ...S.traps.map((t) => h('p', { text: `罠　${SKILLS[t.id].name}` }))];
+      open(h('div', { class: 'war cw' }, h('div', { class: 'brief' }, h('div', { class: 'who' }, h('span', { class: 'nm', text: `第${B.turn}ターンの戦況` }), h('small', { text: `地下${floor}階　${FLOORS[floor].title}` }), btn([key('Esc', 'B'), '戻る'], () => { se('back'); back(); }, { class: 'leave', se: null })),
+        h('div', { class: 'scroll' }, part('敵', S.F.map((f, i) => foeCard(B.foes[i], f))), part('味方が受けている効果', crew.some(Boolean) && h('div', { class: 'pair' }, crew)), part('召喚獣と罠', aid), part('直前の経過', log.map((t) => h('p', { text: t }))), h('p', { class: 'tip', text: '敵の足元の盾の数字は、シールドの残りです。弱点を突くと1減少し、0になると「ブレイク」して行動できなくなり、受けるダメージが増加します。' })))), { back, keys: (e) => { if (!['KeyF', 'PadX'].includes(e.code)) return false; if (!e.repeat) { se('back'); back(); } return true; } });
+    }
 
     /* ---- 再生 ---- */
     let due = 0, last = -1;
@@ -74,14 +79,14 @@ export async function battle(ids) {
 
     /* ---- 入力 ---- */
     const input = commands({
-      B, box: cmd, tell,
+      B, box: cmd, note, tell, onbrief: () => { se('ok'); brief(); },
       /** 選択中の対象と、選択中の行動の属性を、敵の足元の表示に反映する */
       onpoint: (u) => { S.aimed = u?.side === 'f' ? S.F[u.i] : null; line.mark(u); }, onkeen: (el) => { S.keen = el; },
       place: (u) => { const s = (u.side === 'a' ? S.A : S.F)[u.i]; return u.side === 'a' ? { x: s.x + s.dx - 2, y: s.y - S.top, w: 20, t: 24 } : { x: s.x + s.dx, y: s.y - S.top, w: s.w, t: s.tall }; },
       onturn: (i) => { status(i); S.A.forEach((s, n) => { s.dx = n === i ? -8 : 0; }); },
       onboost: (i, n) => { charge(S, S.A[i], n); status(i); },
       /** 交代。2人の移動は、入力を待たせずに続ける */
-      ontrade: (from, to) => { for (const u of [from, to]) S.seat(S.A[u.i], u.slot); line.show(); showActor(to); },
+      ontrade: (from, to) => { for (const u of [from, to]) S.seat(S.A[u.i], u.slot); line.show(); },
     });
     node.append(input.near, input.aim); app.draw = (_, now) => { S.frame(now); input.follow(); };
 
@@ -89,12 +94,12 @@ export async function battle(ids) {
     async function run() {
       await S.wait(650); say('');
       while (!B.over) {
-        const u = B.queue[0]; line.show(); showActor(u); const lost = startTurn(B, app.rng);
+        const u = B.queue[0]; line.show(); const lost = startTurn(B, app.rng);
         if (lost) { await play(lost); continue; }
         if (u.side === 'f') await S.wait(220); // 行動順の表示が切り替わるのを待つ
         const order = u.side === 'a' ? await input.ask(u) : null; tell(null); await play(takeTurn(B, order, app.rng, g.bag));
       }
-      line.hide(); showActor(null);
+      line.hide();
       if (B.over === 'win') { // 良い装備が落ちた場合は、その演出の後に、勝利の旋律を鳴らす
         const r = battleRewards(g, B, app.rng), good = r.gear.some(isFine), shown = dropLoot(S, r); store(); if (good) await shown;
         se('win'); bgm('win', { delay: 1.25, fade: .3 }); // 曲は、勝利の効果音に続けて始める
@@ -102,7 +107,7 @@ export async function battle(ids) {
       } else await S.wait(500);
       removeEventListener('stagechange', resize); finish(B.over);
     }
-    scene(node, { back: () => false, keys: input.keys });
-    status(-1); say(ids.length > 1 && !B.foes[0].e.boss ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); tell(h('span', { class: 'sub', text: '敵の足元に、シールド、HP、弱点を表示しています。弱点を突くと、シールドが減少します。' })); run();
+    scene(node, { back: () => false, keys: input.keys }); resize();
+    status(-1); say(ids.length > 1 && !B.foes[0].e.boss ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); run();
   });
 }

@@ -3,7 +3,8 @@ import { app } from './app.js';
 import { h, btn, plate, coins, bar, tips, open, close, paint, enter } from './ui.js';
 import { icon, slot, gearSlot, skillSlot } from './icons.js';
 import { charFace } from './faces.js';
-import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, AFFIXES, AILS, RARITY } from './data.js';
+import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, AFFIXES, AILS, RARITY, MODS, isGood } from './data.js';
+import { stageOf } from './buffs.js';
 import { effectOf, touches } from './arcana.js';
 import { GROUPS } from './affixes.js';
 import { STAR_MAX } from './gear.js';
@@ -14,6 +15,9 @@ import { BP, FRONT, PARTY_MAX, isFront } from './rules.js';
 
 /** 状態異常の印。short は、幅が足りない場合に絵だけを表示する */
 export const ails = (c, short = false) => Object.keys(c.ail || {}).map((k) => h('span', { class: `tag ail mark ${short ? 'slim' : ''}`, title: `${AILS[k].name}：${AILS[k].text}` }, icon(`s_${k}`), short ? null : AILS[k].name));
+
+/** 受けている強化と弱体の一覧。u は戦闘中の1体（buff を持つ）。残りのターン数が決まっている効果には、その数を添える */
+export const effects = (u) => Object.entries(u.buff).filter(([k]) => MODS[k]).map(([k, b]) => { const good = isGood(k, b.v); return h('span', { class: `fx1 ${good ? 'up' : 'down'}` }, `${good ? '▲' : '▼'}${good ? MODS[k].up : MODS[k].down || MODS[k].up}${stageOf(b) > 1 ? '×2' : ''}`, Number.isFinite(b.turns) && h('small', { text: `あと${b.turns}ターン` })); });
 
 /** 2種以上にかかっている場合は、名称を省き、印だけを並べる */
 const many = (c) => Object.keys(c.ail || {}).length > 1;
@@ -30,30 +34,51 @@ function track(c, key, to) {
 }
 let watch = [];
 function animate() { watch = watch.filter((w) => w()); if (watch.length) requestAnimationFrame(animate); }
-/** 残量の行（数値と帯） */
-function gauge(c, key, v, max, cls) {
-  const tr = track(c, key, v), num = h('b', { class: cls ? '' : v / max <= .25 ? 'low' : v / max <= .5 ? 'mid' : '' }), line = bar(v, max, cls), [lag, fill] = line.children;
+/** 値の変化を、数値 num と帯 line に滑らかに反映する */
+function flow(c, key, v, max, num, line) {
+  const tr = track(c, key, v), [lag, fill] = line.children;
   const put = () => { const x = tr.value(), w = (n) => `${Math.max(0, Math.min(100, n / max * 100))}%`; num.textContent = Math.round(x); fill.style.width = w(x); lag.style.width = w(tr.lag()); };
   put(); if (!tr.done()) { if (!watch.length) requestAnimationFrame(animate); watch.push(() => { if (!num.isConnected) return false; put(); return !tr.done(); }); }
+}
+const thin = (v, max) => (v / max <= .25 ? 'low' : v / max <= .5 ? 'mid' : '');
+/** 残量の行（数値と帯） */
+function gauge(c, key, v, max, cls) {
+  const num = h('b', { class: cls ? '' : thin(v, max) }), line = bar(v, max, cls); flow(c, key, v, max, num, line);
   return [h('div', { class: `q ${cls ? 't' : ''}` }, icon(cls ? 's_tp' : 's_hp'), h('em', { text: cls ? 'TP' : 'HP' }), num, h('small', { text: `/${max}` })), line];
+}
+/** 1行に収めた残量。名称、帯、数値の順に並べる */
+function meter(c, key, v, max, cls) {
+  const num = h('b', { class: cls ? '' : thin(v, max) }), line = bar(v, max, cls); flow(c, key, v, max, num, line);
+  return h('div', { class: 'meter' }, h('em', { text: cls ? 'TP' : 'HP' }), line, num);
 }
 /** BPの印。n は現在の値、use はこれから消費する分。dry は、次のターンにBPが増加しないことを示し、次に増加するはずの印に斜線を引く */
 export const pips = (n, use = 0, dry = false) => { const halt = dry && n - use < BP.max, note = `BP ${n}${use ? `（${use}を消費）` : ''}${halt ? '。次のターンは増加しません' : ''}`; return h('span', { class: `bp${use ? ` lv${use}` : ''}`, role: 'img', 'aria-label': note, title: note }, Array.from({ length: BP.max }, (_, i) => h('i', { class: i >= n ? (halt && i === n ? 'halt' : '') : i >= n - use ? 'use' : 'on' }))); };
 /** 後衛スキルが蓄えている値の印。[スキルの id, 値, 上限] */
 const keepChip = ([id, v, top]) => { const text = `${SKILLS[id].keep[1]} ${id === 'backlash' ? `${v}%` : `${v}/${top}`}`; return h('span', { class: `chip keep ${v >= top ? 'full' : ''}`, title: `${SKILLS[id].name}　${text}`, 'aria-label': text }, icon(id), String(v)); };
-/**
- * メンバーの状態。上段が前衛、下段が後衛で、上下に並ぶ2人が交代の組になる。seats は8つの枠（空いている枠は null）。
- * on は強調する仲間。view(仲間) を渡すと、戦闘の再生中の値（hp、tp、ail、bp、use、dry、keep）を優先する。keep は、後衛スキルが蓄えている値（rear-acts.js の stored）
- */
-export function partyStrip(seats = line(app.g), { on = null, view = null } = {}) {
+/** メンバーの状態。上段が前衛、下段が後衛で、上下に並ぶ2人が交代の組になる。seats は8つの枠（空いている枠は null） */
+export function partyStrip(seats = line(app.g)) {
   return h('div', { class: 'party' }, Array.from({ length: PARTY_MAX }, (_, i) => {
     const c = seats[i], front = isFront(i); if (!c) return h('div', { class: `pc void ${front ? '' : 'rear'}` }, h('span', { class: 'sub', text: front ? '前衛　空き' : '後衛　空き' }));
-    const d = derive(c), v = view?.(c) || c, { hp, tp } = v, low = hp > 0 && hp <= d.hp * .25, short = !front || c.name.length > 4, state = ails(v, short || many(v)), color = hp <= 0 ? '#5a6078' : low ? '#d8503c' : c === on ? '#f2c65c' : front ? '#6f8a62' : '#4f7c8c';
-    const face = slot(charFace(c, front ? 3 : 2, hp <= 0 ? 'down' : 'idle'), { color, z: front ? 3 : 2 }), dry = !!(v.dry || v.use), points = view && pips(v.bp, v.use, dry), extra = hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 && !view ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null;
-    const name = h('span', { text: c.name }), state_ = h('span', { class: 'row', style: 'gap:3px;flex:none' }, hp > 0 && v.keep?.map(keepChip), extra), cls = `pc ${c === on ? 'on' : ''} ${hp <= 0 ? 'ko' : low ? 'low' : ''}`;
+    const d = derive(c), { hp, tp } = c, low = hp > 0 && hp <= d.hp * .25, short = !front || c.name.length > 4, state = ails(c, short || many(c)), color = hp <= 0 ? '#5a6078' : low ? '#d8503c' : front ? '#6f8a62' : '#4f7c8c';
+    const face = slot(charFace(c, front ? 3 : 2, hp <= 0 ? 'down' : 'idle'), { color, z: front ? 3 : 2 }), extra = hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null;
+    const name = h('span', { text: c.name }), state_ = h('span', { class: 'row', style: 'gap:3px;flex:none' }, extra), cls = `pc ${hp <= 0 ? 'ko' : low ? 'low' : ''}`;
     if (front) return h('div', { class: cls }, h('div', { class: 'face' }, face, h('span', { class: 'lv', text: `Lv${c.lv}` }), h('span', { class: 'job', text: JOBS[c.job].name })),
-      h('div', null, h('div', { class: 'n' }, name, state_), gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), points ? h('div', { class: 'pts' }, h('em', { text: 'BP' }), points, v.dry && hp > 0 && h('span', { class: 'halted', title: 'ブーストを使用したため、次のターンはBPが増加しません', text: '増加なし' })) : bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
-    return h('div', { class: `${cls} rear` }, h('div', { class: 'face' }, face), h('div', null, h('div', { class: 'n' }, name, state_, points || h('span', { class: 'job', title: JOBS[c.job].name, text: `Lv${c.lv}` })), h('div', { class: 'two' }, h('div', null, gauge(c, 'hp', hp, d.hp, '')), h('div', null, gauge(c, 'tp', tp, d.tp, 'tp')))));
+      h('div', null, h('div', { class: 'n' }, name, state_), gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
+    return h('div', { class: `${cls} rear` }, h('div', { class: 'face' }, face), h('div', null, h('div', { class: 'n' }, name, state_, h('span', { class: 'job', title: JOBS[c.job].name, text: `Lv${c.lv}` })), h('div', { class: 'two' }, h('div', null, gauge(c, 'hp', hp, d.hp, '')), h('div', null, gauge(c, 'tp', tp, d.tp, 'tp')))));
+  }));
+}
+/**
+ * 戦闘中の味方の状態。上段が前衛、下段が後衛で、上下に並ぶ2人が交代の組になる。on は操作中の仲間。
+ * view(仲間) は、再生中の値（hp、tp、ail、bp、use、dry、keep）を返す。keep は、後衛スキルが蓄えている値（rear-acts.js の stored）。
+ * pick(仲間) を渡すと、対象を選ぶための札になる。{ onpick, onsee, first, off } を返す
+ */
+export function ranks(seats, { on = null, view, pick = null }) {
+  return h('div', { class: `ranks ${pick ? 'picking' : ''}` }, Array.from({ length: PARTY_MAX }, (_, i) => {
+    const c = seats[i], front = isFront(i), row = front ? 'front' : 'rear'; if (!c) return h('div', { class: `member void ${row}`, text: '空き' });
+    const d = derive(c), v = view(c), { hp, tp } = v, down = hp <= 0, marks = [...(down ? [h('span', { class: 'state', text: '戦闘不能' })] : [...(v.keep || []).map(keepChip), ...ails(v, true)])];
+    const kids = [h('div', { class: 'who1' }, charFace(c, front ? 3 : 2, down ? 'down' : 'idle')), h('div', { class: 'vitals' }, h('div', { class: 'name' }, h('span', { text: c.name }), marks, !down && pips(v.bp, v.use, !!(v.dry || v.use))), h('div', { class: 'meters' }, meter(c, 'hp', hp, d.hp, ''), meter(c, 'tp', tp, d.tp, 'tp')))];
+    const cls = `member ${row} ${c === on ? 'on' : ''} ${down ? 'ko' : ''}`; if (!pick) return h('div', { class: cls }, kids);
+    const { onpick, ...o } = pick(c); return btn(kids, onpick, { ...o, class: cls, aria: `${c.name}　HP ${hp}/${d.hp}　TP ${tp}/${d.tp}` });
   }));
 }
 /** 仲間を選ぶための札 */
