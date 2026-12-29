@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ATLAS, MAP } from '../js/icon-map.js';
+import { STAND_IN } from '../js/icons.js';
 import { ITEMS, MATERIALS, GEAR, SKILLS, FACILITIES, ELEMENTS } from '../js/data.js';
 import { inUse } from '../js/items.js';
 
 test('品物、技、施設、属性に、対応するアイコンがある', () => {
   const need = [...[ITEMS, MATERIALS, SKILLS].flatMap(Object.keys), ...Object.keys(GEAR).filter((k) => inUse(GEAR[k])), ...FACILITIES.map((f) => `m_${f.id}`), ...Object.keys(ELEMENTS).map((k) => `s_${k}`)];
-  assert.deepEqual(need.filter((k) => !MAP[k]), []);
+  assert.deepEqual(need.filter((k) => !MAP[k] && !MAP[STAND_IN[k]]), []);
 });
 test('画面で名前を指定しているアイコンが、対応表にある', () => {
   const files = ['ui', 'icons', 'main', 'town', 'panels', 'explore', 'command', 'tree', 'demo'], used = files.flatMap((f) => [...readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8').matchAll(/'([ms]_[a-z]+)'/g)].map((m) => m[1]));

@@ -61,7 +61,7 @@ export const MATERIALS = {
   // 霧雨の水郷
   lotus: { name: '水蓮の実', price: 60 }, reed: { name: '霧葦', price: 45 }, frogskin: { name: '水蛙の皮', price: 82 }, jelly: { name: '海月の雫', price: 82 },
   wing: { name: '蜻蛉の薄翅', price: 82 }, crabshell: { name: '沢蟹の甲', price: 94 }, heronquill: { name: '霧鷺の蓑羽', price: 94 }, voltfin: { name: '雷鰻の電鰭', price: 110 },
-  lotusshell: { name: '蓮亀の甲羅', price: 130 }, mistdrop: { name: '水精の霧玉', price: 130 }, mistscale: { name: '霧鰐の背鱗', price: 1800 }, cloudfin: { name: '大鱏の雲鰭', price: 2040 },
+  lotusshell: { name: '蓮亀の甲羅', price: 130 }, mistdrop: { name: '水精の霧玉', price: 130 }, mistscale: { name: '霧鰐の背鱗', price: 1800 }, cloudfin: { name: '大エイの雲鰭', price: 2040 },
   towershell: { name: '宿借の塔殻', price: 2420 }, mirrorhoof: { name: '幻馬の鏡蹄', price: 2690 }, toadoil: { name: '大蝦蟇の霊油', price: 2970 }, queenveil: { name: '女王の水衣', price: 6280 },
   // 朽葉の根窟
   ore: { name: '根窟の琥珀鉱', price: 130 }, nectar: { name: '蜜壺の甘露', price: 160 }, silk: { name: '琥珀の糸', price: 160 }, heartwood: { name: '朽木の芯材', price: 160 },

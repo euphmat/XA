@@ -69,7 +69,7 @@ const AREA_TINT = { 1: '#4a9048', 2: '#3a8aa0', 3: '#b8602c', 4: '#4a5ab0', 5: '
 function floorSheet(go) {
   let area = FLOORS[app.g.depth].area;
   const { end } = sheet('出発する階の選択', (redraw) => {
-    const g = app.g, P = S.party(g), lv = Math.round(P.reduce((s, c) => s + c.lv, 0) / P.length), { name, from, to } = AREAS[area], info = h('div', { class: 'box scroll', style: 'padding:0' }), open = Object.keys(AREAS).filter((k) => AREAS[k].from <= g.depth).map(Number), list = []; for (let n = Math.min(to, g.depth); n >= from; n--) list.push(n);
+    const g = app.g, P = S.party(g), lv = Math.round(P.reduce((s, c) => s + c.lv, 0) / P.length), { name, from, to } = AREAS[area], info = h('div', { class: 'box scroll', style: 'padding:0' }), open = Object.keys(AREAS).filter((k) => AREAS[k].from <= g.depth).map(Number), list = Array.from({ length: to - from + 1 }, (_, i) => from + i), last = Math.min(to, g.depth);
     const show = (n) => {
       const f = FLOORS[n], c = h('canvas', { width: 640, height: 210, class: 'px', style: 'display:block;width:100%', 'aria-hidden': 'true' }), pic = areaPic(area), x = c.getContext('2d'), k = pic.width / 320; x.imageSmoothingEnabled = false; x.drawImage(pic, 0, 150 * k, 320 * k, 105 * k, 0, 0, 640, 210); const [low, high] = f.advice.split('〜').map(Number);
       const foes = [...new Set([f.guard, ...f.foes.map((d) => d.enemy), f.boss].filter(Boolean))];
@@ -77,9 +77,11 @@ function floorSheet(go) {
         h('div', { class: 'row sp' }, h('span', { text: `推奨レベル　${f.advice}` }), h('span', { class: lv < low ? 'bad' : lv > high ? 'sub' : 'good', text: `メンバーの平均 Lv${lv}` })), h('div', { class: 'row', style: 'gap:12px' }, h('span', { class: 'sub', text: '踏破率' }), h('div', { class: 'grow' }, bar(S.mapRate(g, n), 100, 'exp')), h('span', { class: 'gold', text: `${S.mapRate(g, n)}%` })),
         sec('強敵と領域の主'), h('div', { class: 'list', style: 'gap:6px' }, foes.map((id) => h('div', { class: 'row', style: 'gap:12px' }, slot(foeFace(id), { color: ENEMIES[id].lord ? '#d8a03c' : '#c8503c' }), h('span', { class: 'grow', text: ENEMIES[id].name }), h('span', { class: g.kills[id] ? 'good' : 'sub', text: g.kills[id] ? `討伐 ${g.kills[id]}回` : '未討伐' })))))]);
     };
-    show(list[0]);
+    show(last);
     return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 520px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { style: 'grid-column:1/-1' }, tabs(open.map((k) => [k, AREAS[k].name]), area, (k) => { area = k; redraw(); })),
-      h('div', { class: 'list scroll' }, list.map((n) => plate(`地下${n}階　${FLOORS[n].sub}`, () => { end(); go(n); }, { icon: 'm_stairs', c: AREA_TINT[area], se: null, k: `f${n}`, onsee: () => show(n), sub: `推奨レベル ${FLOORS[n].advice}`, right: h('span', { class: 'sub', text: `踏破率 ${S.mapRate(g, n)}%` }) })), h('p', { class: 'sub', style: 'padding:6px 12px', text: g.depth < to ? `地下${g.depth + 1}階以降は、階段を発見すると選択できるようになります。` : `${name}のすべての階に到達しています。` })), info);
+      h('div', { class: 'list scroll' }, list.map((n) => (n > g.depth
+        ? plate(`地下${n}階　？？？`, null, { icon: 'm_stairs', c: '#5c6460', skip: true, off: 'この階へ続く階段を、まだ発見していません。', sub: '未到達' })
+        : plate(`地下${n}階　${FLOORS[n].sub}`, () => { end(); go(n); }, { icon: 'm_stairs', c: AREA_TINT[area], se: null, k: `f${n}`, first: n === last, onsee: () => show(n), sub: `推奨レベル ${FLOORS[n].advice}`, right: h('span', { class: 'sub', text: `踏破率 ${S.mapRate(g, n)}%` }) })))), info);
   }, { pic: 'm_stairs' });
 }
 
@@ -188,7 +190,7 @@ function sellSheet(done) {
   sheet('装備の売却', (redraw) => {
     const g = app.g, info = h('div', { class: 'box scroll' }), list = [...g.gear].sort((a, b) => a.rarity - b.rarity || gearPrice(a) - gearPrice(b)), show = (it) => paint(info, it ? [gearCard(it), h('p', { class: 'gold', style: 'margin-top:8px', text: `売却額 ${sellPrice(it)}G` }), it.lock && h('p', { class: 'hot', text: '保護中のため、売却できません。' })] : h('p', { class: 'sub', text: '売却できる装備を所持していません。' }));
     const bulk = async (r, name) => { const l = g.gear.filter((x) => x.rarity <= r && !x.lock && !x.effect), sum = l.reduce((s, x) => s + sellPrice(x), 0); if (!l.length) return deny('対象の装備はありません。'); if (await ask(`レア度「${name}」以下で、固有効果のない装備${l.length}点を、合計${sum}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell')) { l.forEach((x) => S.sellGear(g, x.uid)); store(); redraw(); toast(`${sum}Gを受け取りました。`); } };
-    show(list[0]);
+    show(last);
     return h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'row', style: 'grid-column:1/-1' }, btn('「並」をまとめて売却', () => bulk(0, '並'), { class: 'tab', k: 'b0' }), btn('「良」以下をまとめて売却', () => bulk(1, '良'), { class: 'tab', k: 'b1' }), h('span', { class: 'sub', text: `所持 ${g.gear.length}/${S.STASH_MAX}` })),
       h('div', { class: 'list scroll' }, list.map((it) => h('div', { class: 'row' }, h('div', { class: 'grow' }, plate([it.lock && icon('s_lock'), h('span', { style: `color:${gearColor(it)}`, text: gearName(it) })], async () => { if (it.rarity < 2) se('sell'); else if (!(await ask(`${gearName(it)}を${sellPrice(it)}Gで売却します。よろしいですか？`, 'はい', 'いいえ', 'sell'))) return; S.sellGear(g, it.uid); store(); redraw(); }, { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, style: 'width:100%', onsee: () => show(it), sub: gearRank(it), right: coins(sellPrice(it)), off: it.lock ? '保護中のため、売却できません。' : false })), btn(it.lock ? '解除' : '保護', () => { it.lock = !it.lock; store(); redraw(); }, { class: 'tab', k: `l${it.uid}`, se: 'lock' })))), info);
   }, { back: done, pic: 'm_sell' });

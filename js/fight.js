@@ -76,6 +76,6 @@ export async function battle(ids) {
       removeEventListener('stagechange', resize); finish(B.over);
     }
     scene(node, { back: () => false, keys: input.keys });
-    status(-1); say(ids.length > 1 ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); tell(h('span', { class: 'sub', text: '行動順は、画面の上部に表示しています。' })); run();
+    status(-1); say(ids.length > 1 && !B.foes[0].e.boss ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); tell(h('span', { class: 'sub', text: '行動順は、画面の上部に表示しています。' })); run();
   });
 }

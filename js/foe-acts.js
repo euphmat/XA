@@ -84,7 +84,7 @@ export const ENEMY_ACTS = {
   'nixie.frost': { name: '凍る霧', type: 'magic', power: .46, target: 'all', elem: 'ice', ail: ['freeze', .2], fx: ['breath', { el: 'ice' }] },
   'manta.wing': { name: '雲鰭の薙ぎ払い', type: 'phys', power: .66, target: 'all', elem: 'wind', fx: ['sweep', { el: 'wind', trail: '#b8e0f0' }] },
   'manta.tail': { name: '尾の毒針', type: 'phys', power: 1.15, target: 'one', elem: 'stab', ail: ['poison', .5], fx: ['jab', { el: 'poison', trail: '#b8e0f0' }] },
-  'manta.rise': { name: '雲に昇る', type: 'charge', next: 'manta.fall', mods: { evade: .3 }, text: one('大鱏', '雲の中へ昇りました。攻撃が当たりにくくなります。'), fx: ['fade', { el: 'sky' }] },
+  'manta.rise': { name: '雲に昇る', type: 'charge', next: 'manta.fall', mods: { evade: .3 }, text: one('大エイ', '雲の中へ昇りました。攻撃が当たりにくくなります。'), fx: ['fade', { el: 'sky' }] },
   'manta.fall': { name: '雲を割る急降下', type: 'phys', power: 1.95, target: 'one', elem: 'wind', fx: ['dive', { el: 'wind', trail: '#b8e0f0', heavy: 1.6 }] },
   'hermit.claw': { name: '大鋏', type: 'phys', power: 1.3, target: 'one', elem: 'cut', fx: ['slash', { el: 'water', trail: '#a0a8b8', heavy: 1.2 }] },
   'hermit.tower': { name: '塔の倒壊', type: 'phys', power: .7, target: 'all', elem: 'earth', fx: ['quake', { el: 'stone', drop: true }] },
