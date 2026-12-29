@@ -1,5 +1,6 @@
 // 上級と秘奥義の動きに使用する絵。引数の規則は effects.js と同じ（t は進み具合 0〜1、s は経過時間）
-import { RAMP, RAD, TAU, ease, clamp, mix, quarter, dot, disc, glow, line, ring } from './effects.js';
+import { RAMP, RAD, TAU, ease, clamp, mix, quarter, dot, disc, glow, line, ring, puffs } from './effects.js';
+import { paint, fbm, tones } from './paint.js';
 import { img, noise } from './gfx.js';
 import { MAP } from './icon-map.js';
 
@@ -32,25 +33,27 @@ export function shards(g, x, y, t, { r = 60, n = 16, ramp = ['#ffffff', '#c8b0ff
 }
 /** 上空から落ちる滝。(x, y) は水面の中央、top は上端 */
 export function cascade(g, x, y, t, { w = 30, top = -10, ramp = RAMP.water }, s) {
-  const fall = ease.in(clamp(t * 4.5)), dry = ease.in(clamp(t * 3.4 - 2.4)), y0 = mix(top, y, dry), y1 = mix(top, y, fall); if (y1 - y0 < 2) return; glow(g, x, (y0 + y1) / 2, w * 1.7, ramp[2], .35);
-  for (let j = y0; j < y1; j += 1) { const q = w * (1 + .05 * Math.sin(j * .16 - s / 60)); g.fillStyle = ramp[3]; g.fillRect(quarter(x - q - 1), quarter(j), quarter(q * 2 + 2), 1); g.fillStyle = ramp[2]; g.fillRect(quarter(x - q), quarter(j), quarter(q * 2), 1); }
-  for (let i = 0; i < w * 2.6; i++) { const X = x + (noise(i, 1) * 2 - 1) * w, v = (s * (.42 + noise(i, 2) * .3) + noise(i, 3) * 300) % Math.max(20, y1 - y0 + 30), L = 9 + noise(i, 4) * 22, Y = y0 + v - 20; const a = Math.max(y0, Y), b = Math.min(y1, Y + L); if (b > a) { g.fillStyle = ramp[i % 4 === 0 ? 3 : i % 3 ? 1 : 0]; g.fillRect(quarter(X), quarter(a), i % 4 === 1 ? 1.75 : 1, quarter(b - a)); } }
-  if (fall >= 1 && t < .92) for (let i = 0; i < 16; i++) { const p = i / 15 * 2 - 1, r = 4 + 3 * Math.abs(Math.sin(s / 55 + i * 1.7)); disc(g, x + p * w * 1.25, y - Math.abs(Math.sin(s / 70 + i * 2)) * 4 + (1 - p * p) * 2, r * (1 - dry), ramp[i % 3 === 0 ? 1 : 0]); }
+  const fall = ease.in(clamp(t * 4.5)), dry = ease.in(clamp(t * 3.4 - 2.4)), y0 = mix(top, y, dry), y1 = mix(top, y, fall), H = y1 - y0, W = w * 1.08 + 3; if (H < 2) return; glow(g, x, (y0 + y1) / 2, w * 2, ramp[2], .4);
+  paint(g, x - W, y0, W * 2, H, tones(ramp, { steps: 9, fade: .4, top: .94 }), (u, v) => { const Y = v + y0, q = (u - W) / w, n = fbm(u * .42 + 3, Y * .028 - s / 260), m = fbm(u * .95, Y * .05 - s / 170 + 8), e = 1 - Math.abs(q + (fbm(4, Y * .07 - s / 300) - .5) * .12); if (e < 0) return 0; const lip = Math.min(1, (H - v) / 3 + .4); return clamp(e * 9) * lip * (.20 + n * .55 + (m - .5) * .75 + (m > .66 ? .22 : 0) + .10 * Math.abs(q)); });
+  if (fall >= 1 && t < .92) { const P = []; for (let i = 0; i < 13; i++) { const p = i / 12 * 2 - 1; P.push([p * w * 1.3, -2 - Math.abs(Math.sin(s / 70 + i * 2)) * 4 + (1 - p * p) * 2, (5 + 3.4 * Math.abs(Math.sin(s / 60 + i * 1.7))) * (1 - dry) + .1]); } puffs(g, x, y, P, tones(['#ffffff', '#f0fcff', '#b8e4f8', '#6cb0e0'], { steps: 7, fade: .6, top: .92 }), s); for (let i = 0; i < 12; i++) { const u = (s / 380 + noise(i, 5)) % 1; dot(g, x + (noise(i, 6) * 2 - 1) * w * 1.5, y - 4 - Math.sin(Math.PI * u) * 16 * noise(i, 7), 1.5 * (1 - u) + .25, ramp[i % 2]); } }
 }
 /** 左へ押し寄せる波。先端が巻き込みながら崩れる。x は波頭の位置、y は足元 */
 export function surge(g, x, y, t, { h = 34, w = 62, ramp = RAMP.water }, s) {
-  const k = shown(t, 6, .75), H = h * k * (1 + .05 * Math.sin(s / 70)); if (H < 2) return; glow(g, x + w * .3, y - H * .4, w * .7, ramp[2], .3 * k);
-  const face = (p) => x + Math.sin(Math.PI * Math.min(1, p * 1.05)) * 9 - p ** 4 * 12, tail = (p) => x + 5 + w * (1 - p) ** 1.7; // 手前へえぐれた面と、後ろへ続く斜面
-  for (let j = 0; j < H; j += .5) { const p = j / H, L = face(p), R = Math.max(L + 1, tail(p)), Y = quarter(y - j), W = R - L, fill = (a, b, c) => { if (b > a) { g.fillStyle = c; g.fillRect(quarter(L + W * a), Y, quarter(W * (b - a)) || .25, .5); } }; g.fillStyle = ramp[3]; g.fillRect(quarter(L - 1), Y, quarter(W + 2), .5); fill(.16 * (1 - p), 1, ramp[2]); for (let n = 0; n < 5; n++) { const a = (n / 5 + noise(n, 3) * .1 + p * .16 + Math.sin(j * .3 + s / 60 + n) * .012) % 1, v = .05 + .03 * Math.sin(s / 50 + n * 2 + j * .2); fill(a, a + v, n % 2 ? ramp[1] : ramp[3]); } fill(0, .045, ramp[1]); }
-  for (let i = 0; i < 22; i++) { const q = i / 21, X = q < .4 ? face(1) + q * 16 : x + 6 + (q - .4) * w * 1.35, p = q < .4 ? 1 : 1 - ((X - x - 5) / w) ** .59, r = (q < .4 ? 3.6 : 2.4 * (1 - q) + 1) * k * (.7 + .5 * noise(i, Math.floor(s / 60))); disc(g, X, y - H * clamp(p) + Math.sin(s / 45 + i) * 1.2, r, ramp[i % 3 === 0 ? 1 : 0]); }
-  for (let i = 0; i < 9; i++) { const q = (s / 260 + noise(i, 5)) % 1; dot(g, face(1) - 2 - q * 14 * noise(i, 6), y - H + q * q * H * .9 - 3, 2.25 * (1 - q * .5), ramp[i % 2]); } // 波頭から落ちるしぶき
+  const k = shown(t, 6, .75), H = h * k * (1 + .05 * Math.sin(s / 70)); if (H < 2) return; glow(g, x + w * .3, y - H * .4, w * .7, ramp[2], .3 * k); const L = 20, T = 9;
+  paint(g, x - L, y - H - T, L + w + 12, H + T + 2, tones(ramp, { steps: 9, fade: .3 }), (u, v) => { // 手前へえぐれた面と、後ろへ続く斜面
+    const p = (H + T - v) / H, X = u - L; if (p < -.03) return 0; const q = clamp(p), face = Math.sin(Math.PI * Math.min(1, q * 1.05)) * 9 - q ** 4 * 12, tail = 5 + w * (1 - q) ** 1.7, n = fbm(X * .09 + s / 260, v * .11 - s / 420), m = fbm(X * .2 - s / 150, v * .2 + 7), W = Math.max(1, tail - face), z = (X - face) / W;
+    const crest = 1 - Math.hypot((X + 3 - (p - 1) * 5) / 11, (p - .97) * H / 6.5), back = X > 4 ? 1 - Math.abs(v - (H + T) + H * (1 - clamp((X - 5) / w) ** .59)) / 3.4 : 0, foam = Math.max(crest * 1.5, back) + (m - .5) * 1.5; // 波頭と背の泡
+    if (foam > .28 && (crest > -.35 || back > 0)) return .66 + foam * .4; if (p > 1 || X < face || X > tail) return p < .12 ? (m - .38) * 2.6 * (1 - Math.abs(X - w * .4) / w * 1.4) : 0;
+    const line = Math.abs(fbm(z * 1.6 + q * .7, q * 1.4 - s / 330) - .5); return .16 + (1 - z) ** 3 * .34 + (n - .5) * .5 + (line < .05 ? .3 : 0) + q * .1;
+  });
+  for (let i = 0; i < 14; i++) { const q = (s / 260 + noise(i, 5)) % 1; dot(g, x - 4 - q * 16 * noise(i, 6), y - H + q * q * H * .9 - 3 - noise(i, 2) * 5 * (1 - q), 1.75 * (1 - q * .6), ramp[i % 2]); } // 波頭から落ちるしぶき
 }
 /** 頭上に生まれる巨大な氷柱。(x, y) は先端 */
 export function icefang(g, x, y, t, { h = 54, w = 12, ramp = RAMP.ice }, s) {
-  const k = ease.back(clamp(t * 3)), H = h * k; if (H < 2) return; glow(g, x, y - H * .55, h * .6, ramp[3], .8);
-  for (let j = 0; j < H; j++) { const p = j / H, W = w * k * (p < .8 ? (p / .8) ** .85 : 1 - (p - .8) * 1.8) * (1 + (noise(Math.floor(j / 5), 3) - .5) * .18), Y = quarter(y - j); g.fillStyle = ramp[3]; g.fillRect(quarter(x - W - 1), Y, quarter(W * 2 + 2), 1); g.fillStyle = ramp[2]; g.fillRect(quarter(x - W), Y, quarter(W * 2), 1); g.fillStyle = ramp[1]; g.fillRect(quarter(x - W), Y, quarter(W * .95), 1); g.fillStyle = ramp[0]; g.fillRect(quarter(x - W * .62), Y, Math.max(.75, W * .28), 1); }
-  for (const d of [-1, 1]) for (let j = 0; j < H * .45; j++) { const p = j / (H * .45), W = w * .34 * p, X = x + d * w * .86 * k, Y = quarter(y - H * .5 - j); g.fillStyle = ramp[3]; g.fillRect(quarter(X - W - .5), Y, quarter(W * 2 + 1), 1); g.fillStyle = ramp[d < 0 ? 1 : 2]; g.fillRect(quarter(X - W), Y, quarter(W * 2), 1); }
-  const f = (s / 420) % 1.5; if (f < 1) line(g, x - w * .5, y - H * f, x + w * .4, y - H * f - 5, 1.5, '#ffffff');
+  const k = ease.back(clamp(t * 3)), H = h * k; if (H < 2) return; glow(g, x, y - H * .55, h * .8, ramp[3], .8); glow(g, x, y - H * .8, h * .4, ramp[1], .4);
+  const fang = (X, Y, H, W, a) => { for (let j = 0; j < H; j += .5) { const p = j / H, v = W * (p < .8 ? (p / .8) ** .85 : 1 - (p - .8) * 1.8) * (1 + (noise(Math.floor(j / 4), a) - .5) * .2), l = quarter(X - v), Z = quarter(Y - j), R = quarter(v * 2), m = quarter(R * (.40 + .08 * Math.sin(j * .11 + a))); if (R < .25) continue; g.fillStyle = ramp[3]; g.fillRect(l - .5, Z, R + 1, .5); g.fillStyle = ramp[1]; g.fillRect(l, Z, m, .5); g.fillStyle = ramp[2]; g.fillRect(l + m, Z, R - m, .5); g.fillStyle = ramp[0]; g.fillRect(l + m - .25, Z, .5, .5); if ((j * 2 + a * 9) % 31 < 5) g.fillRect(l + .5, Z, m * .75, .5); if (fbm(l * .2 + 3, j * .16) > .72) g.fillRect(l + m, Z, (R - m) * .5, .5); } };
+  for (const d of [-1, 1]) fang(x + d * w * .82 * k, y - H * .46, H * .5, w * .4 * k, 3 + d); fang(x, y, H, w * k, 3);
+  const f = (s / 420) % 1.5; if (f < 1) line(g, x - w * .5, y - H * f, x + w * .4, y - H * f - 5, 1, '#ffffff');
 }
 /** 雷神の太鼓。beat は直前に打たれてからの進み具合（0〜1） */
 export function drum(g, x, y, t, { r = 9, beat = 1, ramp = RAMP.volt }) {
