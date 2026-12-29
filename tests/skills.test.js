@@ -17,7 +17,7 @@ const hero = (job, lv = 1) => { const g = State.newGame(); State.addChar(g, '隊
 /** 8つの職業が1人ずつ参加する戦闘。前衛は、剣士、盾兵、術師、薬師。後衛スキルは習得せず、敵のシールドも減らないようにする */
 function setup(ids = ['stag'], seed = 1) {
   const g = State.newGame(); Object.keys(JOBS).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g), rng = makeRng(seed);
-  for (const c of P) { c.lv = 30; c.skills = {}; for (const id of skillsOf(c.job)) if (!['passive', 'rear'].includes(SKILLS[id].type)) c.skills[id] = 1; const d = derive(c); c.hp = d.hp; c.tp = 999; }
+  for (const c of P) { c.lv = 30; c.skills = {}; c.drill = true; for (const id of skillsOf(c.job)) if (!['passive', 'rear'].includes(SKILLS[id].type)) c.skills[id] = 1; const d = derive(c); c.hp = d.hp; c.tp = 999; }
   const B = makeBattle(P, ids, rng); B.foes.forEach((f) => { f.hp = f.max = 1e6; f.shield = f.guardMax = 1e6; });
   /** i 番目の味方が、id を使用する */
   const use = (i, id, target = 0) => { B.queue = [B.allies[i], B.foes[0]]; return startTurn(B, rng) || takeTurn(B, { type: 'skill', id, target }, rng, {}); };
@@ -85,7 +85,7 @@ test('魔力充填は次の術の1回だけに働き、属性の付与は物理�
 });
 test('返し棘は物理攻撃のダメージを反射し、朝露の備えは戦闘の開始時に働く', () => {
   const { B, use, foe } = setup(['wolf']); use(1, 'spikes'); B.allies.forEach((a, i) => { if (i !== 1) a.ref.hp = 0; }); const ev = foe('bite'); assert.ok(ev.some((e) => e.t === 'act' && e.name === '返し棘') && ev.some((e) => e.t === 'dmg' && e.side === 'f'));
-  const g = State.newGame(); Object.keys(JOBS).slice(0, 4).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g); P[3].skills.prelude = 1; const N = makeBattle(P, ['wolf'], makeRng(1)); assert.ok(N.allies.every((a) => a.buff.regen?.turns === 3));
+  const g = State.newGame(); Object.keys(JOBS).slice(0, 4).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g); Object.assign(P[3].skills, { care: 3, prelude: 1 }); const N = makeBattle(P, ['wolf'], makeRng(1)); assert.ok(N.allies.every((a) => a.buff.regen?.turns === 3));
 });
 test('時の砂時計は、仲間を直ちに行動させ、1ターンに1回だけ使用できる', () => {
   const { B, use } = setup(['wolf']); const ev = use(3, 'hourglass', 0); assert.equal(of(ev, 'again').length, 1); assert.equal(B.queue[0], B.allies[0]); assert.equal(of(use(3, 'hourglass', 0), 'msg').length, 1);

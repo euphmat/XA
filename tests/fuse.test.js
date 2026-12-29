@@ -17,7 +17,7 @@ const master = (c, id, n = SKILLS[id].max) => { for (const [k, v] of Object.entr
 /** 合体技の使用者が先頭に立つ戦闘。敵の体力とシールドは、途中で尽きない値とする */
 function setup(id, ids = ['stag'], seed = 1, tough = 1e7) {
   const g = State.newGame(), job = SKILLS[id].job; [job, ...Object.keys(JOBS).filter((j) => j !== job)].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g), rng = makeRng(seed);
-  for (const c of P) { c.lv = 50; c.skills = {}; } for (const k of SKILLS[id].fuse) P[0].skills[k] = SKILLS[k].max; for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 999; }
+  for (const c of P) { c.lv = 50; c.skills = {}; c.drill = true; } for (const k of SKILLS[id].fuse) P[0].skills[k] = SKILLS[k].max; for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 999; }
   const B = makeBattle(P, ids, rng), a = B.allies[0]; B.foes.forEach((f) => { f.hp = f.max = tough; f.shield = f.guardMax = 99; f.e = { ...f.e, mod: {} }; });
   const act = (cmd = {}) => { a.bp = 5; a.ref.tp = 999; B.queue = [a, ...B.queue.filter((x) => x !== a)]; return startTurn(B, rng) || takeTurn(B, { type: 'skill', id, target: 0, ...cmd }, rng, {}); };
   return { B, P, a, rng, act };
