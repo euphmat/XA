@@ -38,6 +38,8 @@ const chief = (it) => Object.entries(it.stats).sort(([, a], [, b]) => b - a)[0];
 /** 一覧の右側に添える、主なステータスと、現在の装備との差。was は現在の装備 */
 export function gearGain(it, was) { const [k, v] = chief(it) || []; if (!k) return null; return h('span', { class: 'gv-gain', style: `--c:${STAT[k][1]}`, title: BASE_LABEL[k] }, mini(STAT[k][0]), h('b', { text: v }), was !== undefined && (diff(v - (was?.stats[k] || 0)) || h('span', { class: 'gv-diff sub', text: '±0' }))); }
 
+/** 装備の名称。折り返す場合は、追加効果、品名、ユニーク効果の境界で区切る */
+export const gearTitle = (it) => { const s = gearName(it), n = GEAR[it.base].name, i = s.indexOf(n), l = [s.slice(0, i), n, s.slice(i + n.length)].filter(Boolean); return h('span', { class: 'gv-title', style: `color:${gearColor(it)}` }, l.flatMap((t, k) => (k ? [h('wbr'), t] : [t]))); };
 /** 名称の下に表示する1行。左に等級などを、右に主なステータスを並べる。label は先頭に添える部位、was は比較する現在の装備 */
 export const gearLine = (it, { label, marks = true, was } = {}) => h('span', { class: 'gv-line' }, label && h('span', { text: label }), gearRank(it, marks), gearGain(it, was));
 /** 店の一覧に添える、等級と基本性能。list の中で最も上昇する仲間の差を加える */
@@ -83,7 +85,7 @@ export function arcanaScale(key) {
 /** ユニーク効果の説明。変化するスキルを並べ、c を渡すと、未習得のスキルを区別する */
 export function effectBox(it, c) {
   const u = effectOf(it), ids = touches(u), only = u.job && JOBS[u.job].name;
-  return h('div', { class: 'uniq-box', style: `--c:${u.tint}` }, h('div', { class: 'gv-uniq' }, arcanaSlot(u), h('div', { class: 'grow' }, h('small', { text: 'ユニーク効果' }), h('b', { text: u.name })), only && h('span', { class: `tag ${c && c.job !== u.job ? 'ail' : ''}`, text: `${only}向け` })), h('p', { text: u.text }),
+  return h('div', { class: 'uniq-box', style: `--c:${u.tint}` }, h('div', { class: 'gv-uniq' }, arcanaSlot(u), h('div', { class: 'grow' }, h('div', { class: 'row sp' }, h('small', { text: 'ユニーク効果' }), only && h('span', { class: `tag ${c && c.job !== u.job ? 'ail' : ''}`, text: `${only}向け` })), h('b', { text: u.name }))), h('p', { text: u.text }),
     arcanaSpot(it),
     touchList(ids, (k) => c && SKILLS[k].job === c.job && !c.skills[k] && !u.grant?.[k]));
 }
@@ -111,7 +113,7 @@ export function gearCard(it, c, key = GEAR[it.base].slot) {
   const g = GEAR[it.base], fx = effectOf(it), q = qualityOf(it), on = c && canEquip(c.job, it) ? c.equip[key] : undefined, was = on && on.uid !== it.uid ? on : null, versus = on === undefined || on?.uid === it.uid ? null : { stats: was?.stats || {} };
   const keys = Object.keys(BASE_LABEL).filter((k) => it.stats[k] || versus?.stats[k]), top = PEAK[g.slot], rows = affixRows(it, true, was);
   return h('div', { class: 'gv', style: `--c:${gearColor(it)}` },
-    h('div', { class: 'gv-head' }, gearSlot(it, 3), h('div', { class: 'grow' }, h('div', { class: 'gv-name', text: gearName(it) }), stars(it), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, h('span', { class: 'tag rar', style: `--c:${RARITY[it.rarity].color}`, text: rarityName(it) }), h('span', { class: 'tag', text: SLOTS[g.slot] }), h('span', { class: 'tag', text: wearers(g) })))),
+    h('div', { class: 'gv-head' }, gearSlot(it, 3), h('div', { class: 'grow' }, h('div', { class: 'gv-name' }, gearTitle(it)), stars(it), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, h('span', { class: 'tag rar', style: `--c:${RARITY[it.rarity].color}`, text: rarityName(it) }), h('span', { class: 'tag', text: SLOTS[g.slot] }), h('span', { class: 'tag', text: wearers(g) })))),
     q !== null && h('div', { class: `gv-qual ${q >= 80 ? 'fine' : ''}`, title: '追加効果とユニーク効果の値の、範囲の中での位置' }, h('span', { text: '品質' }), span(q, 100), h('b', { text: `${q}%` })),
     h('div', { class: 'gv-stats base' }, keys.map((k) => { const v = it.stats[k] || 0, w = versus ? versus.stats[k] || 0 : v; return h('div', { class: 'gv-stat', style: `--c:${STAT[k][1]}` }, mini(STAT[k][0]), h('span', { text: BASE_LABEL[k] }), span(v, Math.max(top[k] || 1, v, w), w), h('b', { text: v }), versus && h('span', { class: 'd' }, diff(v - w))); })),
     fx && effectBox(it, c), rows.length > 0 && h('div', { class: 'gv-affixes' }, rows), was && lost(it, was));

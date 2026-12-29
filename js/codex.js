@@ -5,9 +5,8 @@ import { slot, gearSlot, emptySlot } from './icons.js';
 import { foeFace } from './faces.js';
 import { ARCANA, codexOf, touches } from './arcana.js';
 import { JOBS, SLOTS, ENEMIES, FLOORS } from './data.js';
-import { gearName, gearColor } from './items.js';
 import { sheet } from './panels.js';
-import { gearRank, touchList, arcanaSlot, arcanaSpot, arcanaScale } from './gear-view.js';
+import { gearRank, touchList, arcanaSlot, arcanaSpot, arcanaScale, gearTitle } from './gear-view.js';
 
 /** 分類。職業向け、全職業共通、特定の敵の戦利品 */
 const groupOf = (k) => (ARCANA[k].from ? 'foe' : ARCANA[k].job || 'all');
@@ -37,7 +36,7 @@ export function codexSheet(done) {
         found ? [h('div', { class: 'uniq-box', style: `--c:${a.tint}` }, h('p', { style: 'margin:0', text: a.text }), a.note && h('p', { class: 'sub', style: 'font-size: var(--t5)', text: a.note }), touchList(moves)),
           a.range && [h('div', { class: 'sec', style: 'margin-top:12px' }, '等級ごとの値の範囲'), arcanaScale(k)],
           a.from && h('div', { class: 'row', style: 'gap:10px;margin-top:12px' }, a.from.map((id) => slot(foeFace(id))), h('span', { class: 'sub', text: `${a.from.map((id) => ENEMIES[id].name).join('、')}の戦利品` })),
-          h('div', { class: 'sec', style: 'margin-top:16px' }, '所持している装備', h('span', { class: 'r', text: `${mine.length}点` })), mine.length ? h('ul', null, mine.map(([it, c]) => h('li', { class: 'row', style: 'gap:12px;padding:4px 0' }, gearSlot(it), h('div', { class: 'grow' }, h('div', { style: `color:${gearColor(it)};line-height:1.3`, text: gearName(it) }), h('div', { class: 'gv-rank sub' }, gearRank(it), c && `${c.name}が装備中`), arcanaSpot(it))))) : h('p', { class: 'sub', text: '所持していません。' })]
+          h('div', { class: 'sec', style: 'margin-top:16px' }, '所持している装備', h('span', { class: 'r', text: `${mine.length}点` })), mine.length ? h('ul', null, mine.map(([it, c]) => h('li', { class: 'row', style: 'gap:12px;padding:4px 0' }, gearSlot(it), h('div', { class: 'grow' }, h('div', { style: 'line-height:1.3' }, gearTitle(it)), h('div', { class: 'gv-rank sub' }, gearRank(it), c && `${c.name}が装備中`), arcanaSpot(it))))) : h('p', { class: 'sub', text: '所持していません。' })]
           : h('p', { class: 'sub', text: hintOf(g, a) })]);
     };
     const count = (t) => { const l = all.filter((k) => groupOf(k) === t); return `${l.filter(has).length}/${l.length}`; };
