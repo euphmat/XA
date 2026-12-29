@@ -24,9 +24,9 @@ class Unit {
   get fy() { return this.y + this.ay; }
   /** 体の中央 */
   get my() { return this.fy - this.alt - this.tall * (this.side === 'a' ? .45 : .48); }
-  /** 強敵（FOE）以上の大きさか。huge はボス */
-  get big() { return this.size > 60; }
-  get huge() { return this.size > 100; }
+  /** 強敵（FOE）以上か。huge は階層の主 */
+  get big() { return this.side === 'f' && (!!this.src.e.boss || this.size > 84); }
+  get huge() { return this.side === 'f' && (!!this.src.e.lord || this.size > 130); }
   get top() { return this.fy - this.alt - (this.side === 'f' ? this.tall : this.hp <= 0 ? 12 : this.low ? 19 : 25); }
 }
 
