@@ -1,5 +1,5 @@
 // 冒険者の能力計算と成長
-import { JOBS, SKILLS, STATS, SLOTS, GEAR, TIERS, PATHS, skillsOf } from './data.js';
+import { JOBS, SKILLS, STATS, SLOTS, GEAR, TIERS, PATHS, skillsOf, fusesOf } from './data.js';
 import { sourcesOf } from './arcana.js';
 import { convert, fxKey } from './gear-fx.js';
 import { skillOf } from './powers.js';
@@ -15,6 +15,10 @@ export function newChar(id, name, job, look = 0) {
   return c;
 }
 
+/** 合体技の条件となる2つのスキルと、その進み具合。装備による Lv+ は含めない。[{ id, need, now, ok }] */
+export const parts = (c, id) => SKILLS[id].fuse.map((k) => { const need = SKILLS[k].max, now = c.skills[k] || 0; return { id: k, need, now, ok: now >= need }; });
+/** 合体技を使用できるかどうか。スキルの習得から毎回求めるため、保存データには含めない */
+export const fused = (c, id) => parts(c, id).every((x) => x.ok);
 /** 系統のスキル Lv+（path）が対象とするスキル */
 const pathIds = (a) => PATHS[a.job][a.path].ids;
 /**
@@ -40,6 +44,7 @@ export function derive(c) {
     for (const id in u.grant) if (SKILLS[id].job === c.job) { const g = grant[id] ||= { lv: 0, by: [] }; g.lv = Math.max(g.lv, u.grant[id]); g.by.push(u.key); }
     for (const k in u.open) if (!open[k] || open[k][0] < u.open[k][0]) open[k] = [...u.open[k], u.key];
   }
+  for (const id of fusesOf(c.job)) if (fused(c, id)) grant[id] = { lv: 1, by: [] };
   if (every) for (const id of skillsOf(c.job)) plus[id] = (plus[id] || 0) + every;
   for (const id in c.skills) if (c.skills[id] && SKILLS[id]?.fx) for (const k in SKILLS[id].fx) fx[k] = (fx[k] || 0) + SKILLS[id].fx[k](c.skills[id] + (plus[id] || 0)); // 常時発動のスキル
   const rank = {}; for (const id of new Set([...Object.keys(c.skills), ...Object.keys(grant)])) { const n = Math.max(c.skills[id] || 0, grant[id]?.lv || 0); if (!n || !SKILLS[id]) continue; rank[id] = n + (plus[id] || 0); if (SKILLS[id].type === 'passive') for (const [k, v] of growFx(id, rank[id])) put(k, v); } // rank は装備の加算を含めた習得レベル
@@ -61,7 +66,7 @@ export function skillLevel(c, id, d = derive(c)) {
   const base = Math.max(c.skills[id] || 0, d.grant[id]?.lv || 0);
   return base ? base + (d.plus[id] || 0) : 0;
 }
-export const usableSkills = (c, d = derive(c)) => skillsOf(c.job).filter((k) => !['passive', 'rear'].includes(SKILLS[k].type) && (c.skills[k] || d.grant[k]));
+export const usableSkills = (c, d = derive(c)) => [...skillsOf(c.job).filter((k) => !['passive', 'rear'].includes(SKILLS[k].type) && (c.skills[k] || d.grant[k])), ...fusesOf(c.job).filter((k) => d.grant[k])];
 /** 消費TP。装備による Lv+ では増加しない */
 export const costOf = (c, id, d = derive(c)) => Math.max(1, Math.round(skillOf(d, id).cost(c.skills[id] || 1)));
 /** スキルによる回復量。乱数は含まない */
