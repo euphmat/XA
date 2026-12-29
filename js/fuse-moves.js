@@ -74,7 +74,7 @@ const GUARD = {
     S.show((g, X, Y, q, o, s) => { const [x, y] = face(); glow(g, x, y, 16 + Math.sin(s / 50) * 5, '#fff0b0', .9); }, u, 760);
     if (await k.at(3, 170)) { S.to(S, { dim: .08 }, 200); await dash(S, u, t, 150, { gap: 6, lean: .3 }); u.pose = 'strike'; u.trail = true; S.to(u, { ax: u.ax - 9 }, 20); }
     // 受けた痛みが、赤い光となって鎚に宿る
-    if (await k.at(3, -30)) { u.trail = false; u.pose = 'ready'; S.to(u, { ax: u.ax + 14, wa: 70, lean: -.16, alt: 0 }, 110, ease.out); aura(S, u, 260, RAMP.blood, 11); snd('growl', u, { rate: .8, v: .6 }); }
+    if (await k.at(3, -30)) { u.trail = false; u.pose = 'ready'; S.to(u, { ax: u.ax + 14, wa: 70, lean: -.16, alt: 0 }, 110, ease.out); aura(S, u, 370, RAMP.blood, 14); snd('growl', u, { rate: .8, v: .6 }); }
     if (await k.at(4, 165)) { snd('leap', u); u.pose = 'win'; u.trail = true; S.to(u, { alt: 34, wa: 84, ax: u.ax - 6 }, 95, ease.out); }
     if (await k.at(4, 62)) { snd('sweep', u, { rate: .8 }); S.to(u, { alt: 0, wa: -126, lean: .24, ax: u.ax - 8 }, 62, ease.in3); u.pose = 'strike'; }
     if (await k.at(4, -120)) { u.trail = false; u.pose = 'ready'; u.wa = 30; S.to(u, { lean: 0, ax: u.ax + 10 }, 120); snd('brace', u); S.show(emblem, [u.cx - 4, u.my], 520, { r: 22, ramp: HOLY }); }

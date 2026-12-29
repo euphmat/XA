@@ -6,27 +6,13 @@ import { makeBattle, startTurn, takeTurn, trade, canTrade } from '../js/battle.j
 import { skillOf } from '../js/powers.js';
 import { round } from './round.js';
 import * as State from '../js/state.js';
-import { SPIRITS } from '../js/spirits.js';
 import { SKILLS, ENEMIES, ENEMY_ACTS, ITEMS, JOBS, skillsOf } from '../js/data.js';
 import { derive, restore, usableSkills } from '../js/chars.js';
 import { makeRng } from '../js/rng.js';
-import { listen } from '../js/sound.js';
 
-/* ---- 画面の代用品。描画の命令は受け流す ---- */
-const CALLS = { getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) };
-const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : CALLS[k] || (() => {})), set: (t, k, v) => { t[k] = v; return true; } });
-const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
-globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
-const { app } = await import('../js/app.js'), { makeDemo } = await import('../js/demo.js'), { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
-const sheet = (w, h) => ({ width: w, height: h }); Object.assign(img, { weapons: sheet(192, 4096), back: { battle_1: sheet(640, 600) }, hero: Object.fromEntries(Object.keys(JOBS).map((k) => [k, sheet(2048, 192)])), foe: Object.fromEntries(Object.entries({ ...ENEMIES, ...SPIRITS }).map(([k, e]) => [k, sheet((e.size || 48) * 18, (e.size || 48) * 2)])) });
-
-const team = (lv = 8, first) => {
-  const g = State.newGame(), jobs = ['swordsman', 'guard', 'mage', 'healer']; (first && !jobs.includes(first) ? [first, ...jobs.slice(0, 3)] : jobs).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
-  for (const c of P) { c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = SKILLS[k].max; const d = derive(c); c.hp = d.hp; c.tp = d.tp; } return P;
-};
+const { app, makeDemo, MOVES, team, run, start, replay, dmg, sheet } = await import('./replay.js');
 /** 発動した際に、行動として再生するスキル。味方を守る後衛スキルと弱点解析は、行動ではなく、ダメージや敵の印として表示する */
 const QUIET = ['shelter', 'aegisvow', 'standin', 'analyze'], moving = (id) => SKILLS[id].type !== 'passive' && !QUIET.includes(id);
-const dmg = (ev) => ev.filter((e) => e.t === 'dmg');
 
 test('多段攻撃は、1段ごとに命中が分かれる', () => {
   const act = { t: 'act', side: 'f', i: 0, kind: 'attack' }, b = group([act, { t: 'dmg', side: 'a', i: 1, val: 5, hit: 0 }, { t: 'ail', side: 'a', i: 1, kind: 'poison' }, { t: 'dmg', side: 'a', i: 1, val: 6, hit: 1 }, { t: 'die', side: 'a', i: 1 }, { t: 'dmg', side: 'f', i: 0, val: 3, dot: 'poison' }, { t: 'end' }]);
@@ -47,26 +33,6 @@ test('追加の属性ダメージにも、弱点と耐性の区別が付く', ()
   const P = team(); P[0].equip.weapon.affixes = [{ id: 'efire', v: 9 }]; const rng = makeRng(2), B = makeBattle(P, ['stag'], rng), ev = round(B, [{ type: 'attack', target: 0 }], rng), x = dmg(ev).find((e) => e.extra);
   assert.equal(x.elem, 'fire'); assert.equal(x.weak, true);
 });
-
-/** 出来事の列を、毎秒60枚の間隔で最後まで再生する */
-async function run(P, B, ev, before) {
-  const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; for (const z of before.z) S.enlist(z); for (const id of before.traps) S.lay(id); S.A.forEach((a, i) => { const { slot, ...o } = before.a[i]; Object.assign(a, o); S.seat(a, slot, 0); }); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
-  const heard = []; listen((n) => heard.push(n)); let end = false, fail = null, t = 1000; playTurn(S, ev, { say() {}, status() {}, nameOf: () => '' }).then(() => { end = true; }, (e) => { fail = e; });
-  for (let n = 0; n < 6000 && !end && !fail; n++) { S.frame(t += 1000 / 60); await null; await null; await null; await null; } if (fail) throw fail; assert.ok(end, '再生が終了しない');
-  for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } listen(null); return { S, shown, heard };
-}
-const start = (P, B) => ({ a: P.map((c, i) => ({ hp: c.hp, bp: B.allies[i].bp, slot: B.allies[i].slot, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, shield: f.shield, broken: !!f.broken, ail: { ...f.ail } })), z: B.spirits.map((z) => ({ ...z })), traps: B.traps.map((t) => t.id) });
-
-/** 再生した結果が、計算した結果と一致することを確認する */
-async function replay(P, B, ev, before) {
-  const { S, shown, heard } = await run(P, B, ev, before), want = ev.filter((e) => ['dmg', 'heal', 'tp'].includes(e.t)).map((e) => e.val);
-  assert.deepEqual([...shown].sort((a, b) => a - b), [...want].sort((a, b) => a - b), '数字の過不足');
-  const times = (n) => heard.filter((x) => x === n).length, all = dmg(ev); assert.equal(times('crit'), all.filter((e) => e.crit).length, '会心の音'); assert.ok(times('seep') >= all.filter((e) => e.poison).length, '毒の音'); assert.equal(times('vanish') + times('collapse'), ev.filter((e) => e.t === 'die').length, '倒れる音'); assert.ok(heard.length >= all.length + ev.filter((e) => e.t === 'act').length, '無音の行動');
-  S.A.forEach((a, i) => { assert.equal(a.hp, P[i].hp); if (a.hp > 0) { assert.ok(Math.abs(a.ax) + Math.abs(a.ay) + a.alt < .01, `味方${i}が定位置に戻らない`); assert.equal(a.pose, null); assert.deepEqual(Object.keys(a.ail).sort(), Object.keys(P[i].ail).sort()); } });
-  S.F.forEach((f, i) => { assert.equal(f.hp, B.foes[i].hp); assert.deepEqual(Object.keys(f.ail).sort(), Object.keys(B.foes[i].ail).sort()); if (f.hp > 0) assert.ok(Math.abs(f.ax) + Math.abs(f.ay) + f.alt < .01, `敵${i}が定位置に戻らない`); else assert.ok(f.hide); });
-  const zs = S.Z.filter((z) => z && !z.leaving); assert.deepEqual(zs.map((z) => z.src.id).sort(), B.spirits.map((z) => z.id).sort(), '召喚獣の過不足'); for (const z of zs) assert.ok(!z.hide && Math.abs(z.ax) + Math.abs(z.ay) + z.alt < .01, `${z.src.id}が定位置に戻らない`); assert.deepEqual(S.traps.map((t) => t.id).sort(), B.traps.map((t) => t.id).sort(), '罠の過不足');
-  assert.ok(S.dim < .01, '画面が暗いまま'); return S;
-}
 
 test('全スキル、敵の全技に専用の動きがあり、すべてのダメージを表示して定位置へ戻る', async () => {
   for (const id in SKILLS) if (moving(id)) assert.ok(MOVES[id], id); for (const id in ENEMY_ACTS) assert.ok(MOVES[id], id);

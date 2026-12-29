@@ -7,11 +7,15 @@
  *   p       威力。省略した段は、敵を攻撃しない
  *   to      対象。省略時は選択した敵（倒れている場合は、残っている敵）。foes 全体、rest 選択した敵以外、any 毎回無作為、turn 拍（g）ごとに次の敵、
  *           brand 印を付けた敵（威力は印の数に比例）、sick 状態異常の敵
+ *           sick には over を指定できる。状態異常の数が over を超える敵だけを対象とする
  *   gap     全体への攻撃を、敵ごとにずらす間隔（ミリ秒）
  *   el      属性（省略時は、技の属性）
  *   pry     弱点を突かなくても減らすシールド。keen は、弱点を突いた場合に追加で減らすシールド
  *   pierce、crit、sure、versus、execute、vengeance、leech  スキルの同名の項目と同じ
  *   ail     [種類, 確率]。weaken は { 種類: 値 }、eat は、対象から取り除く状態異常
+ *           eat で取り除いた場合は、aid の効果が bonus 倍になる
+ *   feast   与えたダメージのうち、前衛で分け合って回復する割合。leech は、使用者だけが回復する割合
+ *   lay     この段で、矢などの罠を設置する。罠の作動時の譜面は、技の snap に定義する
  *   brand   当たった敵に、印を付ける。when は、その段が発生する条件（broken 対象がブレイク中、low 自分のHPが半分以下）
  *   delay   対象の行動を、このターンの最後へ遅らせる（ボスを除く）。doom は、死の宣告を早めるターン数
  *   aid     味方への効果。{ to: 'self' | 'low' | 'front' | 'all', heal（回復の威力）, hp（最大HPに対する割合）, mods, turns, cure, bp }
@@ -38,7 +42,7 @@ export const FUSE_SKILLS = Object.fromEntries([
   /* ---- 盾兵 ---- */
   fuse('guard', 'glarecounter', '閃光報復', ['flashshield', 'revenge'], 'phys', 'foe', 'light', 16, [340, 400], '盾の光を三度脈打たせて敵全体の目をくらませ、盾の強打から鎚の一撃につなげます。鎚は、失ったHPが多いほど強くなります。使用後は、反撃の構えを取ります。', [
     { t: 0, p: .4, to: 'foes', ail: ['blind', .3] }, { t: 260, p: .4, to: 'foes', ail: ['blind', .3] }, { t: 440, p: .5, to: 'foes', ail: ['blind', .3] },
-    { t: 760, p: 1.1, el: 'bash', delay: true }, { t: 1070, p: 2.4, el: 'bash', vengeance: .6, big: 2, aid: { to: 'self', mods: { counter: 1 }, turns: 2 } },
+    { t: 760, p: 1.1, el: 'bash', delay: true }, { t: 1180, p: 2.4, el: 'bash', vengeance: .6, big: 2, aid: { to: 'self', mods: { counter: 1 }, turns: 2 } },
   ]),
   fuse('guard', 'crystaljail', '金剛岩牢', ['diamond', 'rockfall'], 'phys', 'foes', 'earth', 27, [420, 420], '左右から岩を打ち寄せて敵を挟み、金剛石の牢に閉じ込めて、端から順に砕きます。閉じ込めた敵の行動は、このターンの最後になります。自分は金剛石をまとい、受けるダメージを減らします。', [
     { t: 0, p: .75, to: 'foes' }, { t: 130, p: .75, to: 'foes', delay: true, big: 1, aid: { to: 'self', mods: { aegis: .75 }, turns: 2 } }, { t: 900, p: 2, to: 'foes', gap: 150, el: 'bash', pry: 1, big: 2 },

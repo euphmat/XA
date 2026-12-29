@@ -32,7 +32,7 @@ const at = (t) => [t.cx, t.my], foot = (t) => [t.cx, t.fy], wideOf = (t) => clam
 const act = (S, u, magic) => { u.lean = 0; if (magic) { u.pose = 'cast'; S.to(u, { lean: .1 }, 90); } else { u.pose = 'strike'; u.wa = 60; snd('swing', u, { rate: 1.15, v: .8 }); S.to(u, { wa: -112, lean: .14 }, 90, ease.out); } };
 
 /** 型ごとの描き方。x は { S, u, k, n（命中数）, R（段ごとの色）, ramp, T（初撃の対象）, all（全体が対象か）, go（使用者の動き）, l（画面の敵） } */
-const LOOKS = {
+export const LOOKS = {
   /** 地を走る亀裂 */
   async fissure({ S, u, k, n, R, go }) {
     if (await k.at(0, 170)) { go(); snd('quake', u, { rate: 1.5, v: .7 }); const t = k.t(0); runner(S, [u.cx - 12, u.fy], foot(t), 160, R(0), { size: 4.5, h: 16 }); }
