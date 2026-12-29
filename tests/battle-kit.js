@@ -9,7 +9,7 @@ export const of = (ev, t) => ev.filter((e) => e.t === t), sum = (ev) => of(ev, '
 export const steady = (o = {}) => ({ ...makeRng(1), range: () => 1, chance: (p) => p >= 1, next: () => .5, ...o });
 /** jobs は枠の順（null は空き枠）。skills は、職業ごとの習得レベル */
 export function setup(jobs, skills = {}, ids = ['stag'], rng = steady(), { hp = 1e6 } = {}) {
-  const line = jobs.map((job, i) => { if (!job) return null; const g = S.newGame(), c = S.addChar(g, `${job}${i}`, job, 0); c.lv = 30; c.skills = { ...skills[job] }; for (const k in c.equip) c.equip[k] = null; restore(c); c.tp = 999; return c; });
+  const line = jobs.map((job, i) => { if (!job) return null; const g = S.newGame(), c = S.addChar(g, `${job}${i}`, job, 0); c.lv = 30; c.skills = { ...skills[job] }; c.drill = true; for (const k in c.equip) c.equip[k] = null; restore(c); c.tp = 999; return c; });
   const B = makeBattle(line, ids, rng); if (hp) B.foes.forEach((f) => { f.hp = f.max = hp; });
   return { B, rng, line, act: (a, cmd) => { B.queue = [a, ...B.foes.filter(alive)]; return startTurn(B, rng) || takeTurn(B, cmd, rng, { potion: 9 }); }, foe: (id) => { const f = B.foes[0]; f.e = { ...f.e, acts: [[id, 1]] }; B.queue = [f, ...frontOf(B)]; return startTurn(B, rng) || takeTurn(B, null, rng, {}); },
     /** 全員が防御し、次のターンへ進む */

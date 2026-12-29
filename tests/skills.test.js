@@ -5,19 +5,19 @@ import assert from 'node:assert/strict';
 import { makeBattle, startTurn, takeTurn, modOf, alive, frontOf } from '../js/battle.js';
 import * as State from '../js/state.js';
 import { SKILLS, PATHS, COMMON, REAR, TIERS, JOBS, skillsOf } from '../js/data.js';
-import { derive, learn, canLearn, lower, undo, leaning, fused, forget, spentOn, titleOf, MAX_LEVEL } from '../js/chars.js';
+import { derive, learn, canLearn, lower, undo, leaning, fused, forget, needs, readyOf, skillLevel, spentOn, titleOf, usableSkills, MAX_LEVEL } from '../js/chars.js';
 import { fusesOf } from '../js/skills.js';
-import { figures, lockText } from '../js/skill-text.js';
+import { changeText, figures, lockText } from '../js/skill-text.js';
 import { makeRng } from '../js/rng.js';
 
 globalThis.document ||= { createElement: () => ({ getContext: () => ({}), style: {} }) };
-const { pagesOf, pageOf, wire } = await import('../js/tree-map.js');
+const { zonesOf, zoneOf, wire, sizeOf, BANDS, bandAt, ZONE, CARD } = await import('../js/tree-map.js');
 
 const hero = (job, lv = 1) => { const g = State.newGame(); State.addChar(g, '隊員', job, 0); const c = g.roster[0]; c.lv = lv; c.sp = 2 + lv; return c; };
 /** 8つの職業が1人ずつ参加する戦闘。前衛は、剣士、盾兵、術師、薬師。後衛スキルは習得せず、敵のシールドも減らないようにする */
 function setup(ids = ['stag'], seed = 1) {
   const g = State.newGame(); Object.keys(JOBS).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g), rng = makeRng(seed);
-  for (const c of P) { c.lv = 30; c.skills = {}; for (const id of skillsOf(c.job)) if (!['passive', 'rear'].includes(SKILLS[id].type)) c.skills[id] = 1; const d = derive(c); c.hp = d.hp; c.tp = 999; }
+  for (const c of P) { c.lv = 30; c.skills = {}; c.drill = true; for (const id of skillsOf(c.job)) if (!['passive', 'rear'].includes(SKILLS[id].type)) c.skills[id] = 1; const d = derive(c); c.hp = d.hp; c.tp = 999; }
   const B = makeBattle(P, ids, rng); B.foes.forEach((f) => { f.hp = f.max = 1e6; f.shield = f.guardMax = 1e6; });
   /** i 番目の味方が、id を使用する */
   const use = (i, id, target = 0) => { B.queue = [B.allies[i], B.foes[0]]; return startTurn(B, rng) || takeTurn(B, { type: 'skill', id, target }, rng, {}); };
@@ -45,17 +45,30 @@ test('以前の版で習得したスキルとSPは、そのまま引き継がれ
 });
 test('性能の説明に、不明な値がない', () => { for (const id in SKILLS) for (const n of [1, SKILLS[id].max]) for (const [k, v] of figures(id, n)) assert.ok(k && v && !/undefined|NaN|Infinity/.test(k + v), id); });
 
-test('スキル画面は、1頁10枚以下の札で全スキルを掲載し、札が重ならず、線は前提スキルと一致する', () => {
-  const W = 712, H = 1010, half = 113, tall = 44, seg = (d) => { const n = d.match(/[MHV][\d. ]+/g), out = []; let [x, y] = n[0].slice(1).split(' ').map(Number); for (const c of n.slice(1)) { const v = +c.slice(1), [X, Y] = c[0] === 'H' ? [v, y] : [x, v]; out.push([Math.min(x, X) * W / 100, Math.min(y, Y) * H / 100, Math.max(x, X) * W / 100, Math.max(y, Y) * H / 100]); [x, y] = [X, Y]; } return { end: [x, y], list: out }; };
+/** 区画の高さ（px）。画面の高さが最小（1280）の場合。css/tree.css の寸法から求める */
+const css = fs.readFileSync(new URL('../css/tree.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), px = (re) => { const m = re.exec(css); assert.ok(m, `${re}`); return +m[1]; };
+const MAP = 1280 - px(/\.sk-map \{[^}]*top: (\d+)px/) - px(/bottom: calc\(var\(--info\) \+ (\d+)px/) - px(/--info: calc\((\d+)px/), HEAD = px(/\.zone h3 \{[^}]*height: (\d+)px/), tallOf = (z, l) => (z.key[0] === 'p' ? MAP - HEAD : (MAP - 12 - HEAD * 3) * z.grow / l.slice(3).reduce((n, x) => n + x.grow, 0));
+test('スキル画面は、1画面に全スキルを1度ずつ掲載し、札は区画に収まり、互いに重ならない', () => {
+  assert.ok(new RegExp(`repeat\\(4, ${ZONE}px\\)`).test(css), '区画の幅は、CSS と一致する');
   for (const job in JOBS) {
-    const all = pagesOf(job); assert.equal(all.length, 5); assert.deepEqual(all.flatMap((p) => p.cards.filter((k) => !k.part).map((k) => k.id)).sort(), [...skillsOf(job), ...fusesOf(job)].sort(), '全スキルを1度ずつ掲載する'); for (const id of [...skillsOf(job), ...fusesOf(job)]) assert.ok(all[pageOf(job, id)].cards.some((k) => k.id === id));
-    for (const p of all) {
-      assert.ok(p.cards.length <= 10, `${job}の${p.name}は${p.cards.length}枚`); const at = Object.fromEntries(p.cards.map((k) => [k.id, [(k.x + .5) / p.cols * W, (k.y + .5) / p.rows.length * H]]));
-      for (const a in at) for (const b in at) if (a < b) assert.ok(Math.abs(at[a][0] - at[b][0]) >= half * 2 || Math.abs(at[a][1] - at[b][1]) >= tall * 2 + 8, `${a}と${b}が重なる`);
-      for (const k of p.cards) { if (SKILLS[k.id].path >= 0 && p.key !== 'fuse') { assert.equal(k.y, SKILLS[k.id].tier - 1, `${k.id}の段は、階級と一致する`); assert.deepEqual(p.links.filter((l) => l.to === k.id).map((l) => [l.from, l.need]).sort(), Object.entries(SKILLS[k.id].req || {}).sort()); } if (SKILLS[k.id].fuse && !k.part) assert.deepEqual(p.links.filter((l) => l.to === k.id).map((l) => l.from), SKILLS[k.id].fuse); }
-      for (const l of p.links) { const { end, list } = seg(wire(p, l)); assert.ok(Math.hypot(end[0] * W / 100 - at[l.to][0], end[1] * H / 100 - at[l.to][1]) < 1, '線は、札の中央へ届く'); for (const id in at) if (id !== l.from && id !== l.to) for (const [x, y, X, Y] of list) assert.ok(X < at[id][0] - half || x > at[id][0] + half || Y < at[id][1] - tall || y > at[id][1] + tall, `${l.from}から${l.to}への線が、${id}と重なる`); }
+    const l = zonesOf(job); assert.deepEqual(l.flatMap((z) => z.cards.map((k) => k.id)).sort(), [...skillsOf(job), ...fusesOf(job)].sort()); assert.deepEqual(l.map((z) => z.cards.length), [10, 10, 10, 4, 4, 3]); for (const id of [...skillsOf(job), ...fusesOf(job)]) assert.ok(l[zoneOf(job, id)].cards.some((k) => k.id === id));
+    for (const z of l) {
+      const H = tallOf(z, l), box = z.cards.map((k) => { const [w, t] = sizeOf(k.id); return { id: k.id, l: k.x - w / 2, r: k.x + w / 2, t: k.y * H - t / 2, b: k.y * H + t / 2 }; });
+      for (const a of box) { assert.ok(a.l >= 4 && a.r <= ZONE - 4 && a.t >= 2 && a.b <= H - 2, `${a.id} が、${z.name}の区画を超えています ${JSON.stringify(a)} ${H}`); for (const b of box) if (a !== b) assert.ok(a.r + 8 <= b.l || b.r + 8 <= a.l || a.b + 8 <= b.t || b.b + 8 <= a.t, `${a.id} と ${b.id} の間隔が不足しています`); }
     }
   }
+});
+test('前提となるスキルは必ず上に位置し、同じ階級は同じ帯に並ぶ。線は前提と一致し、交差せず、ほかの札の裏を通らない', () => {
+  for (const job in JOBS) { const l = zonesOf(job); for (const z of l) {
+    const H = tallOf(z, l), at = Object.fromEntries(z.cards.map((k) => [k.id, k]));
+    for (const k of z.cards) { const s = SKILLS[k.id]; if (s.path >= 0 && !s.fuse) { const [top, h] = bandAt(BANDS[s.tier - 1]); assert.ok(k.y > top && k.y < top + h, `${k.id} の帯`); } assert.deepEqual(z.links.filter((x) => x.to === k.id).map((x) => [x.from, x.need]).sort(), Object.entries(s.req || {}).sort()); for (const r in s.req) assert.ok(at[r].y < at[k.id].y, `${r} は、${k.id} より上に位置する`); }
+    const lines = z.links.map((x) => { const n = wire(z, x).match(/[MHV][\d. ]+/g), seg = []; let [a, b] = n[0].slice(1).split(' ').map(Number); const from = [a, b]; for (const c of n.slice(1)) { const v = +c.slice(1), [A, B] = c[0] === 'H' ? [v, b] : [a, v]; assert.ok(B >= b, '線は、上へ戻らない'); seg.push([Math.min(a, A) * ZONE / 100, Math.min(b, B) * H / 100, Math.max(a, A) * ZONE / 100, Math.max(b, B) * H / 100]); [a, b] = [A, B]; } return { ...x, seg, a: from, b: [a, b] }; });
+    for (const x of lines) {
+      for (const [id, [X, Y]] of [[x.from, x.a], [x.to, x.b]]) { assert.ok(Math.abs(X * ZONE / 100 - at[id].x) < sizeOf(id)[0] / 2 - 8 && Math.abs(Y / 100 - at[id].y) < .001, `${x.from} から ${x.to} への線の端`); }
+      for (const k of z.cards) if (k.id !== x.from && k.id !== x.to) { const [w, t] = sizeOf(k.id); for (const [a, b, A, B] of x.seg) assert.ok(A < k.x - w / 2 || a > k.x + w / 2 || B < k.y * H - t / 2 || b > k.y * H + t / 2, `${x.from} から ${x.to} への線が、${k.id} の裏を通ります`); }
+      for (const y of lines) if (x.from !== y.from && x !== y) for (const [a, b, A, B] of x.seg) for (const [c, d, C, D] of y.seg) assert.ok(A + 6 < c || C + 6 < a || B < d || D < b || (B === d || D === b) || x.to === y.to && Math.abs(B - D) < 1 && Math.min(Math.abs(a - c), Math.abs(A - C)) >= 6, `${x.from}→${x.to} と ${y.from}→${y.to} の線が重なります`);
+    }
+  } }
 });
 
 test('強化は、対象と期間のとおりに働き、終了すると元に戻る', () => {
@@ -85,7 +98,7 @@ test('魔力充填は次の術の1回だけに働き、属性の付与は物理�
 });
 test('返し棘は物理攻撃のダメージを反射し、朝露の備えは戦闘の開始時に働く', () => {
   const { B, use, foe } = setup(['wolf']); use(1, 'spikes'); B.allies.forEach((a, i) => { if (i !== 1) a.ref.hp = 0; }); const ev = foe('bite'); assert.ok(ev.some((e) => e.t === 'act' && e.name === 'スパイクアーマー') && ev.some((e) => e.t === 'dmg' && e.side === 'f'));
-  const g = State.newGame(); Object.keys(JOBS).slice(0, 4).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g); P[3].skills.prelude = 1; const N = makeBattle(P, ['wolf'], makeRng(1)); assert.ok(N.allies.every((a) => a.buff.regen?.turns === 3));
+  const g = State.newGame(); Object.keys(JOBS).slice(0, 4).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g); Object.assign(P[3].skills, { care: 3, prelude: 1 }); const N = makeBattle(P, ['wolf'], makeRng(1)); assert.ok(N.allies.every((a) => a.buff.regen?.turns === 3));
 });
 test('時の砂時計は、仲間を直ちに行動させ、1ターンに1回だけ使用できる', () => {
   const { B, use } = setup(['wolf']); const ev = use(3, 'hourglass', 0); assert.equal(of(ev, 'again').length, 1); assert.equal(B.queue[0], B.allies[0]); assert.equal(of(use(3, 'hourglass', 0), 'msg').length, 1);
@@ -128,13 +141,57 @@ test('合体技の元のスキルのLvを下げると使用できなくなり、
   const long = hero('mage', 5), root = first; for (let i = 0; i < 300; i++) { learn(long, root); lower(long, root); } assert.equal(long.log.length, 200, '記録の件数には上限がある');
 });
 
-test('スキル画面の札は、階級が上がるほど大きくなり、常に動く札は秘奥義と合体技に限る', () => {
-  const css = fs.readFileSync(new URL('../css/tree.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), size = (n) => { const m = new RegExp(`button\\.node\\.${n} \\{ (?:width: (\\d+)px; )?height: (\\d+)px`).exec(css); return [+m[1] || 0, +m[2]]; }, plain = +/button\.node \{ position[^}]*height: (\d+)px/.exec(css)[1];
-  const high = [plain, ...['rk3', 'rk4', 'rk5', 'art'].map((n) => size(n)[1])], wide = ['rk4', 'rk5', 'art'].map((n) => size(n)[0]); for (const l of [high, wide]) assert.ok(l.every((v, i) => !i || v > l[i - 1]), l.join(' '));
+test('スキル画面の札は、階級が上がるほど大きくなり、常に動く札は、習得できる札、秘奥義、合体技に限る', () => {
+  const area = [1, 2, 3, 4, 5].map((t) => CARD[t][0] * CARD[t][1]); assert.ok(area.every((v, i) => !i || v >= area[i - 1]) && area[4] > area[3] && area[3] > area[2] && area[2] > area[0], area.join(' ')); assert.ok(CARD.art[0] * CARD.art[1] > area[3]);
   assert.ok(!/url\(/.test(css), '装飾の画像は使用しない');
-  // 札は、頁の幅（712）と段の高さ（最小202）に収まる
-  for (const job in PATHS) for (const p of pagesOf(job)) { if (p.key === 'fuse') continue; assert.ok(p.cards.length <= 10); for (const k of p.cards) { const t = SKILLS[k.id].tier, w = p.key !== 'base' && size(`rk${Math.max(3, t)}`)[0] || 712 / p.cols - 12, x = (k.x + .5) / p.cols * 712; assert.ok(x - w / 2 >= 0 && x + w / 2 <= 712, `${k.id} が頁の幅を超えています`); for (const o of p.cards) if (o !== k && o.y === k.y) assert.ok(Math.abs(o.x - k.x) / p.cols * 712 >= w, `${k.id} が、隣の札と重なります`); } }
-  assert.ok(high.slice(0, 4).every((v) => v + 40 < 202));
-  // 横切る光の対象と、動きを抑える設定での停止
-  const moving = [...css.matchAll(/([^{}]+)\{[^{}]*animation: [^;]*infinite/g)].map((m) => m[1].trim()); assert.deepEqual(moving, ['.node:is(.on, .max):is(.rk5, .rk6)::before']); assert.match(css, /prefers-reduced-motion: reduce\) \{[^}]*\.node::before \{ animation: none !important/);
+  // 光の対象と、動きを抑える設定での停止
+  const moving = [...css.matchAll(/([^{}]+)\{[^{}]*animation: [^;]*infinite/g)].map((m) => m[1].trim()); assert.deepEqual(moving, ['.node.can.ready::after', '.node:is(.rk5, .rk6):is(.on, .max)::before']); assert.match(css, /prefers-reduced-motion: reduce\) \{[^}]*\.node::before, \.node::after \{ animation: none !important/);
+});
+
+/* ---- 装備によるスキルのLvの加算 ---- */
+/** 前提となるスキルを含めて習得する */
+const give = (c, id, n) => { for (const [k, m] of Object.entries(SKILLS[id].req || {})) give(c, k, m); while ((c.skills[id] || 0) < n) assert.ok(learn(c, id), id); };
+const lift = (c, id, v) => { c.equip.acc = { ...(c.equip.acc || { uid: 900, base: 'charm1', rarity: 3 }), affixes: [{ id: 'skill', skill: id, v }] }; }, bare = (c) => { c.equip.acc = null; };
+/** 前提のLvが2以上のスキル。[職業, スキル, 前提, 必要なLv] */
+const PAIRS = Object.keys(JOBS).flatMap((job) => skillsOf(job).flatMap((id) => Object.entries(SKILLS[id].req || {}).filter(([, n]) => n > 1).map(([k, n]) => [job, id, k, n])));
+/** id の前提のうち、key だけをLv1にとどめた冒険者 */
+const short = (job, id, key) => { const c = hero(job, 80); c.sp = 300; for (const [k, m] of Object.entries(SKILLS[id].req)) if (k !== key) give(c, k, m); give(c, key, 1); return c; };
+
+test('装備によるLvの加算は、習得済みのスキルだけに働き、習得の条件にも含まれる', () => {
+  assert.ok(PAIRS.length > 60);
+  for (const [job, id, key, need] of PAIRS) {
+    const c = short(job, id, key); if (c.skills[key] >= need) continue; // ほかの前提の条件として、既に習得している場合
+    const lack = need - c.skills[key], sum = c.sp + Object.values(c.skills).reduce((a, b) => a + b, 0); assert.equal(canLearn(c, id), false, `${id}：加算なし`);
+    if (lack > 1) { lift(c, key, lack - 1); assert.equal(canLearn(c, id), false, `${id}：加算が1不足`); }
+    lift(c, key, lack); assert.deepEqual(needs(c, id).filter((x) => x.gear).map((x) => [x.id, x.now]), [[key, need]]); assert.ok(learn(c, id), `${id}：加算あり`); assert.ok(readyOf(c).includes(id)); assert.equal(skillLevel(c, id), 1);
+    // 装備を外すと使用できなくなり、習得した内容とSPは変わらない。再び装着すると使用できる
+    const was = copy([c.skills, c.sp]), had = readyOf(c); bare(c); assert.ok(!readyOf(c).includes(id) && !usableSkills(c).includes(id)); assert.equal(skillLevel(c, id), 0); assert.equal(derive(c).rank[id] || 0, 0); assert.match(changeText(c, had), /使用できません。$/); assert.equal(canLearn(c, id), false); assert.deepEqual(copy([c.skills, c.sp]), was);
+    const less = readyOf(c); lift(c, key, lack); assert.ok(readyOf(c).includes(id)); assert.match(changeText(c, less), /使用できます。$/); assert.equal(c.sp + Object.values(c.skills).reduce((a, b) => a + b, 0), sum);
+    // SPで条件を満たした後は、装備を外しても使用できる
+    while (c.skills[key] < need) assert.ok(learn(c, key)); bare(c); assert.ok(readyOf(c).includes(id));
+  }
+  const c = hero('swordsman', 80), [root, next] = PATHS.swordsman[0].ids; lift(c, root, 5); assert.equal(skillLevel(c, root), 0, '未習得のスキルには加算しない'); assert.equal(canLearn(c, next), false); assert.ok(learn(c, root)); assert.equal(skillLevel(c, root), 6); assert.ok(canLearn(c, next));
+});
+
+test('前提を満たさなくなると、その先のスキルも連鎖して使用できなくなり、常時発動の効果、後衛、合体技の条件からも外れる', () => {
+  let deep = 0, fx = 0; for (const job in JOBS) for (const p of PATHS[job]) {
+    const c = hero(job, 80); c.sp = 300; for (const id of p.ids) give(c, id, SKILLS[id].max); const [root] = p.ids, all = readyOf(c); assert.ok(p.ids.every((id) => all.includes(id)));
+    c.skills[root] = 1; const kids = p.ids.filter((id) => (SKILLS[id].req?.[root] || 0) > 1), line = new Set(kids); if (!kids.length) continue; for (let n = 0; n < 9; n++) for (const id of p.ids) if (Object.keys(SKILLS[id].req || {}).some((k) => line.has(k))) line.add(id);
+    const now = readyOf(c), d = derive(c); for (const id of p.ids) assert.equal(now.includes(id), !line.has(id), `${root} の先の ${id}`); if (line.size > kids.length) deep++;
+    for (const id of line) if (SKILLS[id].type === 'passive') { assert.ok(!d.rank[id], id); fx++; }
+    lift(c, root, 9); assert.deepEqual(readyOf(c).sort(), all.sort(), '加算により、すべて復帰する');
+  }
+  assert.ok(deep > 8 && fx > 4, `${deep} ${fx}`);
+});
+
+test('装備の加算で習得したスキルがある場合も、Lvを下げる操作と取り消しで、SPと習得状況が失われない', () => {
+  let held = 0, dead = 0; for (const [job, id, key, need] of PAIRS) {
+    const c = short(job, id, key); if (c.skills[key] >= need) continue; const sum = c.sp + Object.values(c.skills).reduce((a, b) => a + b, 0), total = () => c.sp + Object.values(c.skills).reduce((a, b) => a + b, 0), start = copy([c.skills, c.sp]);
+    lift(c, key, need - c.skills[key]); assert.ok(learn(c, id)); assert.ok(leaning(c, key).includes(id), '使用中のスキルの前提は、下げられない'); assert.equal(lower(c, key), false); held++;
+    lift(c, key, need); while (c.skills[key] < SKILLS[key].max) learn(c, key); assert.ok(!leaning(c, key).includes(id), '余裕がある場合は、下げられる'); while (c.log.length && c.skills[key] > start[0][key]) assert.ok(undo(c));
+    bare(c); assert.ok(!readyOf(c).includes(id)); assert.ok(!leaning(c, key).includes(id), '使用できないスキルは、前提を固定しない'); dead++;
+    const again = copy(c); assert.ok(lower(c, id), '使用できないスキルのSPは、回収できる'); assert.equal(total(), sum); assert.deepEqual([c.skills, c.sp], start); // Lvを下げて回収した場合
+    assert.ok(undo(again)); assert.deepEqual([again.skills, again.sp], start); // 装備を外した後に取り消した場合
+  }
+  assert.ok(held > 40 && dead > 40, `${held} ${dead}`);
 });

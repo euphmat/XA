@@ -10,7 +10,7 @@ import { makeRng } from '../js/rng.js';
 const HIT = { type: 'attack', target: 0 };
 function setup(ids, seed = 1, lv = 8) {
   const g = State.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g), rng = makeRng(seed);
-  for (const c of P) { c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = 1; const d = derive(c); c.hp = d.hp; c.tp = d.tp; }
+  for (const c of P) { c.lv = lv; c.drill = true; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = 1; const d = derive(c); c.hp = d.hp; c.tp = d.tp; }
   const B = makeBattle(P, ids, rng); return { P, B, rng, step: (cmd = HIT) => startTurn(B, rng) || takeTurn(B, cmd, rng, { potion: 9 }) };
 }
 /** 行動順を指定した戦闘を用意する。敵は、行動してもダメージを与えない */

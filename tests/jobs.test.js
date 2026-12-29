@@ -11,7 +11,7 @@ import { makeRng } from '../js/rng.js';
 /** job の1人と3人の仲間の戦闘。skills は習得させるスキル */
 function setup(job, skills, ids = ['wolf', 'beetle'], seed = 3) {
   const g = State.newGame(); [job, 'swordsman', 'guard', 'healer'].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g), rng = makeRng(seed);
-  for (const c of P) { c.lv = 40; c.skills = {}; } Object.assign(P[0].skills, skills); for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 9999; }
+  for (const c of P) { c.lv = 40; c.skills = {}; c.drill = true; } Object.assign(P[0].skills, skills); for (const c of P) { const d = derive(c); c.hp = d.hp; c.tp = 9999; }
   const B = makeBattle(P, ids, rng); B.foes.forEach((f) => { f.hp = f.max = 1e6; f.e = { ...f.e, mod: {} }; });
   /** 先頭の1人が行動する。next は、その後に控える者 */
   const go = (cmd, next = [B.allies[1]]) => { B.queue = [B.allies[0], ...next]; return takeTurn(B, cmd, rng, {}); }, use = (id, target = 0, next) => go({ type: 'skill', id, target }, next);

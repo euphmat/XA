@@ -25,7 +25,7 @@ const wear = (c, key, o = {}) => {
 };
 /** 指定した職業の1人と、固有効果による戦闘。会心と乱数の幅を除くため、判定は chance で指定する */
 const fight = (job, keys, foes = ['wolf', 'wolf', 'wolf'], { skills = {}, chance = () => false, mates = [] } = {}) => {
-  const c = newChar(1, 'あ', job); c.lv = 30; c.skills = skills; for (const k of [keys].flat()) wear(c, k); const all = [c, ...mates], rng = { ...makeRng(3), chance };
+  const c = newChar(1, 'あ', job); c.lv = 30; c.skills = skills; c.drill = true; for (const k of [keys].flat()) wear(c, k); const all = [c, ...mates], rng = { ...makeRng(3), chance };
   for (const x of all) { const d = derive(x); x.hp = d.hp; x.tp = d.tp; } const B = makeBattle(all, foes, rng); B.queue = [B.allies[0], ...B.queue.filter((u) => u !== B.allies[0])]; return { c, B, rng, act: (cmd, bag) => takeTurn(B, cmd, rng, bag) };
 };
 const acts = (ev) => ev.filter((e) => e.t === 'act'), hits = (ev) => ev.filter((e) => e.t === 'dmg');
