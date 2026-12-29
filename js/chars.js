@@ -2,7 +2,7 @@
 import { JOBS, SKILLS, STATS, UNIQUES, TIERS, PATHS, skillsOf } from './data.js';
 import { skillOf } from './powers.js';
 
-export const MAX_LEVEL = 40;
+export const MAX_LEVEL = 70;
 export const expToNext = (lv) => Math.round(34 * lv ** 1.55);
 
 export function newChar(id, name, job, look = 0) {
@@ -73,7 +73,7 @@ export const spentOn = (c, path) => path.ids.reduce((n, id) => n + (c.skills[id]
 /** 最も深く進んだ系統の称号。どの系統にも進んでいない場合は null */
 export function titleOf(c) {
   const [path, n] = PATHS[c.job].map((p) => [p, spentOn(c, p)]).sort((a, b) => b[1] - a[1])[0]; if (n < 3) return null;
-  return { path, text: `${path.name}の${c.skills[path.ids[6]] ? '極致' : n >= 18 ? '達人' : n >= 9 ? '使い手' : '見習い'}` };
+  return { path, text: `${path.name}の${c.skills[path.ids[9]] ? '極致' : c.skills[path.ids[8]] ? '皆伝' : n >= 18 ? '達人' : n >= 9 ? '使い手' : '見習い'}` };
 }
 export function learn(c, id) {
   if (!canLearn(c, id)) return false;

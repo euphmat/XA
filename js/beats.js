@@ -23,6 +23,6 @@ export function group(ev) {
 
 /** 損害の表示。弱点は赤、耐性は青、会心は黄。会心と弱点（耐性）が重なった場合は、黄の数字に赤（青）の縁を付ける */
 export function inkOf(e) {
-  const side = e.dot === 'burn' ? null : e.weak ? 'weak' : e.resist ? 'resist' : null, labels = []; if (e.crit) labels.push(['会心', 'crit']); if (side) labels.push([side === 'weak' ? '弱点' : '耐性', side]); if (e.endure) labels.push(['不屈', 'crit']);
+  const side = e.dot === 'burn' ? null : e.weak ? 'weak' : e.resist ? 'resist' : null, labels = []; if (e.crit) labels.push(['会心', 'crit']); if (side) labels.push([side === 'weak' ? '弱点' : '耐性', side]); if (e.endure) labels.push(['不屈', 'crit']); if (e.parry) labels.push(['受け流し', 'resist']);
   return { tone: e.dot ? AILS[e.dot].tone : e.crit ? 'crit' : side || 'normal', rim: e.crit ? side : null, labels, big: !!e.crit };
 }
