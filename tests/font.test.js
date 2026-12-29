@@ -1,4 +1,4 @@
-// 画面に表示する文字が、書体（Zen Antique Soft）に収録されているかを確認する
+// 画面に表示する文字が、書体（マルミーニャM）に収録されているかを確認する
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

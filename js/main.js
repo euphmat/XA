@@ -27,6 +27,9 @@ function fit() {
   const unit = (z, v) => { const n = Math.max(1, v); stage.style.setProperty(`--p${z}`, `${n / (k * d)}px`); stage.style.setProperty(`--i${z}`, n % 2 ? 'auto' : 'pixelated'); };
   for (const z of [1, 2, 3, 4]) { const v = z * k * d; unit(z, v < 1.6 ? Math.round(v) : Math.round(v / 2) * 2); }
   unit('2s', Math.floor(2 * k * d)); // 縦の余裕が少ない場所で --p2 の代わりに使用する、切り捨ての値
+  // 文字は12×12ドットの書体のため、1ドットを画面の実画素の整数倍に丸める。本来の大きさとの差が大きくなる寸法では、丸めずに表示する
+  let crisp = true; for (const [i, t] of [36, 27, 24, 18, 16].entries()) { const u = 12 / (k * d), n = Math.max(1, Math.round(t / u)), ok = Math.abs(n * u / t - 1) <= .13; if (!ok) crisp = false; stage.style.setProperty(`--t${i + 1}`, `${ok ? n * u : t}px`); }
+  stage.classList.toggle('crisp', crisp);
   stage.style.setProperty('--aw', ATLAS[0]);
   if (old !== H) { if (app.view) app.view = screen(document.getElementById('view')); dispatchEvent(new Event('stagechange')); }
 }
@@ -57,7 +60,7 @@ function intro() {
 
 async function boot() {
   fit(); addEventListener('resize', fit); initKeys(); initPad(); initSound(); initMusic();
-  app.view = screen(document.getElementById('view')); const word = document.fonts.load('16px DotGothic16', '弱点'); // 戦闘中の文字の遅れを防ぐ
+  app.view = screen(document.getElementById('view')); const word = Promise.all([document.fonts.load('24px MaruMinyaM', '弱点'), document.fonts.load('16px DotGothic16', '弱点')]); // 戦闘中の文字の遅れを防ぐ
   try { await loadImages((p) => { const g = app.view, y = H / 2; g.fillStyle = '#0b100d'; g.fillRect(0, 0, W, H); g.fillStyle = '#6d5529'; g.fillRect(100, y, 120, 1); g.fillStyle = '#fbe7b4'; g.fillRect(100, y, Math.round(120 * p), 1); }); await word.catch(() => {}); } catch (e) { document.getElementById('ui').textContent = e.message; return; }
   app.names = { mats: Object.fromEntries(Object.entries(MATERIALS).map(([k, m]) => [k, m.name])) };
   app.go = { town, explore, title };
