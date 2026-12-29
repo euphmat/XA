@@ -12,11 +12,11 @@ export const DECK = 140, DECK_TOWN = 85;
 export const CROWN = 120;
 /** 絵の細かさ。基準の画素1つにつき、2ドット */
 export const DOT = 2;
-const FILES = ['weapons', 'objects', 'dungeon', 'bg_town', 'bg_town_mask', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
+const FILES = ['weapons', 'bg_town', 'bg_town_mask', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
 const NPCS = 5;
 /** 読み込んだ画像。人物は img.hero[職業]、敵は img.foe[id]、町の人は img.npc[番号]、戦闘の背景は img.back['battle_1'] など */
 export const img = { hero: {}, foe: {}, npc: [], back: {} };
-const load = (path) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error(`画像を読み込めませんでした: ${path}`)); i.src = `assets/${path}.png`; });
+export const load = (path) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error(`画像を読み込めませんでした: ${path}`)); i.src = `assets/${path}.png`; });
 export function loadImages(onProgress) {
   const jobs = [...FILES.map((f) => [f, (i) => { img[f] = i; }]), ...Object.keys(JOBS).map((k) => [`heroes/${JOBS[k].art || k}`, (i) => { img.hero[k] = i; }]), ...Array.from({ length: NPCS }, (_, n) => [`heroes/npc${n}`, (i) => { img.npc[n] = i; }])]; let done = 0;
   return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes(Object.keys(ENEMIES)).then(() => Promise.all(Object.keys(AREAS).flatMap((a) => [loadBack(a), loadBack(a, true)]))).catch(() => {}); });
