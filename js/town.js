@@ -24,7 +24,7 @@ const freeName = () => { const used = app.g.roster.map((c) => c.name); return ap
 /** 上端の見出し。町と施設で共通に使用する */
 const crown = (over, name, chips) => h('div', { class: 'crown' }, h('div', null, h('div', { class: 'sub', text: over }), h('div', { class: 'big', text: name })), chips);
 /** 見出しの右側に並べる、日数、所持金、メニューのボタン */
-const purse = (box = h('div', { class: 'chips' })) => { box.replaceChildren(h('div', { text: `${app.g.day}日目` }), h('div', null, coins(app.g.gold)), menuBtn()); return box; };
+const purse = (box = h('div', { class: 'chips' }), kb = 'Esc') => { box.replaceChildren(h('div', { text: `${app.g.day}日目` }), h('div', null, coins(app.g.gold)), menuBtn(kb)); return box; };
 /** sel は、最初に選択する施設の id */
 export function town(sel = 'gate') {
   const g = app.g; store(); bgm('town');
@@ -52,11 +52,11 @@ function news(id) {
 /** 札に表示する、短い現況 */
 const brief = (id) => ({ guild: `登録 ${roster().length}人`, shop: `素材 ${owned()}個`, inn: `宿泊費 ${S.innBill(app.g).total}G`, tavern: ready() ? `報告可 ${ready()}件` : `受注中 ${Object.values(app.g.quests).filter((q) => q.state === 'active').length}件`, gate: `地下${app.g.depth}階　${S.mapRate(app.g, app.g.depth)}%` })[id];
 const alertOf = (id) => (id === 'guild' ? !S.party(app.g).length : id === 'inn' ? hurt() || null : id === 'tavern' ? ready() || null : null);
-/** 町と施設で開く、共通のメニュー。＋ボタン、画面上の「メニュー」、町では X と Esc でも開く */
+/** 町と施設で開く、共通のメニュー。＋ボタン、画面上の「メニュー」、町では X と Esc、施設では M でも開く */
 const menu = () => openMenu({ list: ordered() });
-const menuKey = (e) => { if (e.code !== 'PadX') return false; menu(); return true; };
+const menuKey = (e) => { if (e.code !== 'PadX' && e.code !== 'KeyM') return false; menu(); return true; };
 /** マウス用のボタン。キーボードとコントローラーでは、専用のキーで開く */
-const menuBtn = () => btn([icon('m_bag', 1), 'メニュー', key('Esc', '＋'), learnable() > 0 && h('span', { class: 'badge', text: learnable() })], menu, { class: 'tab', skip: true, se: null });
+const menuBtn = (kb) => btn([icon('m_bag', 1), 'メニュー', key(kb, '＋'), learnable() > 0 && h('span', { class: 'badge', text: learnable() })], menu, { class: 'tab', skip: true, se: null });
 async function depart() {
   const g = app.g, P = S.party(g);
   if (!P.length) return deny('ギルドでメンバーを編成してください。');
@@ -94,9 +94,9 @@ const WHO = { guild: 'ギルドマスター', shop: '店主', inn: '女将', tav
 function facility(f) {
   const g = app.g; store();
   app.draw = (x, t) => drawRoom(x, f.id, t, f.npc, S.party(g));
-  const say = h('p', { text: f.hello }), cmds = h('div', { class: 'list orders' }), info = h('div', { class: 'pane grow', style: 'overflow:hidden' }), strip = h('div'), money = purse();
+  const say = h('p', { text: f.hello }), cmds = h('div', { class: 'list orders' }), info = h('div', { class: 'pane grow', style: 'overflow:hidden' }), strip = h('div'), money = purse(undefined, 'M');
   const leave = () => { se('door'); fade(() => town(f.id)); };
-  const redraw = () => { purse(money); paint(cmds, [...MENU[f.id](redraw, (t) => { say.textContent = t; }), plate('町へ戻る', leave, { k: 'leave', icon: 'm_leave', c: '#6c84a8' })]); info.replaceChildren(...INFO[f.id]().flat().filter(Boolean)); strip.replaceChildren(partyStrip()); store(); };
+  const redraw = () => { purse(money, 'M'); paint(cmds, [...MENU[f.id](redraw, (t) => { say.textContent = t; }), plate('町へ戻る', leave, { k: 'leave', icon: 'm_leave', c: '#6c84a8' })]); info.replaceChildren(...INFO[f.id]().flat().filter(Boolean)); strip.replaceChildren(partyStrip()); store(); };
   scene(h('div', null, crown('根方の町', f.name, money),
     h('div', { class: 'deck room' }, h('div', { class: 'main', style: 'grid-template-columns:400px minmax(0,1fr);gap:32px' }, cmds,
       h('div', { class: 'pane' }, h('div', { class: 'talk' }, slot(npcFace(f.npc), { color: THEME[f.id] }), h('div', { class: 'grow' }, h('div', { class: 'who-is', text: WHO[f.id] }), say)), info))), strip), { back: leave, keys: menuKey, resume: redraw });
@@ -106,7 +106,7 @@ function facility(f) {
 const line = (a, b, cls = '') => h('div', { class: 'row sp fact-line' }, h('span', { text: a }), h('span', { class: cls }, b));
 const INFO = {
   guild: () => { const l = roster(), P = S.party(app.g); return [sec('登録している冒険者', `${l.length}/${S.ROSTER_MAX}人　編成中 ${P.length}人`), h('div', { class: 'faces' }, l.map((c) => h('div', { class: P.includes(c) ? 'in' : '', title: c.name }, slot(charFace(c, 2, c.hp > 0 ? 'idle' : 'down'), { color: P.includes(c) ? '#f2c65c' : '#6f8a62' }), h('small', { text: `Lv${c.lv}` }))), !l.length && h('p', { class: 'sub', text: '登録している冒険者はいません。' }))]; },
-  shop: () => { const g = app.g, m = Object.entries(g.mats).filter(([, n]) => n > 0), next = S.lockedGoods(g).filter((d) => S.hinted(g, d)).slice(0, 2); return [sec('納品できる素材', m.length ? `合計 ${m.reduce((a, [k, n]) => a + MATERIALS[k].price * n, 0)}G` : ''), m.length ? h('div', { class: 'row', style: 'gap:6px;flex:none;height:42px;overflow:hidden;padding:2px 4px' }, m.slice(0, 15).map(([k, n]) => slot(k, { z: 1, color: '#a08850', count: n })), m.length > 15 && h('span', { class: 'sub', text: `ほか${m.length - 15}種` })) : h('p', { class: 'sub', style: 'padding:4px 8px;height:44px', text: '素材を所持していません。' }), sec('まもなく並ぶ品'), next.length ? h('ul', { class: 'grid2', style: 'flex:none;gap:4px' }, next.map(lockRow)) : h('p', { class: 'sub', style: 'padding:4px 8px', text: '新しい素材を発見すると、品揃えが増えます。' })]; },
+  shop: () => { const g = app.g, m = Object.entries(g.mats).filter(([, n]) => n > 0), next = S.lockedGoods(g).filter((d) => S.hinted(g, d)).slice(0, 2); return [sec('納品できる素材', m.length ? `合計 ${m.reduce((a, [k, n]) => a + MATERIALS[k].price * n, 0)}G` : ''), m.length ? h('div', { class: 'row', style: 'gap:6px;flex:none;height:38px;overflow:hidden;padding:0 4px' }, m.slice(0, 15).map(([k, n]) => slot(k, { z: 1, color: '#a08850', count: n })), m.length > 15 && h('span', { class: 'sub', text: `ほか${m.length - 15}種` })) : h('p', { class: 'sub', style: 'padding:4px 8px;height:44px', text: '素材を所持していません。' }), sec('まもなく並ぶ品'), next.length ? h('ul', { class: 'grid2', style: 'flex:none;gap:4px' }, next.map(lockRow)) : h('p', { class: 'sub', style: 'padding:4px 8px', text: '新しい素材を発見すると、品揃えが増えます。' })]; },
   inn: () => { const g = app.g, b = S.innBill(g); return [sec('ご請求の内訳'), h('div', { class: 'list', style: 'gap:2px;padding:0 10px' }, line('宿泊費', coins(b.base)), line(b.down.length ? `治療費　${b.down.map((c) => c.name).join('、')}` : '治療費　該当者なし', coins(b.cure)), line('合計', coins(b.total), 'total')), line('宿泊後の所持金', g.gold < b.base ? '不足しています' : coins(g.gold - b.pay), g.gold < b.total ? 'hot' : '')]; },
   tavern: () => { const g = app.g, l = Object.keys(g.quests).filter((k) => g.quests[k].state === 'active'), done = Object.values(g.quests).filter((q) => q.state === 'done').length; return [sec('受注中の依頼', `達成済み ${done}/${Object.keys(QUESTS).length}件`), l.length ? h('div', { class: 'list', style: 'gap:8px;padding:2px 8px' }, l.slice(0, 5).map((k) => { const q = QUESTS[k], v = S.questProgress(g, k); return h('div', { class: 'row', style: 'gap:14px;font-size:18px' }, h('span', { style: 'width:300px', text: q.name }), h('div', { class: 'grow' }, bar(v, q.need, 'exp')), h('span', { class: v >= q.need ? 'gold' : 'sub', style: 'width:76px;text-align:right', text: v >= q.need ? '報告可' : `${v}/${q.need}${q.kind === 'map' ? '%' : ''}` })); })) : h('p', { class: 'sub', style: 'padding:4px 8px', text: '受注中の依頼はありません。掲示板から選択してください。' })]; },
 };
@@ -134,8 +134,8 @@ function formation(done) {
   let held = null; // {slot} または {id}
   sheet('メンバーの編成', (redraw) => {
     const g = app.g, seats = S.line(g), rest = roster().filter((c) => !g.party.includes(c.id)), info = h('div', { class: 'pane' }), who = (me) => (me.id ? roster().find((c) => c.id === me.id) : seats[me.slot]);
-    const rear = (c) => { const l = REAR[c.job].filter((id) => c.skills[id]); return [sec('後衛スキル', '後衛にいる間、きっかけに応じて発動します'), h('div', { class: 'goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow' }, SKILLS[id].name, h('small', { class: 'sub', style: 'display:block;font-size:16px;line-height:1.25', text: SKILLS[id].when })), h('span', { class: 'gold', text: `Lv${c.skills[id]}` }))), !l.length && h('p', { class: 'sub', text: '習得している後衛スキルはありません。' }))]; };
-    const show = (c, i) => paint(info, c ? [sec(c.name, `${JOBS[c.job].name}　Lv${c.lv}`), h('div', { class: 'row', style: 'gap:18px;align-items:center' }, h('div', { class: 'pose' }, portrait(c, c.hp > 0 ? 'idle' : 'down', 6)), h('div', { class: 'grow' }, statTable(c))), h('div', { class: 'goods' }, Object.keys(SLOTS).map((k) => { const it = c.equip[k]; return h('div', null, it ? gearSlot(it, 1) : emptySlot(k, 1), h('span', { style: `color:${it ? gearColor(it) : 'var(--sub)'}`, text: it ? gearName(it) : 'なし' })); })), rear(c)] : [sec('空きの枠', i < FRONT ? '前衛' : '後衛'), h('p', { class: 'sub', style: 'padding:4px 10px', text: 'この枠と仲間を続けて選択すると、仲間がこの枠に移ります。' })]);
+    const rear = (c) => { const l = REAR[c.job].filter((id) => c.skills[id]); return [sec('後衛スキル', '後衛にいる間、きっかけに応じて発動します'), h('div', { class: 'goods' }, l.map((id) => h('div', null, skillSlot(id, SKILLS[id], { z: 1 }), h('span', { class: 'grow' }, SKILLS[id].name, h('small', { class: 'sub', style: 'display:block;font-size:16px;line-height:1.25', text: SKILLS[id].when })), h('span', { class: 'gold', text: `Lv${c.skills[id]}` }))), !l.length && h('p', { class: 'sub', style: 'grid-column:1/-1', text: '習得している後衛スキルはありません。' }))]; };
+    const show = (c, i) => paint(info, c ? [sec(c.name, `${JOBS[c.job].name}　Lv${c.lv}`), h('div', { class: 'row', style: 'gap:18px;align-items:center' }, h('div', { class: 'pose' }, portrait(c, c.hp > 0 ? 'idle' : 'down', 6)), h('div', { class: 'grow' }, statTable(c))), h('div', { class: 'goods' }, Object.keys(SLOTS).map((k) => { const it = c.equip[k]; return h('div', null, it ? gearSlot(it, 1) : emptySlot(k, 1), h('span', { style: `color:${it ? gearColor(it) : 'var(--sub)'}`, text: it ? gearName(it) : `${SLOTS[k]}　なし` })); })), rear(c)] : [sec('空きの枠', i < FRONT ? '前衛' : '後衛'), h('p', { class: 'sub', style: 'padding:4px 10px', text: 'この枠と仲間を続けて選択すると、仲間がこの枠に移ります。' })]);
     const swap = (a, b) => { if (a.id && b.id) return false; if (a.id || b.id) return S.assign(g, a.slot ?? b.slot, who(a.id ? a : b)); const p = g.party; [p[a.slot], p[b.slot]] = [p[b.slot] ?? null, p[a.slot] ?? null]; return true; };
     const same = (a, b) => a.slot === b.slot && a.id === b.id;
     const pick = (me) => { if (!held) held = me; else if (same(held, me)) held = null; else if (swap(held, me)) { se('swap'); held = null; store(); } else held = me; redraw(); };

@@ -72,7 +72,7 @@ input[type=text] { font: inherit; color: var(--ink); background: var(--s0); bord
 .title .lead { position: absolute; left: 0; right: 0; top: calc(var(--sh) * .17 + 134px); font-size: var(--t2); letter-spacing: .3em; text-indent: .3em; color: #f0ecdd; text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
 
 /* ---- 町、施設、探索。上に絵、中央に選択肢と情報、下端に仲間の状態を置く ---- */
-.deck.room { height: 320px; } .deck.low { height: 152px; padding: 12px 24px 6px; gap: 8px; }
+.deck.room { height: 320px; } .deck.room .lock { padding: 0 10px; } .deck.low { height: 152px; padding: 12px 24px 6px; gap: 8px; }
 .demo .deck { bottom: 0; }
 .places { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } .places .plate { min-height: 0; } .places .plate .n { font-size: 24px; } .places .plate .sub { white-space: nowrap; }
 .about { display: flex; align-items: center; gap: 16px; height: 32px; padding: 0 4px; font-size: var(--t4); color: var(--sub); white-space: nowrap; } .about b { font-weight: 400; font-size: var(--t3); color: #fff; } .about .r { margin-left: auto; color: var(--ink); }
@@ -80,7 +80,7 @@ input[type=text] { font: inherit; color: var(--ink); background: var(--s0); bord
 .pin { position: absolute; width: 0; height: 0; } .pin span { position: absolute; left: 0; bottom: 10px; transform: translateX(-50%); padding: 5px 18px; white-space: nowrap; font-size: var(--t2); line-height: 1.35; color: var(--on-acc); background: var(--acc); border-radius: var(--r1); } .pin::after { content: ""; position: absolute; left: -9px; bottom: 1px; border: 9px solid transparent; border-top: 10px solid var(--acc); border-bottom: 0; }
 button.spot { position: absolute; padding: 0; min-height: 0; border-radius: 0; background: none; } button.spot.sel { background: none; }
 .talk { display: flex; align-items: center; gap: 16px; flex: none; min-height: 72px; padding: 0 4px; } .talk p { font-size: 20px; line-height: 1.45; } .talk .who-is { font-size: var(--t5); line-height: 1.4; color: var(--sub); }
-.orders { gap: 6px; } .orders button.plate { flex: 1 1 0; min-height: 0; max-height: 76px; } .orders:has(> :nth-child(5)) { gap: 4px; } .orders:has(> :nth-child(5)) .plate .sub { display: none; } .orders:has(> :nth-child(5)) .plate .n { font-size: 20px; } .orders:has(> :nth-child(5)) .slot { padding: 0; background: none; box-shadow: none; } .orders:has(> :nth-child(5)) .slot .ic { --z: var(--p1); --i: var(--i1); }
+.orders { gap: 6px; } .orders button.plate { flex: 1 1 0; min-height: 0; max-height: 76px; } .orders:has(> :nth-child(5)) { gap: 4px; } .orders:has(> :nth-child(5)) .plate .sub { display: none; } .orders:has(> :nth-child(5)) .plate .n { font-size: 20px; } .orders:has(> :nth-child(5)) .slot { padding: 0; background: none; box-shadow: none; } .orders:has(> :nth-child(5)) .slot .ic { --z: var(--p2s) !important; --i: var(--i2s) !important; }
 
 .moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .use-pad .moves { visibility: hidden; }
 .danger { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--c); }
