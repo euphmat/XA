@@ -3,31 +3,31 @@ import { RAMP, ease, dot, glow, arc, cut, star, ring, rays, circle, orb, flame, 
 import { crescent, crack, sunburst, rift, gloom, comet, blast, phoenix, sun, tornado, lance, flake, iceblock, link, storm, dragon, emblem, tower, fist, ribbon, worldtree, drop, skull, lotus } from './arts.js';
 import { snd, rnd, pic, go, jump, rush, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
-const PARTY = [253, 110]; // 隊の中央
+export const PARTY = [253, 110]; // 隊の中央
 /** 対象の一覧（重複を除く）と、その中央の足元 */
-const marks = (c) => [...new Set(c.beats.map((_, i) => c.target(i)))].filter(Boolean);
-const center = (l) => [l.reduce((n, t) => n + t.cx, 0) / l.length, l.reduce((n, t) => n + t.fy, 0) / l.length];
-const each = (c, gap, fn) => Promise.all(c.beats.map(async (_, i) => { await c.S.wait(i * gap); await fn(c.target(i), i); }));
-const allies = (S) => S.A.filter((a) => a.hp > 0);
+export const marks = (c) => [...new Set(c.beats.map((_, i) => c.target(i)))].filter(Boolean);
+export const center = (l) => [l.reduce((n, t) => n + t.cx, 0) / l.length, l.reduce((n, t) => n + t.fy, 0) / l.length];
+export const each = (c, gap, fn) => Promise.all(c.beats.map(async (_, i) => { await c.S.wait(i * gap); await fn(c.target(i), i); }));
+export const allies = (S) => S.A.filter((a) => a.hp > 0);
 /** 手元に光を集める */
-const gather = (S, at, ms, ramp, r = 24, p = .8) => S.during(ms, () => { if (Math.random() > p) return; const [x, y] = at(), a = rnd(0, 6.28); S.grain({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3.6, vy: -Math.sin(a) * r * 3.6, ms: 260, size: 2, ramp }); });
+export const gather = (S, at, ms, ramp, r = 24, p = .8) => S.during(ms, () => { if (Math.random() > p) return; const [x, y] = at(), a = rnd(0, 6.28); S.grain({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3.6, vy: -Math.sin(a) * r * 3.6, ms: 260, size: 2, ramp }); });
 /** 体から立ち上る闘気 */
-const aura = (S, u, ms, ramp, w = 11) => S.during(ms, () => { for (let i = 0; i < 2; i++) S.grain({ x: u.cx + rnd(-w, w), y: u.fy - u.alt + rnd(-3, 3), vx: rnd(-6, 6), vy: rnd(-95, -40), size: rnd(1.5, 3.5), end: .5, ms: rnd(240, 480), ramp }); });
+export const aura = (S, u, ms, ramp, w = 11) => S.during(ms, () => { for (let i = 0; i < 2; i++) S.grain({ x: u.cx + rnd(-w, w), y: u.fy - u.alt + rnd(-3, 3), vx: rnd(-6, 6), vy: rnd(-95, -40), size: rnd(1.5, 3.5), end: .5, ms: rnd(240, 480), ramp }); });
 /** 風に舞う花びら。範囲は [x0, x1, y0, y1] */
-const petals = (S, ms, [x0, x1, y0, y1], ramp = RAMP.pink, o = {}) => S.during(ms, () => { if (Math.random() < (o.p || .8)) S.grain({ kind: 'leaf', x: rnd(x0, x1), y: rnd(y0, y1), vx: rnd(-46, -8), vy: rnd(4, 30), wave: 26, size: rnd(3.5, 6), end: 3, ms: rnd(700, 1200), ramp, ...o }); });
+export const petals = (S, ms, [x0, x1, y0, y1], ramp = RAMP.pink, o = {}) => S.during(ms, () => { if (Math.random() < (o.p || .8)) S.grain({ kind: 'leaf', x: rnd(x0, x1), y: rnd(y0, y1), vx: rnd(-46, -8), vy: rnd(4, 30), wave: 26, size: rnd(3.5, 6), end: 3, ms: rnd(700, 1200), ramp, ...o }); });
 /** 香炉を掲げ、煙を隊へ流す */
-async function burn(c, ramp, ms) {
+export async function burn(c, ramp, ms) {
   const { S, u } = c; u.bare = true; u.pose = 'cast'; snd('incense', u); S.to(u, { ax: -8 }, 130); S.to(S, { dim: .3 }, 220); const at = [u.cx - 15, u.my - 2]; S.show(pic, at, ms, { name: 'censer', pop: true }); S.show((g, x, y) => glow(g, x, y, 15, ramp[2], .8), at, ms);
   S.during(ms, () => { if (Math.random() < .5) S.grain({ kind: 'puff', x: at[0] + rnd(-2, 2), y: at[1] - 7, vx: rnd(-5, 14), vy: rnd(-34, -18), wave: 12, size: rnd(2, 4), ms: rnd(500, 900), ramp }); }); await S.wait(240);
   allies(S).forEach((a, i) => S.show(ribbon, [at[0], at[1] - 6], 900, { x1: a.cx, y1: a.my, amp: 8, w: 6, ramp, phase: i * 1.6, bend: 22, delay: i * 70 })); await S.wait(420);
 }
 /** 薬瓶を味方へ投げる。自分の場合は、その場で掲げる */
-async function pour(c, name, ramp) {
+export async function pour(c, name, ramp) {
   const { S, u } = c, t = c.target() || u; u.bare = true; u.pose = 'cast'; snd('cork', u); S.to(u, { ax: -7 }, 110); S.show(pic, [u.cx - 14, u.my - 11], 240, { name, pop: true }); gather(S, () => [u.cx - 14, u.my - 11], 200, ramp, 15); await S.wait(230);
   if (t !== u) { u.pose = 'win'; snd('swing', u, { rate: 1.2, v: .6 }); await toss(S, [u.cx - 8, u.my - 9], [t.cx, t.my - 4], 290, 30, (g, x, y, k) => { drawPic(g, name, x, y, k * 8); S.grain({ x, y, vy: rnd(5, 20), size: 1.5, ms: 260, ramp }); }); } snd('glass', t, { v: .5, rate: 1.3 }); S.burst(t.cx, t.my, 14, { v: [20, 80], gy: 80, ramp }); u.bare = false; return t;
 }
 /** 薬瓶を敵へ投げる */
-async function hurl(c, name, to, ramp, h = 34) {
+export async function hurl(c, name, to, ramp, h = 34) {
   const { S, u } = c; u.bare = true; u.pose = 'ready'; await S.to(u, { ax: -8, lean: -.12 }, 180); snd('cork', u); S.show(pic, [u.cx + 6, u.my - 8], 110, { name }); await S.wait(100); u.pose = 'strike'; snd('swing', u, { rate: .85 }); S.to(u, { lean: .18, ax: -16 }, 90);
   await toss(S, [u.cx - 9, u.my], to, 340, h, (g, x, y, k) => { drawPic(g, name, x, y, -k * 9); if (Math.random() < .5) S.grain({ x, y, vy: rnd(5, 20), size: 1.5, ms: 260, ramp }); }); S.burst(...to, 14, { v: [40, 130], gy: 220, ramp: RAMP.guard, size: [1, 2] });
 }

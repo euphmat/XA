@@ -25,7 +25,7 @@ const dmg = (ev) => ev.filter((e) => e.t === 'dmg');
 
 test('多段攻撃は、1段ごとに命中が分かれる', () => {
   const act = { t: 'act', side: 'f', i: 0, kind: 'attack' }, b = group([act, { t: 'dmg', side: 'a', i: 1, val: 5, hit: 0 }, { t: 'ail', side: 'a', i: 1, kind: 'poison' }, { t: 'dmg', side: 'a', i: 1, val: 6, hit: 1 }, { t: 'die', side: 'a', i: 1 }, { t: 'dmg', side: 'f', i: 0, val: 3, dot: 'poison' }, { t: 'end' }]);
-  assert.equal(b.length, 2); assert.deepEqual(b[0].beats.map((x) => x.events.map((e) => e.t)), [['dmg', 'ail'], ['dmg', 'die']]); assert.ok(b[1].tick && !b[1].act, '毒の損害は、行動とは別に扱う');
+  assert.equal(b.length, 2); assert.deepEqual(b[0].beats.map((x) => x.events.map((e) => e.t)), [['dmg', 'ail'], ['dmg', 'die']]); assert.ok(b[1].tick && !b[1].act, '毒のダメージは、行動とは別に扱う');
 });
 
 test('スキルに hits を指定すると、段数分の命中になる', () => {
@@ -38,7 +38,7 @@ test('弱点は赤、耐性は青、会心は黄で表示し、重なった場�
   const both = inkOf({ crit: true, weak: true }); assert.equal(both.tone, 'crit'); assert.equal(both.rim, 'weak'); assert.deepEqual(both.labels.map(([t]) => t), ['会心', '弱点']);
 });
 
-test('追加の属性損害にも、弱点と耐性の区別が付く', () => {
+test('追加の属性ダメージにも、弱点と耐性の区別が付く', () => {
   const P = team(); P[0].equip.weapon.affixes = [{ id: 'efire', v: 9 }]; const rng = makeRng(2), B = makeBattle(P, ['stag'], rng), ev = round(B, [{ type: 'attack', target: 0 }], rng), x = dmg(ev).find((e) => e.extra);
   assert.equal(x.elem, 'fire'); assert.equal(x.weak, true);
 });
@@ -62,7 +62,7 @@ async function replay(P, B, ev, before) {
   assert.ok(S.dim < .01, '画面が暗いまま'); return S;
 }
 
-test('全スキル、敵の全技に専用の動きがあり、すべての損害を表示して定位置へ戻る', async () => {
+test('全スキル、敵の全技に専用の動きがあり、すべてのダメージを表示して定位置へ戻る', async () => {
   for (const id in SKILLS) if (SKILLS[id].type !== 'passive') assert.ok(MOVES[id], id); for (const id in ENEMY_ACTS) assert.ok(MOVES[id], id);
   const seen = new Set(), used = {};
   const plan = { swordsman: ['power', 'whirl', 'flame', null], guard: ['taunt', 'cover', 'smash', 'guard'], mage: ['fire', 'ice', 'volt', null], healer: ['heal', 'healall', 'venom', 'item'] };

@@ -1,19 +1,20 @@
-// 固有装備の演出。発動の合図、属性の変化、倒れた敵から広がる効果。skill-moves.js のスキルの動きに重ねて使用する
+// 固有効果の演出。発動の合図、属性の変化、倒れた敵から広がる効果。skill-moves.js のスキルの動きに重ねて使用する
 import { MAP } from './icon-map.js';
-import { UNIQUES } from './data.js';
+import { lookOf } from './arcana.js';
 import { img, DOT } from './gfx.js';
 import { RAMP, ease, dot, glow, cut, star, ring, circle, flame, spikes, bolt, cloud, pillar, quarter, line } from './effects.js';
 import { blast, crack, flake } from './arts.js';
 import { snd, rnd, toss } from './motion.js';
+import { elemHit } from './elem-fx.js';
 
-/** 固有装備の発動の合図。頭上に装備の絵が浮かび上がる */
+/** 固有効果の発動の合図。頭上に、効果を表す絵が浮かび上がる */
 export function flare(S, u, keys) {
   const x0 = u.cx + (u.side === 'a' ? 2 : 0), y0 = u.top - 13, n = keys.length;
   keys.forEach((key, i) => {
-    const [ix, iy] = MAP[key] || [0, 0], tint = UNIQUES[key].tint, x = x0 + (i - (n - 1) / 2) * 20;
+    const { art, tint } = lookOf(u.src, key), [ix, iy] = MAP[art] || MAP.s_sp, n0 = MAP[art] && !art.startsWith('s_') ? 24 : 12, x = x0 + (i - (n - 1) / 2) * 20;
     S.show((g, X, Y, k) => {
       const pop = k < .16 ? ease.back(k / .16) : 1, y = Y - ease.out(k) * 5, w = 18 * pop, a = g.globalAlpha; if (w < 1) return; glow(g, X, y, 17, tint, .95 * (1 - k)); g.globalAlpha = a * (k > .72 ? (1 - k) / .28 : 1);
-      g.drawImage(img.icons, ix * DOT, iy * DOT, 24 * DOT, 24 * DOT, quarter(X - w / 2), quarter(y - w / 2), quarter(w) || 1, quarter(w) || 1); g.globalAlpha = a;
+      g.drawImage(img.icons, ix * DOT, iy * DOT, n0 * DOT, n0 * DOT, quarter(X - w / 2), quarter(y - w / 2), quarter(w) || 1, quarter(w) || 1); g.globalAlpha = a;
     }, [x, y0], 860);
     for (let j = 0; j < 9; j++) { const q = j / 9 * 6.283; S.grain({ x: x + Math.cos(q) * 7, y: y0 + Math.sin(q) * 7, vx: Math.cos(q) * 34, vy: Math.sin(q) * 34 - 6, drag: 2.6, size: 1.75, end: .5, ms: rnd(320, 560), ramp: ['#ffffff', '#fff6d8', tint, tint] }); }
   });
@@ -30,6 +31,11 @@ function vine(g, x, y, t, { x1, y1, bend = 0 }, s) {
   for (let i = 0; i <= n * grow; i++) { const p = i / n; if (p < gone) continue; const X = x + (x1 - x) * p, Y = y + (y1 - y) * p - Math.sin(p * Math.PI) * 20 + Math.sin(p * 9 + s / 60) * 2 + bend * Math.sin(p * Math.PI), w = 3 * (1 - p * .6); dot(g, X, Y, w + 1.5, '#17301c'); dot(g, X, Y, w, i % 5 < 2 ? '#9fd45c' : '#4f9440'); if (i % 4 === 1) { const d = i % 8 === 1 ? -1 : 1; line(g, X, Y, X - 1.5, Y + d * (w + 2.5), 1, '#e8f4b0'); } }
 }
 export const GEAR_MOVES = {
+  /** 光環。使用者を中心に属性の輪が広がり、敵全体を打つ */
+  async halo(c) {
+    const { S, u } = c, el = c.act.elem, R = RAMP[el] || RAMP.gold; S.to(S, { dim: .25 }, 120); snd('gather', u, { rate: 1.3, v: .6 }); S.show(circle, u, 620, { foot: true, under: true, r: 20, ramp: R }); S.burst(u.cx, u.my, 14, { v: [20, 80], drag: 2, ms: [260, 520], ramp: R }); await S.wait(200);
+    S.show(ring, [u.cx, u.fy], 560, { r: 150, flat: .3, under: true, ramp: R, w: 6 }); await Promise.all(c.beats.map(async (_, i) => { const t = c.target(i); if (!t) return; await S.wait(90 + i * 70); elemHit(S, t, el, 1); c.hit(i, { heavy: .4 }); })); await S.wait(240); S.to(S, { dim: 0 }, 220);
+  },
   /** 茨の反射。攻撃を受けた者の足元から茨が伸び、敵を打つ */
   async thorns(c) {
     const { S, u } = c, t = c.target(); if (!t) return; snd('sweep', u, { rate: 1.4, v: .7 }); S.show(ring, u, 340, { r: 17, flat: .36, foot: true, under: true, ramp: RAMP.jade }); for (const b of [-9, 0, 9]) S.show(vine, [u.cx - 7, u.fy - 2], 520, { x1: t.cx + b * .4, y1: t.my + b * .6, bend: b, delay: Math.abs(b) * 3 });

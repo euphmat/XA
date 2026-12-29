@@ -46,7 +46,7 @@ export const ENEMIES = {
       { at: .66, say: '古竜の体から、無数の根が伸び始めました。', acts: [['dragonclaw', 3], ['roots', 3], ['amberbreath', 2], ['rotmist', 2]], mods: { aegis: .9 } },
       { at: .33, say: '琥珀の心臓が、激しく脈打っています。', acts: [['dragonclaw', 3], ['roots', 2], ['amberbreath', 2], ['heartbeat', 1], ['gathering', 2]], mods: { might: 1.15, haste: 1.2 } },
     ],
-    mats: [['amberheart', 1]], drop: { level: 7, rarity: 3, unique: .7 },
+    mats: [['amberheart', 1]], drop: { level: 15, rarity: 3, unique: .7 },
   },
 };
 for (const id in FOE_MOD) Object.assign(ENEMIES[id].mod, FOE_MOD[id]);

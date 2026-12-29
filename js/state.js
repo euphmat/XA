@@ -1,14 +1,16 @@
 // 進行状況と、その操作。画面には依存しない。
-import { ENEMIES, FLOORS, GEAR, ITEMS, MATERIALS, QUESTS, SKILLS } from './data.js';
+import { ENEMIES, FLOORS, GEAR, ITEMS, JOBS, MATERIALS, QUESTS, SKILLS } from './data.js';
 import { derive, gainExp, newChar, restore, skillLevel, clampVitals } from './chars.js';
-import { canEquip, plainGear, rollGear, sellPrice } from './items.js';
+import { canEquip, inUse, plainGear, rollGear, sellPrice } from './items.js';
+import { migrateGear } from './gear-migrate.js';
+import { total } from './gear-fx.js';
 
 const KEY = 'xa-save-1';
-export const PARTY_MAX = 4, ROSTER_MAX = 30, STASH_MAX = 100;
+export const PARTY_MAX = 4, ROSTER_MAX = 30, STASH_MAX = 200;
 
 export function newGame() {
   return {
-    v: 1, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, seenShop: {},
+    v: 1, gearV: 2, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, seenShop: {},
     quests: {}, kills: {}, flags: {}, floors: {}, depth: 1, run: null, last: {},
   };
 }
@@ -22,7 +24,7 @@ export function migrate(g) {
   }
   g.depth ||= g.flags.stairs ? 2 : 1; // 発見済みの階段の先から出発できる
   if (g.run) { g.run.past ||= {}; g.run.here ??= g.run.steps; }
-  return g;
+  return migrateGear(g);
 }
 const blank = () => ({ seen: {}, walked: {}, open: {}, lit: {}, beaten: {}, taken: {} });
 /** 階ごとの記録。seen=地図、walked=歩いた場所、open=開いた扉と抜け道、lit=灯籠、beaten=倒した番人と主、taken=特別な宝箱 */
@@ -37,7 +39,7 @@ export const nextUid = (g) => g.uid++;
 export function addChar(g, name, job, look) {
   if (g.roster.length >= ROSTER_MAX) return null;
   const c = newChar(nextUid(g), name, job, look);
-  const start = { swordsman: ['sword1', 'mail1'], guard: ['mace1', 'mail1'], mage: ['staff1', 'cloth1'], healer: ['knife1', 'cloth1'] }[job];
+  const { weapon, armor } = JOBS[job], start = [`${weapon}1`, armor.includes('heavy') ? 'mail1' : 'cloth1'];
   for (const id of start) c.equip[GEAR[id].slot] = plainGear(id, nextUid(g));
   restore(c); g.roster.push(c);
   if (g.party.length < PARTY_MAX) g.party.push(c.id);
@@ -61,11 +63,13 @@ export function equip(g, c, slot, uid) {
 /* ---- 商店 ---- */
 export const unlocked = (g, def) => Object.entries(def.unlock || {}).every(([m, n]) => (g.given[m] || 0) >= n);
 export const shopItems = (g) => Object.keys(ITEMS).filter((k) => unlocked(g, ITEMS[k]));
-export const shopGear = (g) => Object.keys(GEAR).filter((k) => unlocked(g, GEAR[k]));
+/** 店で扱う装備か。変わり種と、装備できる職業がいない武器は扱わない */
+const sold = (d) => !d.odd && inUse(d);
+export const shopGear = (g) => Object.keys(GEAR).filter((k) => sold(GEAR[k]) && unlocked(g, GEAR[k]));
 /** 納品後に並ぶ品。素材が未実装の品は含まない */
-export const lockedGoods = (g) => [...Object.entries(ITEMS), ...Object.entries(GEAR)].filter(([, d]) => !unlocked(g, d) && Object.keys(d.unlock).every((m) => MATERIALS[m])).map(([id, d]) => ({ id, ...d }));
+export const lockedGoods = (g) => [...Object.entries(ITEMS), ...Object.entries(GEAR).filter(([, d]) => sold(d))].filter(([, d]) => !unlocked(g, d) && Object.keys(d.unlock).every((m) => MATERIALS[m])).map(([id, d]) => ({ id, ...d }));
 /** 店の一覧に、品名と納品の条件を表示するか。深い階層の品は、素材を1種類でも入手した後に表示する */
-export const hinted = (g, d) => (d.tier || 1) <= 2 || Object.keys(d.unlock).some((m) => g.mats[m] !== undefined || g.given[m]);
+export const hinted = (g, d) => (d.rank || 1) <= 2 || Object.keys(d.unlock).some((m) => g.mats[m] !== undefined || g.given[m]);
 export function buyItem(g, id) { if (g.gold < ITEMS[id].price || (g.bag[id] || 0) >= 20) return false; g.gold -= ITEMS[id].price; g.bag[id] = (g.bag[id] || 0) + 1; return true; }
 export function buyGear(g, id) { if (g.gold < GEAR[id].price || g.gear.length >= STASH_MAX) return false; g.gold -= GEAR[id].price; g.gear.push(plainGear(id, nextUid(g))); return true; }
 export function sellGear(g, uid) { const i = g.gear.findIndex((x) => x.uid === uid); if (i < 0 || g.gear[i].lock) return 0; const p = sellPrice(g.gear[i]); g.gear.splice(i, 1); g.gold += p; return p; }
@@ -93,6 +97,10 @@ export function innBill(g) {
 /** 宿泊する。支払える範囲で治療したうえで、全員を回復する。宿泊費が不足している場合は false */
 export function stayInn(g) { const b = innBill(g); if (g.gold < b.base) return false; g.gold -= b.pay; for (const c of b.able) c.hp = 1; g.roster.forEach(restore); g.day++; return true; }
 
+/** 階で入手できる装備の水準 */
+const gradeOf = (floor) => FLOORS[floor].gear ?? FLOORS[floor].level;
+const jobsOf = (g) => party(g).map((c) => c.job);
+
 /* ---- 依頼 ---- */
 export function questProgress(g, id) {
   const q = QUESTS[id], s = g.quests[id];
@@ -112,7 +120,7 @@ export function reportQuest(g, id, rng) {
   s.state = 'done'; g.gold += q.gold;
   for (const k in q.items || {}) g.bag[k] = (g.bag[k] || 0) + q.items[k];
   let gear = null;
-  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: (q.floor || 1) + 1, minRarity: q.gear }); g.gear.push(gear); }
+  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: gradeOf(q.floor || 1) + 1, minRarity: q.gear, jobs: jobsOf(g) }); g.gear.push(gear); }
   return { gold: q.gold, items: q.items || {}, gear };
 }
 
@@ -158,19 +166,19 @@ export function loseRun(g) {
 
 /** 勝利時の報酬 */
 export function battleRewards(g, B, rng) {
-  const P = party(g), live = P.filter((c) => c.hp > 0), sum = (k) => P.reduce((s, c) => s + (derive(c).fx[k] || 0), 0);
-  const level = FLOORS[g.run.floor].level, out = { exp: 0, gold: 0, mats: {}, gear: [], ups: [] };
+  const P = party(g), live = P.filter((c) => c.hp > 0), all = P.map((c) => derive(c)), sum = (k) => total(all, k), jobs = jobsOf(g);
+  const level = gradeOf(g.run.floor), parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, gear: [], ups: [] };
   for (const f of B.foes) {
     const e = f.e; out.exp += e.exp; out.gold += Math.round(e.gold * rng.range(.8, 1.2)); g.kills[f.id] = (g.kills[f.id] || 0) + 1;
-    for (const [m, p] of e.mats) if (rng.chance(p)) out.mats[m] = (out.mats[m] || 0) + 1;
-    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: e.drop.level || level + 1, minRarity: e.drop.rarity, luck: sum('mf'), unique: e.drop.unique, from: f.id }));
-    else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level, luck: sum('mf'), unique: .02, from: f.id }));
+    for (const [m, p] of e.mats) if (rng.chance(p * parts)) out.mats[m] = (out.mats[m] || 0) + 1;
+    if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: e.drop.level || level + 1, minRarity: e.drop.rarity, luck: sum('mf'), unique: e.drop.unique, from: f.id, jobs }));
+    else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level, luck: sum('mf'), unique: .015, from: f.id, jobs }));
   }
   out.gold = Math.round(out.gold * (1 + sum('goldp') / 100)); gainLoot(g, out);
   for (const c of live) {
     const d = derive(c), up = gainExp(c, Math.round(out.exp * (1 + (d.fx.xp || 0) / 100)));
     if (up) out.ups.push({ c, up });
-    const calm = skillLevel(c, 'calm', d); c.tp = Math.min(derive(c).tp, c.tp + (d.fx.tpr || 0) + (calm ? SKILLS.calm.value(calm) : 0));
+    const calm = skillLevel(c, 'calm', d); c.tp = Math.min(derive(c).tp, c.tp + (d.fx.tpr || 0) + (calm ? SKILLS.calm.value(calm) : 0)); if (d.fx.winhp) c.hp = Math.min(derive(c).hp, c.hp + Math.round(d.hp * d.fx.winhp / 100));
   }
   const care = Math.max(0, ...live.map((c) => skillLevel(c, 'care')));
   if (care) for (const c of live) { const d = derive(c); c.hp = Math.min(d.hp, c.hp + Math.round(d.hp * SKILLS.care.value(care))); }

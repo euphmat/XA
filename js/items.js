@@ -1,8 +1,18 @@
-// 装備の生成と表示
-import { GEAR, AFFIXES, RARITY, UNIQUES, SKILLS, JOBS, PATHS, ELEMENT, ELEMENTS, TIER_MAX, skillsOf } from './data.js';
+// 装備の生成と表示。素体は gear.js、付加性能は affixes.js、固有効果は arcana.js に定義する
+import { GEAR, AFFIXES, RARITY, SKILLS, JOBS, PATHS, ELEMENT, ELEMENTS, INFUSE, AILS, AIL, ENEMY_ACTS, skillsOf } from './data.js';
+import { LOOKS, STAR_CAP, STAR_MAX, starAt } from './gear.js';
+import { RACES, affixRange } from './affixes.js';
+import { ARCANA, arcanaRange, effectOf, fits } from './arcana.js';
 
-const BASE_STATS = ['atk', 'mat', 'def', 'mdf', 'hp', 'tp'];
-export const BASE_LABEL = { atk: '攻撃力', mat: '術攻撃力', def: '防御力', mdf: '術防御力', hp: '最大HP', tp: '最大TP' };
+const BASE_STATS = ['atk', 'mat', 'def', 'mdf', 'hp', 'tp', 'agi'];
+export const BASE_LABEL = { atk: '攻撃力', mat: '術攻撃力', def: '防御力', mdf: '術防御力', hp: '最大HP', tp: '最大TP', agi: '速' };
+/** 固有効果の付いた装備の色 */
+const ARCANE_COLOR = '#ff8f7a';
+
+/** 装備できる職業が実装されている品か */
+export const inUse = (g) => g.slot !== 'weapon' || Object.values(JOBS).some((j) => j.weapon === g.kind);
+const wears = (job, g) => { const j = JOBS[job]; return g.slot === 'weapon' ? g.kind === j.weapon : g.kind === 'any' || j.armor.includes(g.kind); };
+export const canEquip = (job, it) => wears(job, GEAR[it.base]);
 
 /** 店売りの品。変動のない「並」の装備を返す */
 export function plainGear(id, uid) {
@@ -10,92 +20,121 @@ export function plainGear(id, uid) {
   for (const s of BASE_STATS) if (g[s]) it.stats[s] = g[s];
   return it;
 }
+/** 強さの順番（素材の順）と、等級（★の数）。以前の版から引き継いだ装備は、素体と異なる値を rank に持つ場合がある */
+export const rankOf = (it) => it.rank || GEAR[it.base].rank;
+export const starOf = (it) => Math.min(STAR_MAX, starAt(rankOf(it)));
 
-/** 段階。固有装備は、元の装備より高い段階になる場合がある */
-export const tierOf = (it) => it.tier || GEAR[it.base].tier;
-export function affixRange(id, tier) {
-  const a = AFFIXES[id];
-  return a.range.map((v) => Math.round(v + a.step * (tier - 1)));
-}
-
-/** 付加性能が取りうる範囲。固有装備は、個別に定めた範囲（段階に応じて加算）になる */
-export function rangeOf(it, a) {
-  if (!it.unique) return affixRange(a.id, tierOf(it)); const u = UNIQUES[it.unique], f = u.fixed.find(([id]) => id === a.id), more = f && Math.round(AFFIXES[a.id].step * (tierOf(it) - GEAR[u.base].tier));
-  return f ? [f[1] + more, f[2] + more] : null;
-}
+/** 付加性能が取りうる範囲。以前の版の値が範囲から外れている場合は null */
+export function rangeOf(it, a) { const r = affixRange(a.id, starOf(it)); return a.up || (a.v >= r[0] && a.v <= r[1]) ? r : null; }
 /** 範囲の上限に達しているか。範囲に幅がない付加性能は対象外とする */
 export const isTop = (it, a) => { const r = rangeOf(it, a); return !!r && r[1] > r[0] && a.v >= r[1]; };
+/** 付加性能と固有効果の値が、範囲のどの位置にあるか（0〜100%）。対象となる値がない場合は null */
+export function qualityOf(it) {
+  const l = it.affixes.map((a) => [a.v, rangeOf(it, a)]), e = it.effect; if (e?.v) l.push([e.v, arcanaRange(e.id, starOf(it))]);
+  const k = l.filter(([, r]) => r && r[1] > r[0]).map(([v, r]) => Math.min(1, Math.max(0, (v - r[0]) / (r[1] - r[0])))); return k.length ? Math.round(k.reduce((a, b) => a + b, 0) / k.length * 100) : null;
+}
 
-/** 出現する装備の段階と重み。階層（1〜5）ごと。6 は5階の強敵、7 は5階のボス */
-const TIER_RATE = {
-  1: [[1, 6], [2, 5], [3, 1]], 2: [[1, 2], [2, 6], [3, 5], [4, .6]], 3: [[2, 3], [3, 6], [4, 4], [5, .4]], 4: [[3, 3], [4, 6], [5, 3.5], [6, .3]],
-  5: [[3, 1], [4, 4], [5, 6], [6, 2]], 6: [[4, 2], [5, 5], [6, 5]], 7: [[5, 3], [6, 8]],
-};
-const rollTier = (rng, level) => rng.weighted(TIER_RATE[Math.min(7, Math.max(1, Math.round(level)))]);
-/** 武器の種類から、職業を求める。武器以外は無作為に選ぶ */
-const jobFor = (rng, g) => Object.keys(JOBS).find((j) => JOBS[j].weapon === g.kind) || rng.pick(Object.keys(JOBS));
-/** 装飾と頭の属性は無作為。武器は、その職業のスキルに含まれる属性に限る */
-const ELEM_OF = { sword: ['cut', 'fire'], mace: ['bash'], staff: ['fire', 'ice', 'volt'], knife: ['bash', 'cut'] };
+/* ---- 生成 ---- */
+/** 階に応じた素材の順番。素材ごとの中心の階（LOOKS の at）に近いほど出やすい。level は 1〜 の階の番号で、強敵の場合は大きくなる */
+export const rankOdds = (level) => LOOKS.slice(0, STAR_CAP * 2).map(({ at }, i) => [i + 1, Math.exp(-(((level - at) / 2.7) ** 2))]);
+const rollRank = (rng, level) => rng.weighted(rankOdds(Math.min(level, LOOKS[STAR_CAP * 2 - 1].at)));
+/** 部位ごとの出やすさ */
+const SLOT_RATE = { weapon: 30, body: 15, head: 14, hand: 13, foot: 13, acc: 15 };
 
-/** 付加性能を1つ生成する */
-function rollAffix(rng, id, g, tier) {
-  const [lo, hi] = affixRange(id, tier), a = { id, v: rng.int(lo, hi) };
-  if (id === 'skill') a.skill = rng.pick(skillsOf(jobFor(rng, g)).filter((k) => SKILLS[k].tier <= (tier > 4 ? 3 : tier > 2 ? 2 : 1))); // 当面習得できない階級は、対象外とする
-  if (id === 'path') { a.job = jobFor(rng, g); a.path = rng.int(0, PATHS[a.job].length - 1); }
-  if (id === 'elem') a.el = rng.pick(ELEM_OF[g.kind] || Object.keys(ELEMENTS));
-  return a;
+/** 素体を選ぶ。jobs（編成中の職業）を渡すと、8割の確率で、その職業が装備できる品に限る */
+function rollBase(rng, rank, jobs, ok = () => true) {
+  const all = Object.keys(GEAR).filter((k) => GEAR[k].rank === rank && inUse(GEAR[k]) && ok(GEAR[k])), own = jobs?.length ? all.filter((k) => jobs.some((j) => wears(j, GEAR[k]))) : [], l = own.length && rng.chance(.8) ? own : all; if (!l.length) return null;
+  const slot = rng.weighted(Object.entries(SLOT_RATE).filter(([s]) => l.some((k) => GEAR[k].slot === s))); return rng.weighted(l.filter((k) => GEAR[k].slot === slot).map((k) => [k, GEAR[k].odd ? .6 : 1]));
+}
+/** 装備に付くスキルの職業。武器はその職業、ほかは装備できる職業から選び、編成中の職業を優先する */
+function jobFor(rng, g, jobs) {
+  const all = Object.keys(JOBS).filter((j) => wears(j, g)), own = all.filter((j) => jobs?.includes(j)); return rng.pick(own.length && rng.chance(.8) ? own : all);
+}
+/** 等級ごとに、対象となるスキルの階級（tier）の上限 */
+const depth = (star) => (star >= STAR_CAP ? 9 : star);
+const attacks = (j, star) => skillsOf(j).filter((k) => ['phys', 'magic'].includes(SKILLS[k].type) && SKILLS[k].tier <= depth(star));
+/** 敵の攻撃に含まれる属性。耐性の付加性能は、この中から選ぶ */
+const HARM = () => [...new Set(Object.values(ENEMY_ACTS).map((a) => a.elem).filter(Boolean))];
+/** 職業ごとの、攻撃に使用する属性 */
+const elemsOf = (j) => [...new Set([JOBS[j].elem, ...skillsOf(j).map((k) => SKILLS[k].elem)].filter(Boolean))];
+
+/** 付加性能や固有効果の対象を決める。of の意味は affixes.js を参照 */
+function rollOf(rng, of, g, star, jobs) {
+  const job = () => jobFor(rng, g, jobs);
+  switch (of) {
+    case 'own': return { el: rng.pick(elemsOf(job())) };
+    case 'magic': return { el: rng.pick(INFUSE) };
+    case 'el': return { el: rng.pick(HARM()) };
+    case 'ail': return { ail: rng.weighted(Object.keys(AILS).map((k) => [k, ['freeze', 'stun'].includes(k) ? .5 : 1])) };
+    case 'race': return { race: rng.pick(Object.keys(RACES)) };
+    case 'path': { const j = job(); return { job: j, path: rng.int(0, PATHS[j].length - 1) }; }
+    default: return null;
+  }
+}
+/** 付加性能を1つ生成する。ごく稀に「覚醒」し、値が範囲の上限を超える */
+function rollAffix(rng, id, g, star, jobs, f = 1) {
+  const [lo, hi] = affixRange(id, star), a = { id, v: rng.int(lo, hi), ...rollOf(rng, AFFIXES[id].of, g, star, jobs) };
+  if (id === 'skill') a.skill = rng.pick(skillsOf(jobFor(rng, g, jobs)).filter((k) => SKILLS[k].tier <= depth(star)));
+  if (id === 'onhit' && ['freeze', 'stun'].includes(a.ail)) a.v = Math.ceil(a.v * .6);
+  if (rng.chance(.025 * f)) { a.up = true; a.v = Math.max(hi + 1, Math.round(hi * 1.35)); } return a;
 }
 /** 装備に付く可能性のある付加性能。[[id, 重み], ...] */
-export const affixPool = (g, tier) => Object.keys(AFFIXES).filter((k) => { const a = AFFIXES[k]; return a.slots.includes(g.slot) && tier >= (a.from || 1) && (g.slot !== 'weapon' || !a.kinds || a.kinds.includes(g.kind)); }).map((k) => [k, AFFIXES[k].w || 1]);
+export const affixPool = (g, star) => Object.keys(AFFIXES).filter((k) => { const a = AFFIXES[k]; return a.w !== 0 && a.slots.includes(g.slot) && star >= (a.from || 1) && (g.slot !== 'weapon' || !a.kinds || a.kinds.includes(g.kind)); }).map((k) => [k, AFFIXES[k].w || 1]);
 
-/** 指定した段階での、装備の基本性能。武器と防具は、同じ種類の上位の品に合わせる */
-function statsAt(id, tier) {
-  const g = GEAR[id], up = g.slot === 'acc' ? null : Object.keys(GEAR).find((k) => GEAR[k].slot === g.slot && GEAR[k].kind === g.kind && GEAR[k].tier === tier), it = plainGear(up || id), k = up ? 1 : 1 + .38 * (tier - g.tier);
-  for (const s in it.stats) it.stats[s] *= k; return it.stats;
+/** 素体に付く固有効果を選ぶ。from（敵の id）に由来する効果がある場合は、6割の確率でその中から選ぶ。jobs（編成中の職業）に含まれない職業の効果は、出にくくなる */
+export function pickEffect(rng, level, from, ok = () => true, jobs = null) {
+  const all = Object.keys(ARCANA).filter((k) => !ARCANA[k].job || JOBS[ARCANA[k].job]).filter(ok), own = all.filter((k) => ARCANA[k].from?.includes(from)), any = all.filter((k) => !ARCANA[k].from && ARCANA[k].floor <= Math.max(1, level));
+  const l = own.length && (!any.length || rng.chance(.6)) ? own : any; return l.length ? rng.weighted(l.map((k) => [k, (ARCANA[k].w || 1) * (jobs?.length && ARCANA[k].job && !jobs.includes(ARCANA[k].job) ? .2 : 1)])) : null;
 }
-/** 固有装備を生成する。level が深いほど、高い段階になる */
-export function makeUnique(rng, uid, key, level = UNIQUES[key].floor) {
-  const u = UNIQUES[key], low = GEAR[u.base].tier, tier = Math.min(TIER_MAX, Math.max(low, rollTier(rng, level))), stats = statsAt(u.base, tier);
-  for (const s in stats) stats[s] = Math.round(stats[s] * rng.range(1.12, 1.3));
-  return { uid, base: u.base, rarity: 4, stats, affixes: u.fixed.map(([id, lo, hi, el]) => { const more = Math.round(AFFIXES[id].step * (tier - low)), a = { id, v: rng.int(lo, hi) + more }; if (el) a.el = el; return a; }), unique: key, tier };
+/** 固有効果の内容（値と対象）を決める */
+export function makeEffect(rng, key, g, star, jobs) {
+  const { of } = ARCANA[key], r = arcanaRange(key, star), e = { id: key, ...(r ? { v: rng.int(...r) } : {}) }; if (!of) return e;
+  if (of !== 'skill') return Object.assign(e, rollOf(rng, of, g, star, jobs));
+  const l = Object.keys(JOBS).filter((j) => wears(j, g) && attacks(j, star).length), own = l.filter((j) => jobs?.includes(j)); e.skill = rng.pick(attacks(rng.pick(own.length ? own : l), star)); return e;
 }
-/** 固有装備を選ぶ。from（敵の id）だけが落とす品がある場合は、6割の確率でその中から選ぶ */
-export function pickUnique(rng, level, from) {
-  const all = Object.keys(UNIQUES), own = all.filter((k) => UNIQUES[k].from?.includes(from)), any = all.filter((k) => !UNIQUES[k].from && UNIQUES[k].floor <= Math.max(1, level));
-  return rng.pick(own.length && rng.chance(.6) ? own : any);
-}
-
-/** 無作為の装備を生成する。opts: level（階層。強敵は+1、5階のボスは7）, minRarity, luck（%）, unique（固有装備の確率）, from（入手元の敵の id） */
-export function rollGear(rng, uid, opts = {}) {
-  const { level = 1, minRarity = 0, luck = 0, unique = 0, from } = opts, f = 1 + luck / 100;
-  if (unique && rng.chance(Math.min(.95, unique * f))) return makeUnique(rng, uid, pickUnique(rng, level, from), level);
-  const tier = rollTier(rng, level), base = rng.pick(Object.keys(GEAR).filter((k) => GEAR[k].tier === tier)), g = GEAR[base];
-  const rarity = Math.max(rng.weighted([[0, 46], [1, 32 * f], [2, 15 * f], [3, 5.4 * f], [4, 1.6 * f]]), minRarity), it = plainGear(base, uid);
-  it.rarity = rarity;
+/** 内容を指定して装備を生成する。effect は固有効果の id */
+export function makeGear(rng, uid, base, { rarity = 0, effect, jobs, luck = 0 } = {}) {
+  const g = GEAR[base], star = g.star, it = plainGear(base, uid), f = 1 + luck / 100; it.rarity = rarity;
   for (const s in it.stats) it.stats[s] = Math.max(1, Math.round(it.stats[s] * RARITY[rarity].scale * rng.range(.9, 1.16)));
-  const pool = affixPool(g, tier);
-  for (let i = 0; i < RARITY[rarity].affixes && pool.length; i++) { const id = rng.weighted(pool); pool.splice(pool.findIndex(([k]) => k === id), 1); it.affixes.push(rollAffix(rng, id, g, tier)); }
-  return it;
+  const pool = affixPool(g, star);
+  for (let i = 0; i < RARITY[rarity].affixes && pool.length; i++) { const id = rng.weighted(pool); pool.splice(pool.findIndex(([k]) => k === id), 1); it.affixes.push(rollAffix(rng, id, g, star, jobs, f)); }
+  if (effect) it.effect = makeEffect(rng, effect, g, star, jobs); return it;
+}
+/** レア度による、固有効果の付与率の加算 */
+const MORE = [0, 0, .005, .02, .08];
+/**
+ * 無作為の装備を生成する。opts: level（階の番号。強敵は+1、ボスは+2）, minRarity（レア度の下限）, luck（発見率の補正 %）,
+ * unique（固有効果が付与される確率）, from（入手元の敵の id）, jobs（編成中の職業。装備できる品が出やすくなる）
+ */
+export function rollGear(rng, uid, opts = {}) {
+  const { level = 1, minRarity = 0, luck = 0, unique = 0, from, jobs } = opts, f = 1 + luck / 100, rank = rollRank(rng, level);
+  const rarity = Math.max(rng.weighted([[0, 46], [1, 32 * f], [2, 15 * f], [3, 5.4 * f], [4, 1.6 * f]]), minRarity);
+  const has = rng.chance(Math.min(.95, (unique + (unique ? MORE[rarity] : 0)) * f)), party = Object.keys(GEAR).filter((k) => GEAR[k].rank === rank && inUse(GEAR[k]) && (!jobs?.length || jobs.some((j) => wears(j, GEAR[k]))));
+  const effect = has ? pickEffect(rng, level, from, (k) => party.some((id) => fits(k, GEAR[id])), jobs) : null, base = rollBase(rng, rank, jobs, effect ? (g) => fits(effect, g) : undefined);
+  return makeGear(rng, uid, base, { rarity, effect, jobs, luck });
 }
 
+/* ---- 表示 ---- */
+const fill = (s, name) => s.replace('{}', name);
+/** 付加性能の対象の名称 */
+const aimOf = (a) => (a.el ? ELEMENTS[a.el] : a.ail ? AIL[a.ail] : a.race ? RACES[a.race] : '');
+/** 装備の名称。固有効果がある場合は、効果の名称を添える */
 export function gearName(it) {
-  if (it.unique) return `${UNIQUES[it.unique].name}（${GEAR[it.base].name}）`;
-  const a = it.affixes[0], p = !a ? '' : a.id === 'elem' ? ELEMENT[a.el].prefix : AFFIXES[a.id].prefix;
-  return p + GEAR[it.base].name;
+  const { name } = GEAR[it.base], a = it.affixes[0]; if (it.effect && ARCANA[it.effect.id]) return `${name}「${ARCANA[it.effect.id].name}」`; if (!a) return name;
+  const p = AFFIXES[a.id].prefix; return (['elem', 'flat'].includes(a.id) ? ELEMENT[a.el].prefix : fill(p, aimOf(a))) + name;
 }
-export const gearColor = (it) => (it.unique ? '#ff8f7a' : RARITY[it.rarity].color);
-export const rarityName = (it) => (it.unique ? '固有' : RARITY[it.rarity].name);
+export const gearColor = (it) => (effectOf(it) ? ARCANE_COLOR : RARITY[it.rarity].color);
+export const rarityName = (it) => RARITY[it.rarity].name;
 /** 付加性能の説明。it を渡すと、取りうる範囲を添える */
 export function affixText(a, it) {
-  if (a.id === 'skill') return `${SKILLS[a.skill].name} Lv+${a.v}（${JOBS[SKILLS[a.skill].job].name}）`;
-  if (a.id === 'path') return `${PATHS[a.job][a.path].name}のスキル Lv+${a.v}（${JOBS[a.job].name}）`;
-  const d = AFFIXES[a.id], u = d.unit || '', r = it ? rangeOf(it, a) : null;
-  return `${a.id === 'elem' ? `${ELEMENTS[a.el]}属性の` : ''}${d.label} ${d.minus ? '−' : '+'}${a.v}${u}${r && a.v <= r[1] ? `　[${r[0]}〜${r[1]}]` : ''}`;
+  const r = it ? rangeOf(it, a) : null, range = r && r[1] > r[0] ? `　[${r[0]}〜${r[1]}]` : '';
+  if (a.id === 'skill') return `${SKILLS[a.skill].name} Lv+${a.v}（${JOBS[SKILLS[a.skill].job].name}）${range}`;
+  if (a.id === 'path') return `${PATHS[a.job][a.path].name}のスキル Lv+${a.v}（${JOBS[a.job].name}）${range}`;
+  const d = AFFIXES[a.id]; return `${fill(d.label, aimOf(a))} ${d.minus ? '−' : '+'}${a.v}${d.unit || ''}${range}`;
 }
-const WORTH = [0, 1, 2.7, 6.5, 14, 28, 54]; // 段階ごとの価格の比率。元の装備より高い段階の固有装備に使用する
-export const gearPrice = (it) => Math.round(GEAR[it.base].price * WORTH[tierOf(it)] / WORTH[GEAR[it.base].tier] * (1 + it.rarity * .55 + (it.unique ? 1.5 : 0)));
+/** 素体に備わる特性の説明。ない場合は null */
+export const markText = (it) => { const { mark } = GEAR[it.base]; return mark ? affixText(mark) : null; };
+/** 固有効果の値の範囲。値が決まっている効果は空の文字列 */
+export const effectRange = (it) => { const r = it.effect && arcanaRange(it.effect.id, starOf(it)); return r && r[1] > r[0] ? `[${r[0]}〜${r[1]}]` : ''; };
+export const gearPrice = (it) => Math.round(GEAR[it.base].price * (1 + it.rarity * .55 + (it.effect ? 1.5 : 0)));
 export const sellPrice = (it) => Math.max(5, Math.round(gearPrice(it) * .22));
-export const canEquip = (job, it) => {
-  const g = GEAR[it.base], j = JOBS[job];
-  return g.slot === 'weapon' ? g.kind === j.weapon : g.kind === 'any' || j.armor.includes(g.kind);
-};
