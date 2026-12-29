@@ -98,3 +98,21 @@ def locks(s, H, cols, back=24., side=9., bang=3.2, n=9, sway=0., spread=5., r=1.
         for j, (x, L) in enumerate(((3.4, 1.), (.8, 1.3))): w = sw(j + y) * .7; s.tube([H(*top), H(x + .6, y * 5.8, 5.6), H(x + 1, y * 7.4, 0), H(x + .8 + w * .4, y * 7.9, -side * L * .6), H(x + w, y * 7, -side * L)], [2, 2.4 * r, 2.1 * r, 1.7 * r, .25], [cols[1], cols[2] if j else cols[1], cols[1]], 'hair', 8, 5)
     for i, y in enumerate(np.linspace(-4.8, 4.8, 6)): # 前髪
         L = bang + (1.2 if i in (0, 5) else -.4 * (i % 2)); s.tube([H(*top), H(4.4, y * .72, 7.2), H(6.8 - abs(y) * .16, y * 1.04, 4.8), H(7.1 - abs(y) * .30, y * 1.1 + .5, 4.6 - L)], [2, 2.3 * r, 1.8 * r, .25], [cols[1], cols[2] if i in (2, 4) else cols[1], cols[0] if i % 2 else cols[1]], 'hair', 8, 4)
+def moon(s, c, U, V, R, d=.45, r=.85, col='#ffe48a', edge='#fff8d8', mat='gold', th=.9, res=.4):
+    """三日月。U は最も厚い側の向き。d と r は、内側の円のずれと半径（R に対する比）"""
+    t = math.acos(np.clip((r * r - 1 - d * d) / (2 * d), -1, 1)); a = np.linspace(-t, t, 22); O = [(math.cos(q) * R, math.sin(q) * R) for q in a]; b = math.atan2(math.sin(t), math.cos(t) + d); I = [((math.cos(q) * r - d) * R, math.sin(q) * r * R) for q in np.linspace(b, -b, 18)][1:-1]; n = unit(np.cross(U, V)); c = np.asarray(c, float)
+    f = paintby(col, (lambda u, v: np.hypot(u, v) > R * .86, edge))
+    for k in (-1, 1): panel(s, O + I, plane(c + n * k * th / 2, unit(U), unit(V)), f, mat, res=res, sub=1)
+def cowl(c, H, r, col, inner='#141028', peak=(-5, 0, 6), g=0, opening=(.62, .66, .74)):
+    """頭巾。H は turned で得た関数。中は暗く、顔は見えない"""
+    c.ball(H(-.6, 0, .4), r, col, mat='cloth', group=g); c.rod(H(-1.4, 0, r * .4), H(-1.4 + peak[0], peak[1], r * .4 + peak[2]), r * .72, r * .16, col, mat='cloth', group=g, k=r * .3); c.rod(H(0, 0, -r * .5), H(-1, 0, -r * 1.2), r * .82, r * 1.02, col, mat='cloth', group=g, k=r * .3)
+    c.ball(H(r * .72, 0, -r * .08), (r * opening[0], r * opening[1], r * opening[2]), inner, cut=True, group=g, k=.3)
+def striped(cols, w, edge=None, trim=None, base2=None, folds=0):
+    """gown の tint。正面（A = 0）に cols の帯、裾に trim を付ける"""
+    def f(A, t, b):
+        a = np.abs((A + math.pi) % (2 * math.pi) - math.pi); c = np.tile(b, (len(A), 1)) if np.ndim(b) == 1 else b
+        if base2: c = np.where((np.sin(A * folds) < -.3)[:, None], np.array(rgb(base2)), c)
+        if trim: c = np.where((t < .16)[:, None], np.array(rgb(trim)), c)
+        if edge: c = np.where((a < w * 1.34)[:, None], np.array(rgb(edge)), c)
+        return np.where((a < w)[:, None], np.array(rgb(cols)), c)
+    return f

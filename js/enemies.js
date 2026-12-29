@@ -133,33 +133,33 @@ export const ENEMIES = {
   wisp: { name: '幽灯', lv: 42, r: [.82, .5, 1, .8, 1.3, 1], race: 'spirit', size: 60, head: [34, 32], float: true, mod: { water: 1.5, ice: 1.5, light: 1.3, stab: .7, fire: .3, cut: .8, bash: .8, dark: .4 }, acts: [['ghostfire', 3], ['lanterns', 1]], loot: 'soulember' },
   owl: { name: '月読みの夜梟', lv: 42, r: [.92, 1, .88, .85, 1.1, 1.3], race: 'bird', size: 64, head: [36, 22], float: true, mod: { volt: 1.4, light: 1.3, fire: 1.2, bash: 1.1, ice: .7, wind: .6, dark: .5 }, acts: [['feathers', 2], ['frostwind', 2], ['talon', 2]], loot: 'plume' },
   sentinel: { name: '祭殿の石兵', lv: 42, r: [1.18, 1.06, .5, 1.45, .9, .5], race: 'stone', size: 64, head: [33, 19], mod: { bash: 1.4, volt: 1.2, water: 1.2, light: 1.1, cut: .7, stab: .6, fire: .8, earth: .6 }, acts: [['spear', 3], ['shieldup', 1]], loot: 'rune' },
-  mirror: { name: '月鏡', lv: 45, r: [.85, .5, 1, 1.1, 1.8, .7], race: 'stone', art: 'mask', hue: 150, float: true, mod: { bash: 1.5, stab: .9, light: .2, fire: .4, ice: .4, volt: .4, water: .4, wind: .4 }, acts: [['mirror.beam', 3], ['mirror.refract', 1], ['mirror.polish', 1]], loot: 'moonglass' },
-  gargoyle: { name: '石翼の魔像', lv: 45, r: [1.1, 1.05, .7, 1.45, .95, .85], race: 'stone', art: 'sentinel', hue: 30, mod: { bash: 1.4, light: 1.2, water: 1.2, cut: .7, stab: .7, earth: .5, wind: .8 }, acts: [['gargoyle.dive', 3], ['gargoyle.petrify', 1], ['gargoyle.stone', 1]], loot: 'gargstone' },
-  panther: { name: '宵闇の黒豹', lv: 47, r: [.88, 1.1, .4, .85, .9, 1.55], race: 'beast', art: 'wolf', hue: 160, mod: { light: 1.45, bash: 1.1, fire: 1.2, dark: .3 }, acts: [['panther.claws', 3], ['panther.pounce', 2]], loot: 'nightfur' },
-  priest: { name: '影の神官', lv: 49, r: [.82, .5, 1.05, .75, 1.3, .95], race: 'spirit', art: 'wisp', hue: -150, float: true, mod: { light: 1.5, bash: 1.2, dark: .2 }, acts: [['priest.bolt', 3], ['priest.prayer', 2], ['priest.hex', 1]], loot: 'shadowcloth' },
-  armor: { name: '彷徨う古鎧', lv: 49, r: [1.12, 1.15, .3, 1.35, .8, .65], race: 'spirit', art: 'knight', hue: 170, mod: { light: 1.3, bash: 1.3, volt: 1.2, cut: .7, stab: .6, dark: .4 }, acts: [['armor.slash', 3], ['armor.cleave', 2]], loot: 'oldplate' },
+  mirror: { name: '月鏡', lv: 45, r: [.85, .5, 1, 1.1, 1.8, .7], race: 'stone', size: 66, head: [34, 35], float: true, mod: { bash: 1.5, stab: .9, light: .2, fire: .4, ice: .4, volt: .4, water: .4, wind: .4 }, acts: [['mirror.beam', 3], ['mirror.refract', 1], ['mirror.polish', 1]], loot: 'moonglass' },
+  gargoyle: { name: '石翼の魔像', lv: 45, r: [1.1, 1.05, .7, 1.45, .95, .85], race: 'stone', size: 76, head: [46, 36], mouth: [52, 39], mod: { bash: 1.4, light: 1.2, water: 1.2, cut: .7, stab: .7, earth: .5, wind: .8 }, acts: [['gargoyle.dive', 3], ['gargoyle.petrify', 1], ['gargoyle.stone', 1]], loot: 'gargstone' },
+  panther: { name: '宵闇の黒豹', lv: 47, r: [.88, 1.1, .4, .85, .9, 1.55], race: 'beast', size: 72, head: [49, 43], mouth: [55, 45], mod: { light: 1.45, bash: 1.1, fire: 1.2, dark: .3 }, acts: [['panther.claws', 3], ['panther.pounce', 2]], loot: 'nightfur' },
+  priest: { name: '影の神官', lv: 49, r: [.82, .5, 1.05, .75, 1.3, .95], race: 'spirit', size: 74, head: [39, 29], float: true, mod: { light: 1.5, bash: 1.2, dark: .2 }, acts: [['priest.bolt', 3], ['priest.prayer', 2], ['priest.hex', 1]], loot: 'shadowcloth' },
+  armor: { name: '彷徨う古鎧', lv: 49, r: [1.12, 1.15, .3, 1.35, .8, .65], race: 'spirit', size: 86, head: [41, 29], mouth: [46, 33], mod: { light: 1.3, bash: 1.3, volt: 1.2, cut: .7, stab: .6, dark: .4 }, acts: [['armor.slash', 3], ['armor.cleave', 2]], loot: 'oldplate' },
   golem: {
     name: '月影の巨像', lv: 43, rank: 'foe', r: [1.05, 1.02, .85, 1.25, .95, .5], race: 'stone', size: 112, head: [64, 29], mouth: [70, 53], mod: { bash: 1.3, light: 1.3, water: 1.2, cut: .75, stab: .7, fire: .9, dark: .6 }, stun: .35, acts: [['fist', 3], ['tremor', 2], ['moongather', 2]], loot: 'moonheart',
     phases: [{ at: .5, say: '巨像の胸の月が、強く輝き始めました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['fist', 3], ['tremor', 2], ['moongather', 3]], mods: { aegis: .85 } }],
   },
   reaper: {
-    name: '宵闇の刈手', lv: 45, rank: 'foe', r: [1.06, 1.24, 1.03, .85, 1.1, 1.2], race: 'spirit', art: 'golem', hue: 60, float: true, mod: { light: 1.5, bash: 1.15, stab: .7, ice: .7, dark: .2 }, stun: .3, acts: [['reaper.scythe', 3], ['reaper.mist', 2], ['reaper.fade', 1]], loot: 'reapersickle',
+    name: '宵闇の刈手', lv: 45, rank: 'foe', r: [1.06, 1.24, 1.03, .85, 1.1, 1.2], race: 'spirit', size: 120, head: [64, 50], float: true, mod: { light: 1.5, bash: 1.15, stab: .7, ice: .7, dark: .2 }, stun: .3, acts: [['reaper.scythe', 3], ['reaper.mist', 2], ['reaper.fade', 1]], loot: 'reapersickle',
     phases: [{ at: .5, say: '刈手の姿が、闇に溶け始めました。以後、攻撃を回避しやすくなり、大技を多用します。', acts: [['reaper.scythe', 3], ['reaper.mist', 2], ['reaper.fade', 2]], mods: { evade: .15 } }],
   },
   twinhound: {
-    name: '三日月の双頭犬', lv: 47, rank: 'foe', r: [1.4, 1.04, .85, .95, .95, 1.3], race: 'beast', art: 'lion', hue: 170, mod: { fire: 1.35, light: 1.2, bash: 1.2, ice: .3, dark: .7 }, stun: .3, acts: [['twinhound.fangs', 3], ['twinhound.frost', 2], ['twinhound.howl', 1]], loot: 'crescentfang',
+    name: '三日月の双頭犬', lv: 47, rank: 'foe', r: [1.4, 1.04, .85, .95, .95, 1.3], race: 'beast', size: 112, head: [66, 61], mouth: [77, 67], mod: { fire: 1.35, light: 1.2, bash: 1.2, ice: .3, dark: .7 }, stun: .3, acts: [['twinhound.fangs', 3], ['twinhound.frost', 2], ['twinhound.howl', 1]], loot: 'crescentfang',
     phases: [{ at: .5, say: '双頭犬が、三日月の光を浴びました。以後、「速」が上昇し、全体への突進を行います。', acts: [['twinhound.fangs', 3], ['twinhound.frost', 2], ['twinhound.rush', 2]], mods: { haste: 1.2 } }],
   },
   sphinx: {
-    name: '月詠みの獅身像', lv: 49, rank: 'foe', r: [1.08, 1.22, 1.1, 1.2, 1.15, .6], race: 'stone', art: 'lion', hue: -30, mod: { bash: 1.3, dark: 1.25, water: 1.2, light: .4, cut: .75, stab: .7 }, stun: .3, acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 1]], loot: 'riddlestone',
+    name: '月詠みの獅身像', lv: 49, rank: 'foe', r: [1.08, 1.22, 1.1, 1.2, 1.15, .6], race: 'stone', size: 112, head: [67, 52], mouth: [70, 57], mod: { bash: 1.3, dark: 1.25, water: 1.2, light: .4, cut: .75, stab: .7 }, stun: .3, acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 1]], loot: 'riddlestone',
     phases: [{ at: .5, say: '獅身像の両目が、青白く輝きました。以後、受けるダメージを軽減し、大技を多用します。', acts: [['sphinx.paw', 3], ['sphinx.riddle', 2], ['sphinx.judge', 2]], mods: { aegis: .88 } }],
   },
   nightmare: {
-    name: '夜駆けの黒馬', lv: 50, rank: 'foe', r: [1, 1.05, .85, .95, 1, 1.4], race: 'spirit', art: 'stag', hue: -150, mod: { light: 1.45, bash: 1.1, ice: 1.1, dark: .3, fire: .8 }, stun: .3, acts: [['nightmare.hoof', 3], ['nightmare.gallop', 2], ['nightmare.terror', 2]], loot: 'nightmane',
+    name: '夜駆けの黒馬', lv: 50, rank: 'foe', r: [1, 1.05, .85, .95, 1, 1.4], race: 'spirit', size: 118, head: [75, 52], mouth: [83, 61], mod: { light: 1.45, bash: 1.1, ice: 1.1, dark: .3, fire: .8 }, stun: .3, acts: [['nightmare.hoof', 3], ['nightmare.gallop', 2], ['nightmare.terror', 2]], loot: 'nightmane',
     phases: [{ at: .5, say: '黒馬のたてがみが、炎のように逆立ちました。以後、攻撃力と「速」が上昇します。', acts: [['nightmare.hoof', 3], ['nightmare.gallop', 3], ['nightmare.terror', 1]], mods: { might: 1.12, haste: 1.15 } }],
   },
   moonpriest: {
-    name: '月蝕の巫王', lv: 51, rank: 'lord', r: [1.08, .92, 1, .95, 1.1, 1], race: 'spirit', art: 'dragon', hue: -140, float: true, mod: { dark: 1.4, bash: 1.15, light: .3 }, stun: .2, acts: [['moonpriest.full', 3], ['moonpriest.blade', 2]], loot: 'eclipsecrown',
+    name: '月蝕の巫王', lv: 51, rank: 'lord', r: [1.08, .92, 1, .95, 1.1, 1], race: 'spirit', size: 162, head: [78, 61], mouth: [83, 68], float: true, mod: { dark: 1.4, bash: 1.15, light: .3 }, stun: .2, acts: [['moonpriest.full', 3], ['moonpriest.blade', 2]], loot: 'eclipsecrown',
     phases: [
       { at: .66, say: '月が、半分に欠けました。弱点が炎に変わり、以後、氷の技を使用します。', acts: [['moonpriest.half', 3], ['moonpriest.blade', 2], ['moonpriest.veil', 1]], mods: { haste: 1.12 }, mod: { fire: 1.4, bash: 1.15, ice: .2 } },
       { at: .33, say: '月蝕が始まりました。弱点が光に変わり、以後、闇の技と全体への大技を使用します。', acts: [['moonpriest.eclipse', 3], ['moonpriest.blade', 2], ['moonpriest.total', 2]], mods: { might: 1.12 }, mod: { light: 1.5, bash: 1.15, dark: .1 } },
