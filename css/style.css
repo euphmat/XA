@@ -1,22 +1,23 @@
 /* 画面は幅1280px、高さ1280〜1600px（--sh）を基準に組み、全体を拡大縮小して表示する */
-@font-face { font-family: ZenAntiqueSoft; src: url(../assets/font/ZenAntiqueSoft-latin.woff2) format("woff2"); font-display: swap; unicode-range: U+20-7E, U+B1, U+B7, U+D7, U+F7; }
-@font-face { font-family: ZenAntiqueSoft; src: url(../assets/font/ZenAntiqueSoft.woff2) format("woff2"); font-display: swap; unicode-range: U+80-B0, U+B2-B6, U+B8-D6, U+D8-F6, U+F8-10FFFF; }
+@font-face { font-family: MaruMinyaM; src: url(../assets/font/MaruMinyaM.woff2) format("woff2"); font-display: swap; } /* 12×12ドットの書体。差し替える場合は、この行、--font、index.html の先読みを変更する */
 @font-face { font-family: DotGothic16; src: url(../assets/font/DotGothic16.woff2) format("woff2"); font-display: swap; } /* 戦闘中に跳ね上がる、ドット絵の文字だけに使用する */
 /* 共通の規則。文字は5段階、面は4段階、強調は金の1色とし、ほかの色は意味（HP、TP、良し悪し、敵味方、等級）がある場合だけに使用する。
  * 装飾の画像、グラデーション、二重の枠は使用しない。区切りは、面の明るさの差、余白、細い線の順に選ぶ。余白は4、8、12、16、24とする */
 :root {
-  --t1: 36px; --t2: 26px; --t3: 21px; --t4: 18px; --t5: 16px;             /* 文字。見出し、小見出し、本文、補足、注記 */
+  --font: MaruMinyaM, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --t1: 36px; --t2: 27px; --t3: 24px; --t4: 18px; --t5: 16px;             /* 文字。見出し、小見出し、名称と本文、説明と補足、注記 */
   --s0: #10171a; --s1: #172023; --s2: #212c30; --s3: #2c3a3f;             /* 面。背景、欄、操作できる部品、部品の強調 */
   --hair: rgba(255, 255, 255, .12); --acc: #f2cf7c; --on-acc: #1d1709;    /* 細い線、選択中の地と、その上の文字 */
   --ally: #6ea8e0; --foe: #e0786a; --r1: 8px; --r2: 14px;                 /* 味方と敵、角の丸み（部品、欄） */
   --glass: rgba(16, 23, 26, .92);                                        /* 絵の上に重ねる欄の地 */
-  color-scheme: dark; --ink: #f4efe2; --sub: #b6b8ac; --gold: #f0cf86; --good: #a5dc8c; --bad: #ff9a80; --hot: #ff9a6c; --tp: #8ecbee;
+  color-scheme: dark; --ink: #f4efe2; --sub: #c3c6ba; --gold: #f0cf86; --good: #a5dc8c; --bad: #ff9a80; --hot: #ff9a6c; --tp: #8ecbee;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; background: #0a0f11; overflow: hidden; }
-body { font: var(--t3)/1.5 ZenAntiqueSoft, "Hiragino Mincho ProN", "Yu Mincho", serif; color: var(--ink); -webkit-user-select: none; user-select: none; }
+body { font: var(--t3)/1.45 var(--font); color: var(--ink); -webkit-user-select: none; user-select: none; }
 #stage { position: absolute; left: 0; top: 0; width: 1280px; height: var(--sh); --sh: 1280px; --low: 208px; transform-origin: 0 0; overflow: hidden; overflow: clip; background: var(--s0); }
 #view { position: absolute; left: 0; top: 0; width: 1280px; height: 100%; image-rendering: pixelated; }
+#stage.crisp { -webkit-font-smoothing: none; } /* 文字の1ドットが画素の整数倍の場合は、境界をぼかさない */
 .px { image-rendering: pixelated; display: block; }
 #ui, #fx, .layer { position: absolute; inset: 0; } .layer { isolation: isolate; }
 #fx { pointer-events: none; }
@@ -38,7 +39,7 @@ ul { list-style: none; }
 .list { display: flex; flex-direction: column; gap: 4px; } .scroll.list { padding: 2px 8px 2px 2px; }
 .pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .grid2 { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-table { border-collapse: collapse; width: 100%; font-size: 20px; } td { padding: 3px 6px; white-space: nowrap; } td:not(:first-child) { text-align: right; } .stats tr + tr td { border-top: 1px solid var(--hair); }
+table { border-collapse: collapse; width: 100%; font-size: var(--t3); } td { padding: 3px 6px; white-space: nowrap; } td:not(:first-child) { text-align: right; } .stats tr + tr td { border-top: 1px solid var(--hair); }
 
 /* 選択中の項目には、:focus ではなく .sel を使用する（ui.js の mark が付与する）。:focus は、ウィンドウが前面にない間は適用されない。
  * 選択中は、明るい金の地と濃い文字に反転する。内容の多い札（.card、.worn など）は、反転に代えて太い金の縁で囲む */
@@ -58,7 +59,7 @@ input[type=text] { font: inherit; color: var(--ink); background: var(--s0); bord
 .deck > .main { flex: 1; min-height: 0; display: grid; gap: 16px; }
 /* 画面の上端の見出し。絵の上でも読めるように、上端だけをわずかに暗くする */
 .crown { position: absolute; left: 0; right: 0; top: 0; padding: 18px 24px 40px; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; background: linear-gradient(rgba(6, 10, 12, .72), transparent); pointer-events: none; } .crown button { pointer-events: auto; } .crown .big { font-size: var(--t1); line-height: 1.2; color: #fff; } .crown .sub { color: #e2e4da; }
-.chips { flex: none; display: flex; gap: 8px; } .chips > * { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 3px 14px; font-size: 20px; line-height: 1.3; background: rgba(16, 23, 26, .78); border-radius: 19px; white-space: nowrap; }
+.chips { flex: none; display: flex; gap: 8px; } .chips > * { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 3px 14px; font-size: var(--t3); line-height: 1.3; background: rgba(16, 23, 26, .78); border-radius: 19px; white-space: nowrap; }
 
 @keyframes alarm { to { filter: brightness(1.5); } }
 @keyframes arrive { from { opacity: 0; translate: 16px 0; } } @keyframes rise { from { opacity: 0; translate: 0 16px; } } @keyframes appear { from { opacity: 0; } }
@@ -74,20 +75,20 @@ input[type=text] { font: inherit; color: var(--ink); background: var(--s0); bord
 /* ---- 町、施設、探索。上に絵、中央に選択肢と情報、下端に仲間の状態を置く ---- */
 .deck.room { height: 320px; } .deck.room .lock { padding: 0 10px; } .deck.low { height: 152px; padding: 12px 24px 6px; gap: 8px; }
 .demo .deck { bottom: 0; }
-.places { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } .places .plate { min-height: 0; } .places .plate .n { font-size: 24px; } .places .plate .sub { white-space: nowrap; }
+.places { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } .places .plate { min-height: 0; } .places .plate .n { font-size: var(--t3); } .places .plate .sub { white-space: nowrap; }
 .about { display: flex; align-items: center; gap: 16px; height: 32px; padding: 0 4px; font-size: var(--t4); color: var(--sub); white-space: nowrap; } .about b { font-weight: 400; font-size: var(--t3); color: #fff; } .about .r { margin-left: auto; color: var(--ink); }
 /* 選択中の施設の名前。絵の中の建物の上に表示する */
 .pin { position: absolute; width: 0; height: 0; } .pin span { position: absolute; left: 0; bottom: 10px; transform: translateX(-50%); padding: 5px 18px; white-space: nowrap; font-size: var(--t2); line-height: 1.35; color: var(--on-acc); background: var(--acc); border-radius: var(--r1); } .pin::after { content: ""; position: absolute; left: -9px; bottom: 1px; border: 9px solid transparent; border-top: 10px solid var(--acc); border-bottom: 0; }
 button.spot { position: absolute; padding: 0; min-height: 0; border-radius: 0; background: none; } button.spot.sel { background: none; }
-.talk { display: flex; align-items: center; gap: 16px; flex: none; min-height: 72px; padding: 0 4px; } .talk p { font-size: 20px; line-height: 1.45; } .talk .who-is { font-size: var(--t5); line-height: 1.4; color: var(--sub); }
-.orders { gap: 6px; } .orders button.plate { flex: 1 1 0; min-height: 0; max-height: 76px; } .orders:has(> :nth-child(5)) { gap: 4px; } .orders:has(> :nth-child(5)) .plate .sub { display: none; } .orders:has(> :nth-child(5)) .plate .n { font-size: 20px; } .orders:has(> :nth-child(5)) .slot { padding: 0; background: none; box-shadow: none; } .orders:has(> :nth-child(5)) .slot .ic { --z: var(--p2s) !important; --i: var(--i2s) !important; }
+.talk { display: flex; align-items: center; gap: 16px; flex: none; min-height: 72px; padding: 0 4px; } .talk p { font-size: var(--t3); line-height: 1.45; } .talk .who-is { font-size: var(--t5); line-height: 1.4; color: var(--sub); }
+.orders { gap: 6px; } .orders button.plate { flex: 1 1 0; min-height: 0; max-height: 76px; } .orders:has(> :nth-child(5)) { gap: 4px; } .orders:has(> :nth-child(5)) .plate .sub { display: none; } .orders:has(> :nth-child(5)) .plate .n { font-size: var(--t3); } .orders:has(> :nth-child(5)) .slot { padding: 0; background: none; box-shadow: none; } .orders:has(> :nth-child(5)) .slot .ic { --z: var(--p2s) !important; --i: var(--i2s) !important; }
 
 .moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .use-pad .moves { visibility: hidden; }
 .danger { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--c); }
 .needle { flex: none; width: 0; height: 0; border: 6px solid transparent; border-bottom: 14px solid var(--foe); border-top: 0; }
 button.prompt { position: absolute; left: 50%; bottom: calc(var(--low) + 288px + 24px); translate: -50% 0; padding: 8px 20px; min-height: 52px; gap: 12px; white-space: nowrap; background: var(--glass); border-radius: var(--r2); box-shadow: 0 0 0 1px var(--hair); } button.prompt:hover { background: var(--s3); } button.prompt.sel { background: var(--acc); }
 .log { position: absolute; left: 50%; bottom: calc(var(--low) + 288px + 92px); translate: -50% 0; width: max-content; max-width: 1080px; padding: 10px 24px; text-align: center; background: var(--glass); border-radius: var(--r2); animation: rise .2s ease-out; }
-.journal { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; font-size: var(--t4); line-height: 1.5; color: var(--sub); overflow: hidden; } .journal li:first-child { color: var(--ink); font-size: 20px; }
+.journal { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; font-size: var(--t4); line-height: 1.5; color: var(--sub); overflow: hidden; } .journal li:first-child { color: var(--ink); font-size: var(--t3); }
 .chart { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; cursor: pointer; border-radius: var(--r1); background: rgba(255, 255, 255, .035); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: var(--t4); } .legend > div { display: flex; align-items: center; gap: 9px; } .legend i { width: 15px; height: 15px; border-radius: 3px; background: var(--c); }
 
@@ -102,7 +103,7 @@ button.prompt { position: absolute; left: 50%; bottom: calc(var(--low) + 288px +
 
 /* ---- 画面全体を使用する作業画面 ---- */
 .page { position: absolute; inset: 0; padding: 20px 24px 14px; display: flex; flex-direction: column; gap: 12px; background: var(--s0); }
-.page > .head { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; } .page > .head h2 { font-size: 32px; color: #fff; }
+.page > .head { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; } .page > .head h2 { font-size: var(--t1); color: #fff; }
 .page > .body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); } .page > .head > * { flex: none; }
 .foot-bar { flex: none; height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 4px; font-size: var(--t4); color: var(--sub); }
 .tips { display: flex; gap: 20px; font-size: var(--t4); color: var(--sub); white-space: nowrap; } .tips > span { display: flex; align-items: center; gap: 7px; } .foot-bar .tips { margin-left: auto; }
@@ -117,6 +118,6 @@ button.prompt { position: absolute; left: 50%; bottom: calc(var(--low) + 288px +
 .piece { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: var(--t4); line-height: 1.3; animation: appear .3s ease-out var(--d) both; }
 .fine { display: grid; gap: 12px; min-height: 0; align-items: start; }
 .grown { position: absolute; left: 0; right: 0; bottom: 0; height: var(--low); padding: 10px 24px 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px 10px; background: var(--s0); }
-.grow1 { position: relative; display: flex; align-items: center; gap: 12px; padding: 4px 14px 4px 10px; border-radius: var(--r1); background: var(--s1); overflow: hidden; } .grow1 > .grow { display: grid; gap: 5px; } .grow1 .nm { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 20px; line-height: 1.2; white-space: nowrap; } .grow1 .lv { font-size: var(--t5); color: var(--sub); } .grow1 .lv b { margin-left: 3px; font-weight: 400; font-size: 22px; color: #fff; }
+.grow1 { position: relative; display: flex; align-items: center; gap: 12px; padding: 4px 14px 4px 10px; border-radius: var(--r1); background: var(--s1); overflow: hidden; } .grow1 > .grow { display: grid; gap: 5px; } .grow1 .nm { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--t3); line-height: 1.2; white-space: nowrap; } .grow1 .lv { font-size: var(--t5); color: var(--sub); } .grow1 .lv b { margin-left: 3px; font-weight: 400; font-size: var(--t3); color: #fff; }
 .grow1.up { background: var(--s3); box-shadow: inset 0 0 0 2px var(--acc); } .grow1.up .lv b { color: var(--acc); } .grow1 .rise { visibility: hidden; color: var(--acc); } .grow1.up .rise { visibility: visible; } .grow1.ko { opacity: .55; }
 .gains { display: flex; gap: 12px; height: 20px; font-size: var(--t5); line-height: 20px; color: var(--sub); white-space: nowrap; } .gains b { margin-left: 3px; font-weight: 400; color: var(--good); } .gains:has(b) { opacity: 0; } .up .gains:has(b) { opacity: 1; }
