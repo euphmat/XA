@@ -2,17 +2,17 @@
 
 /** name: 表示名、move: とどまっている間に行う行動の名称、float: 宙に浮いているか、tint: 顔の枠と残像の色、size: 絵の枠の一辺、head と mouth: 頭と技の起点（枠の左上が原点） */
 export const SPIRITS = {
-  'spirit.salamander': { name: 'サラマンダー', move: '火炎の息', tint: '#e2602c', size: 64, head: [46, 44], mouth: [52, 46] },
-  'spirit.undine': { name: 'ウンディーネ', move: '癒しの水弾', tint: '#3c84d8', float: true, size: 60, head: [31, 15], mouth: [36, 25] },
-  'spirit.sylph': { name: 'シルフ', move: '風の円舞', tint: '#5cb464', float: true, size: 56, head: [29, 15], mouth: [34, 24] },
-  'spirit.gnome': { name: 'ノーム', move: '岩石落とし', tint: '#a8743c', size: 56, head: [30, 27], mouth: [38, 38] },
-  'spirit.carbuncle': { name: 'カーバンクル', move: '紅玉の輝き', tint: '#3fb08c', size: 52, head: [36, 28], mouth: [39, 25] },
-  'spirit.fenrir': { name: 'フェンリル', move: '氷狼の牙', tint: '#5c9cd8', size: 74, head: [55, 36], mouth: [63, 38] },
-  'spirit.griffon': { name: 'グリフォン', move: '雷鳴の翼', tint: '#c89c3c', size: 80, head: [58, 37], mouth: [65, 40] },
-  'spirit.behemoth': { name: 'ベヒーモス', move: '暗黒の角', tint: '#7a4ca8', size: 126, head: [87, 76], mouth: [96, 80] },
-  'spirit.bahamut': { name: 'バハムート', move: '竜王の業火', tint: '#4c58b8', size: 140, head: [97, 51], mouth: [109, 57] },
-  'spirit.angel': { name: '天使', move: '聖なる祝福', tint: '#d8b84c', float: true, size: 76, head: [41, 28], mouth: [50, 15] },
-  'spirit.imp': { name: '冥魔', move: '魂喰らい', tint: '#8c3cb0', float: true, size: 56, head: [30, 22], mouth: [37, 30] },
+  'spirit.salamander': { name: 'サラマンダー', move: 'フレイムブレス', tint: '#e2602c', size: 64, head: [46, 44], mouth: [52, 46] },
+  'spirit.undine': { name: 'ウンディーネ', move: 'ヒールウォーター', tint: '#3c84d8', float: true, size: 60, head: [31, 15], mouth: [36, 25] },
+  'spirit.sylph': { name: 'シルフ', move: 'ウィンドダンス', tint: '#5cb464', float: true, size: 56, head: [29, 15], mouth: [34, 24] },
+  'spirit.gnome': { name: 'ノーム', move: 'ロックフォール', tint: '#a8743c', size: 56, head: [30, 27], mouth: [38, 38] },
+  'spirit.carbuncle': { name: 'カーバンクル', move: 'ルビーライト', tint: '#3fb08c', size: 52, head: [36, 28], mouth: [39, 25] },
+  'spirit.fenrir': { name: 'フェンリル', move: 'アイスファング', tint: '#5c9cd8', size: 74, head: [55, 36], mouth: [63, 38] },
+  'spirit.griffon': { name: 'グリフォン', move: 'サンダーウィング', tint: '#c89c3c', size: 80, head: [58, 37], mouth: [65, 40] },
+  'spirit.behemoth': { name: 'ベヒーモス', move: 'ダークホーン', tint: '#7a4ca8', size: 126, head: [87, 76], mouth: [96, 80] },
+  'spirit.bahamut': { name: 'バハムート', move: 'メガフレイム', tint: '#4c58b8', size: 140, head: [97, 51], mouth: [109, 57] },
+  'spirit.angel': { name: 'エンジェル', move: 'ホーリーブレス', tint: '#d8b84c', float: true, size: 76, head: [41, 28], mouth: [50, 15] },
+  'spirit.imp': { name: 'デビル', move: 'ソウルバイト', tint: '#8c3cb0', float: true, size: 56, head: [30, 22], mouth: [37, 30] },
 };
 /** とどまっている間の攻撃と回復の効果（召喚した時点に対する割合）。スキルの linger で個別に指定できる */
 export const LINGER = .6;
