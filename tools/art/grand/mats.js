@@ -68,3 +68,28 @@ export const KING = {
   scale: { c: ['#101434', '#282c74', '#444cb0', '#6c7cdc', '#a8bcff', '#ffffff'], cut: SOFT, rim: '#ffd890' }, scale2: { c: ['#0c0e28', '#1c2058', '#343a8c', '#5460b8', '#8494e8', '#dce4ff'], cut: SOFT, rim: '#ffd890' }, belly: { c: ['#241c48', '#54448c', '#8474c0', '#b8a8e8', '#e8dcff', '#ffffff'], cut: SOFT }, belly2: { c: ['#1c1438', '#403470', '#6858a0', '#9888cc', '#ccbcf4', '#f8f0ff'], cut: SOFT }, mane: { c: ['#5468a0', '#a0b4dc', '#dce8fc', '#ffffff', '#ffffff', '#ffffff'], cut: SOFT }, mane2: { c: ['#405088', '#8094c4', '#b8c8ec', '#e4f0ff', '#ffffff', '#ffffff'], cut: SOFT },
   web: { c: ['#241450', '#4c2c90', '#7c4cc8', '#a878ec', '#d8b0ff', '#ffffff'], cut: [.24, .46, .76, .93] }, web2: { c: ['#181c58', '#2c3c9c', '#4460cc', '#6c8cf0', '#a8c0ff', '#ffffff'], cut: [.24, .46, .76, .93] }, horn: { c: ['#2c2430', '#645464', '#a49490', '#dcd0c0', '#fffaf0', '#ffffff'], cut: METAL, rim: '#fff0c0' }, fang: { c: ['#4c3c40', '#a89488', '#dcd0b8', '#fffaec', '#ffffff', '#ffffff'], cut: SOFT }, maw: { c: ['#280818', '#58142c', '#902840', '#c84c58', '#f08c88', '#ffd0c0'], cut: SOFT }, whisk: { c: ['#5468a0', '#a0b4dc', '#dce8fc', '#ffffff', '#ffffff', '#ffffff'], cut: SOFT }, eye: glow('#ff7030', '#ff7030', '#ffd850', '#ffffc0', '#ffffff'), core: glow('#48c8ff', '#48c8ff', '#98f0ff', '#f0ffff', '#ffffff'),
 };
+/** 阿修羅。朱の肌に、黒鉄と金の装い、逆立つ炎の髪 */
+export const SHURA = {
+  skin: { c: ['#260812', '#5c1420', '#9c2828', '#d44c38', '#f89460', '#ffe0a8'], cut: SOFT, rim: '#ffb050' }, dark: { c: ['#10060c', '#1c0a12', '#2c101a', '#401824', '#642c34', '#904848'], cut: SOFT }, eye: glow('#ffe060', '#ffe060', '#fff8c0', '#ffffff', '#ffffff'), fang: { c: ['#4c3c34', '#a89880', '#e8dcc0', '#fffcec', '#ffffff', '#ffffff'], cut: SOFT }, gold: { c: ['#281008', '#64300f', '#a8641c', '#e4a434', '#ffe07c', '#fffbd8'], cut: METAL, rim: '#fff0a0' },
+  iron: { c: ['#0c0812', '#201a2c', '#3a3048', '#5c5068', '#9084a0', '#e0d8e8'], cut: METAL, rim: '#ff8c40' }, cloth: { c: ['#120a24', '#281848', '#443074', '#6850a0', '#9c80cc', '#dcc8f4'], cut: SOFT, rim: '#ff9850' }, cloth2: { c: ['#0e081c', '#1c1038', '#30205a', '#4c3880', '#7860a8', '#b49cd8'], cut: SOFT }, sash: { c: ['#3c1408', '#8c3c10', '#d0701c', '#f8ac3c', '#ffe484', '#fffce0'], cut: SOFT }, hair: { c: ['#7c1410', '#c43014', '#f46418', '#ffa830', '#ffe470', '#fffce0'], cut: [.26, .44, .68, .88], rim: '#fff4b0' }, hair2: { c: ['#5c0c14', '#98201a', '#d04418', '#f47c20', '#ffbc48', '#fff0a0'], cut: SOFT },
+  blade: { c: ['#241c38', '#565074', '#9490b4', '#d4d4ec', '#ffffff', '#ffffff'], cut: METAL, rim: '#ffd0a0' }, edge: glow('#ff5030', '#ff5030', '#ff9458', '#ffe0b0', '#ffffff'), gem: glow('#ff3040', '#ff3040', '#ff7868', '#ffd8c0', '#ffffff'),
+};
+/** 創世の女神。月光の肌に、若葉と花の髪飾り、白と金の衣 */
+export const DAWN = {
+  skin: { c: ['#5c3440', '#a8686c', '#e0a898', '#fcdcc4', '#fff6ea', '#ffffff'], cut: SOFT, rim: '#fffbe0' }, lip: { c: ['#5c2430', '#8c3c48', '#c05c64', '#e08c88', '#f8bcb0', '#ffe8e0'], cut: SOFT }, lash: { c: ['#4c2c30', '#4c2c30', '#6c4440', '#6c4440', '#8c6050', '#8c6050'], cut: SOFT },
+  hair: { c: ['#1c5c50', '#309078', '#60c89c', '#a4ecb8', '#e4ffd8', '#ffffff'], cut: SOFT, rim: '#ffffe0' }, hair2: { c: ['#184c48', '#247468', '#48a888', '#80d4a4', '#c0f8c8', '#f8fff0'], cut: SOFT }, robe: { c: ['#484478', '#7c7cb4', '#acb4dc', '#d8e0f8', '#f8fcff', '#ffffff'], cut: [.26, .48, .76, .93], rim: '#fff4c0' }, robe2: { c: ['#403c70', '#6c6ca8', '#949cd0', '#c0c8ec', '#e4ecfc', '#ffffff'], cut: [.26, .48, .76, .93] },
+  gold: { c: ['#402008', '#905c1c', '#d09c34', '#fcd468', '#fff8b8', '#ffffff'], cut: METAL, rim: '#ffffe0' }, leaf: { c: ['#14482c', '#247c3c', '#48b04c', '#90dc64', '#d8fca0', '#ffffe8'], cut: SOFT }, bloom: { c: ['#a03c6c', '#e07098', '#fca8bc', '#ffd8dc', '#fff8f4', '#ffffff'], cut: SOFT }, seed: glow('#ffe890', '#ffe890', '#fffcd0', '#ffffff', '#ffffff'),
+};
+/** 桃源の香炉。青磁に金を巻く */
+export const CELADON = {
+  jade: { c: ['#10383c', '#20686c', '#3ca094', '#78d0b4', '#c4f4d8', '#ffffff'], cut: SOFT, rim: '#ffe0ec' }, jade2: { c: ['#0c2c34', '#185058', '#2c7c78', '#54a890', '#94d8b4', '#e0fff0'], cut: SOFT }, gold: { c: ['#3c1c0c', '#885020', '#cc8c30', '#f8c858', '#fff0a8', '#ffffff'], cut: METAL, rim: '#fff0f0' }, gold2: { c: ['#2c1408', '#643818', '#a06828', '#d09c40', '#f4d080', '#fff8d0'], cut: METAL }, pink: { c: ['#7c2850', '#c04c7c', '#f088a8', '#ffc0cc', '#fff0f0', '#ffffff'], cut: SOFT }, ember: glow('#ff7090', '#ff7090', '#ffb0b8', '#ffe8e0', '#ffffff'), dark: { c: ['#140c14', '#281420', '#402030', '#5c3040', '#804c58', '#a87078'], cut: SOFT },
+};
+/** 神々の酒杯。金の杯に紅玉、中には光る酒 */
+export const NECTAR = {
+  gold: { c: ['#3c1808', '#8c4c14', '#d08c24', '#fccc50', '#fff4a8', '#ffffff'], cut: METAL, rim: '#fff8d0' }, gold2: { c: ['#2c1006', '#6c3810', '#a86c1c', '#dca438', '#fce080', '#fffcd8'], cut: METAL }, ruby: glow('#e82850', '#e82850', '#ff6878', '#ffc0b8', '#ffffff'), blue: glow('#2878e8', '#2878e8', '#68b4ff', '#c8ecff', '#ffffff'), wine: glow('#ffc850', '#ffc850', '#ffe890', '#fffcd8', '#ffffff'),
+};
+/** 世界樹の葉と、朝露 */
+export const DEW = {
+  leaf: { c: ['#0c3424', '#145434', '#208044', '#38ac50', '#74d85c', '#c8f888'], cut: [.24, .46, .74, .93], rim: '#d8ff98' }, leaf2: { c: ['#0a2c24', '#10442e', '#18683c', '#2c9048', '#58bc54', '#a0e870'], cut: [.24, .46, .74, .93] }, vein: { c: ['#3c6c28', '#78a838', '#b8dc60', '#ecfc9c', '#ffffe0', '#ffffff'], cut: SOFT, rim: '#ffffe0' },
+  dew: { c: ['#2c74b0', '#58b4e0', '#98e4f8', '#d4fcff', '#ffffff', '#ffffff'], cut: [.18, .4, .66, .84], rim: '#ffffff' }, foam: { c: ['#58a8d8', '#98dcf4', '#d8fcff', '#ffffff', '#ffffff', '#ffffff'], cut: SOFT, rim: '#ffffff' },
+};
