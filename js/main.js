@@ -11,6 +11,7 @@ import { explore } from './explore.js';
 import { battle } from './fight.js';
 import { initPad, pollPad } from './pad.js';
 import { se, initSound } from './sound.js';
+import { bgm, initMusic, playing } from './music.js';
 
 const stage = document.getElementById('stage');
 /**
@@ -31,6 +32,7 @@ function fit() {
 }
 
 function title() {
+  bgm('title');
   const old = S.load();
   app.draw = (x, t) => { drawTown(x, t); const v = x.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(8,14,10,.5)'); v.addColorStop(.45, 'rgba(8,14,10,.12)'); v.addColorStop(1, 'rgba(6,9,7,.72)'); x.fillStyle = v; x.fillRect(0, 0, W, H); };
   const resume = () => { se('start'); app.g = S.load(); fade(() => { if (app.g.run) explore(); else town(); news(); }); };
@@ -51,12 +53,12 @@ function intro() {
 }
 
 async function boot() {
-  fit(); addEventListener('resize', fit); initKeys(); initPad(); initSound();
+  fit(); addEventListener('resize', fit); initKeys(); initPad(); initSound(); initMusic();
   app.view = screen(document.getElementById('view')); const word = document.fonts.load('16px DotGothic16', '弱点'); // 戦闘中の文字の遅れを防ぐ
   try { await loadImages((p) => { const g = app.view, y = H / 2; g.fillStyle = '#0b100d'; g.fillRect(0, 0, W, H); g.fillStyle = '#6d5529'; g.fillRect(100, y, 120, 1); g.fillStyle = '#fbe7b4'; g.fillRect(100, y, Math.round(120 * p), 1); }); await word.catch(() => {}); } catch (e) { document.getElementById('ui').textContent = e.message; return; }
   app.names = { mats: Object.fromEntries(Object.entries(MATERIALS).map(([k, m]) => [k, m.name])) };
   app.go = { town, explore, title };
-  if (location.hash === '#debug') globalThis.xa = { app, S, explore, town, battle };
+  if (location.hash === '#debug') globalThis.xa = { app, S, explore, town, battle, playing };
   title();
   const tick = (t) => { requestAnimationFrame(tick); pollPad(t); mark(); app.draw?.(app.view, t); mark(); }; requestAnimationFrame(tick);
 }
