@@ -6,7 +6,7 @@ import { charFace } from './faces.js';
 import { ITEMS, MATERIALS } from './data.js';
 import { derive, expToNext, MAX_LEVEL } from './chars.js';
 import { gearName, gearColor } from './items.js';
-import { isFine, lootCard, stars } from './panels.js';
+import { isFine, lootCard, stars } from './gear-view.js';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** ms の間、毎フレーム fn(0〜1) を呼ぶ。動きを抑える設定では、最後の値だけを渡す。el が画面から外れた時点で止まる */
