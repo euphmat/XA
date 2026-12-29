@@ -13,7 +13,7 @@ import { makeRng } from '../js/rng.js';
 import * as State from '../js/state.js';
 
 globalThis.document ||= { createElement: () => ({ getContext: () => ({}), style: {} }) };
-const { RAMP, INK } = await import('../js/effects.js'), { ELEM_FX, AIL_GRAIN } = await import('../js/elem-fx.js');
+const { RAMP } = await import('../js/effects.js'), { INK, HUE } = await import('../js/numbers.js'), { ELEM_FX, AIL_GRAIN } = await import('../js/elem-fx.js');
 const text = readFileSync(new URL('../js/effects.js', import.meta.url), 'utf8');
 
 function setup(ids = ['stag'], seed = 1) {
@@ -28,7 +28,7 @@ const of = (ev, t) => ev.filter((e) => e.t === t), steady = (o = {}) => ({ ...ma
 test('すべての属性に、色、アイコン、命中の効果、命中音、接頭辞がある', () => {
   assert.ok(Object.keys(ELEMENT).length >= 11); for (const k of ['light', 'dark', 'water', 'wind', 'earth']) assert.ok(ELEMENTS[k], k);
   for (const [k, e] of Object.entries(ELEMENT)) {
-    assert.ok(e.name && e.prefix && ['arms', 'nature', 'aether'].includes(e.kind), k); assert.match(e.tint, /^#[0-9a-f]{6}$/); assert.ok(e.ramp.length >= 4 && RAMP[k] === e.ramp, k); assert.ok(MAP[`s_${k}`], k); assert.ok(ELEM_FX[k], k); assert.ok(SOUNDS[e.sound], k);
+    assert.ok(e.name && e.prefix && ['arms', 'nature', 'aether'].includes(e.kind), k); assert.match(e.tint, /^#[0-9a-f]{6}$/); assert.ok(e.ramp.length >= 4 && RAMP[k] === e.ramp, k); assert.ok(MAP[`s_${k}`], k); assert.equal(HUE[k]?.length, 4, k); assert.ok(ELEM_FX[k], k); assert.ok(SOUNDS[e.sound], k);
     assert.ok(FX[`p${k}`], k); if (e.kind !== 'arms') assert.ok(e.tone, k); if (e.ail) { assert.ok(AILS[e.ail[0]], k); assert.ok(FX[e.ail[1]], k); assert.equal(AIL_FX[e.ail[1]], e.ail[0]); }
   }
   for (const j in JOBS) assert.ok(ELEMENT[JOBS[j].elem], j); for (const k in SKILLS) if (SKILLS[k].elem) assert.ok(ELEMENT[SKILLS[k].elem], k);
