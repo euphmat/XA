@@ -6,7 +6,7 @@ import { renderView, drawMap, MARK } from './view3d.js';
 import * as D from './dungeon.js';
 import * as S from './state.js';
 import { FLOORS, ENEMIES, QUESTS } from './data.js';
-import { partyStrip, gearCard } from './panels.js';
+import { partyStrip, lootCard } from './panels.js';
 import { openMenu } from './menu.js';
 import { battle } from './fight.js';
 import { se, orElse, lootSound } from './sound.js';
@@ -104,7 +104,7 @@ async function act() {
   if (kind === 'chest' || kind === 'special') { se('chest'); busy = true; await new Promise((ok) => setTimeout(ok, 420)); busy = false; se(res.gear.length ? lootSound(res.gear[0]) : 'item'); } // 蓋が開いてから、中身を表示する
   else if (res.lamp) { se('kindle'); flash('#ffb648', .3); if (res.unsealed) se('slab', { delay: .7 }); } else if (res.lever) { se('lock'); se('slab', { delay: .35 }); flash(S.floorState(g).flip ? '#ffc850' : '#5fb0ff', .25); } else if (!res.battle) se(kind === 'gather' ? 'pluck' : kind === 'spring' ? 'spring' : kind === 'seal' ? 'bump' : res.first ? 'clear' : 'ok');
   if (res.text && !res.first) say(res.text);
-  if (res.gear?.length) await notice(res.gear.map((it) => gearCard(it)), { title: '装備を獲得しました', pic: 'm_chest' });
+  if (res.gear?.length) await notice(res.gear.map(lootCard), { title: '装備を獲得しました', pic: 'm_chest' });
   if (res.first) await notice(res.text, { title: `地下${g.run.floor}階　踏破`, pic: 'm_stairs' });
   if (res.battle) meet(res.battle);
 }

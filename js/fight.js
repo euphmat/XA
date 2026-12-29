@@ -9,10 +9,11 @@ import { makeBattle, startTurn, takeTurn } from './battle.js';
 import { img, H, DECK, loadFoes } from './gfx.js';
 import { ENEMIES, FLOORS, MODS, isGood } from './data.js';
 import { party, battleRewards } from './state.js';
-import { partyStrip, ails } from './panels.js';
+import { partyStrip, ails, isFine } from './panels.js';
 import { commands, showResult, affinity } from './command.js';
 import { makeTimeline } from './timeline.js';
 import { se } from './sound.js';
+import { dropLoot } from './loot.js';
 
 /** 敵の数ごとの、足元の中央の位置 */
 const SPOT = { 1: [[100, 124]], 2: [[122, 112], [68, 136]], 3: [[132, 116], [84, 140], [46, 108]], 4: [[138, 108], [104, 139], [78, 104], [34, 131]], 5: [[146, 108], [114, 139], [92, 102], [58, 133], [28, 106]] };
@@ -72,7 +73,10 @@ export async function battle(ids) {
         const order = u.side === 'a' ? await input.ask(u) : null; tell(null); await play(takeTurn(B, order, app.rng, g.bag));
       }
       line.hide(); showActor(null);
-      if (B.over === 'win') { se('win'); S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); const r = battleRewards(g, B, app.rng); store(); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await S.wait(380); await showResult(P, r); } else await S.wait(500);
+      if (B.over === 'win') { // 良い装備が落ちた場合は、その演出の後に、勝利の旋律を鳴らす
+        const r = battleRewards(g, B, app.rng), good = r.gear.some(isFine), shown = dropLoot(S, r); store(); if (good) await shown;
+        se('win'); S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await (good ? S.wait(380) : shown); await showResult(P, r);
+      } else await S.wait(500);
       removeEventListener('stagechange', resize); finish(B.over);
     }
     scene(node, { back: () => false, keys: input.keys });
