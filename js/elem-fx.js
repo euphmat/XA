@@ -95,6 +95,10 @@ const ONSET = {
     S.show((g, x, y, t, o, s) => { const k = ease.out(clamp(t * 3)) * (t > .75 ? (1 - t) / .25 : 1); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + s / 380, d = o.r * (1.7 - .7 * k), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d * .8; line(g, X, Y - 3.5 * k, X, Y + 3.5 * k, 1.25, RAMP.nether[1]); line(g, X - 2.4 * k, Y + (i % 2 ? -1 : 1), X + 2.4 * k, Y + (i % 2 ? 1 : -1), 1.25, RAMP.nether[0]); } }, u, 680, { r: 11 + u.w * .26 });
     S.show(vortex, u, 620, { r: 13 + u.w * .2 }); S.burst(u.cx, u.my, 12, { kind: 'puff', v: [14, 50], gy: -40, drag: 2, size: [1.5, 3], ms: [420, 760], ramp: RAMP.nether });
   },
+  doom(S, u) {
+    S.show((g, x, y, t, o, s) => { const k = ease.out(clamp(t * 4)) * (t > .7 ? (1 - t) / .3 : 1), Y = y - u.tall * .1; glow(g, x, Y, 26 * k, RAMP.nether[2], .8); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - Math.PI / 2, on = i / 12 < t * 1.5; line(g, x + Math.cos(a) * 15 * k, Y + Math.sin(a) * 15 * k, x + Math.cos(a) * 19 * k, Y + Math.sin(a) * 19 * k, 1.5, on ? RAMP.nether[0] : RAMP.nether[3]); } const a = -Math.PI / 2 + ease.in(clamp(t * 1.5)) * TAU; line(g, x, Y, x + Math.cos(a) * 14 * k, Y + Math.sin(a) * 14 * k, 1.75, '#ffffff'); disc(g, x, Y, 2, RAMP.nether[1]); }, u, 820);
+    S.burst(u.cx, u.my, 14, { kind: 'puff', v: [14, 50], gy: -40, drag: 2, size: [1.5, 3], ms: [420, 760], ramp: RAMP.nether });
+  },
 };
 export function onsetFx(S, u, kind) { const { tint, ramp } = AILS[kind]; if (ONSET[kind]) ONSET[kind](S, u); else { S.show(ring, u, 420, { r: 22, ramp: RAMP[ramp] }); S.burst(u.cx, u.my, 14, { ramp: RAMP[ramp] }); } u.flashTone = tint[0]; }
 
@@ -117,6 +121,7 @@ export const AIL_GRAIN = {
   wet: [90, 160, (u, wide, low) => ({ x: u.cx + rnd(-wide, wide), y: low - rnd(u.tall * .3, u.tall * .9), vx: 0, vy: rnd(8, 20), gy: 150, size: rnd(1, 2), end: 1, ms: rnd(320, 520), ramp: RAMP.water })],
   blind: [120, 200, (u, wide, low) => ({ kind: 'puff', x: u.cx + rnd(-wide, wide) * .8, y: low - u.tall * rnd(.65, .95), vx: rnd(-10, 10), vy: rnd(-6, 2), size: rnd(1.5, 3.25), ms: rnd(420, 760), ramp: RAMP.dark })],
   curse: [110, 190, (u, wide, low) => ({ kind: 'puff', x: u.cx + rnd(-wide, wide), y: low - rnd(0, u.tall * .5), vx: rnd(-4, 4), vy: rnd(-26, -12), size: rnd(1, 2.5), ms: rnd(520, 900), ramp: RAMP.nether, wave: 9 })],
+  doom: [150, 260, (u, wide, low) => ({ kind: 'plus', x: u.cx + rnd(-wide, wide), y: low - rnd(u.tall * .3, u.tall), vx: rnd(-3, 3), vy: rnd(10, 22), size: rnd(1.5, 3), ms: rnd(420, 760), ramp: RAMP.nether })],
 };
 /** 命中音。追加ダメージと、属性が変化した攻撃で使用する */
 export const elemSound = (el, u, o) => snd(ELEMENT[el].sound, u, o);

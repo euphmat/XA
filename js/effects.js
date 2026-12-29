@@ -201,6 +201,7 @@ const K = '#17121f', PICS = {
   wet: [['..k......', '.kwk..k..', '.kak.kwk.', 'kwaakkak.', 'kaabkwaak', 'kabbkaabk', '.kkkkabbk', '.....kkk.', '.........'], { k: K, w: '#ffffff', a: '#6cb8ff', b: '#2c64c8' }],
   blind: [['..kkkkk..', '.kaaaaak.', 'kaawwwaak', 'kawkbkwak', 'kawbbbwak', 'kkkkkkkkk', '.kbk.kbk.', '.kbk.kbk.', '..k...k..'], { k: K, w: '#d8c8f0', a: '#7a60a8', b: '#38245c' }],
   curse: [['..kkkkk..', '.kaaaaak.', 'kawaaaabk', 'kakkakkbk', 'kakrakrbk', 'kaaakaabk', '.kaaaabk.', '.kakakbk.', '..kkkkk..'], { k: K, w: '#ffffff', a: '#d8a8e8', b: '#8a50a8', r: '#ff4090' }],
+  doom: [['.kkkkkkk.', '.kwwwwwk.', '..kyyyk..', '...kyk...', '...kyk...', '..kwywk..', '.kwyyywk.', '.kwwwwwk.', '.kkkkkkk.'], { k: K, w: '#d8ccf0', y: '#c04ce8' }],
   stun: [['...kkkkk.', '..kwaak..', '..kwak...', '.kwaakkk.', '.kaaaaak.', '..kkwak..', '...kwk...', '..kak....', '..kk.....'], { k: K, w: '#ffffff', a: '#ffd84a' }],
 };
 // 強化と弱体の印（7×7）。上向きと下向きの矢印は、色だけを変える
@@ -211,6 +212,7 @@ Object.assign(PICS, {
   up_enchant: [['...k...', '..kak..', '.kaak.k', 'kawaakk', 'kawwaak', '.kwwak.', '..kkk..'], { k: K, w: '#fff0a0', a: '#ff7a3c' }], up_counter: [['..kkk..', '.kaaakk', 'kakkkak', 'kak.kkk', 'kakkk..', '.kaaak.', '..kkk..'], { k: K, a: '#ffb648' }],
   up_surge: [['..k.k..', '.kakak.', 'kakwkak', '.kwwwk.', 'kakwkak', '.kakak.', '..k.k..'], { k: K, w: '#ffffff', a: '#ffd84a' }], up_thorn: [['k..k..k', 'kk.k.kk', 'kakakak', '.kaaak.', 'kkaaakk', '.kaaak.', '..kkk..'], { k: K, a: '#e08850' }],
   up_veil: [['kkkkkkk', 'kawwwak', 'kwaaawk', 'kwaaawk', '.kwawk.', '..kwk..', '...k...'], { k: K, w: '#ffffff', a: '#ffd873' }],
+  up_deathless: [['.kkkkk.', 'kwwwwwk', 'kwkwkwk', 'kwwwwwk', '.kwkwk.', '.kwwwk.', '..kkk..'], { k: K, w: '#ffe0f0' }], down_mark: [['..kkk..', '.krrrk.', 'krkrkrk', 'krrwrrk', 'krkrkrk', '.krrrk.', '..kkk..'], { k: K, w: '#ffffff', r: '#ff5a5a' }],
 });
 const pics = {};
 export function drawPic(g, name, x, y, turn = 0, scale = 1) {

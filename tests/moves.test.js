@@ -5,7 +5,8 @@ import { group, inkOf } from '../js/beats.js';
 import { makeBattle, startTurn, takeTurn } from '../js/battle.js';
 import { round } from './round.js';
 import * as State from '../js/state.js';
-import { SKILLS, ENEMIES, ENEMY_ACTS, ITEMS, JOBS } from '../js/data.js';
+import { SPIRITS } from '../js/spirits.js';
+import { SKILLS, ENEMIES, ENEMY_ACTS, ITEMS, JOBS, skillsOf } from '../js/data.js';
 import { derive } from '../js/chars.js';
 import { makeRng } from '../js/rng.js';
 import { listen } from '../js/sound.js';
@@ -16,10 +17,10 @@ const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : CALLS[k] |
 const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
 globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
 const { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
-const sheet = (w, h) => ({ width: w, height: h }); Object.assign(img, { weapons: sheet(192, 4096), back: { battle_1: sheet(640, 600) }, hero: Object.fromEntries(Object.keys(JOBS).map((k) => [k, sheet(2048, 192)])), foe: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, sheet((e.size || 48) * 18, (e.size || 48) * 2)])) });
+const sheet = (w, h) => ({ width: w, height: h }); Object.assign(img, { weapons: sheet(192, 4096), back: { battle_1: sheet(640, 600) }, hero: Object.fromEntries(Object.keys(JOBS).map((k) => [k, sheet(2048, 192)])), foe: Object.fromEntries(Object.entries({ ...ENEMIES, ...SPIRITS }).map(([k, e]) => [k, sheet((e.size || 48) * 18, (e.size || 48) * 2)])) });
 
-const team = (lv = 8) => {
-  const g = State.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
+const team = (lv = 8, first) => {
+  const g = State.newGame(), jobs = ['swordsman', 'guard', 'mage', 'healer']; (first && !jobs.includes(first) ? [first, ...jobs.slice(0, 3)] : jobs).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
   for (const c of P) { c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = SKILLS[k].max; const d = derive(c); c.hp = d.hp; c.tp = d.tp; } return P;
 };
 const dmg = (ev) => ev.filter((e) => e.t === 'dmg');
@@ -46,12 +47,12 @@ test('追加の属性ダメージにも、弱点と耐性の区別が付く', ()
 
 /** 出来事の列を、毎秒60枚の間隔で最後まで再生する */
 async function run(P, B, ev, before) {
-  const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; S.A.forEach((a, i) => Object.assign(a, before.a[i])); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
+  const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; for (const z of before.z) S.enlist(z); for (const id of before.traps) S.lay(id); S.A.forEach((a, i) => Object.assign(a, before.a[i])); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
   const heard = []; listen((n) => heard.push(n)); let end = false, fail = null, t = 1000; playTurn(S, ev, { say() {}, status() {}, nameOf: () => '' }).then(() => { end = true; }, (e) => { fail = e; });
   for (let n = 0; n < 6000 && !end && !fail; n++) { S.frame(t += 1000 / 60); await null; await null; await null; await null; } if (fail) throw fail; assert.ok(end, '再生が終了しない');
   for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } listen(null); return { S, shown, heard };
 }
-const start = (P, B) => ({ a: P.map((c) => ({ hp: c.hp, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, ail: { ...f.ail } })) });
+const start = (P, B) => ({ a: P.map((c) => ({ hp: c.hp, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, ail: { ...f.ail } })), z: B.spirits.map((z) => ({ ...z })), traps: B.traps.map((t) => t.id) });
 
 /** 再生した結果が、計算した結果と一致することを確認する */
 async function replay(P, B, ev, before) {
@@ -60,6 +61,7 @@ async function replay(P, B, ev, before) {
   const times = (n) => heard.filter((x) => x === n).length, all = dmg(ev); assert.equal(times('crit'), all.filter((e) => e.crit).length, '会心の音'); assert.ok(times('seep') >= all.filter((e) => e.poison).length, '毒の音'); assert.equal(times('vanish') + times('collapse'), ev.filter((e) => e.t === 'die').length, '倒れる音'); assert.ok(heard.length >= all.length + ev.filter((e) => e.t === 'act').length, '無音の行動');
   S.A.forEach((a, i) => { assert.equal(a.hp, P[i].hp); if (a.hp > 0) { assert.ok(Math.abs(a.ax) + Math.abs(a.ay) + a.alt < .01, `味方${i}が定位置に戻らない`); assert.equal(a.pose, null); assert.deepEqual(Object.keys(a.ail).sort(), Object.keys(P[i].ail).sort()); } });
   S.F.forEach((f, i) => { assert.equal(f.hp, B.foes[i].hp); assert.deepEqual(Object.keys(f.ail).sort(), Object.keys(B.foes[i].ail).sort()); if (f.hp > 0) assert.ok(Math.abs(f.ax) + Math.abs(f.ay) + f.alt < .01, `敵${i}が定位置に戻らない`); else assert.ok(f.hide); });
+  const zs = S.Z.filter((z) => z && !z.leaving); assert.deepEqual(zs.map((z) => z.src.id).sort(), B.spirits.map((z) => z.id).sort(), '召喚獣の過不足'); for (const z of zs) assert.ok(!z.hide && Math.abs(z.ax) + Math.abs(z.ay) + z.alt < .01, `${z.src.id}が定位置に戻らない`); assert.deepEqual(S.traps.map((t) => t.id).sort(), B.traps.map((t) => t.id).sort(), '罠の過不足');
   assert.ok(S.dim < .01, '画面が暗いまま'); return S;
 }
 
@@ -108,12 +110,25 @@ test('使用するスキルを1種類ずつ、敵の数を変えて最後まで�
   for (const id in SKILLS) {
     const s = SKILLS[id]; if (s.type === 'passive') continue;
     for (const [foes, tough] of [[['wolf', 'beetle', 'mask'], 40], [['wolf', 'moth'], .01], [['stag'], 1]]) {
-      const P = team(), me = P.findIndex((c) => c.job === s.job), mate = (me + 1) % 4, rng = makeRng(7), B = makeBattle(P, foes, rng); B.foes.forEach((f) => { f.hp = f.max = Math.max(1, Math.round(f.max * tough)); });
-      P.forEach((c, i) => { if (i !== me) { c.tp = 0; c.hp = Math.ceil(c.hp / 3); c.ail = { poison: 2 }; } }); if (s.type === 'miracle' || s.target === 'dead') P[mate].hp = 0; P[me].tp = 200; for (const c of P) if (c.hp <= 0) c.ail = {};
+      const P = team(8, s.job), me = P.findIndex((c) => c.job === s.job), mate = (me + 1) % 4, rng = makeRng(7), B = makeBattle(P, foes, rng); B.foes.forEach((f) => { f.hp = f.max = Math.max(1, Math.round(f.max * tough)); });
+      P.forEach((c, i) => { if (i !== me) { c.tp = 0; c.hp = Math.ceil(c.hp / 3); c.ail = { poison: 2 }; } }); if (s.type === 'miracle' || s.target === 'dead') P[mate].hp = 0; P[me].tp = 999; for (const c of P) if (c.hp <= 0) c.ail = {};
+      if (s.release || s.type === 'command') for (const x of ['undine', 'griffon']) { const alone = B.foes.map((f) => f.hp); B.queue = [B.allies[me]]; takeTurn(B, { type: 'skill', id: x, target: 0 }, rng, {}); B.over = null; B.foes.forEach((f, i) => { f.hp = alone[i]; f.ail = {}; }); }
       B.queue = [B.allies[me]]; const before = start(P, B), ev = startTurn(B, rng) || takeTurn(B, { type: 'skill', id, target: ['foe', 'foes'].includes(s.target) ? 0 : mate }, rng, {});
       assert.equal(ev[0].skill, id); assert.ok(!ev.some((e) => e.t === 'msg'), `${id}：使用できない`); try { await replay(P, B, ev, before); } catch (e) { e.message = `${id}（敵${foes.length}体）：${e.message}`; throw e; }
     }
   }
+});
+
+test('召喚獣の行動、期間の終了、罠の作動、死の宣告も、最後まで再生できる', async () => {
+  for (const id of skillsOf('summoner').filter((k) => SKILLS[k].type === 'summon')) for (const foes of [['wolf', 'beetle', 'mask'], ['stag']]) {
+    const P = team(8, 'summoner'), rng = makeRng(5), B = makeBattle(P, foes, rng); P.forEach((c) => { c.tp = 999; c.hp = Math.ceil(c.hp / 2); }); B.foes.forEach((f) => { f.hp = f.max = 1e6; }); B.queue = [B.allies[0], B.allies[1]]; takeTurn(B, { type: 'skill', id, target: 0 }, rng, {}); const [z] = B.spirits; assert.ok(z, id);
+    for (const last of [false, true]) { B.queue = [z]; if (last) z.hp = 1; const before = start(P, B), ev = takeTurn(B, null, rng, {}); assert.equal(ev[0].move, z.id); assert.equal(ev.some((e) => e.t === 'leave'), last); await replay(P, B, ev, before); }
+  }
+  for (const id of ['snare', 'venomtrap', 'blastrap']) for (const seed of [1, 2, 3, 4]) {
+    const P = team(8, 'archer'), rng = makeRng(seed), B = makeBattle(P, ['wolf', 'beetle', 'mask'], rng); P[0].tp = 999; B.foes.forEach((f) => { f.hp = f.max = seed === 4 ? 1 : 1e6; }); B.queue = [B.allies[0], B.foes[0], B.allies[1]]; takeTurn(B, { type: 'skill', id }, rng, {}); assert.equal(B.traps.length, 1);
+    const before = start(P, B), ev = takeTurn(B, null, rng, {}); assert.equal(ev[0].move, `${id}_go`); assert.equal(B.traps.length, 0); await replay(P, B, ev, before);
+  }
+  for (const foes of [['wolf', 'beetle'], ['stag']]) { const P = team(8, 'reaper'), rng = makeRng(3), B = makeBattle(P, foes, rng); B.foes[0].ail.doom = 1; B.foes[0].dot = { doom: 50 }; B.queue = [B.allies[1]]; const before = start(P, B), ev = takeTurn(B, { type: 'guard' }, rng, {}); assert.ok(ev.some((e) => e.dot === 'doom')); await replay(P, B, ev, before); }
 });
 
 test('蘇生と逃走も、最後まで再生できる', async () => {

@@ -1,4 +1,4 @@
-// 敵の技の動き（地下2階以降）。enemies.js の ENEMY_ACTS と同じ名称で登録する。命中音は moves.js の HIT
+// 敵の技の動き（地下2階以降）。enemies.js の ENEMY_ACTS と同じ名称で登録する。命中音は hit-sounds.js
 import { RAMP, ease, TAU, clamp, dot, disc, line, glow, arc, cut, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
 import { lowOf } from './gfx.js';
 import { snd, rnd, reach, go, jump, lift, toss } from './motion.js';

@@ -1,9 +1,9 @@
 // 難易度の確認用（自動検査の対象外）。簡易な判断で、地下1階から最下層の主までを通しで進め、各階の到達レベル、全滅の回数、強敵の勝率を集計する。
-// 使用方法: node tests/sim.js [試行回数] [踏破の割合（1=すべての床を探索、.6=寄り道が少ない場合）] [何階まで進めるか]
+// 使用方法: node tests/sim.js [試行回数] [踏破の割合（1=すべての床を探索、.6=寄り道が少ない場合）] [何階まで進めるか] [編成（前列2人、後列2人の職業を「,」で区切る。4人目は薬師とする）]
 import { makeBattle, alive, skillCost } from '../js/battle.js';
 import { round } from './round.js';
 import * as S from '../js/state.js';
-import { SKILLS, DEEPEST, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS, SLOTS } from '../js/data.js';
+import { SKILLS, DEEPEST, FLOORS, ENEMIES, ENEMY_ACTS, GEAR, QUESTS, ITEMS, SLOTS, JOBS } from '../js/data.js';
 import { derive, learn, restore } from '../js/chars.js';
 import { skillOf } from '../js/powers.js';
 import { GATHER, pickGroup } from '../js/dungeon.js';
@@ -16,9 +16,14 @@ const PLAN = {
   guard: [['taunt', 1], ['smash', 1], ['armor', 3], ['cover', 3], ['armor', 5], ['endure', 1], ['ward', 2], ['cover', 5], ['spellward', 5], ['prayer', 2], ['oath', 5], ['fortress', 3], ['stamina', 5], ['sanctuary', 3], ['bastion', 5], ['resolve', 3], ['sturdy', 5], ['flashshield', 2], ['purelight', 2], ['yggward', 3]],
   mage: [['fire', 1], ['volt', 1], ['ice', 1], ['calm', 1], ['lore', 2], ['fire', 2], ['firestorm', 2], ['volt', 2], ['icelance', 1], ['lore', 5], ['kindling', 2], ['explosion', 2], ['pyre', 5], ['chain', 2], ['calm', 3], ['meteorfire', 3], ['sun', 3], ['explosion', 5], ['manafont', 3], ['meteorfire', 5], ['embersoul', 2], ['burnlore', 2], ['supernova', 3], ['insight', 5], ['calm', 5], ['chain', 5]],
   healer: [['heal', 3], ['healall', 1], ['revive', 1], ['care', 2], ['healall', 3], ['cheer', 1], ['mind', 3], ['purify', 2], ['grace', 5], ['rain', 3], ['healall', 5], ['care', 5], ['miracle', 3], ['cheer', 3], ['rain', 5], ['mind', 5], ['revive', 2], ['antibody', 3], ['judgment', 2], ['bloomveil', 2], ['genesis', 3], ['cheer', 5]],
+  archer: [['aimshot', 2], ['doubleshot', 2], ['arrowrain', 2], ['fletch', 3], ['pierceshot', 2], ['precision', 2], ['arrowrain', 5], ['eagle', 3], ['pierceshot', 5], ['markprey', 2], ['steady', 2], ['snipe', 3], ['legshot', 2], ['starshot', 3], ['snipe', 5], ['holdbreath', 2], ['fletch', 5], ['horizon', 3], ['steady', 5], ['precision', 5], ['eagle', 5], ['windstep', 5]],
+  summoner: [['salamander', 2], ['pact', 2], ['sylph', 2], ['undine', 2], ['pact', 5], ['sylph', 5], ['gnome', 3], ['spiritlore', 3], ['command', 2], ['fusion', 3], ['twinpact', 1], ['resonance', 3], ['elementalking', 3], ['attune', 5], ['spiritlore', 5], ['gaia', 3], ['resonance', 5], ['fusion', 5], ['gnome', 5], ['salamander', 5]],
+  dual: [['crossslash', 2], ['bladedance', 2], ['ambi', 3], ['keenedge', 2], ['bladedance', 5], ['whirldance', 2], ['afterblade', 3], ['ambi', 5], ['flurry', 2], ['hundred', 3], ['crescendo', 2], ['frenzy', 2], ['thousand', 3], ['hundred', 5], ['keenedge', 5], ['infinity', 3], ['frenzy', 5], ['nimble', 5], ['whirldance', 5], ['afterblade', 5]],
+  reaper: [['reap', 2], ['crescentcut', 2], ['scythelore', 3], ['coldeye', 2], ['crescentcut', 5], ['guillotine', 2], ['nemesis', 2], ['scythelore', 5], ['soulsever', 3], ['gravedigger', 2], ['nemesis', 5], ['execution', 3], ['verdict', 2], ['soulsever', 5], ['coldeye', 5], ['apocalypse', 3], ['graveborn', 5], ['guillotine', 5]],
 };
+const magical = (job) => !!JOBS[job].plain?.magic, caster = (job) => job === 'mage' || magical(job), striker = (job) => job === 'swordsman' || (!magical(job) && !['guard', 'healer', 'mage'].includes(job));
 export function spend(c) { for (const [k, n] of PLAN[c.job]) while (c.sp && (c.skills[k] || 0) < n && learn(c, k)); }
-const score = (c) => { const d = derive(c), main = c.job === 'swordsman' ? d.atk * 2.4 : c.job === 'guard' ? d.atk * .7 : d.mat * 2.2; return main + d.def * 1.7 + d.mdf * 1.4 + d.hp * .4 + d.tp * .4 + d.agi * .4 + d.crit + Object.values(d.fx).reduce((s, v) => s + Math.min(20, +v || 0) * .5, 0) + Object.keys(d.alter).length * 4; };
+const score = (c) => { const d = derive(c), main = striker(c.job) ? d.atk * 2.4 : c.job === 'guard' ? d.atk * .7 : d.mat * 2.2; return main + d.def * 1.7 + d.mdf * 1.4 + d.hp * .4 + d.tp * .4 + d.agi * .4 + d.crit + Object.values(d.fx).reduce((s, v) => s + Math.min(20, +v || 0) * .5, 0) + Object.keys(d.alter).length * 4; };
 /** 所持品から、評価の高い装備を身に付け、残りを売却する */
 export function dress(g) {
   for (const c of S.party(g)) for (const slot of Object.keys(SLOTS)) {
@@ -40,8 +45,12 @@ export function choose(B, a, bag) {
   }
   if (a.ref.job !== 'healer' && boss && low[0].ref.hp < low[0].d.hp * .3 && HEAL.some((k) => bag[k] > 0) && a.ref.job === 'guard') return item(HEAL.find((k) => bag[k] > 0), low[0].i);
   if (a.ref.job === 'guard') { const big = foes.some((f) => f.plan); if (boss && (big || B.turn % 3 === 0) && can('cover')) return sk('cover'); if (boss && !a.taunt && !big && can('taunt')) return sk('taunt'); }
+  if (a.ref.job === 'summoner' && rich) { // 召喚獣がとどまっていない場合は、召喚を優先する
+    const mine = B.spirits.filter((x) => x.owner === a), most = a.ref.skills.twinpact ? 2 : 1, pick = Object.keys(a.ref.skills).filter((id) => SKILLS[id].spirit && can(id) && !mine.some((x) => x.id === SKILLS[id].spirit)).sort((x, y) => a.ref.skills[y] * SKILLS[y].tier - a.ref.skills[x] * SKILLS[x].tier)[0];
+    if (mine.length < most && pick) return sk(pick, foes[0].i); if (mine.length === 2 && can('command') && tp < d.tp * .4) return sk('command');
+  }
   let best = null, top = 0; const est = (f, p, elem, magic, crit = 0) => Math.max(3, (magic ? d.mat : d.atk) * .95 - (magic ? f.e.mdf : f.e.def) * .5) * p * (f.e.mod[elem] ?? 1) * (1 + (d.fx[`p${elem}`] || 0) / 100 + crit);
-  for (const f of foes) { const v = Math.min(f.hp, est(f, 1, a.ref.job === 'guard' ? 'bash' : 'cut')); if (v > top) { top = v; best = { type: 'attack', target: f.i }; } }
+  for (const f of foes) { const v = Math.min(f.hp, est(f, a.ref.job === 'summoner' ? JOBS.summoner.plain.power || 1 : 1, JOBS[a.ref.job].elem, magical(a.ref.job))); if (v > top) { top = v; best = { type: 'attack', target: f.i }; } }
   if (rich) for (const id in a.ref.skills) { const s = skillOf(d, id), n = a.ref.skills[id]; if (!n || !['phys', 'magic'].includes(s.type) || !can(id)) continue; const p = s.power(n) * (s.hits || s.chain || 1); if (s.target === 'foes') { const v = foes.reduce((t, f) => t + Math.min(f.hp, est(f, p, s.elem, s.type === 'magic')), 0); if (v > top * 1.15) { top = v; best = sk(id, 0); } } else for (const f of foes) { const v = Math.min(f.hp, est(f, p, s.elem, s.type === 'magic')); if (v > top * 1.15) { top = v; best = sk(id, f.i); } } }
   return best;
 }
@@ -63,8 +72,8 @@ const troopOf = (id) => [id, ...(ENEMIES[id].suite || [])];
 /** 現在の隊が、万全の状態で強敵に挑んだ場合の勝率 */
 export function odds(g, id, n = 24) { let w = 0, t = 0; for (let k = 0; k < n; k++) { const P = structuredClone(S.party(g)); P.forEach(restore); const B = fight(P, troopOf(id), makeRng(k * 77 + 5), { ...g.bag }); if (B.over === 'win') { w++; t += B.turn; } } return [w / n, t / (w || 1)]; }
 
-export function campaign(seed, rate = 1, last = DEEPEST, log = () => {}) {
-  const rng = makeRng(seed), g = S.newGame(), out = []; for (const [n, j] of [['剣', 'swordsman'], ['盾', 'guard'], ['術', 'mage'], ['薬', 'healer']]) S.addChar(g, n, j, 0); prepare(g, rng);
+export function campaign(seed, rate = 1, last = DEEPEST, log = () => {}, team = ['swordsman', 'guard', 'mage', 'healer']) {
+  const rng = makeRng(seed), g = S.newGame(), out = []; for (const j of team) S.addChar(g, JOBS[j].name.slice(0, 1), j, 0); prepare(g, rng);
   for (const n of Object.keys(FLOORS).map(Number).filter((k) => k <= last)) {
     const f = FLOORS[n], text = f.map.join(''), cells = text.replace(/[^.,*1-9]/g, '').length, chests = (text.match(/c/g) || []).length, picks = Object.keys(GATHER).flatMap((k) => Array(text.split(k).length - 1).fill(GATHER[k].list[0][0])), need = cells * 2.1 * rate, strong = [f.guard, ...new Set(f.foes.map((x) => x.enemy)), f.boss].filter(Boolean);
     let done = 0, sorties = 0, wipes = 0, fights = 0, got = 0; const row = { floor: n, from: lvOf(g), bosses: {} };
@@ -81,7 +90,7 @@ export function campaign(seed, rate = 1, last = DEEPEST, log = () => {}) {
         S.battleRewards(g, B, rng); P.forEach(spend); const live = P.filter((c) => c.hp > 0), weak = live.some((c) => c.hp < derive(c).hp * .45), h = P[3], hd = derive(h);
         if (weak && h.hp > 0) for (let k = 0; k < 4 && h.skills.healall && h.tp > hd.tp * .2; k++) { h.tp -= skillCost(SKILLS.healall, h.skills.healall); for (const c of live) c.hp = Math.min(derive(c).hp, c.hp + (hd.mat * 1.15 + 8) * SKILLS.healall.power(h.skills.healall)); }
         if (spring && done > need * .4 && live.some((c) => c.hp < derive(c).hp * .5)) { spring = false; for (const c of live) { const d = derive(c); c.hp = Math.min(d.hp, c.hp + d.hp * .6); c.tp = Math.min(d.tp, c.tp + d.tp * .5); } }
-        if (done >= goal || live.length < 4 || live.some((c) => c.hp < derive(c).hp * .4) || h.tp < hd.tp * .15 || P[2].tp < derive(P[2]).tp * .1) break;
+        if (done >= goal || live.length < 4 || live.some((c) => c.hp < derive(c).hp * .4) || h.tp < hd.tp * .15 || (caster(P[2].job) && P[2].tp < derive(P[2]).tp * .1)) break;
       }
       S.endRun(g); prepare(g, rng);
     };
@@ -96,7 +105,7 @@ export function campaign(seed, rate = 1, last = DEEPEST, log = () => {}) {
 }
 
 if (process.argv[1]?.endsWith('sim.js')) {
-  const N = +process.argv[2] || 6, rate = +process.argv[3] || 1, runs = []; for (let s = 1; s <= N; s++) runs.push(campaign(s, rate, +process.argv[4] || DEEPEST).out);
+  const N = +process.argv[2] || 6, rate = +process.argv[3] || 1, runs = []; for (let s = 1; s <= N; s++) runs.push(campaign(s, rate, +process.argv[4] || DEEPEST, undefined, process.argv[5]?.split(',')).out);
   const avg = (fn) => runs.reduce((t, r) => t + fn(r), 0) / N, f1 = (v) => v.toFixed(1);
   console.log(`試行 ${N}回、踏破の割合 ${rate}`);
   for (let i = 0; i < runs[0].length; i++) {

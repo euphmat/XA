@@ -27,7 +27,7 @@ def fit(F):
     for (c, a), k in F: P = lambda v: np.pad(v, [(q, q), (q, q)] + [(0, 0)] * (v.ndim - 2))[oy + q:oy + q + n, ox + q:ox + q + n]; out.append(((P(c), P(a)), {i: (v[0] - ox / 2, v[1] - oy / 2) for i, v in k.items()}))
     return out, n // 2
 def make(id):
-    t = time.time(); memo = {}; F = [draw(id, p, memo=memo if i < 6 else None) for i, p in enumerate(FRAMES)]; edge = [i for i, ((c, m), k) in enumerate(F) if m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any()]; F, size = fit(F) if FOES[id][2].get('fit') else (F, FOES[id][1]); ims = palette([f[0] for f in F], FOES[id][2].get('colors', 48)); os.makedirs(f'{ROOT}/assets/foes', exist_ok=True); save(strip(ims), f'{ROOT}/assets/foes/{id}.png'); edge and print(f'  枠からはみ出ています: {edge}'); note(id, size, F[0][1]); print(f"{id} {size}（{time.time() - t:.0f}秒）", flush=True)
+    t = time.time(); memo = {}; F = [draw(id, p, memo=memo if i < 6 else None) for i, p in enumerate(FRAMES)]; edge = [i for i, ((c, m), k) in enumerate(F) if m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any()]; F, size = fit(F) if FOES[id][2].get('fit') else (F, FOES[id][1]); ims = palette([f[0] for f in F], FOES[id][2].get('colors', 48)); D = f"{ROOT}/assets/{FOES[id][2].get('dir', 'foes')}"; os.makedirs(D, exist_ok=True); save(strip(ims), f"{D}/{id.split('.')[-1]}.png"); edge and print(f'  枠からはみ出ています: {edge}'); note(id, size, F[0][1]); print(f"{id} {size}（{time.time() - t:.0f}秒）", flush=True)
 def note(id, size, marks):
     """js/enemies.js に登録済みの敵であれば、size、head、mouth を書き換える。未登録の場合は値を表示する"""
     m = {k: [round(v) for v in marks[k]] for k in marks}; txt = f"size: {size}" + ''.join(f", {k}: {m[k]}" for k in ('head', 'mouth') if k in m); path = f'{ROOT}/js/enemies.js'

@@ -7,10 +7,16 @@ import { derive } from './chars.js';
 import { MODS, AILS, isGood } from './data.js';
 import { AIL_GRAIN } from './elem-fx.js';
 import { makeGlare, drift } from './glare.js';
+import { SPIRITS } from './spirits.js';
+import { drawTrap } from './trap-art.js';
 
 const FINE = 4, MARGIN = 8;
 const HX = [219, 237, 255, 273], HY = [82, 99, 116, 133];
-const TRAIL = { swordsman: '#7fe0c4', guard: '#8fb0f0', mage: '#c79bf0', healer: '#a4f58c' };
+const TRAIL = { swordsman: '#7fe0c4', guard: '#8fb0f0', mage: '#c79bf0', healer: '#a4f58c', archer: '#f0d880', summoner: '#d8a8ff', dual: '#ff9cb4', reaper: '#b088e8' };
+/** 召喚獣の足元の位置。前側から順に使用する。大型の召喚獣は、味方の後ろに立つ */
+const CAMP = [[199, 111], [224, 141], [192, 86], [206, 146]], REAR = [[268, 86], [214, 88]];
+/** 罠を置く位置。種類ごとに決まっている */
+const LAIR = { snare: [186, 122], venomtrap: [172, 100], blastrap: [180, 140] };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // 揺れと閃光を抑える設定
 const rnd = (a, b) => a + (b - a) * Math.random();
 const pick = (v) => (Array.isArray(v) ? rnd(v[0], v[1]) : v);
@@ -18,7 +24,7 @@ const pick = (v) => (Array.isArray(v) ? rnd(v[0], v[1]) : v);
 /** 1体分の表示の状態。x、y は定位置（体の左端と足元）、w と tall は体の幅と高さ、size は絵の枠の一辺、dx は立ち位置のずれ（滑らかに追従）、ax、ay、alt は演出による移動と高さ */
 class Unit {
   constructor(side, i, src, x, y, w, max, size = w, tall = 24) {
-    Object.assign(this, { side, i, src, x, y, w, max, size, tall, float: false, dx: 0, ox: side === 'a' ? 46 : -46, ax: 0, ay: 0, alt: 0, sx: 1, sy: 1, lean: 0, turn: 0, flip: 1, wa: undefined, pose: null, flash: 0, flashTone: '#ffffff', shake: 0, gone: 0, hide: false, front: false, trail: false, ghosts: [], ail: {}, mods: {}, next: {}, count: 0, last: -1e9 });
+    Object.assign(this, { side, i, src, x, y, w, max, size, tall, float: false, dx: 0, ox: { a: 46, f: -46 }[side] || 0, ax: 0, ay: 0, alt: 0, sx: 1, sy: 1, lean: 0, turn: 0, flip: 1, wa: undefined, pose: null, flash: 0, flashTone: '#ffffff', shake: 0, gone: 0, hide: false, front: false, trail: false, ghosts: [], ail: {}, mods: {}, next: {}, count: 0, last: -1e9 });
   }
   /** 足元の中央 */
   get cx() { return this.x + this.ox + this.ax + this.w / 2; }
@@ -28,7 +34,7 @@ class Unit {
   /** 強敵（FOE）以上か。huge は階層の主 */
   get big() { return this.side === 'f' && (!!this.src.e.boss || this.size > 84); }
   get huge() { return this.side === 'f' && (!!this.src.e.lord || this.size > 130); }
-  get top() { return this.fy - this.alt - (this.side === 'f' ? this.tall : this.hp <= 0 ? 12 : this.low ? 19 : 25); }
+  get top() { return this.fy - this.alt - (this.side !== 'a' ? this.tall : this.hp <= 0 ? 12 : this.low ? 19 : 25); }
 }
 
 const marks = (buff) => Object.fromEntries(Object.entries(buff).filter(([k]) => MODS[k]).map(([k, b]) => [k, isGood(k, b.v)]));
@@ -43,7 +49,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
 
   const figure = (i, f, [x, y]) => { const size = f.e.size || 48, { w, h: tall } = foeBox[f.id] || { w: size * .8, h: size * .8 }; return new Unit('f', i, f, x - w / 2, y, w, f.max, size, tall); };
   const S = {
-    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows,
+    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows,
     A: P.map((c, i) => Object.assign(new Unit('a', i, c, HX[i], HY[i], 16, derive(c).hp), { hp: c.hp, tp: c.tp, ail: { ...c.ail } })),
     F: B.foes.map((f, i) => Object.assign(figure(i, f, spots[i]), { hp: f.hp, float: !!f.e.float })),
   };
@@ -51,7 +57,18 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   S.modify = () => { S.A.forEach((a, i) => { a.mods = marks(B.allies[i].buff); }); S.F.forEach((f, i) => { f.mods = marks(B.foes[i].buff); }); };
   /** 表示する行数を変更する */
   S.fit = (n) => { if (n === rows) return; rows = n; S.top = foot - n; view.height = n * FINE; };
-  S.unit = (r) => (r.side === 'a' ? S.A : S.F)[r.i];
+  S.unit = (r) => (r.side === 'a' ? S.A : r.side === 's' ? S.Z : S.F)[r.i];
+  /** 召喚獣を舞台に加える。src は battle.js の召喚獣。show が false の場合は、演出の側で hide を解除するまで表示しない */
+  S.enlist = (src, show = true) => {
+    const { size = 48, float } = SPIRITS[src.id], { w, h: tall } = foeBox[src.id] || { w: size * .8, h: size * .8 }, big = size > 100, place = (big ? REAR : CAMP)[src.i % (big ? 2 : 4)], z = Object.assign(new Unit('s', src.i, { id: src.id, name: src.name }, place[0] - w / 2, place[1], w, src.max, size, tall), { hp: src.hp, float: !!float, flip: -1, hide: !show, trailTone: SPIRITS[src.id].tint });
+    return (S.Z[src.i] = z);
+  };
+  /** 召喚獣が光の粒となって去る */
+  S.dismiss = (z) => { if (!z || z.hide || z.leaving) return; z.leaving = true; z.hp = 0; S.to(z, { gone: 1.06, alt: 8 }, 480, ease.line).then(() => { z.hide = true; if (S.Z[z.i] === z) S.Z[z.i] = null; }); S.during(420, () => { if (Math.random() < .8) S.grain({ x: z.cx + rnd(-.4, .4) * z.w, y: z.fy - rnd(0, z.tall), vy: rnd(-50, -16), size: rnd(1, 2.5), ms: rnd(320, 640), ramp: RAMP.jade }); }); };
+  /** 召喚獣と罠の表示を、戦闘の状態に合わせる */
+  S.gather = () => { for (const z of S.Z) if (z && !B.spirits.some((s) => s.i === z.i && s.id === z.src.id)) S.dismiss(z); for (const s of B.spirits) (S.Z[s.i]?.src.id === s.id && !S.Z[s.i].leaving ? S.Z[s.i] : S.enlist(s)).hp = s.hp; S.traps = S.traps.filter((t) => B.traps.some((b) => b.id === t.id)); for (const { id } of B.traps) S.lay(id); };
+  /** 罠を地面に置く。すでにある場合は、何もしない */
+  S.lay = (id) => { if (S.traps.some((t) => t.id === id)) return; const [x, y] = LAIR[id] || [178, 118]; S.traps.push({ id, x, y, t: S.T }); };
 
   /* ---- 時間 ---- */
   S.wait = (ms) => new Promise((r) => S.waits.push([S.T + ms, r]));
@@ -98,8 +115,8 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     if (u.side === 'a') drawChar(g, u.src, pose, 0, 0, { tone, t, angle: wa, angle2: u.wa2, bare: u.bare }); else drawFoe(g, u.src.id, -u.size / 2, 0, { tone, t, pose, gone: tone ? 0 : u.gone });
   }
   /** 敵の姿勢。行動中は溜めから始まり、前へ踏み込むか、攻撃が命中すると、攻撃の姿勢へ移る */
-  function act(u, dt) { const v = (u.ax - (u.was || 0)) / dt; u.was = u.ax; if (u.pose === 'wind' && (v > .11 || u.lean > .07)) u.pose = 'hit'; }
-  function place(x, y, u, lean = u.lean) { g.save(); g.translate(quarter(x), quarter(y)); if (u.turn) { g.translate(0, -u.tall * .45); g.rotate(u.turn * Math.PI / 180); g.translate(0, u.tall * .45); } g.transform(u.sx * u.flip, 0, lean * (u.side === 'a' ? 1 : -1), u.sy, 0, 0); }
+  function act(u, dt) { const v = (u.ax - (u.was || 0)) / dt * (u.side === 's' ? -1 : 1); u.was = u.ax; if (u.pose === 'wind' && (v > .11 || u.lean > .07)) u.pose = 'hit'; }
+  function place(x, y, u, lean = u.lean) { g.save(); g.translate(quarter(x), quarter(y)); if (u.turn) { g.translate(0, -u.tall * .45); g.rotate(u.turn * Math.PI / 180); g.translate(0, u.tall * .45); } g.transform(u.sx * u.flip, 0, lean * (u.side === 'f' ? -1 : 1), u.sy, 0, 0); }
   function drawUnit(u, now) {
     if (u.hide) return; const live = u.hp > 0, stun = u.ail.stun && live, base = poseOf(u), pose = u.side === 'a' ? base : u.pose, rest = !u.pose && live, still = stun || u.ail.freeze || !live, t = still ? 0 : now + u.i * 410, k = now / 1000 + u.i * 1.7 + (u.side === 'f' ? .8 : 0);
     u.low = base === 'kneel'; const twitch = stun && !quiet && (now + u.i * 330) % 900 < 190 ? (Math.floor(now / 33) % 2 ? .75 : -.75) : 0, hover = u.float && !stun ? Math.sin(k * 2.6) * 1.75 + 1.75 : 0;
@@ -123,6 +140,8 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   }
   /** 強化と弱体の印。味方は頭の右側、敵は頭上の状態異常の上に並べる */
   function drawMods(u, now) { const l = Object.keys(u.mods); if (!l.length || u.hp <= 0 || u.hide || u.gone) return; const foe = u.side === 'f', x = foe ? u.cx - (l.length - 1) * 4 : u.cx + 12, y = foe ? u.top - (Object.keys(u.ail).length ? 17 : 7) : u.top + 3; l.forEach((k, i) => drawPic(g, `${u.mods[k] ? 'up' : 'down'}_${k}`, x + i * 8, y + Math.sin(now / 300 + i * .8) * (u.mods[k] ? -.75 : .75))); }
+  /** 召喚獣がとどまる残りのターン数。頭上に、小さな灯りを並べる */
+  function drawTerm(u, now) { if (u.hide || u.leaving || u.gone) return; const n = u.hp, y = quarter(u.top - 5); for (let i = 0; i < n; i++) { const x = quarter(u.cx + (i - (n - 1) / 2) * 5), k = .75 + .25 * Math.sin(now / 300 - i); g.fillStyle = '#0a2420'; g.fillRect(x - 1.5, y - 1.5, 3, 3); g.globalAlpha = k; g.fillStyle = '#8cffe0'; g.fillRect(x - .75, y - .75, 1.5, 1.5); g.globalAlpha = 1; } }
   function drawAil(u, now) {
     if (u.hp <= 0 || u.hide || u.gone) return; const l = Object.keys(AILS).filter((a) => u.ail[a]); if (!l.length) return; const wide = u.side === 'a' ? 17 : u.w * .8;
     if (u.ail.stun) { const seed = Math.floor(now / 75) + u.i * 13; if ((now + u.i * 330) % 900 < 420) crackle(g, u.cx, u.my, wide, u.tall * .75, seed, RAMP.volt, u.big ? 4 : 2); }
@@ -135,9 +154,9 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     for (const t of S.tweens) { const k = Math.min(1, (S.T - t.t) / t.ms); t.o[t.p] = t.a + (t.b - t.a) * t.e(k); t.end = k >= 1; } S.tweens = S.tweens.filter((t) => !t.end);
     const due = S.waits.filter((q) => q[0] <= S.T); S.waits = S.waits.filter((q) => q[0] > S.T); for (const q of due) q[1]();
     for (const t of S.ticks) if (S.T <= t.end) t.fn((S.T - t.t) / (t.end - t.t), step); S.ticks = S.ticks.filter((t) => S.T <= t.end);
-    const units = [...S.F, ...S.A];
+    const units = [...S.F, ...S.A, ...S.Z.filter(Boolean)];
     for (const u of units) {
-      u.ox += (u.dx - u.ox) * (1 - Math.exp(-dt / 55)); if (Math.abs(u.dx - u.ox) < .1) u.ox = u.dx; if (u.side === 'f' && step) act(u, step); ailing(u);
+      u.ox += (u.dx - u.ox) * (1 - Math.exp(-dt / 55)); if (Math.abs(u.dx - u.ox) < .1) u.ox = u.dx; if (u.side !== 'a' && step) act(u, step); ailing(u);
       if (u.trail && S.T - (u.mark || 0) > 26) { u.mark = S.T; u.ghosts.push({ x: u.cx, y: u.fy - u.alt, pose: u.side === 'a' ? poseOf(u) : u.pose, wa: u.wa, at: now + u.i * 410, t: S.T }); } u.ghosts = u.ghosts.filter((t) => S.T - t.t < 190);
     }
     for (const p of S.grains) { const s = step / 1000; p.vy += p.gy * s; const d = Math.exp(-p.drag * s); p.vx *= d; p.vy *= d; p.x += p.vx * s + (p.wave ? Math.sin((S.T - p.t) / 130 + p.ms) * p.wave * s : 0); p.y += p.vy * s; }
@@ -147,11 +166,11 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; if (S.punch > .002) { const z = 1 + S.punch, X = W * .42, Y = rows * .62; g.translate(X, Y); g.scale(z, z); g.translate(-X, -Y); } g.translate(sx, sy - S.top); g.drawImage(back, -MARGIN, -CROWN - MARGIN, W + MARGIN * 2, CROWN + 180 + MARGIN * 2);
     if (S.dim > .01) { g.globalAlpha = S.dim; g.fillStyle = '#040a12'; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); g.globalAlpha = 1; }
     const effect = (e) => { const s = S.T - e.t; if (s < 0) return; const [x, y] = e.at instanceof Unit ? [e.at.cx + (e.o.ox || 0), (e.o.foot ? e.at.fy : e.at.my) + (e.o.oy || 0)] : e.at; e.draw(g, x, y, s / e.ms, e.o, s); };
-    if (area && !quiet) drift(g, area, now, S.top, foot, false); for (const u of units) shadow(u); const on = S.fx.length || S.grains.length;
+    if (area && !quiet) drift(g, area, now, S.top, foot, false); for (const t of S.traps) drawTrap(g, t, now, S.T - t.t); for (const u of units) shadow(u); const on = S.fx.length || S.grains.length;
     if (on) glare.mark(); for (const e of S.fx) if (e.o.under) effect(e); for (const p of S.grains) if (p.under) grain(g, p, (S.T - p.t) / p.ms); if (on) glare.take();
     units.sort((p, q) => (p.front ? 1 : 0) - (q.front ? 1 : 0) || p.fy - q.fy); for (const u of units) drawUnit(u, now); if (area && !quiet) drift(g, area, now, S.top, foot, true);
     if (on) glare.mark(); for (const p of S.grains) if (!p.under) grain(g, p, (S.T - p.t) / p.ms); for (const e of S.fx) if (!e.o.under) effect(e); if (on) { glare.take(); g.save(); g.setTransform(FINE, 0, 0, FINE, 0, 0); glare.cast(g, 0, rows, quiet ? .5 : 1); g.restore(); }
-    for (const u of units) { drawAil(u, now); drawMods(u, now); }
+    for (const u of units) if (u.side === 's') drawTerm(u, now); else { drawAil(u, now); drawMods(u, now); }
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };

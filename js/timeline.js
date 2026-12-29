@@ -29,7 +29,7 @@ export function makeTimeline(B) {
       if (x.zone !== zone) { if (!x.zone || zone === 'now') drawToken(x.el, u, zone === 'now'); x.zone = zone; x.el.classList.toggle('on', zone === 'now'); } if (!x.el.isConnected) node.append(x.el); return x;
     });
     for (const x of old.values()) drop(x, 'done'); layout();
-    actor = B.queue[0]; who.className = `now ${actor.side}`; who.replaceChildren(h('div', { class: 'sub', text: actor.side === 'a' ? '味方の番' : '敵の番' }), h('div', { class: 'n', text: actor.name }));
+    actor = B.queue[0]; who.className = `now ${actor.side}`; who.replaceChildren(h('div', { class: 'sub', text: { a: '味方の番', s: '召喚獣の番' }[actor.side] || '敵の番' }), h('div', { class: 'n', text: actor.name }));
   }
   return {
     node, show,

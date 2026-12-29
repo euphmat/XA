@@ -1,13 +1,17 @@
 // スキルとスキルツリーの定義。職業ごとに、3つの道（系統）と共通のスキルを持つ。階級、強化と弱体の一覧は skill-kit.js
 import { lv, TIERS, MODS, isGood } from './skill-kit.js';
+import { MORE, MORE_PATHS, MORE_COMMON } from './skills-more.js'; // アーチャー、サモナー、双剣士、リーパー
 export { TIERS, MODS, isGood };
 
 /**
- * type: phys / magic / heal / tp / revive / miracle / guard / taunt / buff / again（味方の再行動） / passive
+ * type: phys / magic / heal / tp / revive / miracle / guard / taunt / buff / debuff（攻撃を伴わない弱体） / again（味方の再行動） / trap（罠） / summon（召喚） / command（召喚獣の行動） / passive
  * power、cost などは、習得レベル（1〜max）に応じた関数。
  * 攻撃:  hits（段数）, scatter（1段ごとに無作為の敵を狙う）, chain（敵から敵へ移る回数）, pierce（防御を無視する割合）, crit（会心率の加算）,
  *        versus（特定の状態異常の敵に対する倍率）, giant（強敵とボスに対する倍率）, perail（敵の状態異常1種ごとの加算）, vengeance（自分のHPの減少に応じた加算）,
- *        ail（状態異常の確率）, weaken（敵に与える弱体）, drain（味方全員への還元）, self と span（使用した本人の強化と期間）
+ *        ail（状態異常の確率）, weaken（敵に与える弱体）, drain（味方全員への還元）, leech（自分への還元）, self、rouse、span（使用した本人の強化、味方全員の強化、期間）,
+ *        execute（HPが at 以下の敵に対する倍率）, elems（1段ごとの属性）, sure（必ず命中する）, consume（versus の状態異常を消費する）, hpcost（消費するHPの割合）,
+ *        perspirit（召喚獣1体ごとの加算）, release（召喚獣をすべて還す）
+ * 召喚:  spirit（spirits.js の id）, linger（とどまっている間の威力の倍率）, tend（攻撃に加えて行う味方全員の回復）, smite（回復に加えて行う攻撃）, wane（weaken の期間）
  * 補助:  mods（強化。キーは MODS）, imbue（enchant で武器に宿す属性）, turns（期間）, cure（状態異常の治療）, other（自分以外を対象とする）, tpall（自分以外の全員のTPの回復）
  * 常時:  fx（装備の付加性能と同じ形で合算する百分率）, value（個別に処理する値）
  */
@@ -167,6 +171,7 @@ export const SKILLS = {
   focusherb: { job: 'healer', name: '明鏡の薬', type: 'buff', target: 'ally', max: 5, mods: { crit: lv(18, 4), evade: lv(.15, .03) }, turns: 4, cost: lv(8, .5), req: { vigor: 1 }, desc: '味方1人の会心率と回避率を上昇させます。' },
   hourglass: { job: 'healer', name: '時の砂時計', type: 'again', target: 'ally', other: true, max: 3, cost: lv(36, -5), req: { focusherb: 2 }, desc: '自分以外の味方1人が、直ちにもう一度行動できます。1人につき、1ターンに1回だけ有効です。' },
   ambrosia: { job: 'healer', name: '神々の美酒', type: 'buff', target: 'allies', max: 3, mods: { might: lv(1.45, .08), crit: lv(20, 5), haste: lv(1.3, .05), aegis: lv(.8, -.05) }, turns: 5, tpall: lv(15, 10), cost: lv(76, 6), req: { utopia: 2, hourglass: 1 }, desc: '味方全員の威力、会心率、「速」、防御力を上昇させ、自分以外のTPを回復します。' },
+  ...MORE,
 };
 
 /* ---- スキルツリー ---- */
@@ -192,10 +197,11 @@ export const PATHS = {
     { name: '毒薬', color: '#c878f0', leaf: 'volt', text: '毒と酸で敵を蝕む道', ids: ['venom', 'miasma', 'toxin', 'acid', 'venomlore', 'hexflask', 'plague', 'outbreak', 'nether', 'pandora'] },
     { name: '霊薬', color: '#ff9cc0', leaf: 'pink', text: '仲間の力を引き出す道', ids: ['cheer', 'swiftherb', 'brewing', 'vigor', 'lasting', 'focusherb', 'awaken', 'hourglass', 'utopia', 'ambrosia'] },
   ],
+  ...MORE_PATHS,
 };
 /** 系統に属さない、職業共通のスキル。[初級（左）, 初級（右）, 中級（左）, 中級（右）]。系統の間に配置する */
 export const COMMON = {
-  swordsman: ['blade', 'footwork', 'zeal', 'parry'], guard: ['armor', 'stamina', 'bastion', 'sturdy'], mage: ['lore', 'calm', 'insight', 'manafont'], healer: ['care', 'mind', 'prelude', 'antibody'],
+  swordsman: ['blade', 'footwork', 'zeal', 'parry'], guard: ['armor', 'stamina', 'bastion', 'sturdy'], mage: ['lore', 'calm', 'insight', 'manafont'], healer: ['care', 'mind', 'prelude', 'antibody'], ...MORE_COMMON,
 };
 const TIER_OF = [1, 1, 1, 2, 2, 2, 3, 3, 4, 5];
 for (const job in PATHS) { PATHS[job].forEach((p, n) => p.ids.forEach((id, i) => { SKILLS[id].tier = TIER_OF[i]; SKILLS[id].path = n; })); COMMON[job].forEach((id, i) => { SKILLS[id].tier = i < 2 ? 1 : 2; SKILLS[id].path = -1; }); }

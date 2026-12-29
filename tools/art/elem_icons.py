@@ -112,4 +112,15 @@ kkwwDkkDwwkk
 ..kqqqqddk..
 ...kqkqkdk..
 ...kqkqkdk..
-....kkkkk...'''})
+....kkkkk...''','s_doom':'''...kkkkkk...
+..kwwllllk..
+.kwllllllAk.
+.kwkkllkkAk.
+.kkrrkkrrkk.
+.kkrkllkrkk.
+.kllllkllAk.
+..kkllllkk..
+...klkklk...
+..kqkqqkqk..
+.kqkkkkkkdk.
+..kk....kk..'''})
