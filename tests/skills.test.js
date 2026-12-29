@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeBattle, startTurn, takeTurn, modOf, alive, frontOf } from '../js/battle.js';
 import * as State from '../js/state.js';
 import { SKILLS, PATHS, COMMON, REAR, TIERS, JOBS, skillsOf } from '../js/data.js';
-import { derive, learn, canLearn, forget, spentOn, titleOf, MAX_LEVEL } from '../js/chars.js';
+import { derive, learn, canLearn, lower, undo, leaning, fused, forget, spentOn, titleOf, MAX_LEVEL } from '../js/chars.js';
 import { fusesOf } from '../js/skills.js';
 import { figures, lockText } from '../js/skill-text.js';
 import { makeRng } from '../js/rng.js';
@@ -98,4 +98,32 @@ test('スキル画面のクラス名は、ほかの画面の配置の指定と�
     if (!/position: *(absolute|fixed)|pointer-events: *none|display: *none/.test(body)) continue;
     for (const s of sel.split(',')) { const m = /^\.([\w-]+)$/.exec(s.trim()); assert.ok(!m || !used.has(m[1]), `${file}.css の .${m?.[1]} が、スキル画面の配置に影響します`); }
   }
+});
+
+/* ---- 習得の取り消し ---- */
+const copy = (x) => JSON.parse(JSON.stringify(x)), grown = (job, lv, seed) => { const c = hero(job, lv), rng = makeRng(seed), ids = skillsOf(job), steps = [[copy(c.skills), c.sp]]; return { c, rng, ids, steps, mark: () => steps.push([copy(c.skills), c.sp]) }; };
+const sound = (c, sum) => { assert.equal(c.sp + Object.values(c.skills).reduce((a, b) => a + b, 0), sum); assert.ok(c.sp >= 0); for (const id in c.skills) { assert.ok(c.skills[id] > 0 && c.skills[id] <= SKILLS[id].max, id); for (const [k, n] of Object.entries(SKILLS[id].req || {})) assert.ok((c.skills[k] || 0) >= n, `${id} の前提 ${k}`); } };
+
+test('習得、Lvを下げる操作、やり直しは、順に1つずつ取り消すことができ、各時点の習得状況とSPに戻る', () => {
+  for (const job in JOBS) for (const seed of [1, 2, 3]) {
+    const { c, rng, ids, steps, mark } = grown(job, 60, seed), sum = c.sp, pickOf = (l) => l[Math.floor(rng.next() * l.length)];
+    for (let i = 0; i < 90; i++) { const r = rng.next(); if (r < .02 && Object.keys(c.skills).length) { forget(c); mark(); } else if (r < .25) { const l = ids.filter((k) => c.skills[k] && !leaning(c, k).length); if (l.length) { assert.ok(lower(c, pickOf(l))); mark(); } } else { const l = ids.filter((k) => canLearn(c, k)); if (l.length) { assert.ok(learn(c, pickOf(l))); mark(); } } sound(c, sum); }
+    assert.ok(steps.length > 60); const again = copy(c); // 保存と読み込みの後も、取り消しを継続できる
+    for (const who of [c, again]) { for (let i = steps.length - 2; i >= 0; i--) { assert.ok(undo(who), `${job} ${i}`); assert.deepEqual([who.skills, who.sp], steps[i]); sound(who, sum); } assert.equal(undo(who), null); }
+  }
+});
+
+test('習得済みのスキルの前提となっているスキルは、条件を下回るLvには下げられない', () => {
+  let seen = 0; for (const job in JOBS) for (const id of skillsOf(job)) for (const [k, need] of Object.entries(SKILLS[id].req || {})) {
+    const c = hero(job, 80), give = (x, n) => { for (const [y, m] of Object.entries(SKILLS[x].req || {})) give(y, m); while ((c.skills[x] || 0) < n) assert.ok(learn(c, x), x); }; c.sp = 200; give(id, 1); const have = c.skills[k];
+    for (let i = have; i > need; i--) if (!leaning(c, k).length) assert.ok(lower(c, k)); if (c.skills[k] === need) { assert.ok(leaning(c, k).includes(id)); const was = copy(c); assert.equal(lower(c, k), false); assert.deepEqual(copy(c), was); seen++; }
+  }
+  assert.ok(seen > 60, `${seen}`);
+});
+
+test('合体技の元のスキルのLvを下げると使用できなくなり、取り消すと再び使用できる。記録がない仲間と、記録が一致しない仲間は、取り消せない', () => {
+  const c = hero('swordsman', 60), [art] = fusesOf('swordsman'), [a, b] = SKILLS[art].fuse; c.sp = 99; const give = (x, n) => { for (const [y, m] of Object.entries(SKILLS[x].req || {})) give(y, m); while ((c.skills[x] || 0) < n) learn(c, x); }; give(a, SKILLS[a].max); give(b, SKILLS[b].max);
+  assert.ok(fused(c, art)); assert.ok(lower(c, a)); assert.ok(!fused(c, art)); assert.deepEqual(undo(c), { id: a, by: 1 }); assert.ok(fused(c, art)); forget(c); assert.ok(!fused(c, art)); assert.deepEqual(undo(c), { all: true }); assert.ok(fused(c, art));
+  const old = hero('mage', 5); assert.equal(undo(old), null); const [first] = PATHS.mage[0].ids; learn(old, first); old.skills = {}; assert.equal(undo(old), null); assert.deepEqual(old.log, []); assert.equal(lower(old, first), false);
+  const long = hero('mage', 5), root = first; for (let i = 0; i < 300; i++) { learn(long, root); lower(long, root); } assert.equal(long.log.length, 200, '記録の件数には上限がある');
 });

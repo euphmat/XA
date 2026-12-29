@@ -87,11 +87,27 @@ export function titleOf(c) {
 }
 export function learn(c, id) {
   if (!canLearn(c, id)) return false;
-  c.skills[id] = (c.skills[id] || 0) + 1; c.sp--;
+  c.skills[id] = (c.skills[id] || 0) + 1; c.sp--; note(c, id);
   return true;
 }
 /** 習得をやり直す。習得したスキルをすべてSPに戻す */
-export function forget(c) { c.sp += Object.values(c.skills).reduce((a, b) => a + b, 0); c.skills = {}; clampVitals(c); }
+export function forget(c) { const was = c.skills; note(c, { all: was }); c.sp += total(was); c.skills = {}; clampVitals(c); }
+
+/* ---- 習得の取り消し。c.log に、習得は 'id'、Lvを下げた操作は '-id'、やり直しは { all: 直前の習得状況 } として、古い順に記録する ---- */
+const LOG_MAX = 200, total = (skills) => Object.values(skills).reduce((a, b) => a + b, 0);
+function note(c, what) { (c.log ||= []).push(what); if (c.log.length > LOG_MAX) c.log.shift(); }
+const shift = (c, id, by) => { const n = (c.skills[id] || 0) + by; if (n > 0) c.skills[id] = n; else delete c.skills[id]; c.sp -= by; clampVitals(c); };
+/** Lvを1つ下げると条件を満たさなくなる、習得済みのスキルの一覧 */
+export const leaning = (c, id) => skillsOf(c.job).filter((k) => c.skills[k] && SKILLS[k].req?.[id] > (c.skills[id] || 0) - 1);
+/** スキルのLvを1つ下げ、SPを1戻す。習得済みのスキルの前提となっている場合は、下げられない */
+export function lower(c, id) { if (!c.skills[id] || leaning(c, id).length) return false; shift(c, id, -1); note(c, `-${id}`); return true; }
+/** 直前の操作を取り消す。{ id, by }（by は、取り消しによるLvの増減）を返す。やり直しを取り消した場合は { all: true }、取り消せない場合は null を返す */
+export function undo(c) {
+  const what = c.log?.pop(); if (!what) return null;
+  if (what.all) { const need = total(what.all) - total(c.skills); if (need > c.sp) { c.log = []; return null; } c.sp -= need; c.skills = what.all; clampVitals(c); return { all: true }; }
+  const by = what[0] === '-' ? 1 : -1, id = by > 0 ? what.slice(1) : what; if (by > 0 ? !(c.sp > 0 && SKILLS[id]) : !c.skills[id] || leaning(c, id).length) { c.log = []; return null; } // 記録と習得状況が一致しない場合
+  shift(c, id, by); return { id, by };
+}
 
 export function gainExp(c, amount) {
   if (c.lv >= MAX_LEVEL) return 0;

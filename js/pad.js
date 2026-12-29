@@ -20,10 +20,10 @@ export function stickDir(x, y, last) {
   if (last && v[last] > .35 && v[last] > v[best] * .75) return last;
   return v[best] > .5 ? best : null;
 }
-/** 押されているボタンを、操作名の一覧に変換する。ZL と ZR は、画面の側で扱わない場合に、L と R として扱う（ui.js） */
+/** 押されているボタンを、操作名の一覧に変換する。ZL と ZR は、画面の側で扱わない場合に、L と R として扱う。−ボタンも同様に、Y として扱う（ui.js） */
 export function readPad(pad, opts, last) {
   const [a, b, x, y] = faceButtons(pad.id, opts), on = (i) => !!pad.buttons[i]?.pressed;
-  const map = [[a, 'Enter'], [b, 'Escape'], [x, 'PadX'], [y, 'PadY'], [4, 'KeyQ'], [6, 'PadZL'], [5, 'KeyE'], [7, 'PadZR'], [8, 'PadY'], [9, 'PadX'], ...DIRS.map((d, i) => [12 + i, d])];
+  const map = [[a, 'Enter'], [b, 'Escape'], [x, 'PadX'], [y, 'PadY'], [4, 'KeyQ'], [6, 'PadZL'], [5, 'KeyE'], [7, 'PadZR'], [8, 'PadMinus'], [9, 'PadX'], ...DIRS.map((d, i) => [12 + i, d])];
   return [...map.filter(([i]) => on(i)).map(([, c]) => c), stickDir(pad.axes[0] || 0, pad.axes[1] || 0, last)].filter(Boolean);
 }
 /** 押した瞬間と、押し続けた場合の繰り返しを判定する。画面が切り替わった場合は、押し直すまで繰り返さない */

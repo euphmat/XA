@@ -49,8 +49,10 @@ test('選択中の表示は、:focus に依存しない（ウィンドウが前�
   for (const f of readdirSync(dir)) assert.deepEqual(readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[^]*?\*\//g, '').match(/[^{};]*:focus(?!-visible)[^{]*\{(?! outline: none; \})/g), null, `${f}: 選択中の項目には .sel を使用してください`);
 });
 
+test('−ボタンは専用の操作として通知し、処理しない画面では Y に読み替える', () => { assert.deepEqual([8, 9].map((b) => readPad(pad(PRO, [b]), {})[0]), ['PadMinus', 'PadX']); });
+
 test('L と R、ZL と ZR は別の操作として通知し、処理しない画面では L と R に読み替える', async () => {
   assert.deepEqual([4, 5, 6, 7].map((b) => readPad(pad(PRO, [b]), {})[0]), ['KeyQ', 'KeyE', 'PadZL', 'PadZR']);
   const { readFileSync } = await import('node:fs'), read = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
-  assert.match(read('ui.js'), /TRIGGER = \{ PadZL: 'KeyQ', PadZR: 'KeyE' \}/); assert.match(read('command.js'), /'PadZR' \|\| e\.code === 'KeyC'/, '戦闘では、ZR で交代する');
+  assert.match(read('ui.js'), /TRIGGER = \{ PadZL: 'KeyQ', PadZR: 'KeyE', PadMinus: 'PadY' \}/); assert.match(read('command.js'), /'PadZR' \|\| e\.code === 'KeyC'/, '戦闘では、ZR で交代する');
 });

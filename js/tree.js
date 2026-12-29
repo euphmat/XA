@@ -5,7 +5,7 @@ import { se } from './sound.js';
 import { icon, elem, slot } from './icons.js';
 import { charFace } from './faces.js';
 import { JOBS, SKILLS, ELEMENTS, TIERS, PATHS } from './data.js';
-import { canLearn, learn, forget, needs, parts, fused, titleOf, derive } from './chars.js';
+import { canLearn, learn, lower, undo, leaning, forget, needs, parts, fused, titleOf, derive } from './chars.js';
 import { fusesOf } from './skills.js';
 import { mastered } from './rite.js';
 import { APEX } from './apex.js';
@@ -22,6 +22,7 @@ export const stateOf = (c, id) => { if (SKILLS[id].fuse) return fused(c, id) ? '
 /** 習得レベルの目盛り */
 const pips = (n, max) => h('span', { class: 'pips', 'aria-hidden': 'true' }, Array.from({ length: max }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
+const NOTHING = '取り消せる操作は、ありません。';
 /** list は、切り替えの対象とする仲間。field は探索中（習得のやり直しは不可） */
 export function skillSheet(list, field = false, who) {
   let c = who || list.find((x) => x.sp > 0) || list[0], at = 0, cur = PATHS[c.job][0].ids[0], demo = null, big = null, turn = 0, touched = null;
@@ -50,7 +51,7 @@ export function skillSheet(list, field = false, who) {
       box, rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), s.when, s.once ? '（1ターンに1度）' : ''), h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })),
       h('table', { class: 'fig' }, !art && h('tr', null, h('td'), h('td', { text: n ? `Lv${n}` : '' }), h('td', { text: next ? `Lv${n + 1}` : '' })), rows(now, next).map(([k, a, b]) => h('tr', null, h('td', { text: k }), h('td', { text: a }), h('td', { class: next && a !== b ? 'good' : '', text: b })))),
       steps(id, n), ahead(id, n),
-      h('div', { class: 'act' }, !n && wait.some((x) => !x.ok) ? h('p', null, h('b', { text: '習得の条件' }), wait.filter((x) => !x.ok).map((x) => h('span', { class: 'bad', text: `${needText(x)}（現在 ${x.now}）` })))
+      h('div', { class: 'act' }, !art && n > 0 && btn(['Lvを1つ下げる', key('−', '−')], () => drop(id), { class: 'less', k: 'less', skip: true, se: null, off: held(id) }), !n && wait.some((x) => !x.ok) ? h('p', null, h('b', { text: '習得の条件' }), wait.filter((x) => !x.ok).map((x) => h('span', { class: 'bad', text: `${needText(x)}（現在 ${x.now}）` })))
         : art ? h('p', null, h('b', { text: lock ? '習得の条件' : '習得済み' }), h('span', { class: lock ? 'bad' : '', text: lock || '元のスキルが最大の間、SPなしで使用できます。' }))
           : ready ? btn([n ? '強化する' : '習得する', h('small', { text: 'SP 1' })], () => gain(id), { class: 'go', skip: true, se: null }) : h('p', null, h('span', { text: lock }))),
     ]);
@@ -83,6 +84,23 @@ export function skillSheet(list, field = false, who) {
     if (art) { se('levelup'); if (await ask(`${SKILLS[art].fuse.map((k) => `「${SKILLS[k].name}」`).join('と')}を最大まで習得し、合体技「${SKILLS[art].name}」を使用できるようになりました。技の実演を表示しますか？`, '表示する', '閉じる')) { turnTo(pageOf(c.job, art), art); play(); } }
     else if (top && APEX[id]) toast(`真価「${APEX[id].name}」が、3段階のブーストで発動するようになりました。`);
   }
+  /** 前提となっているため、Lvを下げられない理由。下げられる場合は false */
+  const held = (id) => { const l = leaning(c, id).map((k) => `「${SKILLS[k].name}」`); return l.length > 0 && `${l.join('と')}の習得の条件となっているため、下げられません。`; };
+  /** 使用できなくなった合体技を含めて、結果を表示する。had は、操作の前に使用できた合体技 */
+  function report(text, had) { const off = had.filter((k) => !fused(c, k)).map((k) => `「${SKILLS[k].name}」`), on = fusesOf(c.job).filter((k) => fused(c, k) && !had.includes(k)).map((k) => `「${SKILLS[k].name}」`); toast(`${text}${off.length ? `合体技${off.join('')}は、使用できなくなりました。` : on.length ? `合体技${on.join('')}を、再び使用できます。` : ''}`); }
+  const level = (id) => { const n = c.skills[id] || 0; return n ? `「${SKILLS[id].name}」をLv${n}に戻しました。` : `「${SKILLS[id].name}」を未習得に戻しました。`; };
+  /** 直前の操作を1つ取り消し、対象のスキルを表示する */
+  function back() {
+    const had = fusesOf(c.job).filter((k) => fused(c, k)), r = undo(c); if (!r) { deny(NOTHING); redraw(); return; }
+    se('undo'); store(); const stay = document.activeElement?.dataset.k === 'undo', aim = (id) => (stay ? head.querySelector('[data-k=undo]').focus() : focus(id)); // ボタンから操作した場合は、続けて取り消せるよう、選択位置を維持する
+    if (r.all) { redraw(); aim(cur); report('やり直す前の習得状況に戻しました。', had); return; }
+    const i = pageOf(c.job, r.id); if (i !== at) turnTo(i, r.id); else { if (cur !== r.id) show(r.id); redraw(r.id); } aim(r.id); cardOf(r.id)?.classList.add('bloom'); report(level(r.id), had);
+  }
+  /** 選択中のスキルのLvを1つ下げる */
+  function drop(id) {
+    const s = SKILLS[id]; if (s.fuse) { deny('合体技のLvは、変更できません。'); return; } if (!c.skills[id]) { deny('習得していないスキルです。'); return; } const why = held(id); if (why) { deny(why); return; }
+    const had = fusesOf(c.job).filter((k) => fused(c, k)); lower(c, id); se('undo'); store(); redraw(id); focus(id); report(c.skills[id] ? `「${s.name}」をLv${c.skills[id]}に下げました。` : level(id), had);
+  }
   /** 札を決定した場合の処理。指で触れた場合は、1度目は選択だけとし、選択中の札に再度触れると習得する */
   function pick(k) {
     const tap = touched; touched = null; if (tap && tap !== k.id) { focus(k.id); show(k.id); se('move'); return; }
@@ -109,16 +127,17 @@ export function skillSheet(list, field = false, who) {
     for (const l of p.links) { const e = document.createElementNS(NS, 'path'), n = c.skills[l.from] || 0; e.setAttribute('d', wire(p, l)); e.setAttribute('class', n >= l.need ? 'lit' : ''); e.dataset.to = l.to; svg.append(e); }
     paint(head, [
       h('div', { class: 'sk-bar' }, list.length > 1 && key('Q', 'L'), h('div', { class: 'row crew', data: { cycle: 1 } }, list.map((x) => btn([slot(charFace(x, 2), { color: x === c ? '#f2c65c' : undefined }), (!wide || x === c) && h('span', { text: x.name }), x.sp > 0 && x !== c && h('i', { class: 'dot', title: '残りSPあり' })], () => { c = x; for (const k in last) delete last[k]; cur = pages()[at].cards.find((k) => !k.part).id; side.replaceChildren(); redraw(); show(cur); }, { class: 'tab', k: `c${x.id}`, pressed: x === c, aria: `${x.name} ${JOBS[x.job].name} Lv${x.lv} 残りSP ${x.sp}` }))), list.length > 1 && key('E', 'R'), h('span', { class: 'grow' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' })),
-      h('div', { class: 'sk-bar' }, h('span', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('span', { style: `color:${rank ? rank.path.color : 'var(--sub)'}`, text: rank ? rank.text : '駆け出し' }), h('span', { class: 'grow' }), !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。合体技も使用できなくなります。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); show(cur); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, n) => t + n, 0) > 0 ? false : 'SPを使用して習得したスキルはありません。' }), h('span', { class: `sp ${c.sp ? 'on' : ''}` }, '残りSP', h('b', { text: c.sp }))),
+      h('div', { class: 'sk-bar' }, h('span', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('span', { style: `color:${rank ? rank.path.color : 'var(--sub)'}`, text: rank ? rank.text : '駆け出し' }), h('span', { class: 'grow' }), btn(['元に戻す', key('U', 'X')], back, { class: 'tab', k: 'undo', se: null, off: c.log?.length ? false : NOTHING }), !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。合体技も使用できなくなります。「元に戻す」で、忘れる前の状態に戻せます。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); show(cur); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, n) => t + n, 0) > 0 ? false : 'SPを使用して習得したスキルはありません。' }), h('span', { class: `sp ${c.sp ? 'on' : ''}` }, '残りSP', h('b', { text: c.sp }))),
     ]);
     paint(tabs, pages().map((x, i) => { const n = x.key === 'fuse' ? 0 : spots(x), got = x.key === 'fuse' && x.cards.filter((k) => !k.part && fused(c, k.id)).length; return btn([x.name, x.key === 'fuse' && h('small', { text: `${got}/${x.cards.length / 3}` }), n > 0 && h('i', { class: 'dot', title: '習得できるスキルあり' })], () => turnTo(i), { class: 'sk-tab', k: `tab-${x.key}`, selected: i === at, style: `--c:${x.color}` }); }));
     cur = id; map.style.setProperty('--c', p.color); map.style.setProperty('--cols', p.cols); map.dataset.page = p.key;
     paint(map, [...p.rows.map(([a, b], i) => h('div', { class: 'tier', style: `top:${i / p.rows.length * 100}%;height:${100 / p.rows.length}%` }, a && h('span', null, a, h('small', { text: b })))), h('div', { class: 'plot' }, svg, p.cards.map((k) => card(p, k)))]);
     if (side.childNodes.length || document.activeElement === document.body) show(cur);
   }
-  const DIR = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
+  const UNDO = ['Undo', 'KeyU', 'PadX'], LESS = ['Minus', 'NumpadSubtract', 'PadMinus'], DIR = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
   function keys(e) {
     if ((e.code === 'KeyR' || e.code === 'PadY') && !e.repeat) { play(); return true; }
+    if (UNDO.includes(e.code)) { if (!e.repeat) back(); return true; } if (LESS.includes(e.code)) { if (!e.repeat) drop(cur); return true; }
     if (DIR[e.code]) return edge(DIR[e.code]); if (e.code === 'PadZL' || e.code === 'PadZR') { if (!e.repeat) { const to = at + (e.code === 'PadZL' ? -1 : 1); if (pages()[to]) { se('tab'); turnTo(to); } } return true; }
     const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n && !e.repeat) { se('tab'); turnTo(n[1] - 1); return true; } return false;
   }
