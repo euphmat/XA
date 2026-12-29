@@ -1,7 +1,8 @@
 // 迷宮内の移動と出来事。画面には依存しない。
 import { FLOORS, ENEMIES, ITEMS, MATERIALS } from './data.js';
 import { rollGear } from './items.js';
-import { gainLoot, nextUid, party, floorState } from './state.js';
+import { findItem, scentOf } from './goods.js';
+import { gainLoot, luckOf, nextUid, party, floorState } from './state.js';
 import { derive } from './chars.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 北・東・南・西
@@ -134,7 +135,7 @@ export function step(g, side, rng) {
 
   const hit = moveFoes(g, out.flow || out.warp ? { x: -1, y: -1 } : from); reveal(g);
   if (hit >= 0) return fight(hit, out);
-  r.danger += rng.range(4, 11);
+  r.danger += rng.range(4, 11) * (scentOf(r)?.rate ?? 1); if (r.scent && --r.scent.left <= 0) { out.faded = ITEMS[r.scent.id].name; delete r.scent; }
   if (r.danger >= 100 || (r.danger > 60 && rng.chance((r.danger - 60) / 260))) { r.danger = 0; out.battle = { ids: pickGroup(g, rng) }; }
   return out;
 }
@@ -171,12 +172,12 @@ const GATHER = { g: [['herb', 2, 3, 1], ['resin', 1, 1, .5]], l: [['lotus', 1, 2
 /** 正面のものを調べる。戻り値 {text, gear, battle, exit, up, down, first} */
 export function interact(g, rng) {
   const f = facing(g); if (!f) return null;
-  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = party(g).reduce((s, c) => s + (derive(c).fx.mf || 0), 0), { level, gear: grade = level } = here(g), jobs = party(g).map((c) => c.job);
+  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = luckOf(g), { level, gear: grade = level } = here(g), jobs = party(g).map((c) => c.job);
   const names = (l) => [...Object.entries(l.mats || {}).map(([k, n]) => `${MATERIALS[k].name}×${n}`), ...Object.entries(l.bag || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(l.gold ? [`${l.gold}G`] : [])].join('、');
   if (f.kind === 'chest') {
     r.opened[f.k] = 1; const l = { gear: [], bag: {}, gold: 0 };
     if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level: grade, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .03, from: 'chest', jobs }));
-    else l.bag[rng.weighted([['potion', level > 2 ? 1 : 5], ['potion2', 2 + level], ['tonic', 1 + level], ['salts', 1 + level * .3]])] = rng.int(1, 2);
+    else { const k = findItem(rng, grade); l.bag[k] = ITEMS[k].price > 200 || !ITEMS[k].price ? 1 : rng.int(1, 2); }
     l.gold = Math.round(rng.int(20, 60) * (.5 + level * .5)); gainLoot(g, l); return { text: `宝箱を開け、${names(l)}を獲得しました。`, gear: l.gear };
   }
   if (f.kind === 'special') { st.taken[at] = 1; const gold = 300 * level, l = { gear: [rollGear(rng, nextUid(g), { level: grade + 1, minRarity: 3, luck, unique: .4, from: 'chest', jobs })], gold }; gainLoot(g, l); return { text: `特別な宝箱を開け、${gold}Gと装備を獲得しました。`, gear: l.gear }; }
