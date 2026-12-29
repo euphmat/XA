@@ -198,6 +198,6 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['ブースト', 'up'], ['BP', 'crit'], ['庇護', 'crit'], ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['ブースト3', 'up'], ['BP増加', 'crit'], ['庇護', 'crit'], ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
   S.modify(); return S;
 }

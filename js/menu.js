@@ -66,7 +66,7 @@ export function openMenu({ list, field = false, home, onclose }) {
     if (it.group === 'attack' || it.group === 'aid') return deny('戦闘中に使用するアイテムです。');
     if (it.scent) { if (!field) return deny('探索中に使用するアイテムです。'); g.run.scent = { id, left: it.scent.steps }; g.bag[id]--; se('incense'); toast(`${it.name}を使用しました。効果は${it.scent.steps}歩の間、続きます。`); save(); return; }
     const give = (l, name) => { const e = useItem(id, l); if (e) deny(e); else { se(it.revive ? 'revive' : l.length > 1 ? 'soothe' : it.cure && !it.full ? 'purge' : 'heal'); toast(`${name}に${it.name}を使用しました。`); } save(); };
-    if (it.target === 'allies') give(S.party(g), 'メンバー全員'); else pickAlly(`${it.name}を使用する相手`, (c) => (it.revive ? c.hp <= 0 : c.hp > 0), (_, c) => give([c], c.name));
+    if (it.target === 'allies') give(S.party(g), 'メンバー全員'); else pickAlly(`${it.name}を使用する相手`, (c) => (it.revive ? c.hp <= 0 : c.hp > 0), (c) => give([c], c.name));
   }
   function cast(c, id) {
     const P = S.party(g), d = derive(c), sk = skillOf(d, id), lv = skillLevel(c, id, d), cost = costOf(c, id, d);
@@ -76,7 +76,7 @@ export function openMenu({ list, field = false, home, onclose }) {
       for (const t of l) { const m = derive(t).hp; if (t.hp <= 0) t.hp = Math.max(1, Math.round(m * sk.value(lv))); else t.hp = Math.min(m, t.hp + Math.round(healPower(d, sk, lv) * (sk.splash && t !== main ? sk.splash : 1))); if (sk.type === 'miracle' || (sk.cure && (t === main || sk.target === 'allies'))) t.ail = {}; }
       toast(`${c.name}が${sk.name}を使用しました。`); save();
     };
-    if (sk.target === 'allies') go(P.filter((x) => x.hp > 0 || sk.type === 'miracle')); else pickAlly(`${sk.name}の対象`, (t) => (sk.type === 'revive' ? t.hp <= 0 : t.hp > 0 && t.hp < derive(t).hp), (_, t) => go([t]));
+    if (sk.target === 'allies') go(P.filter((x) => x.hp > 0 || sk.type === 'miracle')); else pickAlly(`${sk.name}の対象`, (t) => (sk.type === 'revive' ? t.hp <= 0 : t.hp > 0 && t.hp < derive(t).hp), (t) => go([t]));
   }
   function itemPane() {
     const ids = Object.keys(ITEMS).filter((k) => g.bag[k] > 0), P = S.party(g), casters = P.flatMap((c) => usableSkills(c).filter((k) => SKILLS[k].field).map((k) => [c, k])), mats = Object.entries(g.mats).filter(([, n]) => n > 0);

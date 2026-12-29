@@ -26,7 +26,7 @@ export function makeTimeline(B) {
       ...B.next.filter(alive).map((u) => [B.turn + 1, u, 'next'])], old = new Map(items.map((x) => [x.key, x]));
     items = list.map(([turn, u, zone]) => {
       const key = `${turn}${u.side}${u.i}`, x = old.get(key) || { key, u, el: h('canvas', { class: 'token new', role: 'listitem', 'aria-label': u.name }) }; old.delete(key);
-      if (x.zone !== zone) { if (!x.zone || zone === 'now') drawToken(x.el, u, zone === 'now'); x.zone = zone; x.el.classList.toggle('on', zone === 'now'); } if (!x.el.isConnected) node.append(x.el); return x;
+      if (x.zone !== zone) { if (!x.zone || zone === 'now') drawToken(x.el, u, zone === 'now'); x.zone = zone; x.el.classList.toggle('on', zone === 'now'); } x.el.classList.toggle('broken', u.broken > 0); if (!x.el.isConnected) node.append(x.el); return x;
     });
     for (const x of old.values()) drop(x, 'done'); layout();
     actor = B.queue[0]; who.className = `now ${actor.side}`; who.replaceChildren(h('div', { class: 'sub', text: { a: '味方の番', s: '召喚獣の番' }[actor.side] || '敵の番' }), h('div', { class: 'n', text: actor.name }));
