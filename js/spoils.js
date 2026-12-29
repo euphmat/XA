@@ -47,7 +47,7 @@ export function showSpoils(P, r) {
     open(h('div', { class: 'spoils' },
       h('div', { class: 'haul' }, h('h2', { class: 'won', text: '勝利' }),
         h('div', { class: 'split' }, h('div', { class: 'pane' }, sec('報酬'), tally('経験値', r.exp, 150), tally('所持金', r.gold, 300, 'G')),
-          h('div', { class: 'pane' }, sec('獲得品', kinds ? `${kinds}種` : ''), all.length ? h('div', { class: `pieces scroll ${z > 3 ? 'big' : ''}` }, all.map(([pic, name, color], i) => piece(pic, name, i, color))) : h('p', { class: 'sub', style: 'padding:8px 12px', text: fine.length ? '良質な装備を獲得しました。' : '今回の戦闘では、獲得品はありませんでした。' }))),
+          h('div', { class: 'pane' }, sec('獲得品', kinds ? `${kinds}種` : ''), all.length ? h('div', { class: `pieces ${z > 3 ? 'big' : ''} ${all.length > 7 ? 'scroll' : ''}` }, all.map(([pic, name, color], i) => piece(pic, name, i, color))) : h('p', { class: 'sub', style: 'padding:8px 12px', text: fine.length ? '良質な装備を獲得しました。' : '今回の戦闘では、獲得品はありませんでした。' }))),
         fine.length > 0 && h('div', { class: 'fine scroll', style: `grid-template-columns:repeat(${Math.min(3, fine.length)},minmax(0,1fr))` }, fine.map((it, i) => lootCard(it, i + 2))),
         h('div', { class: 'row', style: 'gap:20px;flex:none' }, h('div', { class: 'grow' }, notes.map((t) => h('p', { class: 'sub', text: t }))), plate('確認', end, { icon: 'm_ok', c: '#4fa060', kind: 'slim', style: 'width:260px', first: true }))),
       h('div', { class: 'grown' }, P.map((c, i) => growth(c, r.was[i], 450 + i * 90, ring)))), { back: end });
