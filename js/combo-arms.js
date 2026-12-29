@@ -99,6 +99,7 @@ const SCYTHE = {
     sweep(S, u, X + 9 * s, Y - 2, 440, { r: 52 + n * 5, from: -72, to: -264, w: .62, ramp: PALE }); line(S, X, Y, s > 0 ? 160 : 20, 380, { len: 110 + n * 14, w: 3 + n * .3, ramp: PALE, split: 4 }); bang(S, X, Y, 16 + n * 3, { ramp: PALE, a: s > 0 ? 180 : 0, ms: 260 }); sparks(S, X, Y, s > 0 ? 170 : 10, { ramp: PALE, n: 10 + n * 4, fan: 120, v: [90, 250] }); quake(S, X, t.fy, .2 + n * .12, { ramp: NETHER, n: 5 + n }); soul(S, u, t, n); S.shake(2 + n * .8); if (n > 3) S.light('#c8d4ff', .26, 130); hit({ heavy: .6 + n * .17 }); lift(S); await S.wait(110);
   },
 };
+export { SCYTHE as REAPS, raise, mow, soul };
 export const ARMS = {
   archer: { far: true, enter: async () => {}, gap: 60, solo: [BOW.shot, BOW.hop, BOW.slide], head: [BOW.shot], mid: [BOW.hop, BOW.slide], end: BOW.end },
   summoner: { far: true, enter: async () => {}, gap: 60, solo: [TOME.cards, TOME.claw, TOME.sky], head: [TOME.cards], mid: [TOME.claw, TOME.seal, TOME.sky], end: TOME.end },

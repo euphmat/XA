@@ -36,6 +36,9 @@ import { BEASTS } from './combo-beast.js';
 import { DANCE } from './combo-twin.js';
 import { WINDS } from './combo-gale.js';
 import { GORES } from './combo-gore.js';
+import { REAPING } from './combo-reap.js';
+import { CURSING } from './combo-curse.js';
+import { DRAINING } from './combo-drain.js';
 import { unleash } from './boost-fx.js';
 import { snd, rnd, pic, reach, go, jump, rush, home, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
@@ -150,7 +153,7 @@ async function wince(S, u, n, away, toss = 0) {
 /** 強化と弱体。名称を表示し、上向き（下向き）の光を走らせる */
 function modify(S, u, mods, el = 'fire', stage = {}) {
   const l = Object.keys(mods), good = isGood(l[0], mods[l[0]]), ramp = good ? RAMP.gold : RAMP.nether; for (const k of l) { u.mods[k] = isGood(k, mods[k]); u.stage[k] = stage[k] || 1; } const full = l.some((k) => stage[k] > 1); if (mods.enchant) u.infuse = el; S.keep(420); snd(good ? 'raise' : 'lower', u);
-  for (const text of l.length > 2 ? ['能力上昇'] : l.map((k) => (k === 'enchant' ? `${ELEMENT[el].name}属性付与` : isGood(k, mods[k]) ? MODS[k].up : MODS[k].down))) S.num(u, text, { tone: good ? 'up' : 'down', labels: full ? [['最大', good ? 'up' : 'down']] : [] });
+  for (const text of l.length > 2 ? [good ? '能力上昇' : '能力低下'] : l.map((k) => (k === 'enchant' ? `${ELEMENT[el].name}属性付与` : isGood(k, mods[k]) ? MODS[k].up : MODS[k].down))) S.num(u, text, { tone: good ? 'up' : 'down', labels: full ? [['最大', good ? 'up' : 'down']] : [] });
   S.show(ring, u, 420, { r: good ? 17 : 21, flat: .36, foot: true, under: true, ramp }); S.during(360, () => { if (Math.random() < .6) S.grain({ kind: 'streak', len: 7, x: u.cx + rnd(-.45, .45) * u.w, y: good ? u.fy - rnd(0, 6) : u.my - u.tall * .5, vy: good ? rnd(-95, -50) : rnd(45, 90), size: 1.25, ms: rnd(240, 400), ramp }); }); u.flashTone = good ? '#ffe08a' : '#7a50c0'; u.flash = .6; S.to(u, { flash: 0 }, 320);
 }
 /** 回避と、聖樹の盾による無効化 */
@@ -292,7 +295,7 @@ export const MOVES = {
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
 MOVES.cast = MOVES.fire;
-Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, BLADE, SHIELD, CAST, HERBAL, ARCHER, BOWS, RUNES, SUMMONER, SPIRIT_MOVES, SUMMONS, SPELLS, BEASTS, DUAL, DANCE, WINDS, GORES, REAPER, EPIC_MOVES, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
+Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, BLADE, SHIELD, CAST, HERBAL, ARCHER, BOWS, RUNES, SUMMONER, SPIRIT_MOVES, SUMMONS, SPELLS, BEASTS, DUAL, DANCE, WINDS, GORES, REAPER, REAPING, CURSING, DRAINING, EPIC_MOVES, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {
