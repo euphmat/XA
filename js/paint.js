@@ -23,15 +23,20 @@ export function tones(ramp, { steps = 10, fade = .3, top = 1 } = {}) {
   for (let i = 1; i <= 64; i++) { const v = Math.min(1, Math.floor(i / 64 * steps + .5) / steps), p = (1 - v) * (C.length - 1), k = Math.min(C.length - 2, Math.floor(p)), f = p - k, c = C[k].map((a, j) => Math.round(a + (C[k + 1][j] - a) * f)), a = Math.round(255 * top * clamp(i / 64 / fade) ** 1.2); t[i] = (a << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }
   return (tables[key] = t);
 }
+/** 複数の色を、順に滑らかにつなぐ表。値0が最初の色、1が最後の色になる */
+export function bands(colors, top = 1) {
+  const key = `b${colors}|${top}`; if (tables[key]) return tables[key]; const C = colors.map(rgb), t = new Uint32Array(65);
+  for (let i = 1; i <= 64; i++) { const p = (i - 1) / 63 * (C.length - 1), k = Math.min(C.length - 2, Math.floor(p)), c = C[k].map((a, j) => Math.round(a + (C[k + 1][j] - a) * (p - k))); t[i] = (Math.round(255 * top) << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; } return (tables[key] = t);
+}
 
 /* ---- 描画 ---- */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v / 16 - .47) * .075), pool = []; let turn = 0;
 /**
  * 左上が (x, y)、大きさが w × h の範囲を塗る。fn(u, v) は、左上からの位置を受け取り、濃淡（0〜1。0以下は透明）を返す。
- * table は tones の戻り値。面積が大きい場合は、升目を自動的に粗くする
+ * table は tones か bands の戻り値。面積が大きい場合は、升目を自動的に粗くする。fine を true にすると、粗くしない
  */
-export function paint(g, x, y, w, h, table, fn) {
-  if (w <= 0 || h <= 0) return; const step = w * h > 14000 ? 1 : .5, W = Math.ceil(w / step), H = Math.ceil(h / step); if (W < 1 || H < 1) return;
+export function paint(g, x, y, w, h, table, fn, fine = false) {
+  if (w <= 0 || h <= 0) return; const step = w * h > 14000 && !fine ? 1 : .5, W = Math.ceil(w / step), H = Math.ceil(h / step); if (W < 1 || H < 1) return;
   const s = (pool[turn = (turn + 1) % 24] ||= { c: document.createElement('canvas') }); if (!s.g || s.c.width < W || s.c.height < H) { s.c.width = Math.max(s.c.width || 0, 64, Math.ceil(W / 64) * 64); s.c.height = Math.max(s.c.height || 0, 64, Math.ceil(H / 64) * 64); s.g = s.c.getContext('2d', { willReadFrequently: true }); s.d = null; }
   if (!s.d || s.d.width !== W || s.d.height !== H) { s.d = s.g.createImageData(W, H); if (!s.d) return; s.p = new Uint32Array(s.d.data.buffer); } const p = s.p; let n = 0;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v = fn((i + .5) * step, (j + .5) * step); p[n++] = v > .02 ? table[Math.max(0, Math.min(64, (v + BAYER[(j & 3) << 2 | i & 3]) * 64 | 0))] : 0; }

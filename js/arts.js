@@ -222,3 +222,7 @@ export function lotus(g, x, y, t, { r = 40, ramp = RAMP.nether, flat = .42 }, s)
         const f = c.createLinearGradient(0, 0, X, Y); f.addColorStop(0, ramp[Math.max(0, lo - 1)]); f.addColorStop(.45, ramp[Math.min(3, lo + 1)]); f.addColorStop(.85, ramp[lo]); f.addColorStop(1, ramp[0]); petal(1, 1); c.fillStyle = f; c.fill(); c.lineWidth = .75; c.strokeStyle = '#160426'; c.stroke(); petal(.42, .86); c.globalAlpha = .4; c.fillStyle = ramp[lo ? lo - 1 : 0]; c.fill(); c.globalAlpha = 1; } }
   }); const R = r * .13 * k; glow(g, x, y - 5, r * .6 * (.8 + .2 * Math.sin(s / 90)), ramp[1], .8 * k); disc(g, x, y - 6 * k, R, ramp[1]); disc(g, x, y - 6 * k, R * .7, ramp[0]); for (let i = 0; i < 10; i++) { const u = (s / 900 + noise(i, 3)) % 1, a = noise(i, 1) * TAU; dot(g, x + Math.cos(a) * r * .5 * (1 - u * .6), y - 6 - u * 34, 1.5 * (1 - u) * k + .1, ramp[i % 2]); }
 }
+/** 画面の幅いっぱいに広がる水面。top は水平線の位置、h は手前までの高さ */
+export function sea(g, x, y, t, { top = y, h = 70, ramp = ['#e8fbff', '#58b0ec', '#1c62b4', '#0a2a66'], glint = 1, foam = true }, s) {
+  if (h < 1) return; paint(g, -12, top, 344, h, tones(ramp, { steps: 9, fade: .04, top: .94 }), (u, v) => { const p = v / h, q = 1 / (p + .22), X = (u - 172) * q * .028, Y = q * 3.2 - s / 1500, n = fbm(X + s / 2600, Y), m = fbm(X * 2.1 - s / 1700, Y * 2.3 + 8), c = Math.abs(n + (m - .5) * .4 - .5); if (foam && v < 1.6) return .8; return .24 + (1 - p) * .10 + (n - .5) * .5 + (c < .035 ? .34 * glint : 0) + (m > .76 ? .3 * glint : 0) + (foam && v < 4 ? .16 : 0); }, true);
+}
