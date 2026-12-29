@@ -39,7 +39,7 @@ export function explore(first = false) {
   hud(); if (first) say(`地下${r.floor}階「${f.sub}」に到着しました。`); else record(); return prepareView(f.area);
 }
 /** 情報欄に表示する地図の大きさ */
-const CHART = [340, 288];
+const CHART = [340, 240];
 /** 探索の記録。直近の出来事を、新しいものから順に表示する */
 let diary = [];
 const record = () => ui.diary.replaceChildren(...diary.slice(-6).reverse().map((t) => h('li', { text: t })));

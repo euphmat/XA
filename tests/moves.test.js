@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { group, inkOf } from '../js/beats.js';
-import { makeBattle, startTurn, takeTurn } from '../js/battle.js';
+import { makeBattle, opening, startTurn, takeTurn, trade, canTrade } from '../js/battle.js';
+import { skillOf } from '../js/powers.js';
 import { round } from './round.js';
 import * as State from '../js/state.js';
 import { SPIRITS } from '../js/spirits.js';
 import { SKILLS, ENEMIES, ENEMY_ACTS, ITEMS, JOBS, skillsOf } from '../js/data.js';
-import { derive } from '../js/chars.js';
+import { derive, restore, usableSkills } from '../js/chars.js';
 import { makeRng } from '../js/rng.js';
 import { listen } from '../js/sound.js';
 
@@ -23,6 +24,8 @@ const team = (lv = 8, first) => {
   const g = State.newGame(), jobs = ['swordsman', 'guard', 'mage', 'healer']; (first && !jobs.includes(first) ? [first, ...jobs.slice(0, 3)] : jobs).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
   for (const c of P) { c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = SKILLS[k].max; const d = derive(c); c.hp = d.hp; c.tp = d.tp; } return P;
 };
+/** 発動した際に、画面上の動きを伴うスキル。後衛スキルのうち、常に働く効果と、前に出た番の強化だけのものは、動きを伴わない */
+const moving = (id) => { const s = SKILLS[id]; return s.type === 'rear' ? ['turn', 'follow', 'swap', 'kill', 'avenge'].includes(s.rear) || !!s.power : s.type !== 'passive'; };
 const dmg = (ev) => ev.filter((e) => e.t === 'dmg');
 
 test('多段攻撃は、1段ごとに命中が分かれる', () => {
@@ -31,8 +34,8 @@ test('多段攻撃は、1段ごとに命中が分かれる', () => {
 });
 
 test('スキルに hits を指定すると、段数分の命中になる', () => {
-  SKILLS.power.hits = 3;
-  try { const P = team(), rng = makeRng(1), B = makeBattle(P, ['stag'], rng), ev = round(B, [{ type: 'skill', id: 'power', target: 0 }], rng), seg = group(ev).find((s) => s.act?.skill === 'power'); assert.deepEqual(seg.beats.map((b) => b.hit), [0, 1, 2]); } finally { delete SKILLS.power.hits; }
+  SKILLS.power.hits = 3; const { hits } = skillOf(derive(team()[0]), 'power', SKILLS.power.max); assert.ok(hits > 3, '習得レベルの節目でも、段数が増える');
+  try { const P = team(), rng = makeRng(1), B = makeBattle(P, ['stag'], rng), ev = round(B, [{ type: 'skill', id: 'power', target: 0 }], rng), seg = group(ev).find((s) => s.act?.skill === 'power'); assert.deepEqual(seg.beats.map((b) => b.hit), Array.from({ length: hits }, (_, n) => n)); } finally { delete SKILLS.power.hits; }
 });
 
 test('弱点は赤、耐性は青、会心は黄で表示し、重なった場合も判別できる', () => {
@@ -47,12 +50,12 @@ test('追加の属性ダメージにも、弱点と耐性の区別が付く', ()
 
 /** 出来事の列を、毎秒60枚の間隔で最後まで再生する */
 async function run(P, B, ev, before) {
-  const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; for (const z of before.z) S.enlist(z); for (const id of before.traps) S.lay(id); S.A.forEach((a, i) => Object.assign(a, before.a[i])); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
+  const S = makeArena(P, B, B.foes.map((_, i) => [40 + i * 30, 110])), shown = []; for (const z of before.z) S.enlist(z); for (const id of before.traps) S.lay(id); S.A.forEach((a, i) => { const { slot, ...o } = before.a[i]; Object.assign(a, o); S.seat(a, slot, 0); }); S.F.forEach((f, i) => Object.assign(f, before.f[i], { hide: before.f[i].hp <= 0 })); const num = S.num; S.num = (u, v, o) => { if (typeof v === 'number') shown.push(v); num(u, v, o); };
   const heard = []; listen((n) => heard.push(n)); let end = false, fail = null, t = 1000; playTurn(S, ev, { say() {}, status() {}, nameOf: () => '' }).then(() => { end = true; }, (e) => { fail = e; });
   for (let n = 0; n < 6000 && !end && !fail; n++) { S.frame(t += 1000 / 60); await null; await null; await null; await null; } if (fail) throw fail; assert.ok(end, '再生が終了しない');
   for (let n = 0; n < 60; n++) { S.frame(t += 1000 / 60); await null; await null; } listen(null); return { S, shown, heard };
 }
-const start = (P, B) => ({ a: P.map((c) => ({ hp: c.hp, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, ail: { ...f.ail } })), z: B.spirits.map((z) => ({ ...z })), traps: B.traps.map((t) => t.id) });
+const start = (P, B) => ({ a: P.map((c, i) => ({ hp: c.hp, bp: B.allies[i].bp, slot: B.allies[i].slot, ail: { ...c.ail } })), f: B.foes.map((f) => ({ hp: f.hp, shield: f.shield, broken: !!f.broken, ail: { ...f.ail } })), z: B.spirits.map((z) => ({ ...z })), traps: B.traps.map((t) => t.id) });
 
 /** 再生した結果が、計算した結果と一致することを確認する */
 async function replay(P, B, ev, before) {
@@ -66,7 +69,7 @@ async function replay(P, B, ev, before) {
 }
 
 test('全スキル、敵の全技に専用の動きがあり、すべてのダメージを表示して定位置へ戻る', async () => {
-  for (const id in SKILLS) if (SKILLS[id].type !== 'passive') assert.ok(MOVES[id], id); for (const id in ENEMY_ACTS) assert.ok(MOVES[id], id);
+  for (const id in SKILLS) if (moving(id)) assert.ok(MOVES[id], id); for (const id in ENEMY_ACTS) assert.ok(MOVES[id], id);
   const seen = new Set(), used = {};
   const plan = { swordsman: ['power', 'whirl', 'flame', null], guard: ['taunt', 'cover', 'smash', 'guard'], mage: ['fire', 'ice', 'volt', null], healer: ['heal', 'healall', 'venom', 'item'] };
   for (let n = 0; n < 16; n++) {
@@ -108,7 +111,7 @@ test('麻痺させると、溜めていた力が失われる', async () => {
 
 test('使用するスキルを1種類ずつ、敵の数を変えて最後まで再生できる', async () => {
   for (const id in SKILLS) {
-    const s = SKILLS[id]; if (s.type === 'passive') continue;
+    const s = SKILLS[id]; if (['passive', 'rear'].includes(s.type)) continue;
     for (const [foes, tough] of [[['wolf', 'beetle', 'mask'], 40], [['wolf', 'moth'], .01], [['stag'], 1]]) {
       const P = team(8, s.job), me = P.findIndex((c) => c.job === s.job), mate = (me + 1) % 4, rng = makeRng(7), B = makeBattle(P, foes, rng); B.foes.forEach((f) => { f.hp = f.max = Math.max(1, Math.round(f.max * tough)); });
       P.forEach((c, i) => { if (i !== me) { c.tp = 0; c.hp = Math.ceil(c.hp / 3); c.ail = { poison: 2 }; } }); if (s.type === 'miracle' || s.target === 'dead') P[mate].hp = 0; P[me].tp = 999; for (const c of P) if (c.hp <= 0) c.ail = {};
@@ -147,4 +150,24 @@ test('戦闘で使用するすべてのアイテムを、最後まで再生で�
       if (it.revive) assert.ok(P[1].hp > 0); if (it.group === 'attack') assert.equal(new Set(dmg(ev).map((e) => e.i)).size, it.target === 'foes' ? foes.length : 1, id); if (it.mods) assert.ok(Object.keys(it.mods).every((k) => B.allies[1].buff[k]), id);
     }
   }
+});
+
+/* ---- 8人編成、交代、ブレイク、ブースト ---- */
+/** 8つの職業が1人ずつ参加する編成。後衛スキルは、上限まで習得する */
+const crew = (turn, lv = 30) => { const g = State.newGame(), jobs = Object.keys(JOBS), l = [...jobs.slice(turn), ...jobs.slice(0, turn)]; for (const j of l) { const c = State.addChar(g, j, j, 0); c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === j) c.skills[k] = SKILLS[k].max; restore(c); } return State.party(g); };
+
+test('交代、ブースト、ブレイク、後衛スキルを含む戦闘を、最後まで再生できる', async () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 16; seed++) {
+    const P = crew(seed % 8), rng = makeRng(seed); if (seed % 2) P[1].ail = { poison: 3 };
+    const B = makeBattle(P, [['wolf', 'beetle', 'mask'], ['stag'], ['centipede', 'treant'], ['golem']][seed % 4], rng), bag = { potion: 9 }; B.foes.forEach((f) => { f.hp = f.max *= seed % 3 ? 3 : 1; }); if (seed % 5 === 0) for (const a of B.allies) if (a.slot < 4) a.ref.hp = 1 + seed; // 前衛が倒れ、後衛が前に出る場合も含める
+    const note = (ev) => { for (const e of ev) seen.add(e.t === 'act' && e.rear ? e.skill : e.t); };
+    const first = start(P, B), ev = opening(B, rng); note(ev); await replay(P, B, ev, first);
+    for (let n = 0; n < 14 && !B.over; n++) {
+      const before = start(P, B); let go = startTurn(B, rng), u = B.queue[0];
+      if (!go) { if (u.side === 'a' && canTrade(B, u) && (u.numb || rng.chance(.45))) { u = trade(B); before.a.forEach((x, i) => { x.slot = B.allies[i].slot; }); seen.add('swap'); } const l = u.side === 'a' && usableSkills(u.ref).filter((k) => SKILLS[k].target !== 'dead'); go = takeTurn(B, u.side !== 'a' ? null : rng.chance(.5) ? { type: 'skill', id: rng.pick(l), target: rng.int(0, 3), boost: rng.int(0, 3) } : { type: 'attack', target: rng.int(0, 2), boost: rng.int(0, 3) }, rng, bag); }
+      note(go); const { A, F } = await replay(P, B, go, before); A.forEach((a, i) => { assert.equal(a.slot, B.allies[i].slot, `味方${i}の枠`); assert.equal(a.bp, B.allies[i].bp, `味方${i}のBP`); }); F.forEach((f, i) => { if (f.hp > 0) { assert.equal(f.shield, B.foes[i].shield, `敵${i}のシールド`); assert.equal(!!f.broken, !!B.foes[i].broken, `敵${i}のブレイク`); } });
+    }
+  }
+  for (const t of ['swap', 'step', 'rest', 'boost', 'shield', 'break', 'restore']) assert.ok(seen.has(t), `未確認の出来事: ${t}`); for (const id in SKILLS) if (SKILLS[id].type === 'rear' && moving(id)) assert.ok(seen.has(id), `未確認の後衛スキル: ${id}`);
 });

@@ -42,7 +42,7 @@ test('すべての状態異常に、説明、アイコン、色、音、頭上�
 });
 
 test('通常攻撃に、すべての属性の追加ダメージを加えられる', () => {
-  for (const el of INFUSE) { const { B, act } = setup(), a = B.allies[0]; a.d.fx[`e${el}`] = 20; B.foes[0].e = { ...B.foes[0].e, mod: { [el]: 1.5 } }; const [, more] = of(act(a, { type: 'attack', target: 0 }, steady()), 'dmg'); assert.equal(more.elem, el); assert.equal(more.val, 30); assert.ok(more.extra && more.weak); }
+  for (const el of INFUSE) { const { B, act } = setup(), a = B.allies[0]; a.d.fx[`e${el}`] = 20; B.foes[0].e = { ...B.foes[0].e, mod: { [el]: 1.5 } }; const [, more] = of(act(a, { type: 'attack', target: 0 }, steady()), 'dmg'); assert.equal(more.elem, el); assert.equal(more.val, 26); assert.ok(more.extra && more.weak); }
 });
 
 test('濡れている間は、雷と氷のダメージが増え、火傷を負わない', () => {

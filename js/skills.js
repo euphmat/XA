@@ -1,10 +1,11 @@
 // スキルとスキルツリーの定義。職業ごとに、3つの道（系統）と共通のスキルを持つ。階級、強化と弱体の一覧は skill-kit.js
 import { lv, TIERS, MODS, isGood } from './skill-kit.js';
 import { MORE, MORE_PATHS, MORE_COMMON } from './skills-more.js'; // アーチャー、サモナー、双剣士、リーパー
-export { TIERS, MODS, isGood };
+import { REAR_SKILLS, REAR } from './skills-rear.js';
+export { TIERS, MODS, isGood, REAR };
 
 /**
- * type: phys / magic / heal / tp / revive / miracle / guard / taunt / buff / debuff（攻撃を伴わない弱体） / again（味方の再行動） / trap（罠） / summon（召喚） / command（召喚獣の行動） / passive
+ * type: phys / magic / heal / tp / revive / miracle / guard / taunt / buff / debuff（攻撃を伴わない弱体） / again（味方の再行動） / trap（罠） / summon（召喚） / command（召喚獣の行動） / passive / rear（後衛スキル。skills-rear.js を参照）
  * power、cost などは、習得レベル（1〜max）に応じた関数。
  * 攻撃:  hits（段数）, scatter（1段ごとに無作為の敵を狙う）, chain（敵から敵へ移る回数）, pierce（防御を無視する割合）, crit（会心率の加算）,
  *        versus（特定の状態異常の敵に対する倍率）, giant（強敵とボスに対する倍率）, perail（敵の状態異常1種ごとの加算）, vengeance（自分のHPの減少に応じた加算）,
@@ -172,6 +173,7 @@ export const SKILLS = {
   hourglass: { job: 'healer', name: '時の砂時計', type: 'again', target: 'ally', other: true, max: 3, cost: lv(36, -5), req: { focusherb: 2 }, desc: '自分以外の味方1人が、直ちにもう一度行動できます。1人につき、1ターンに1回だけ有効です。' },
   ambrosia: { job: 'healer', name: '神々の美酒', type: 'buff', target: 'allies', max: 3, mods: { might: lv(1.45, .08), crit: lv(20, 5), haste: lv(1.3, .05), aegis: lv(.8, -.05) }, turns: 5, tpall: lv(15, 10), cost: lv(76, 6), req: { utopia: 2, hourglass: 1 }, desc: '味方全員の威力、会心率、「速」、防御力を上昇させ、自分以外のTPを回復します。' },
   ...MORE,
+  ...REAR_SKILLS,
 };
 
 /* ---- スキルツリー ---- */
@@ -205,4 +207,5 @@ export const COMMON = {
 };
 const TIER_OF = [1, 1, 1, 2, 2, 2, 3, 3, 4, 5];
 for (const job in PATHS) { PATHS[job].forEach((p, n) => p.ids.forEach((id, i) => { SKILLS[id].tier = TIER_OF[i]; SKILLS[id].path = n; })); COMMON[job].forEach((id, i) => { SKILLS[id].tier = i < 2 ? 1 : 2; SKILLS[id].path = -1; }); }
+for (const id in REAR_SKILLS) { SKILLS[id].tier ||= 1; SKILLS[id].path = -2; }
 export const skillsOf = (job) => Object.keys(SKILLS).filter((k) => SKILLS[k].job === job);

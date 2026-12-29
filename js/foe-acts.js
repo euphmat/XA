@@ -2,11 +2,11 @@
 /**
  * type:
  *   phys / magic  攻撃。power=威力, target=one / all, hits=段数, elem=属性, ail=[状態異常, 確率], pierce=防御を無視する割合, mods=能力の低下 {種類: 値}, turns=その期間
- *                 drain=与えたダメージのうち、自分のHPに変える割合　back=後列を優先して狙う
+ *                 drain=与えたダメージのうち、自分のHPに変える割合　cull=残りのHPの割合が低い者を優先して狙う
  *   buff          自分の強化。stat, value（def の倍率）または mods, turns
  *   rally / mend  敵全体の強化（mods, turns）と回復（value=最大HPに対する割合。強敵と主は、その1割）
  *   selfheal      自分の回復。mods があれば、同時に強化する
- *   charge        力を溜め、次の自分の番に next の技を使用する。麻痺で動けなくなると、溜めた力は失われる。text は、溜めた際の説明
+ *   charge        力を溜め、次の自分の番に next の技を使用する。麻痺で動けなくなるか、ブレイクすると、溜めた力は失われる。text は、溜めた際の説明
  * need を指定した行動は、対象の誰かのHPが、その割合を下回っている場合だけ使用する
  * fx: [動きの型, 設定]。型は foe-kit.js。省略した技は、foe-moves.js に専用の動きがある
  */
@@ -74,7 +74,7 @@ export const ENEMY_ACTS = {
 
   'crab.pincer': { name: '鋏撃', type: 'phys', power: .58, target: 'one', hits: 2, elem: 'cut', mods: { aegis: 1.15 }, turns: 2, fx: ['slash', { el: 'water', trail: '#6fb0a0' }] },
   'crab.froth': { name: '泡の壁', type: 'buff', stat: 'def', value: 1.5, turns: 3, text: '3ターンの間、防御力が上昇します。', fx: ['aura', { el: 'water', kind: 'bubble', cry: 'splash' }] },
-  'heron.bill': { name: '嘴の刺突', type: 'phys', power: 1, target: 'one', elem: 'stab', pierce: .35, back: true, fx: ['jab', { el: 'stab', trail: '#c8d8e8' }] },
+  'heron.bill': { name: '嘴の刺突', type: 'phys', power: 1, target: 'one', elem: 'stab', pierce: .35, cull: true, fx: ['jab', { el: 'stab', trail: '#c8d8e8' }] },
   'heron.mist': { name: '霧の羽ばたき', type: 'magic', power: .5, target: 'all', elem: 'water', ail: ['wet', .35], fx: ['gale', { el: 'water' }] },
   'eel.jaw': { name: '電撃の牙', type: 'phys', power: 1, target: 'one', elem: 'volt', ail: ['stun', .15], fx: ['bite', { el: 'volt', trail: '#ffe070' }] },
   'eel.discharge': { name: '放電', type: 'magic', power: .5, target: 'all', elem: 'volt', ail: ['stun', .12], fx: ['erupt', { el: 'volt' }] },
@@ -167,7 +167,7 @@ export const ENEMY_ACTS = {
   'gargoyle.petrify': { name: '石化の眼光', type: 'magic', power: .65, target: 'one', elem: 'earth', ail: ['stun', .35], fx: ['ray', { el: 'stone' }] },
   'gargoyle.stone': { name: '石に戻る', type: 'buff', stat: 'def', value: 1.6, turns: 3, text: '3ターンの間、防御力が上昇します。', fx: ['aura', { el: 'stone', cry: 'clang' }] },
   'panther.claws': { name: '宵闇の爪', type: 'phys', power: .6, target: 'one', hits: 2, elem: 'cut', ail: ['bleed', .25], fx: ['slash', { el: 'dark', trail: '#7a4cc0' }] },
-  'panther.pounce': { name: '影からの跳撃', type: 'phys', power: 1.3, target: 'one', elem: 'dark', back: true, fx: ['ambush', { el: 'dark' }] },
+  'panther.pounce': { name: '影からの跳撃', type: 'phys', power: 1.3, target: 'one', elem: 'dark', cull: true, fx: ['ambush', { el: 'dark' }] },
   'priest.bolt': { name: '影の弾', type: 'magic', power: 1, target: 'one', elem: 'dark', ail: ['curse', .25], fx: ['bolt', { el: 'dark' }] },
   'priest.prayer': { name: '闇の祈り', type: 'mend', value: .2, need: .8, fx: ['mend', { el: 'dark' }] },
   'priest.hex': { name: '呪いの詠唱', type: 'magic', power: .45, target: 'all', elem: 'dark', mods: { might: .85 }, turns: 3, fx: ['song', { el: 'nether' }] },

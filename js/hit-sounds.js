@@ -1,5 +1,5 @@
 // 命中音の割り当て。技（スキル、敵の技、召喚獣の行動、罠）ごとの、[効果音の名称, 高さ]。高さの既定値は1
-// 命中ごとに属性が変わるスキル（elems）は、属性の音（elements.js の sound）を使用するため、登録は不要
+// 命中ごとに属性が変わるスキル（elems）と、登録のない後衛スキル（後方からの詠唱、精霊の遣い）は、属性の音（elements.js の sound）を使用するため、登録は不要
 export const HIT = {
   rend: ['gash', .9], bossbane: ['slash', .75], voidblade: ['shatter', .7], windblade: ['slice'], tempest: ['slice', 1.15], flamespin: ['flare', 1.1], ragnarok: ['blast', .62],
   flashshield: ['gleam'], rockfall: ['rock', .7], cataclysm: ['quake', .72], supernova: ['blast', .55], waterfall: ['splash', .8], icicle: ['shatter', .95], iceage: ['shatter', .85],
@@ -23,6 +23,8 @@ export const HIT = {
   'spirit.salamander': ['flare', 1.05], 'spirit.undine': ['splash', 1.2], 'spirit.sylph': ['slice', 1.25], 'spirit.gnome': ['quake', 1.2], 'spirit.fenrir': ['gash', 1.1], 'spirit.griffon': ['thunder', 1.15], 'spirit.behemoth': ['gore', .7], 'spirit.bahamut': ['blast', .6], 'spirit.angel': ['gleam', 1.05], 'spirit.imp': ['gloom', 1.35],
   /* ---- 双剣士 ---- */
   crossslash: ['cut', 1.1], bladedance: ['cut', 1.25], whirldance: ['cut', 1.18], hundred: ['cut', 1.35], thousand: ['cut', 1.32], infinity: ['cut', 1.4], gustslash: ['slice', 1.05], cyclone: ['slice', .95], skyfall: ['slash', 1.2], galeforce: ['slice', 1.2], tornado: ['slice', .8], zephyr: ['slice', 1.3], gashcut: ['gash', 1.1], bloodmist: ['gash', 1.25], leechblade: ['pierce', 1.3], nightfang: ['bite', 1.15], bloodrose: ['gash', .8], crimsonmoon: ['gash', 1.15], asura: ['gash', 1.05],
+  /* ---- 後衛スキル ---- */
+  assist: ['cut', 1.05], avenge: ['slash', .8], coverfire: ['pierce', 1.3], linkshot: ['pierce', 1.4], shadowrun: ['cut', 1.4], entryblade: ['cut', 1.15], deathgaze: ['gloom', 1.2],
   /* ---- リーパー ---- */
   reap: ['slash', 1.15], crescentcut: ['slash', 1.3], guillotine: ['slash', .85], gravedigger: ['quake', 1.1], soulsever: ['shatter', 1.2], execution: ['slash', .65], apocalypse: ['gloom', .6], hex: ['gloom', 1.3], soulrot: ['seep', 1.1], phantom: ['gloom', 1.15], requiem: ['shatter', .9], pandemonium: ['gash', .8], styx: ['splash', .6], bloodscythe: ['gash', .85], drainsoul: ['gloom', 1.1], bloodtide: ['splash', .85], bloodfeast: ['gash', .95], crimsonarc: ['gash', .75], lifereaver: ['slash', .6], hadeslord: ['blast', .58],
 };

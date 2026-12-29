@@ -3,12 +3,13 @@ import { RAMP, ease, dot, glow, arc, cut, star, ring, rays, circle, orb, flame, 
 import { crescent, crack, sunburst, rift, gloom, comet, blast, phoenix, sun, tornado, lance, flake, iceblock, link, storm, dragon, emblem, tower, fist, ribbon, worldtree, drop, skull, lotus } from './arts.js';
 import { snd, rnd, pic, go, jump, rush, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
-export const PARTY = [253, 110]; // 隊の中央
+export const PARTY = [242, 110]; // 前衛の中央
 /** 対象の一覧（重複を除く）と、その中央の足元 */
 export const marks = (c) => [...new Set(c.beats.map((_, i) => c.target(i)))].filter(Boolean);
 export const center = (l) => [l.reduce((n, t) => n + t.cx, 0) / l.length, l.reduce((n, t) => n + t.fy, 0) / l.length];
 export const each = (c, gap, fn) => Promise.all(c.beats.map(async (_, i) => { await c.S.wait(i * gap); await fn(c.target(i), i); }));
-export const allies = (S) => S.A.filter((a) => a.hp > 0);
+/** 前衛の味方。隊に効果を及ぼす演出は、前衛を対象とする */
+export const allies = (S) => S.front().filter((a) => a.hp > 0);
 /** 手元に光を集める */
 export const gather = (S, at, ms, ramp, r = 24, p = .8) => S.during(ms, () => { if (Math.random() > p) return; const [x, y] = at(), a = rnd(0, 6.28); S.grain({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3.6, vy: -Math.sin(a) * r * 3.6, ms: 260, size: 2, ramp }); });
 /** 体から立ち上る闘気 */
@@ -146,12 +147,12 @@ export const ARTS = {
   /** 大地から城壁をせり上げ、隊の前に陣を敷く */
   async fortress(c) {
     const { S, u } = c; u.pose = 'win'; u.wa = 0; await S.to(u, { ax: -12 }, 150); snd('rumble', u); await S.to(u, { alt: 9 }, 90); await S.to(u, { alt: 0 }, 60, ease.in); u.pose = 'cast'; S.shake(3.5); S.dust(u.cx - 5, u.fy, 12); S.show(crack, [u.cx - 6, u.fy], 700, { len: 36, n: 6, ramp: RAMP.sky, w: 2, under: true });
-    for (let i = 0; i < 5; i++) { const x = 186 + i * 13, y = 74 + i * 15; S.show(tower, [x, y], 1250 - i * 60, { w: 15, h: 38 }); snd('rock', { cx: x }, { rate: .8 + i * .05 }); S.dust(x, y, 9, { v: [16, 60] }); S.shake(1.6); await S.wait(75); } S.show((g, x, y, k) => { g.globalAlpha = .5 * (1 - k); for (let i = 0; i < 5; i++) glow(g, 186 + i * 13, 60 + i * 15, 24, '#7ca8ff', 1); g.globalAlpha = 1; }, u, 700); S.light('#a8c4ff', .2, 260); snd('clang', u); for (const a of S.A) if (a.hp > 0) { S.show(emblem, a, 760, { r: 14, turn: .5 }); S.burst(a.cx, a.my, 6, { r: 10, v: [8, 30], ramp: RAMP.sky }); } c.hit(0); await S.wait(640); for (let i = 1; i < c.count; i++) { soothe(S, c.target(i)); c.hit(i); await S.wait(80); } await S.wait(120);
+    for (let i = 0; i < 5; i++) { const x = 175 + i * 13, y = 74 + i * 15; S.show(tower, [x, y], 1250 - i * 60, { w: 15, h: 38 }); snd('rock', { cx: x }, { rate: .8 + i * .05 }); S.dust(x, y, 9, { v: [16, 60] }); S.shake(1.6); await S.wait(75); } S.show((g, x, y, k) => { g.globalAlpha = .5 * (1 - k); for (let i = 0; i < 5; i++) glow(g, 175 + i * 13, 60 + i * 15, 24, '#7ca8ff', 1); g.globalAlpha = 1; }, u, 700); S.light('#a8c4ff', .2, 260); snd('clang', u); for (const a of S.front()) if (a.hp > 0) { S.show(emblem, a, 760, { r: 14, turn: .5 }); S.burst(a.cx, a.my, 6, { r: 10, v: [8, 30], ramp: RAMP.sky }); } c.hit(0); await S.wait(640); for (let i = 1; i < c.count; i++) { soothe(S, c.target(i)); c.hit(i); await S.wait(80); } await S.wait(120);
   },
   /** 聖樹の紋を宿した大盾が隊の前にそびえ、金の葉を降らせる */
   async sanctuary(c) {
-    const { S, u } = c; S.to(S, { dim: .68 }, 280); u.pose = 'cast'; await S.to(u, { ax: -12 }, 180); snd('toll', u, { rate: .8 }); S.show(circle, PARTY, 2100, { r: 60, under: true, oy: 20, ramp: RAMP.gold }); S.show(sunburst, [226, 92], 2000, { r: 96, ramp: RAMP.gold, n: 14, alpha: .26 }); gather(S, () => [226, 92], 420, RAMP.gold, 58, 1); await S.wait(430);
-    snd('clang', u, { rate: .7 }); S.show(emblem, [224, 92], 1500, { r: 56, ramp: RAMP.gold, tree: true }); S.shake(4); S.light('#fff3c0', .5, 300); S.show(ring, [224, 92], 620, { r: 84, ramp: RAMP.gold, w: 5 }); S.during(1200, () => { if (Math.random() < .8) S.grain({ kind: 'leaf', x: rnd(196, 304), y: rnd(6, 60), vx: rnd(-12, 12), vy: rnd(28, 60), wave: 24, size: rnd(3, 5), end: 2, ms: rnd(800, 1300), ramp: RAMP.gold }); }); await S.wait(520);
+    const { S, u } = c; S.to(S, { dim: .68 }, 280); u.pose = 'cast'; await S.to(u, { ax: -12 }, 180); snd('toll', u, { rate: .8 }); S.show(circle, PARTY, 2100, { r: 60, under: true, oy: 20, ramp: RAMP.gold }); S.show(sunburst, [215, 92], 2000, { r: 96, ramp: RAMP.gold, n: 14, alpha: .26 }); gather(S, () => [215, 92], 420, RAMP.gold, 58, 1); await S.wait(430);
+    snd('clang', u, { rate: .7 }); S.show(emblem, [213, 92], 1500, { r: 56, ramp: RAMP.gold, tree: true }); S.shake(4); S.light('#fff3c0', .5, 300); S.show(ring, [213, 92], 620, { r: 84, ramp: RAMP.gold, w: 5 }); S.during(1200, () => { if (Math.random() < .8) S.grain({ kind: 'leaf', x: rnd(196, 304), y: rnd(6, 60), vx: rnd(-12, 12), vy: rnd(28, 60), wave: 24, size: rnd(3, 5), end: 2, ms: rnd(800, 1300), ramp: RAMP.gold }); }); await S.wait(520);
     await each(c, 120, (t, i) => { snd('ward', t, { v: .7, rate: 1 + i * .08 }); S.show(emblem, t, 900, { r: 17, ramp: RAMP.gold, turn: 1 }); S.show(pillar, t, 760, { foot: true, w: 14, ramp: RAMP.holy }); S.burst(t.cx, t.my, 12, { r: 8, v: [12, 50], drag: 2, ramp: RAMP.gold }); c.hit(i); }); await S.wait(680); lift(S);
   },
 
@@ -275,14 +276,14 @@ export const ARTS = {
   },
   /** 癒しの雲から雨を降らせ、波紋と若葉で隊を満たす */
   async rain(c) {
-    const { S, u } = c, ms = 1500; await chant(c, RAMP.heal, 380, .5); u.pose = 'win'; u.wa = 0; snd('soothe', u); S.show(storm, [253, 18], ms + 200, { w: 62, ramp: ['#f0fff0', '#c8f0d0', '#8cc8a8', '#5c9884'] }); S.show(circle, PARTY, ms, { r: 54, under: true, oy: 20, ramp: RAMP.heal });
-    S.during(ms - 150, () => { for (let i = 0; i < 3; i++) { const x = rnd(204, 304); S.grain({ kind: 'streak', len: 11, x, y: 22, vx: -14, vy: rnd(230, 290), size: 1.25, ms: 390, ramp: ['#ffffff', '#d8fff0', '#8fe0c0'] }); } if (Math.random() < .3) S.show(ring, [rnd(212, 296), rnd(92, 130)], 420, { r: rnd(7, 12), flat: .34, w: 1.5, under: true, ramp: RAMP.heal }); if (Math.random() < .25) S.grain({ kind: 'leaf', x: rnd(212, 296), y: rnd(96, 128), vy: rnd(-40, -18), wave: 14, size: 4, end: 1.5, ms: 760, ramp: RAMP.heal }); }); await S.wait(560); snd('spring', { cx: 253 }, { v: .5 });
+    const { S, u } = c, ms = 1500; await chant(c, RAMP.heal, 380, .5); u.pose = 'win'; u.wa = 0; snd('soothe', u); S.show(storm, [242, 18], ms + 200, { w: 62, ramp: ['#f0fff0', '#c8f0d0', '#8cc8a8', '#5c9884'] }); S.show(circle, PARTY, ms, { r: 54, under: true, oy: 20, ramp: RAMP.heal });
+    S.during(ms - 150, () => { for (let i = 0; i < 3; i++) { const x = rnd(204, 304); S.grain({ kind: 'streak', len: 11, x, y: 22, vx: -14, vy: rnd(230, 290), size: 1.25, ms: 390, ramp: ['#ffffff', '#d8fff0', '#8fe0c0'] }); } if (Math.random() < .3) S.show(ring, [rnd(212, 296), rnd(92, 130)], 420, { r: rnd(7, 12), flat: .34, w: 1.5, under: true, ramp: RAMP.heal }); if (Math.random() < .25) S.grain({ kind: 'leaf', x: rnd(212, 296), y: rnd(96, 128), vy: rnd(-40, -18), wave: 14, size: 4, end: 1.5, ms: 760, ramp: RAMP.heal }); }); await S.wait(560); snd('spring', { cx: 242 }, { v: .5 });
     await each(c, 120, (t, i) => { snd('heal', t, { v: .5, rate: 1 + i * .06 }); soothe(S, t, true); S.wait(140).then(() => c.hit(i)); }); await S.wait(620); lift(S);
   },
   /** 光の大樹が現れ、枝先の雫が隊へ落ちる */
   async miracle(c) {
-    const { S, u } = c; S.to(S, { dim: .8 }, 320); u.pose = 'cast'; await S.to(u, { ax: -10 }, 200); snd('toll', u, { rate: 1.1 }); S.show(worldtree, [250, 140], 2700, { h: 128, under: true }); S.show(circle, PARTY, 2700, { r: 62, under: true, oy: 22, ramp: RAMP.holy }); S.during(2300, () => { if (Math.random() < .6) S.grain({ kind: 'leaf', x: rnd(190, 312), y: rnd(8, 70), vx: rnd(-10, 10), vy: rnd(20, 46), wave: 22, size: rnd(3, 5), end: 2, ms: rnd(800, 1300), ramp: Math.random() < .5 ? RAMP.heal : RAMP.holy }); }); await S.wait(950);
-    const p = { y: 30, r: 3 }; S.show((g, x, y, k, o, s) => drop(g, 250, p.y, 1, { r: p.r }, s), u, 760); gather(S, () => [250, 30], 380, RAMP.heal, 40, 1); S.to(p, { r: 9 }, 420); await S.wait(470); snd('drip', u); await S.to(p, { y: 108 }, 260, ease.in3); S.light('#f4ffe0', .8, 460); S.show(ring, [250, 112], 760, { r: 92, flat: .4, under: true, ramp: RAMP.heal, w: 6 }); S.show(ring, [250, 112], 560, { r: 60, flat: .4, under: true, ramp: RAMP.holy, w: 5 }); S.burst(250, 110, 40, { a: -90, fan: 150, v: [50, 190], gy: 200, size: [1.5, 4], ms: [420, 860], ramp: RAMP.heal }); snd('revive', u);
+    const { S, u } = c; S.to(S, { dim: .8 }, 320); u.pose = 'cast'; await S.to(u, { ax: -10 }, 200); snd('toll', u, { rate: 1.1 }); S.show(worldtree, [239, 140], 2700, { h: 128, under: true }); S.show(circle, PARTY, 2700, { r: 62, under: true, oy: 22, ramp: RAMP.holy }); S.during(2300, () => { if (Math.random() < .6) S.grain({ kind: 'leaf', x: rnd(190, 312), y: rnd(8, 70), vx: rnd(-10, 10), vy: rnd(20, 46), wave: 22, size: rnd(3, 5), end: 2, ms: rnd(800, 1300), ramp: Math.random() < .5 ? RAMP.heal : RAMP.holy }); }); await S.wait(950);
+    const p = { y: 30, r: 3 }; S.show((g, x, y, k, o, s) => drop(g, 239, p.y, 1, { r: p.r }, s), u, 760); gather(S, () => [239, 30], 380, RAMP.heal, 40, 1); S.to(p, { r: 9 }, 420); await S.wait(470); snd('drip', u); await S.to(p, { y: 108 }, 260, ease.in3); S.light('#f4ffe0', .8, 460); S.show(ring, [239, 112], 760, { r: 92, flat: .4, under: true, ramp: RAMP.heal, w: 6 }); S.show(ring, [239, 112], 560, { r: 60, flat: .4, under: true, ramp: RAMP.holy, w: 5 }); S.burst(239, 110, 40, { a: -90, fan: 150, v: [50, 190], gy: 200, size: [1.5, 4], ms: [420, 860], ramp: RAMP.heal }); snd('revive', u);
     await each(c, 110, (t, i) => { S.show(pillar, t, 900, { foot: true, w: 17, ramp: RAMP.holy }); soothe(S, t, true); const down = t.hp <= 0; S.wait(150).then(() => { c.hit(i); if (down) { t.pose = 'kneel'; S.to(t, { alt: 8 }, 260).then(() => { t.pose = null; S.to(t, { alt: 0 }, 220, ease.in); }); } }); }); await S.wait(820); lift(S);
   },
 
@@ -327,7 +328,7 @@ export const ARTS = {
   },
   /** 桃源郷の花霞が隊を包み込む */
   async utopia(c) {
-    const { S, u } = c, ramp = RAMP.pink; S.to(S, { dim: .5 }, 240); snd('toll', u, { rate: 1.3 }); petals(S, 2300, [190, 330, -6, 60], ramp, { p: .95 }); S.show(lotus, [PARTY[0], PARTY[1] + 22], 2350, { r: 56, ramp: ['#ffffff', '#ffb8d0', '#e8709c', '#8c3464'], under: true }); await burn(c, ramp, 1900); S.show(sunburst, PARTY, 1400, { r: 80, ramp, n: 12, alpha: .12 }); S.show(worldtree, [262, 136], 1650, { h: 116, ramp: ['#ffffff', '#ffd0e0', '#ff9cc0', '#7c3c50'], seed: 7, under: true }); snd('soothe', u); S.light('#ffe0ec', .4, 420);
+    const { S, u } = c, ramp = RAMP.pink; S.to(S, { dim: .5 }, 240); snd('toll', u, { rate: 1.3 }); petals(S, 2300, [190, 330, -6, 60], ramp, { p: .95 }); S.show(lotus, [PARTY[0], PARTY[1] + 22], 2350, { r: 56, ramp: ['#ffffff', '#ffb8d0', '#e8709c', '#8c3464'], under: true }); await burn(c, ramp, 1900); S.show(sunburst, PARTY, 1400, { r: 80, ramp, n: 12, alpha: .12 }); S.show(worldtree, [251, 136], 1650, { h: 116, ramp: ['#ffffff', '#ffd0e0', '#ff9cc0', '#7c3c50'], seed: 7, under: true }); snd('soothe', u); S.light('#ffe0ec', .4, 420);
     await each(c, 120, (t, i) => { S.show(pillar, t, 860, { foot: true, w: 15, ramp }); S.show(ring, t, 460, { r: 22, ramp }); S.burst(t.cx, t.my, 12, { kind: 'leaf', v: [20, 80], drag: 2, size: [3, 5], ms: [500, 900], ramp }); if (t !== u) S.to(t, { alt: 7 }, 260).then(() => S.to(t, { alt: 0 }, 300, ease.in)); c.hit(i); }); await S.wait(1050); u.bare = false; lift(S); await S.wait(160);
   },
 };

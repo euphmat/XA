@@ -1,19 +1,21 @@
 // スキルツリーの背景の描画。世界樹の幹から3つの系統の根が地の底へ伸び、習得した分だけ、根に葉と花が茂る。
 // 上から下へ進むほど階級が上がる。座標は、画面の2分の1（幅 640）。全体の高さ（WH）は画面より大きいため、tree.js が見える範囲を上下に動かす
-import { SKILLS, PATHS, COMMON, TIERS } from './data.js';
+import { SKILLS, PATHS, COMMON, REAR, TIERS } from './data.js';
 import { noise } from './gfx.js';
 import { clamp, mix } from './effects.js';
 
-export const TW = 640, WH = 992, TAU = Math.PI * 2, view = { h: 640 };
-const AX = 245, PX = [115, 245, 375], SIDE = [0, -32.5, 32.5, -32.5, 32.5, 0, -32.5, 32.5, 0, 0], STEP = [0, 1, 1, 2, 2, 3, 4, 4, 5, 6], ROW = [152, 270, 388, 506, 624, 744, 876];
+export const TW = 640, WH = 1104, TAU = Math.PI * 2, view = { h: 640 };
+const AX = 245, PX = [115, 245, 375], SIDE = [0, -32.5, 32.5, -32.5, 32.5, 0, -32.5, 32.5, 0, 0], STEP = [0, 1, 1, 2, 2, 3, 4, 4, 5, 6], ROW = [264, 382, 500, 618, 736, 856, 988], BACK = 187, REAR_X = [78, 180, 310, 411];
 /** 階級が占める範囲（上端、下端）。階級の境目は、段の中間に置く */
 export function bands() { const cut = (n) => Math.round((ROW[n] + ROW[n + 1]) / 2 + 10); return { 1: [0, cut(1)], 2: [cut(1), cut(3)], 3: [cut(3), cut(4)], 4: [cut(4), cut(5)], 5: [cut(5), WH] }; }
 /** 系統の名札の位置 */
 export const signs = () => PX.map((x) => [x, 84]);
+/** 後衛スキルの名札の位置 */
+export const REAR_SIGN = [AX, 140];
 /** スキルの位置。{ id: [x, y] } */
 export function places(job) {
   const o = {}; PATHS[job].forEach((p, n) => p.ids.forEach((id, i) => { o[id] = [PX[n] + SIDE[i], ROW[STEP[i]]]; }));
-  COMMON[job].forEach((id, i) => { o[id] = [i % 2 ? 310 : 180, i < 2 ? 88 : ROW[3]]; }); return o;
+  COMMON[job].forEach((id, i) => { o[id] = [i % 2 ? 310 : 180, i < 2 ? 88 : ROW[3]]; }); REAR[job].forEach((id, i) => { o[id] = [REAR_X[i], BACK]; }); return o;
 }
 /** 根の一覧。from は根元側のスキル（幹から直接伸びる場合は null）、c は曲線の制御点、w は両端の太さ */
 export function limbs(job) {
@@ -31,6 +33,8 @@ export function limbs(job) {
     if (from) { const [x0, y0] = at[from], dy = y - y0; o.push({ from, to: id, path: -1, w: [5, 5], c: [x0, y0, x0 + d * 27, y0 + dy * .38, x - d * 27, y0 + dy * .62, x, y] }); return; }
     o.push({ from: null, to: id, path: -1, w: [9, 5], c: [AX + d * 12, 52, AX + d * 34, 50, x - d * 4, 58, x, y] });
   });
+  // 後衛スキルは、最も近い系統の根から枝分かれする
+  REAR[job].forEach((id, i) => { const [x, y] = at[id], stem = o.find((l) => !l.from && l.path === [0, 1, 1, 2][i]), [x0, y0] = along(stem.c, [.62, .58, .58, .62][i]); o.push({ from: null, to: id, path: -2, w: [7, 4], c: [x0, y0, x0 + (x - x0) * .45, y0 + 5, x, y0 + 16, x, y] }); });
   return o;
 }
 export const along = (c, t) => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t; return [a * c[0] + b * c[2] + d * c[4] + e * c[6], a * c[1] + b * c[3] + d * c[5] + e * c[7]]; };
@@ -49,6 +53,7 @@ export function route(job, id) {
 const LEAF = {
   bud: ['#0c2a2c', '#143e3c', '#1d544c', '#29695c', '#3a8270'],
   fire: ['#4c1414', '#922818', '#dc4c1e', '#ff9034', '#ffd668'], gold: ['#4a3210', '#8c641a', '#cf9c30', '#f4d060', '#fff2b0'], wind: ['#0f4030', '#1c7050', '#36b080', '#78ecb0', '#d8ffd8'],
+  rear: ['#0c343c', '#16666a', '#2ea49e', '#76e4d4', '#dcfff8'],
   light: ['#3e3820', '#8e7a38', '#dcc264', '#fff0a8', '#ffffff'], dark: ['#1a0e36', '#3a1e70', '#6a3ab4', '#a878ec', '#ecdaff'], blood: ['#38081a', '#7a1430', '#c22c48', '#f2667a', '#ffcaca'],
   ice: ['#16305c', '#2a64a8', '#58a8e4', '#a4e2ff', '#f2fdff'], volt: ['#2e1a56', '#5c32a4', '#9464e4', '#cca8ff', '#fbeaff'], pink: ['#561e3a', '#a43c6c', '#e4709e', '#ffaccc', '#fff2f6'], sky: ['#1a2858', '#30509c', '#5888e0', '#98c0ff', '#e8f4ff'],
 };
@@ -56,7 +61,7 @@ export const rampOf = (leaf) => LEAF[leaf];
 const SHAPE = {
   bud: [[0, 0], [1, 0], [1, -1], [2, -1]], fire: [[1, -2, 1], [0, -1], [1, -1, 1], [0, 0], [1, 0], [2, 0, -1], [1, 1, -1]], gold: [[0, 0], [1, 0, 1], [2, 0], [1, 1, -1], [0, -1, 1], [2, -1, 1]], wind: [[0, 0], [1, 0], [1, -1, 1], [2, -1], [3, -1, 1], [2, 0, -1]],
   light: [[1, -2, 1], [0, -1], [1, -1, 1], [2, -1], [1, 0], [0, 1, -1], [2, 1, -1]], dark: [[0, 0], [1, -1], [1, 0, 1], [2, -2, 1], [2, -1], [3, 0, -1], [1, 1, -1]], blood: [[0, 0], [1, -1, 1], [1, 0, 1], [2, -1], [2, 0], [1, 1, -1], [3, 1, -1]],
-  ice: [[1, -1, 1], [0, 0], [1, 0, 1], [2, 0], [1, 1, -1]], volt: [[2, -2, 1], [1, -1], [0, 0], [1, 0, 1], [1, 1], [0, 2, -1]], pink: [[1, -1], [0, 0], [1, 0, 2], [2, 0], [1, 1, -1]], sky: [[0, 0], [1, 0], [1, -1, 1], [2, -1, 1], [2, 0, -1]],
+  ice: [[1, -1, 1], [0, 0], [1, 0, 1], [2, 0], [1, 1, -1]], volt: [[2, -2, 1], [1, -1], [0, 0], [1, 0, 1], [1, 1], [0, 2, -1]], pink: [[1, -1], [0, 0], [1, 0, 2], [2, 0], [1, 1, -1]], sky: [[0, 0], [1, 0], [1, -1, 1], [2, -1, 1], [2, 0, -1]], rear: [[0, 0], [1, 0, 1], [1, -1, 1], [2, -1], [2, 0, -1], [0, 1, -1]],
 };
 export function leafAt(g, kind, x, y, tone, flip = 1) { const R = LEAF[kind]; for (const [i, j, d = 0] of SHAPE[kind]) { g.fillStyle = R[Math.max(0, Math.min(4, tone + d))]; g.fillRect(Math.round(x) + i * flip, Math.round(y) + j, 1, 1); } }
 
@@ -132,9 +137,9 @@ function crown(g, [x, y], kind, k, seed, size, front) {
 export function paintTree(g, c) {
   const at = places(c.job), all = limbs(c.job); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(paintDeep(), 0, 0);
   const each = (front) => PATHS[c.job].forEach((p, n) => p.ids.forEach((id, i) => { const have = (c.skills[id] || 0) / SKILLS[id].max; if (!front || have) crown(g, at[id], p.leaf, have ? .35 + have * .65 : 0, n * 40 + i * 7, [30, 38, 38, 38, 38, 38, 46, 46, 54, 64][i], front); }));
-  each(false); trunk(g); const lit = (l) => (l.path < 0 ? '#ffe9a0' : PATHS[c.job][l.path].color); for (const l of all) if (l.from || l.path !== 1) hairs(g, l, flowOf(c, l) === 2, lit(l)); const rank = (l) => (l.from ? 0 : l.path < 0 ? 1 : l.path === 1 ? 3 : 2); [...all].sort((a, b) => rank(a) - rank(b)).forEach((l) => wood(g, l, flowOf(c, l) === 2 || !l.from));
+  each(false); trunk(g); const lit = (l) => (l.path === -2 ? '#8ff0e0' : l.path < 0 ? '#ffe9a0' : PATHS[c.job][l.path].color); for (const l of all) if (l.from || l.path !== 1) hairs(g, l, flowOf(c, l) === 2, lit(l)); const rank = (l) => (l.from || l.path === -2 ? 0 : l.path < 0 ? 1 : l.path === 1 ? 3 : 2); [...all].sort((a, b) => rank(a) - rank(b)).forEach((l) => wood(g, l, flowOf(c, l) === 2 || (!l.from && l.path !== -2)));
   for (const l of all) { const f = flowOf(c, l); if (f) vein(g, l, lit(l), f === 2); }
-  each(true); COMMON[c.job].forEach((id, i) => { const k = (c.skills[id] || 0) / SKILLS[id].max; crown(g, at[id], 'gold', k ? .35 + k * .65 : 0, 200 + i * 9, i < 2 ? 28 : 32, false); });
+  each(true); COMMON[c.job].forEach((id, i) => { const k = (c.skills[id] || 0) / SKILLS[id].max; crown(g, at[id], 'gold', k ? .35 + k * .65 : 0, 200 + i * 9, i < 2 ? 28 : 32, false); }); REAR[c.job].forEach((id, i) => { const k = (c.skills[id] || 0) / SKILLS[id].max; crown(g, at[id], 'rear', k ? .35 + k * .65 : 0, 260 + i * 9, 27, false); });
 }
 /** 根の中を通る光の筋。習得可能な段階では、点線とする */
 function vein(g, l, col, solid) { const len = Math.hypot(l.c[6] - l.c[0], l.c[7] - l.c[1]), n = Math.ceil(len * 1.2); for (let i = 0; i <= n; i++) { if (!solid && i % 7 > 3) continue; const [x, y] = along(l.c, i / n); if (solid) { g.globalAlpha = .55; g.fillStyle = col; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); g.globalAlpha = 1; g.fillStyle = '#fff8dc'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } else { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); } } }

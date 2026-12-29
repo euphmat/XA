@@ -8,11 +8,12 @@ import { statTable } from './panels.js';
 import { JOBS, SKILLS, ELEMENTS, TIERS, PATHS } from './data.js';
 import { canLearn, learn, forget, needs, spentOn, titleOf, derive } from './chars.js';
 import { skillOf } from './powers.js';
-import { figures, gearNotes, needText, lockText } from './skill-text.js';
-import { TW, WH, TAU, view, bands, signs, places, limbs, along, flowOf, route, paintTree, paintMist, leafAt, rampOf } from './tree-art.js';
+import { figures, growthText, gearNotes, needText, lockText } from './skill-text.js';
+import { GROWTH } from './growth.js';
+import { TW, WH, TAU, REAR_SIGN, view, bands, signs, places, limbs, along, flowOf, route, paintTree, paintMist, leafAt, rampOf } from './tree-art.js';
 import { glow, ring, rays, clamp, ease } from './effects.js';
 import { noise } from './gfx.js';
-import { makeDemo } from './demo.js';
+import { makeDemo, playable } from './demo.js';
 import { voice } from './motion.js';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,7 +48,7 @@ export function skillSheet(list, field = false, who) {
   let c = who || list.find((x) => x.sp > 0) || list[0], cur = PATHS[c.job][0].ids[0], fx = [], demo = null, big = null, turn = 0, leaves = [], cam = 0, goal = 0, last = 0, follow = true;
   const stage = document.getElementById('stage'), back = h('canvas', { width: TW, height: 1, class: 'px tree-bg', 'aria-hidden': 'true' }), g = back.getContext('2d', { alpha: false }), base = h('canvas', { width: TW, height: WH }), B = base.getContext('2d', { alpha: false });
   const head = h('div', { class: 'thead' }), nodes = h('div', { class: 'nodes', style: `height:${WH * 2}px` }), rail = h('div', { class: 'rail', 'aria-hidden': 'true' }), side = h('div', { class: 'win tinfo' }), before = app.draw;
-  const tint = (id) => (SKILLS[id].path < 0 ? '#f0d890' : PATHS[c.job][SKILLS[id].path].color), leafOf = (id) => (SKILLS[id].path < 0 ? 'gold' : PATHS[c.job][SKILLS[id].path].leaf);
+  const tint = (id) => (SKILLS[id].path === -2 ? '#62d8c8' : SKILLS[id].path < 0 ? '#f0d890' : PATHS[c.job][SKILLS[id].path].color), leafOf = (id) => (SKILLS[id].path === -2 ? 'rear' : SKILLS[id].path < 0 ? 'gold' : PATHS[c.job][SKILLS[id].path].leaf);
   const end = () => { turn++; voice.on = true; app.draw = before; removeEventListener('stagechange', refit); close(); };
   /** 画面の高さに合わせて、描画の範囲と、スキルの枠の1ドットの大きさ（実画素の整数倍）を決める */
   function fit() {
@@ -94,20 +95,27 @@ export function skillSheet(list, field = false, who) {
   }
 
   /* ---- 説明と実演 ---- */
+  /** 現在と次の性能を、項目の名前で突き合わせる。節目により、項目が増える場合がある。[[項目, 現在, 次], ...] */
+  function rows(now, next) { const m = new Map(); for (const [l, i] of [[now, 1], [next, 2]]) for (const [k, v] of l || []) { if (!m.has(k)) m.set(k, [k, '', '']); m.get(k)[i] = v; } return [...m.values()]; }
+  /** 節目の一覧。習得レベルが達すると、攻撃回数や範囲などが変化する */
+  const steps = (id, n) => { const l = Object.entries(GROWTH[id] || {}); return l.length > 0 && h('div', { class: 'opens steps' }, h('div', { class: 'sec', text: '習得レベルによる変化' }), l.map(([k, a]) => h('div', { class: n >= +k ? 'good' : '' }, h('b', { text: `Lv${k}` }), h('span', { class: 'grow', text: growthText(id, a).join('。') }), n >= +k && h('span', { text: '✓' })))); };
   function show(id) {
-    const fresh = cur !== id || !side.childNodes.length; cur = id; seek(); const d = derive(c), s = skillOf(d, id), notes = gearNotes(c, d, id), n = c.skills[id] || 0, now = n ? figures(id, n, s) : null, next = n < s.max ? figures(id, n + 1, s) : null, active = s.type !== 'passive', p = PATHS[c.job][s.path], after = PATHS[c.job].flatMap((x) => x.ids).filter((k) => SKILLS[k].req?.[id]);
+    const fresh = cur !== id || !side.childNodes.length; cur = id; seek(); const d = derive(c), s = skillOf(d, id, c.skills[id] || 0), notes = gearNotes(c, d, id), n = c.skills[id] || 0, now = n ? figures(id, n, s) : null, next = n < s.max ? figures(id, n + 1, skillOf(d, id, n + 1)) : null, rear = s.type === 'rear', active = playable(s), p = PATHS[c.job][s.path], after = PATHS[c.job].flatMap((x) => x.ids).filter((k) => SKILLS[k].req?.[id]);
     const stageBox = active ? (!fresh && side.querySelector('.mini')) || h('div', { class: 'mini', onclick: () => play() }) : null, wait = needs(c, id), lock = lockText(c, id);
     side.classList.toggle('tight', notes.length > 0); // 固有効果の説明を表示する分、実演の表示を低くする
     paint(side, [
-      h('div', { class: 'row', style: 'gap:14px' }, skillSlot(id, s), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'row wrap', style: 'gap:4px 6px;margin-top:5px' }, h('span', { class: `tag tier t${s.tier}`, text: TIERS[s.tier].name }), h('span', { class: 'tag', text: active ? '使用' : '常時発動' }), s.elem && active && h('span', { class: 'chip', style: 'color:#e8f6ee' }, elem(s.elem), `${ELEMENTS[s.elem]}属性`)))),
+      h('div', { class: 'row', style: 'gap:14px' }, skillSlot(id, s), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'row wrap', style: 'gap:4px 6px;margin-top:5px' }, h('span', { class: `tag tier t${s.tier}`, text: TIERS[s.tier].name }), h('span', { class: 'tag', text: rear ? '後衛で発動' : s.type === 'passive' ? '常時発動' : '使用' }), s.elem && s.type !== 'passive' && h('span', { class: 'chip', style: 'color:#e8f6ee' }, elem(s.elem), `${ELEMENTS[s.elem]}属性`)))),
       stageBox, h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })),
-      h('table', { class: 'fig' }, h('tr', { class: 'sub' }, h('td', { text: '性能' }), h('td', { text: n ? `現在 Lv${n}` : '' }), h('td', null, next ? h('span', { class: 'good', text: n ? `次 Lv${n + 1}` : 'Lv1' }) : h('span', { class: 'gold', text: '最大' }))), (next || now).map(([k, v], i) => h('tr', null, h('td', { text: k }), h('td', { text: now ? now[i][1] : '' }), h('td', { class: now && next && now[i][1] !== v ? 'good' : '', text: next ? v : '' })))),
+      h('table', { class: 'fig' }, h('tr', { class: 'sub' }, h('td', { text: '性能' }), h('td', { text: n ? `現在 Lv${n}` : '' }), h('td', null, next ? h('span', { class: 'good', text: n ? `次 Lv${n + 1}` : 'Lv1' }) : h('span', { class: 'gold', text: '最大' }))), rows(now, next).map(([k, a, b]) => h('tr', null, h('td', { text: k }), h('td', { text: a }), h('td', { class: now && next && a !== b ? 'good' : '', text: b })))),
+      steps(id, n),
       !n && wait.length ? h('div', { class: 'cond' }, h('span', { class: 'sub', text: '条件' }), h('div', null, wait.map((x) => h('div', { class: x.ok ? 'good' : 'bad', text: `${x.ok ? '✓' : '×'} ${needText(x)}（現在 ${x.now}）` })))) : null,
       after.length > 0 && h('div', { class: 'opens' }, h('div', { class: 'sec', text: 'この先の技' }), after.map((k) => h('div', { class: c.skills[k] ? 'good' : '' }, icon(k, 1), h('span', { class: 'grow', text: SKILLS[k].name }), h('span', { class: n >= SKILLS[k].req[id] ? 'good' : 'sub', text: n >= SKILLS[k].req[id] ? '✓ 開放済み' : `Lv${SKILLS[k].req[id]}で開放` })))),
       p && h('div', { class: 'way', style: `--c:${p.color}` }, h('b', { text: `${p.name}の道` }), h('p', { text: p.text }), h('div', { class: 'row', style: 'gap:8px' }, h('i', null, h('s', { style: `width:${spentOn(c, p) / full(p) * 100}%` })), h('span', { class: 'sub', text: `${spentOn(c, p)}/${full(p)}` }))),
       h('div', { class: 'body' }, h('div', { class: 'sec', text: `${c.name}の能力` }), statTable(c)),
-      lock && !n && wait.length ? null : h('p', { class: `foot ${lock ? 'sub' : 'gold'}` }, lock ? (n >= s.max ? '最大まで習得済みです。' : p ? lock : `職業共通のスキルです。${lock}`) : [icon('s_sp'), h('span', { text: '決定で習得します（SPを1使用）。' })]),
+      lock && !n && wait.length ? null : h('p', { class: `foot ${lock ? 'sub' : 'gold'}` }, lock ? (n >= s.max ? '最大まで習得済みです。' : p || rear ? lock : `職業共通のスキルです。${lock}`) : [icon('s_sp'), h('span', { text: '決定で習得します（SPを1使用）。' })]),
     ]);
+    // 高さが不足する場合は、系統の説明、能力の末尾の行の順に省く
+    side.classList.remove('fold', 'fold2'); for (const k of ['fold', 'fold2']) { const last = side.lastElementChild; if (last.offsetTop + last.offsetHeight > side.clientHeight - 14) side.classList.add(k); }
     if (fresh) preview();
   }
   /** 小さな実演。選択が落ち着いてから始め、音を鳴らさずに繰り返す */
@@ -118,7 +126,7 @@ export function skillSheet(list, field = false, who) {
   }
   /** 画面全体での実演 */
   function play() {
-    const id = cur, s = SKILLS[id]; if (s.type === 'passive') { deny('常時発動のスキルのため、実演はありません。'); return; }
+    const id = cur, s = SKILLS[id]; if (!playable(s)) { deny(s.type === 'rear' ? '後衛にいる間、常に働くスキルのため、実演はありません。' : '常時発動のスキルのため、実演はありません。'); return; }
     // 下端の説明欄を除いた範囲を、舞台とする。背景は最大 300 行のため、余りは説明欄に充てる
     const all = Math.round(stage.clientHeight / 4), rows = Math.min(300, all - 34), deck = all - rows;
     turn++; demo = null; voice.on = true; let busy = false; const field = h('div', { class: 'field', style: `bottom:${deck * 4}px` }), box = h('div', { class: 'demo' }, field), leave = () => { big = null; voice.on = true; close(); preview(); };
@@ -132,14 +140,15 @@ export function skillSheet(list, field = false, who) {
   function redraw(later = false) {
     const at = places(c.job), B4 = bands(), sign = signs(), rank = titleOf(c), wide = list.length > 5, d = derive(c);
     paint(head, [h('div', { class: 'row', style: 'gap:6px;flex:0 1 auto' }, list.length > 1 && key('Q', 'L'), h('div', { class: 'row crew', data: { cycle: 1 } }, list.map((x) => btn([slot(charFace(x, 2), { color: x === c ? '#f2c65c' : undefined }), (!wide || x === c) && h('span', { text: x.name }), x.sp > 0 && h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, !wide && icon('s_sp'), String(x.sp))], () => { c = x; leaves = []; fx = []; cur = PATHS[c.job][0].ids[0]; follow = true; side.replaceChildren(); redraw(); }, { class: 'tab', k: `c${x.id}`, pressed: x === c, aria: `${x.name} ${JOBS[x.job].name} Lv${x.lv}` }))), list.length > 1 && key('E', 'R')),
-      h('div', { class: 'row', style: 'gap:8px;flex:none' }, !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); } }, { class: 'tab', k: 'reset', off: Object.keys(c.skills).length ? false : '習得済みのスキルはありません。' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' }))]);
+      h('div', { class: 'row', style: 'gap:8px;flex:none' }, !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。職業ごとの最初の後衛スキルは、Lv1のまま残ります。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, n) => t + n, 0) > 1 ? false : 'SPを使用して習得したスキルはありません。' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' }))]);
     paint(nodes, [
       h('div', { class: 'self' }, h('div', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('div', { class: 'title-of', style: rank ? `color:${rank.path.color}` : 'color:var(--sub)', text: rank ? rank.text : '駆け出し' }), h('div', { class: 'pts' }, icon('s_sp', 2), h('b', { text: c.sp }), h('span', { class: 'sub', text: '残りSP' }))),
       [2, 3, 4, 5].map((t) => h('div', { class: `band t${t} ${c.lv >= TIERS[t].lv ? 'open' : ''}`, style: `top:${B4[t][0] * 2}px` }, h('span', null, TIERS[t].name, h('small', { text: `Lv${TIERS[t].lv}` })))),
       PATHS[c.job].map((p, n) => { const s = spentOn(c, p), m = full(p); return h('div', { class: 'sign', style: `left:${sign[n][0] * 2}px;top:${sign[n][1] * 2}px;--c:${p.color}` }, h('span', { text: `${p.name}の道` }), h('i', null, h('s', { style: `width:${s / m * 100}%` }))); }),
+      h('div', { class: 'sign rear', style: `left:${REAR_SIGN[0] * 2}px;top:${REAR_SIGN[1] * 2}px`, text: '後衛スキル' }),
       Object.keys(at).map((id) => {
         const s = SKILLS[id], n = c.skills[id] || 0, st = stateOf(c, id), high = c.lv < TIERS[s.tier].lv, lock = lockText(c, id), [x, y] = at[id];
-        return btn([h('span', { class: 'pic' }, frameArt(s.tier, st, tint(id)), icon(id, 't'), skillOf(d, id).gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })), h('span', { class: 'lv', text: high ? `Lv${TIERS[s.tier].lv}` : `${n}/${s.max}` }), h('span', { class: 'nm', text: s.name })], () => { if (!learn(c, id)) return; se('learn'); store(); if (still()) redraw(); else { fx.push({ id, way: route(c.job, id) }); redraw(true); } }, { class: `node t${s.tier} ${st} ${!lock ? 'ready' : ''}`, k: id, off: lock || false, style: `left:${x * 2}px;top:${y * 2}px;--n:${SIZE[s.tier]};--c:${tint(id)}`, onsee: () => show(id), first: id === cur, aria: `${s.name} ${n}/${s.max}` });
+        return btn([h('span', { class: 'pic' }, frameArt(s.tier, st, tint(id)), icon(id, 't'), skillOf(d, id, n).gear.length > 0 && h('i', { class: 'gem star', title: '固有効果あり' })), h('span', { class: 'lv', text: high ? `Lv${TIERS[s.tier].lv}` : `${n}/${s.max}` }), h('span', { class: 'nm', text: s.name })], () => { if (!learn(c, id)) return; se('learn'); store(); if (still()) redraw(); else { fx.push({ id, way: route(c.job, id) }); redraw(true); } }, { class: `node t${s.tier} ${st} ${!lock ? 'ready' : ''}`, k: id, off: lock || false, style: `left:${x * 2}px;top:${y * 2}px;--n:${SIZE[s.tier]};--c:${tint(id)}`, onsee: () => show(id), first: id === cur, aria: `${s.name} ${n}/${s.max}` });
       }),
     ]);
     paint(rail, [h('i'), [1, 2, 3, 4, 5].map((t) => h('b', { class: `t${t} ${c.lv >= TIERS[t].lv ? 'open' : ''}`, style: `top:${(B4[t][0] + B4[t][1]) / 2 / WH * 100}%` }))]);

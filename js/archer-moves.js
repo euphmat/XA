@@ -13,19 +13,19 @@ const rounds = (c) => { const out = []; c.beats.forEach((_, i) => { const t = c.
 /** 番えた矢の先端 */
 const tip = (u) => [u.cx - 13, u.fy - u.alt - 12];
 /** 弓を引き絞る。a は矢の向き。ramp を渡すと、矢に力が宿る */
-async function draw(c, ms, { ramp, a = 180, rate = 1, len = 15 } = {}) {
+export async function draw(c, ms, { ramp, a = 180, rate = 1, len = 15 } = {}) {
   const { S, u } = c; u.pose = 'aim'; u.lean = 0; snd('draw', u, { rate }); S.to(u, { lean: -.05, sx: 1.03 }, ms);
   const [C, D] = [Math.cos(a * RAD), Math.sin(a * RAD)]; S.show((g, x, y, k, o, s) => { const [X, Y] = tip(u); arrow(g, X + 1 + (1 - k) * -3 * C * -1, Y + D * 4, k, { a, len, ramp, tail: ramp ? 5 : 0 }, s); }, u, ms);
   if (ramp) { S.show((g, x, y, k) => { const [X, Y] = tip(u); glow(g, X, Y, 6 + k * 13, ramp[2], .8); }, u, ms); gather(S, () => tip(u), ms, ramp, 24, .8); } await S.wait(ms);
 }
 /** 弦を放す */
-function loose(c, { ramp = RAMP.cut, rate = 1, kick = 4 } = {}) { const { S, u } = c, [x, y] = tip(u); u.pose = 'loose'; u.sx = 1; u.lean = .04; snd('twang', u, { rate }); S.show(ring, [x - 2, y], 200, { r: 11, w: 1.75, ramp }); S.burst(x, y, 5, { a: 180, fan: 60, v: [50, 130], kind: 'streak', len: 6, ramp }); S.to(u, { ax: u.ax + kick }, 60); return [x, y]; }
+export function loose(c, { ramp = RAMP.cut, rate = 1, kick = 4 } = {}) { const { S, u } = c, [x, y] = tip(u); u.pose = 'loose'; u.sx = 1; u.lean = .04; snd('twang', u, { rate }); S.show(ring, [x - 2, y], 200, { r: 11, w: 1.75, ramp }); S.burst(x, y, 5, { a: 180, fan: 60, v: [50, 130], kind: 'streak', len: 6, ramp }); S.to(u, { ax: u.ax + kick }, 60); return [x, y]; }
 /** 矢を飛ばす。山なりの場合も、進む向きに合わせて傾ける */
-const fly = (S, from, to, ms, h = 0, o = {}, more) => toss(S, from, to, ms, h, (g, x, y, k, s) => { const a = Math.atan2(to[1] - from[1] - Math.cos(k * Math.PI) * Math.PI * h, to[0] - from[0]) / RAD; arrow(g, x, y, k, { a, ...o }, s); more?.(x, y, k, g, s, a); });
+export const fly = (S, from, to, ms, h = 0, o = {}, more) => toss(S, from, to, ms, h, (g, x, y, k, s) => { const a = Math.atan2(to[1] - from[1] - Math.cos(k * Math.PI) * Math.PI * h, to[0] - from[0]) / RAD; arrow(g, x, y, k, { a, ...o }, s); more?.(x, y, k, g, s, a); });
 /** 対象に刺さった矢。しばらく震えてから消える */
-const stick = (S, t, dx, dy, a, ms, o = {}) => S.show((g, x, y, k, q, s) => arrow(g, x, y, k, { a: a + Math.sin(s / 14) * 5 * Math.max(0, 1 - s / 160), len: 13, tail: 0, ...o }, s), t, ms, { ox: dx, oy: dy });
+export const stick = (S, t, dx, dy, a, ms, o = {}) => S.show((g, x, y, k, q, s) => arrow(g, x, y, k, { a: a + Math.sin(s / 14) * 5 * Math.max(0, 1 - s / 160), len: 13, tail: 0, ...o }, s), t, ms, { ox: dx, oy: dy });
 /** 矢の命中 */
-function thunk(S, t, x, y, { ramp = RAMP.cut, n = 10, a = 180 } = {}) { S.show(thrust, [x, y], 190, { len: 34, ramp, delay: -30 }); S.show(star, [x, y], 200, { r: 10, points: 4, ramp }); S.burst(x, y, n, { a, fan: 90, v: [50, 170], kind: 'streak', len: 7, ramp }); }
+export function thunk(S, t, x, y, { ramp = RAMP.cut, n = 10, a = 180 } = {}) { S.show(thrust, [x, y], 190, { len: 34, ramp, delay: -30 }); S.show(star, [x, y], 200, { r: 10, points: 4, ramp }); S.burst(x, y, n, { a, fan: 90, v: [50, 170], kind: 'streak', len: 7, ramp }); }
 /** 空から降る矢。(x, y) は着地の位置 */
 const falling = (S, x, y, ms, o = {}) => { const a = o.a ?? 112, L = 150; S.show((g, u, v, k, q, s) => { const d = (1 - ease.line(k)) * L; arrow(g, u - Math.cos(a * RAD) * d, v - Math.sin(a * RAD) * d, k, { a, len: 14, ...o }, s); }, [x, y], ms, { delay: o.delay || 0 }); };
 /** 仕掛けた罠の位置を返し、地面から取り除く */

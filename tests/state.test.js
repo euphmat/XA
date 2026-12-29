@@ -7,7 +7,7 @@ import { rollGear, sellPrice } from '../js/items.js';
 import { makeBattle } from '../js/battle.js';
 import { round } from './round.js';
 import { derive, gainExp, learn, forget } from '../js/chars.js';
-import { skillsOf, QUESTS, GEAR } from '../js/data.js';
+import { skillsOf, QUESTS, GEAR, REAR } from '../js/data.js';
 
 const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const start = () => { const g = S.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => S.addChar(g, `隊員${i}`, j, 0)); return g; };
@@ -40,7 +40,7 @@ test('依頼は、受注、達成、報告の順に進み、二重に報告で�
   const g = start(); const id = Object.keys(QUESTS).find((k) => QUESTS[k].kind === 'mat'), q = QUESTS[id]; S.acceptQuest(g, id); assert.ok(!S.reportQuest(g, id, rng)); g.mats[q.mat] = q.need; const gold = g.gold; assert.ok(S.reportQuest(g, id, rng)); assert.equal(g.gold, gold + q.gold); assert.ok(!S.reportQuest(g, id, rng)); assert.equal(g.mats[q.mat] || 0, 0);
 });
 
-test('スキルの習得とやり直しで、SPの総量は変わらない', () => { const g = start(), c = g.roster[0]; gainExp(c, 2000); const sp = c.sp; for (let i = 0; i < 20; i++) for (const id of skillsOf(c.job)) learn(c, id); assert.equal(c.sp, 0); forget(c); assert.ok(c.sp <= sp && c.sp >= sp - 1); });
+test('スキルの習得とやり直しで、SPの総量は変わらず、最初の後衛スキルは残る', () => { const g = start(), c = g.roster[0]; gainExp(c, 2000); const { sp } = c, own = { ...c.skills }; assert.deepEqual(own, { [REAR[c.job][0]]: 1 }); for (let i = 0; i < 20; i++) for (const id of skillsOf(c.job)) learn(c, id); assert.equal(c.sp, 0); forget(c); assert.equal(c.sp, sp); assert.deepEqual(c.skills, own); });
 
 test('戦闘は必ず終了し、体力は範囲内に収まる', () => {
   for (let n = 0; n < 60; n++) {
@@ -69,8 +69,8 @@ test('探索の途中で保存したデータも、そのまま再開できる',
   store['xa-save-1'] = JSON.stringify(old); const h = S.load(); assert.equal(h.depth, 1); assert.equal(h.run.here, 31); assert.equal(h.run.foes[0].at, 9); S.moveFloor(h, 2); S.moveFloor(h, 1); assert.equal(h.run.foes[0].at, 9);
 });
 
-test('冒険者は30人まで登録でき、編成は4人までとなる', () => {
-  const g = S.newGame(); for (let i = 0; i < 30; i++) assert.ok(S.addChar(g, `冒険者${i}`, 'mage', 0)); assert.equal(S.addChar(g, '31人目', 'mage', 0), null); assert.equal(g.roster.length, 30); assert.equal(g.party.length, 4);
+test('冒険者は30人まで登録でき、編成は8人までとなる', () => {
+  const g = S.newGame(); for (let i = 0; i < 30; i++) assert.ok(S.addChar(g, `冒険者${i}`, 'mage', 0)); assert.equal(S.addChar(g, '31人目', 'mage', 0), null); assert.equal(g.roster.length, 30); assert.equal(g.party.length, 8); assert.equal(S.party(g).length, 8);
 });
 
 test('宿泊費には、戦闘不能の仲間の治療費が加わる', () => {

@@ -43,13 +43,15 @@ function title() {
 }
 /** 以前の版の進行状況を引き継いだ際の、一度だけ表示する案内 */
 function news() {
-  const kind = app.g.flags.news25; if (!kind) return; delete app.g.flags.news25; store();
-  setTimeout(() => notice([h('p', { text: '樹海の階層が、5階から25階に増えました。領域は5階ごとに変わり、各領域の最も深い階に、領域の主がいます。' }), h('p', { text: '以前の地下2階から地下5階までの地図は、地下6階、11階、16階、25階の記録として引き継いでいます。到達した階の番号、装備、素材、依頼の記録は変わりません。' }), kind === 2 && h('p', { class: 'gold', text: '階層の変更に伴い、探索の途中だったメンバーは町へ戻りました。獲得品は、すべて保持しています。' })], { title: '樹海の拡張', pic: 'm_stairs' }), 500);
+  const { news25: kind, news8 } = app.g.flags; if (!kind && !news8) return; delete app.g.flags.news25; delete app.g.flags.news8; store();
+  const spare = app.g.roster.length > S.party(app.g).length, seats = () => news8 && notice([h('p', { text: 'メンバーを、前衛4人と後衛4人の、合計8人まで編成できるようになりました。これまでのメンバーは、全員が前衛に入っています。' }), h('p', { text: '後衛の仲間は敵に狙われず、毎ターン、HPとTPが回復します。戦闘中は、前衛の仲間の番が来たときに、真後ろの後衛と自由に交代できます。' }), h('p', { text: '敵の弱点を突いてシールドを0にすると、敵がブレイクします。毎ターン蓄積されるBPを消費して、攻撃やスキルをブーストすることもできます。' }), h('p', { class: 'gold', text: spare ? '後衛の4つの枠が空いています。町のギルドの「メンバーの編成」で、待機中の仲間を配置してください。' : '後衛の4つの枠が空いています。町のギルドで冒険者を登録し、編成に加えてください。' })], { title: '前衛と後衛の編成', pic: 'm_form' });
+  if (!kind) { setTimeout(seats, 500); return; }
+  setTimeout(() => notice([h('p', { text: '樹海の階層が、5階から25階に増えました。領域は5階ごとに変わり、各領域の最も深い階に、領域の主がいます。' }), h('p', { text: '以前の地下2階から地下5階までの地図は、地下6階、11階、16階、25階の記録として引き継いでいます。到達した階の番号、装備、素材、依頼の記録は変わりません。' }), kind === 2 && h('p', { class: 'gold', text: '階層の変更に伴い、探索の途中だったメンバーは町へ戻りました。獲得品は、すべて保持しています。' })], { title: '樹海の拡張', pic: 'm_stairs' }).then(seats), 500);
 }
 function intro() {
-  const auto = () => { se('start'); for (const [n, j] of [['アオイ', 'swordsman'], ['レン', 'guard'], ['ナギ', 'mage'], ['ソラ', 'healer']]) S.addChar(app.g, n, j, 0); store(); close(); fade(() => { town('guild'); notice([h('p', { text: '剣士、盾兵、術師、薬師の4人を登録しました。' }), h('p', { text: '出発の前に、メニューの「スキル」で、1人につき3つのスキルを習得できます。' })], { title: 'メンバーの編成' }); }); };
-  const own = () => { se('start'); store(); close(); fade(() => { town('guild'); notice('ギルドの「冒険者の登録」で、仲間を登録してください。メンバーは4人まで編成できます。', { title: 'メンバーの編成' }); }); };
-  open(h('div', { class: 'win', style: 'left:230px;width:820px;top:60%;translate:0 -50%;gap:14px' }, h('h2', { class: 'cap', text: '根方の町へようこそ' }), h('p', { text: '大樹の根元に、太古の遺跡へ続く樹海が見つかりました。あなたは冒険者たちを率いて、樹海の踏破を目指します。' }), h('p', { class: 'sub', text: '町で準備を整え、迷宮で素材と装備を集め、町へ持ち帰る。この繰り返しで、メンバーを強化します。' }), plate('推奨の4人で始める', auto, { icon: 'm_form', c: '#4c78c0', sub: '剣士、盾兵、術師、薬師の4人を、すぐに登録して編成します。' }), plate('自分で仲間を登録する', own, { icon: 'm_reg', c: '#d0963c', sub: 'ギルドで、名前、職業、外見を決めて登録します。' })), { back: () => close() });
+  const auto = () => { se('start'); S.enroll(app.g); store(); close(); fade(() => { town('guild'); notice([h('p', { text: '8つの職業の冒険者を、1人ずつ登録しました。前衛は、剣士、盾兵、双剣士、リーパーの4人、後衛は、アーチャー、薬師、術師、サモナーの4人です。' }), h('p', { text: '出発の前に、メニューの「スキル」で、1人につき3つのスキルを習得できます。後衛の仲間は、後衛スキルにより、後衛にいる間も自動で戦闘を支援します。' }), h('p', { class: 'sub', text: '配置は、ギルドの「メンバーの編成」で、いつでも変更できます。' })], { title: 'メンバーの編成' }); }); };
+  const own = () => { se('start'); store(); close(); fade(() => { town('guild'); notice('ギルドの「冒険者の登録」で、仲間を登録してください。メンバーは、前衛4人と後衛4人の、合計8人まで編成できます。', { title: 'メンバーの編成' }); }); };
+  open(h('div', { class: 'win', style: 'left:230px;width:820px;top:60%;translate:0 -50%;gap:14px' }, h('h2', { class: 'cap', text: '根方の町へようこそ' }), h('p', { text: '大樹の根元に、太古の遺跡へ続く樹海が見つかりました。あなたは冒険者たちを率いて、樹海の踏破を目指します。' }), h('p', { class: 'sub', text: '町で準備を整え、迷宮で素材と装備を集め、町へ持ち帰る。この繰り返しで、メンバーを強化します。' }), plate('推奨の8人で始める', auto, { icon: 'm_form', c: '#4c78c0', sub: '8つの職業を1人ずつ、すぐに登録して編成します。' }), plate('自分で仲間を登録する', own, { icon: 'm_reg', c: '#d0963c', sub: 'ギルドで、名前、職業、外見を決めて登録します。' })), { back: () => close() });
 }
 
 async function boot() {
