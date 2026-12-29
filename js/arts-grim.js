@@ -1,7 +1,7 @@
 // リーパーのスキルの絵。鎌、髑髏、骨の手、墓標、断頭台、幽かな麦、鎮魂の譜面、血の波、杯、契約書、百鬼の灯
-import { RAMP, TAU, RAD, ease, clamp, mix, glow, disc, dot, flame } from './effects.js';
+import { RAMP, TAU, RAD, ease, clamp, mix, glow, disc, dot, line, flame } from './effects.js';
 import { noise, drawFoe } from './gfx.js';
-import { paint, tones, fbm, dotted } from './paint.js';
+import { paint, tones, bands, fbm, dotted } from './paint.js';
 import { way } from './arts-cast.js';
 
 export const STEEL = ['#ffffff', '#dfe8ff', '#8ea4dc', '#3a4888', '#12142c'], CRIMSON = ['#fff0e4', '#ff7860', '#d01c30', '#640c22', '#1c0410'], GRUDGE = ['#ffe8ff', '#e08cff', '#8c3cc8', '#3c1468', '#12061f'], BONE = ['#fffdf0', '#e6dac4', '#b09a84', '#5c4a50', '#160c18'], SPECTER = ['#f4ffff', '#b0ecff', '#5aa0d8', '#28488c', '#0c1230'], ROT = ['#f4ffc8', '#b4dc58', '#6c8c38', '#34402c', '#12140e'];
@@ -130,6 +130,19 @@ export function veins(g, x, y, t, k, { ramp = CRIMSON, pulse = [], alpha = 1, se
   if (k <= .01 || alpha <= .01) return; const X = t.cx, Y = t.fy - t.alt + 2, q = clamp(k * 1.7), up = clamp(k * 1.7 - .7) / 1, A = []; for (let j = 0; j < n; j++) { const P = [], e = (j - (n - 1) / 2) * 9; for (let i = 0; i <= 26 * q; i++) { const p = i / 26, b = Math.sin(p * Math.PI); P.push([mix(x, X + e * .7, p), mix(y, Y, p) + e * b * .5 + (noise(i, seed + j * 5) - .5) * 5 * b]); } A.push(P); }
   const C = []; for (let j = 0; j < 7; j++) { const P = [], a = (j - 3) / 3; let X1 = X + a * t.w * .26, Y1 = Y; const m = 12; for (let i = 0; i <= m * up; i++) { P.push([X1, Y1]); X1 += (noise(i, seed + j * 3 + 9) - .5) * 8 + a * 1.2 * (i < 5 ? 1 : -1.6); Y1 -= t.tall * .92 / m * (1 - Math.abs(a) * .3); if (i > 2 && i % 3 === 0 && P.length > 1) C.push([[X1, Y1], [X1 + (j % 2 ? 6 : -6), Y1 - 5], [X1 + (j % 2 ? 10 : -10), Y1 - 4]]); } A.push(P); }
   faded(g, alpha, () => { g.lineCap = g.lineJoin = 'round'; for (const [z, w] of [[ramp[4], 3.6], [ramp[3], 2.4], [ramp[2], 1.4], [ramp[1], .6]]) { g.strokeStyle = z; for (const [L, f] of [[A, 1], [C, .6]]) for (const P of L) { if (P.length < 2) continue; g.lineWidth = w * f; g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); } } for (const p of pulse) { if (p < 0 || p > 1) continue; for (const P of A.slice(0, n)) { const i = Math.min(P.length - 1, Math.round(p * 26)), [a, b] = P[i] || P[0]; glow(g, a, b, 13, ramp[1], .9); disc(g, a, b, 3, ramp[1]); disc(g, a, b, 1.6, ramp[0]); } } });
+}
+
+export const GLARE = ['#fff4fa', '#ff9cc8', '#f02c80', '#7c0c4c', '#14040e'], IRIS = bands([...GLARE].reverse());
+/** 闇に開く、切れ長の一対の目。(x, y) は両目の中央、r は片目の幅の半分、open は開き具合、slant は目尻の上がり方、pin は瞳孔の太さ */
+export function glower(g, x, y, open, { r = 20, slant = .26, pin = 1, alpha = 1 } = {}, s = 0) {
+  const q = clamp(open, 0, 1.2); if (q < .02 || alpha <= .01) return; const B = r * 1.06, H = r * .9; faded(g, alpha, () => [-1, 1].forEach((d) => { const X = x + d * r * 1.3, Y = y; glow(g, X, Y, r * 1.8, GLARE[2], .42 * Math.min(1, q));
+    paint(g, X - B, Y - H, B * 2, H * 2, IRIS, (a, b) => { const u = (a - B) / r * d, m = (b - H) / r + slant * u, e = 1 - u * u; if (e <= 0) return 0; const up = -.27 * q * e ** .62, lo = .5 * q * e ** 1.2; if (m < up || m > lo) return 0; const v = u - .04, w = m - .04, D = Math.hypot(v, w), lid = m - up, lash = lo - m;
+      if (lash < .05) return .78; if (lid < .1 * e) return .04; if (D > .45) return D < .52 ? .04 : clamp(.34 - lid * .1 - Math.abs(u) * .16 + (fbm(a * .1, b * .34 - s / 500) - .5) * .3, .06, .5); if (Math.abs(v) < .115 * pin * (1 - (w / .47) ** 2)) return .04; if (Math.hypot(v + .15 * d, w + .13) < .075) return 1; return clamp(.98 - D * 1.25 + (fbm(Math.atan2(w, v) * 5, D * 3 + s / 900) - .5) * .55 - Math.max(0, .3 - lid) * .8, .2, 1); }); glow(g, X, Y + r * .06, r * .62, GLARE[1], .34 * Math.min(1, q)); }));
+}
+/** 闇を走る、二筋の残光。P は経路（0〜1）、a から b までが光る。間隔は、w0 から w1 へ広がる */
+export function twinlight(g, P, a, b, { w0 = 2, w1 = 20, w = 2.6, alpha = 1 } = {}) {
+  if (b - a < .01 || alpha <= .01) return; const n = 26, at = (q, d) => { const [x, y] = P(q), [X, Y] = P(Math.min(1, q + .02)), [i, j] = P(Math.max(0, q - .02)), l = Math.hypot(X - i, Y - j) || 1, o = d * mix(w0, w1, ease.in3(q)), z = ease.in(q); return [x + mix(-(Y - j) / l * o, o, z), y + mix((X - i) / l * o, 0, z)]; };
+  faded(g, alpha, () => { for (const d of [-1, 1]) { const L = Array.from({ length: n + 1 }, (_, i) => at(mix(a, b, i / n), d)); for (const [m, k] of [[2.4, GLARE[3]], [1.3, GLARE[2]], [.55, GLARE[0]]]) for (let i = 0; i < n; i++) line(g, ...L[i], ...L[i + 1], Math.max(.4, w * m * (i / n) ** .8), k); glow(g, ...L[n], 13, GLARE[2], .9); glow(g, ...L[n], 5, GLARE[0], .9); } });
 }
 
 /** 死神の頭巾。髑髏（deathshead）と同じ (x, y)、r で、front が false なら奥の布、true なら額に落ちる縁と影 */
