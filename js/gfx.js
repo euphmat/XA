@@ -15,13 +15,16 @@ export const CROWN = 120;
 export const DOT = 2;
 const FILES = ['weapons', 'bg_town', 'bg_town_mask', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
 const NPCS = 5;
-/** 読み込んだ画像。人物は img.hero[職業]、敵は img.foe[id]、町の人は img.npc[番号]、戦闘の背景は img.back['battle_1'] など */
-export const img = { hero: {}, foe: {}, npc: [], back: {} };
+/** 読み込んだ画像。人物は img.hero[職業]、敵は img.foe[id]、町の人は img.npc[番号]、戦闘の背景は img.back['battle_1']、リーパーの大鎌と死神は img.reaper.death など */
+export const img = { hero: {}, foe: {}, npc: [], back: {}, reaper: {} };
 export const load = (path) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error(`画像を読み込めませんでした: ${path}`)); i.src = `assets/${path}.png`; });
 export function loadImages(onProgress) {
   const jobs = [...FILES.map((f) => [f, (i) => { img[f] = i; }]), ...Object.keys(JOBS).map((k) => [`heroes/${JOBS[k].art || k}`, (i) => { img.hero[k] = i; }]), ...Array.from({ length: NPCS }, (_, n) => [`heroes/npc${n}`, (i) => { img.npc[n] = i; }])]; let done = 0;
-  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes([...Object.keys(ENEMIES), ...Object.keys(SPIRITS)]).then(() => Promise.all(Object.keys(AREAS).flatMap((a) => [loadBack(a), loadBack(a, true)]))).catch(() => {}); });
+  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadReaper().then(() => loadFoes([...Object.keys(ENEMIES), ...Object.keys(SPIRITS)])).then(() => Promise.all(Object.keys(AREAS).flatMap((a) => [loadBack(a), loadBack(a, true)]))).catch(() => {}); });
 }
+/** リーパーの大鎌、死神、冥王の連続した絵を読み込む。起動後に読み込み、リーパーが戦闘に参加する場合と、技の実演では、揃うのを待つ。失敗した絵は表示を省き、次の機会に読み込み直す */
+const REAPER = {};
+export const loadReaper = () => Promise.all(['death', 'king', 'moon', 'blood', 'spin'].map((k) => (REAPER[k] ||= load(`reaper/${k}`).then((i) => { img.reaper[k] = i; }).catch(() => { delete REAPER[k]; }))));
 /** 領域（1〜5）の戦闘の背景を読み込む。boss は、領域の主との戦闘で使用する背景 */
 const backs = {};
 export const loadBack = (area, boss = false) => { const k = `${boss ? 'boss' : 'battle'}_${area}`; return backs[k] ||= load(`bg_${k}`).then((i) => (img.back[k] = i)).catch((e) => { delete backs[k]; throw e; }); };
