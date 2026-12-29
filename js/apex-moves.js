@@ -1,7 +1,7 @@
 // 真価の動き。23の型を、技の属性の色で描く。命中の刻みは型ごとに異なり、割合の小さい連撃から、重い一撃へつながるように定める
 // どの型も、使用者の足元に金の輪が開く短い導入の後に始まる。繰り返し目にする演出のため、全長は1.5秒以内にとどめる
 import { APEX } from './apex.js';
-import { RAMP, TAU, RAD, ease, clamp, glow, arc, cut, star, ring, rays, spikes, bolt, pillar, barrier, beam, orb, thrust, crackle } from './effects.js';
+import { RAMP, TAU, RAD, ease, clamp, dot, glow, arc, cut, star, ring, rays, spikes, bolt, pillar, barrier, beam, orb, thrust, crackle } from './effects.js';
 import { crescent, crack, sunburst, blast, comet, lance, emblem, link, lotus, drop, gloom } from './arts.js';
 import { clock, shards, surge, prop } from './arts-grand.js';
 import { vortex, slices, claws, gleam, boulders } from './elem-fx.js';
@@ -30,6 +30,14 @@ export function scoreOf(look, n, cycle) {
 const at = (t) => [t.cx, t.my], foot = (t) => [t.cx, t.fy], wideOf = (t) => clamp(t.w, 24, 70);
 /** 使用者の動き。物理の職業は武器を振り、魔法の職業は手をかざす */
 const act = (S, u, magic) => { u.lean = 0; if (magic) { u.pose = 'cast'; S.to(u, { lean: .1 }, 90); } else { u.pose = 'strike'; u.wa = 60; snd('swing', u, { rate: 1.15, v: .8 }); S.to(u, { wa: -112, lean: .14 }, 90, ease.out); } };
+
+/** 渦。上へ広がる光の帯を重ね、中の敵が見えるように塗りつぶさない。回るほど速くなる */
+function whirl(g, x, y, t, { r = 40, h = 58, ramp }, s) {
+  const k = Math.sin(Math.PI * clamp(t)) ** .45, spin = s / 95 * (1 + t * .9); if (k < .05) return; glow(g, x, y, r * k, ramp[1], .28); g.save();
+  for (let n = 0; n < 7; n++) { const q = n / 6, R = r * (.3 + .7 * q ** .8) * k, Y = y + h * (.5 - q) * k, N = Math.round(12 + R * .6); for (let j = 0; j < 2; j++) for (let i = 0; i < N; i++) {
+    const p = i / (N - 1), a = spin * (1.5 - q * .5) + n * 1.9 + j * Math.PI + p * 1.9, near = Math.sin(a) > -.1; g.globalAlpha = (near ? .95 : .4) * p; dot(g, x + Math.cos(a) * R, Y + Math.sin(a) * R * .3, 1 + p * (near ? 2.6 : 1.6) * k, ramp[near ? (p > .8 ? 0 : 1) : 2]); } }
+  g.restore();
+}
 
 /** 型ごとの描き方。x は { S, u, k, n（命中数）, R（段ごとの色）, ramp, T（初撃の対象）, all（全体が対象か）, go（使用者の動き）, l（画面の敵） } */
 export const LOOKS = {
@@ -64,7 +72,7 @@ export const LOOKS = {
   },
   /** 敵を巻き込む渦。回るほど速くなる */
   async vortex({ S, u, k, n, R, go, all, l, T }) {
-    const C = all ? center(l) : null, span = k.score[n - 1].t + k.start - S.T, p = C ? [C[0], C[1] - 14] : at(T()[0] || k.main); go(); snd('gale', k.main, { rate: 1.1, v: .8 }); S.show(vortex, p, span + 260, { r: all ? 66 : 40, ramp: R(0) }); S.show(arc, p, span, { r: all ? 74 : 44, from: 0, to: 900, w: 7, flat: .5, ramp: R(n - 1) });
+    const C = all ? center(l) : null, span = k.score[n - 1].t + k.start - S.T, p = C ? [C[0], C[1] - 14] : at(T()[0] || k.main); go(); snd('gale', k.main, { rate: 1.1, v: .8 }); S.show(R(0) === RAMP.dark ? vortex : whirl, p, span + 260, { r: all ? 66 : 40, h: all ? 64 : 58, ramp: R(0) }); S.show(arc, p, span, { r: all ? 74 : 44, from: 0, to: 900, w: 7, flat: .5, ramp: R(n - 1) });
     for (let i = 0; i < n; i++) k.on(i, (t, v) => { for (const f of v) { const a = i * 73; S.show(arc, at(f), 200, { r: 24, from: a, to: a + 220, w: 8, flat: .6, ramp: R(i) }); if (i === n - 1) S.burst(...at(f), 12, { v: [90, 240], kind: 'streak', len: 9, ramp: R(i) }); } snd('sweep', t, { rate: 1 + i * .1, v: .6 }); if (i === n - 1) { S.show(ring, p, 420, { r: all ? 92 : 56, w: 5, flat: .6, ramp: R(i) }); S.show(sunburst, p, 300, { r: all ? 60 : 38, n: 10, ramp: R(i) }); snd('blast', t, { rate: 1.2, v: .7 }); } });
   },
   /** 残像が、遅れて同じ太刀筋をなぞる */
