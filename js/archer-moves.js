@@ -202,5 +202,3 @@ function disc2(g, x, y, r, k) { g.fillStyle = k; for (let j = -r; j <= r; j += .
 function i2(a, b) { return Math.random() < .6 ? a : b; }
 function line2(g, x, y, t, { x1, y1 }) { const k = Math.min(1, t * 3); line(g, x, y, x + (x1 - x) * k, y + (y1 - y) * k, 2.25, '#1c1a26'); for (let i = 0; i < 9 * k; i++) dot(g, x + (x1 - x) * i / 9, y + (y1 - y) * i / 9, 2, i % 2 ? '#c8d4e6' : '#7c88a4'); }
 
-/** 通常攻撃。歩みを止めずに、一本の矢を放つ */
-export async function bowPlain(c, i) { const { S, u } = c, t = c.target(i), to = [t.cx + 3, t.my + (i % 2 ? 4 : -2)]; S.to(u, { ax: i || c.chain ? u.ax : -7 }, 90); await draw(c, i || c.chain ? 120 : 210, { rate: 1.2 }); const from = loose(c); await fly(S, from, to, 140, 4, { tail: 10, ramp: RAMP.cut, w: 1 }); thunk(S, t, ...to, { n: 8 }); stick(S, t, 4, to[1] - t.my, 176, 300); c.hit(i); }

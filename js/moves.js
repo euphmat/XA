@@ -5,15 +5,15 @@ import { HIT, WEAPON } from './hit-sounds.js';
 import { lookOf } from './arcana.js';
 import { elemHit, elemSound, onsetFx, tickFx } from './elem-fx.js';
 import { clock } from './arts-grand.js';
-import { RAMP, ease, dot, glow, arc, cut, thrust, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
+import { RAMP, ease, dot, glow, arc, cut, star, ring, rays, fangs, circle, orb, flame, spikes, bolt, cloud, pillar, barrier, beam, whirl, gust, crackle, drawPic } from './effects.js';
 import { isFront } from './rules.js';
 import { ARTS, PARTY } from './skill-moves.js';
 import { GRAND } from './grand-moves.js';
 import { EPIC_MOVES } from './epic-moves.js';
-import { ARCHER, bowPlain } from './archer-moves.js';
-import { SUMMONER, SPIRIT_MOVES, tomePlain } from './spirit-moves.js';
-import { DUAL, twinPlain } from './dual-moves.js';
-import { REAPER, scythePlain } from './reaper-moves.js';
+import { ARCHER } from './archer-moves.js';
+import { SUMMONER, SPIRIT_MOVES } from './spirit-moves.js';
+import { DUAL } from './dual-moves.js';
+import { REAPER } from './reaper-moves.js';
 import { REAR_MOVES, KEEPS, VOWS, sacrifice } from './rear-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
 import { KIT_MOVES, soundOf } from './foe-kit.js';
@@ -23,6 +23,7 @@ import { FUSE_MOVES } from './fuse-moves.js';
 import { FUSE_HUNT } from './fuse-hunt-moves.js';
 import { FUSE_EDGE } from './fuse-edge-moves.js';
 import { APEX_MOVES } from './apex-moves.js';
+import { plain } from './combo-plain.js';
 import { unleash } from './boost-fx.js';
 import { snd, rnd, pic, reach, go, jump, rush, home, swing, aim, chant, release, lift, toss, soothe } from './motion.js';
 
@@ -57,6 +58,7 @@ async function perform(S, seg, prev, next, ui) {
   };
   u.front = true; if (u.side !== 'a' && act.kind !== 'wait' && act.kind !== 'stun') u.pose = 'wind'; await (MOVES[act.skill || act.move] || MOVES[act.kind] || MOVES.wait)(c);
   for (let i = 0; done < seg.beats.length && i < seg.beats.length; i++) if (!seg.beats[i].done) { c.hit(i); await S.wait(260); } // 動きの側で扱わなかった分も、必ず表示する
+  if (S.cam.z > 1) S.near(S.cam.x, S.cam.y, 1, 220, ease.both);
   if (!same(act, next)) { home(S, u); u.boost = 0; } await S.wait(act.rear ? 60 : 130); u.front = false; await S.settle(same(act, next) || act.rear ? 260 : 60);
 }
 
@@ -158,24 +160,11 @@ function purify(S, u) { S.keep(320); snd('purge', u); S.num(u, '治療', { tone:
 /** ターン終了時の処理（毒のダメージ、自然回復）。対象ごとに少しずらして表示する */
 async function aftermath(S, seg, ui) { for (const b of seg.beats) { applyBeat(S, b, null, null, ui, {}); await S.wait(140); } await S.settle(); }
 
-/* ---- 味方の通常攻撃。職業ごとに動きが異なる ---- */
-const PLAIN = {
-  async swordsman(c, i, rise) { const { S, u } = c, t = c.target(i), [x, y] = aim(u, t); await swing(S, u, { back: 70, rise }); S.show(arc, [x + 8, y], 250, { r: 25, from: rise ? 100 : -65, to: rise ? 285 : -235, w: 10, delay: -80 }); S.show(cut, [x - 6, y], 210, { a: rise ? 48 : 128, len: 42, delay: -30 }); S.burst(x - 5, y, 9, { a: rise ? -130 : 140, fan: 80, v: [50, 130], kind: 'streak', len: 6 }); c.hit(i); },
-  async guard(c, i, rise) { const { S, u } = c, t = c.target(i), [x, y] = aim(u, t); S.to(u, { alt: 15 }, 110).then(() => S.to(u, { alt: 0 }, 70, ease.in)); await swing(S, u, { back: 120, down: 64, rise }); S.show(star, [x - 4, y - 2], 260, { r: 17, delay: -50 }); S.show(ring, [x - 4, t.fy], 300, { r: 24, flat: .3, under: true, ramp: RAMP.dust }); S.dust(x - 4, t.fy, 8); S.burst(x - 4, y, 9, { v: [50, 120], ramp: RAMP.bash }); c.hit(i, { heavy: .5 }); },
-  async mage(c, i, rise) { const { S, u } = c, t = c.target(i), [x, y] = aim(u, t); await swing(S, u, { back: 90, down: 70, rise }); S.show(star, [x - 3, y - 4], 220, { r: 11, points: 6, delay: -40 }); S.show(arc, [x + 7, y - 2], 220, { r: 19, w: 6, ramp: RAMP.volt, delay: -60 }); S.burst(x - 3, y - 4, 7, { v: [30, 90], ramp: RAMP.volt }); c.hit(i); },
-  async healer(c, i) { const { S, u } = c, t = c.target(i), [x, y] = aim(u, t), a = u.ax; u.pose = 'ready'; u.wa = -90; await S.to(u, { ax: a + 6, lean: -.1 }, 80); snd('swing', u, { rate: 1.3 }); u.pose = 'strike'; S.to(u, { ax: a - 6, lean: .2 }, 55); await S.wait(38); S.show(thrust, [x - 4, y], 210, { delay: -40 }); S.show(cut, [x - 4, y], 190, { a: 100, len: 22, w: 2, delay: -40 }); S.burst(x - 6, y, 8, { a: 180, fan: 60, v: [60, 140], kind: 'streak', len: 5 }); c.hit(i); S.to(u, { ax: a }, 120); },
-};
-Object.assign(PLAIN, { dual: twinPlain, reaper: scythePlain });
-/** 遠くから攻撃する職業 */
-const FAR = { archer: bowPlain, summoner: tomePlain };
 /* ---- 行動の一覧。スキル、敵の技の名称ごと。該当がない場合は、種類ごとの動きを使用する ---- */
 export const MOVES = {
-  /** 通常攻撃と、専用の動きがない物理攻撃。chain は、同じ人物の連続攻撃（追い討ち） */
+  /** 通常攻撃と、専用の動きがない物理攻撃。型は combo-plain.js と combo-arms.js にある */
   async attack(c) {
-    const { S, u } = c; if (u.side === 'f') return MOVES.flap(c); const t = c.target(); if (!t) return;
-    if (u.src.job in FAR) { for (let i = 0; i < c.count; i++) { await FAR[u.src.job](c, i); await S.wait(i < c.count - 1 ? 60 : 200); } return; }
-    if (c.chain) { const [x, y] = reach(u, t); S.show(star, [u.cx - 4, u.my - 6], 180, { r: 8, points: 4 }); if (Math.hypot(x - u.cx, y - u.fy) > 24) await rush(S, u, t, { ms: 170 }); else { u.pose = 'ready'; await S.to(u, { ax: u.ax + 9 }, 70); u.trail = true; await S.to(u, { ax: u.ax - 9 }, 60, ease.in); u.trail = false; } } else await rush(S, u, t);
-    for (let i = 0; i < c.count; i++) { await PLAIN[u.src.job](c, i, (i + (c.chain ? 1 : 0)) % 2 === 1); await S.wait(i < c.count - 1 ? 100 : 150); }
+    const { S, u } = c; if (u.side === 'f') return MOVES.flap(c); if (c.target()) return plain(c);
   },
   async power(c) {
     const { S, u } = c, t = c.target(); snd('focus', u); u.pose = 'ready'; u.wa = 45; S.to(u, { ax: -8, sy: .92, sx: 1.05 }, 120); S.show(circle, u, 320, { foot: true, under: true, ramp: RAMP.cut, r: 14 });
