@@ -187,6 +187,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/combo-herb.js`、`arts-herb.js` | 薬師の、奥義を除くスキルの動きと、薬瓶、蔓、つぼみ、翼、香炉、太鼓、毒蛇、霧、病魔の顔、蛾、呪符、呪いの目の絵 |
 | `js/combo-bow.js`、`combo-rune.js`、`arts-bow.js` | アーチャーの、奥義を除くスキルの動き（弓術と、属性の矢、罠）と、矢、大弓、照準、刻印、鉄の大顎、虹の帯、水鏡の絵 |
 | `js/combo-summon.js`、`combo-spirit.js`、`combo-beast.js`、`arts-spirit.js` | サモナーの、奥義を除くスキルの動き（召喚獣の登場、魔法、召喚獣の攻撃）と、門、鎖、大きな牙、蝙蝠、岩塊、繭、光の冠の絵 |
+| `js/combo-twin.js`、`combo-gale.js`、`combo-gore.js`、`arts-twin.js` | 双剣士の、奥義を除くスキルの動き（乱舞、旋風、血華）と、花、風の壁、血の糸、三日月の刃の絵 |
 | `js/score.js`、`fuse-kit.js`、`fuse-moves.js`、`fuse-hunt-moves.js`、`fuse-edge-moves.js` | 合体技の動き。`score.js` が、譜面の時刻に、数値、音、揺れ、敵の反応を同期させます |
 | `js/apex-moves.js` | 真価の動き。23の型に、技の属性の色と命中の刻みを組み合わせます |
 | `js/skills-rear.js`、`rear-acts.js`、`rear-moves.js` | 後衛スキルの定義、発動のきっかけと効果の処理、発動時の動き |

@@ -56,9 +56,10 @@ const TOME = {
 };
 
 /* ---- 双剣士。左右の刃、挟み斬り、回転、分身からの十字 ---- */
-const P = RAMP.pink, both = (u, a, b, pose) => { u.pose = pose; u.wa = a; u.wa2 = b; };
+const P = RAMP.pink;
+export const both = (u, a, b, pose) => { u.pose = pose; u.wa = a; u.wa2 = b; };
 /** 片手を振り抜く。k が 0 なら右手、1 なら左手 */
-async function side(S, u, t, k, { back = 50, down = 46, r = 28, step = 4, ramp = P } = {}) { const d = u.flip; both(u, k ? -40 : 68, k ? 68 : -40, 'ready'); S.to(u, { lean: k ? .02 : -.1, ax: u.ax + (back ? 3 * d : 0) }, back || 1); if (back) await S.wait(back); snd('swing', u, { rate: 1.25 + k * .15 }); u.pose = k ? 'slash2' : 'strike'; S.to(u, k ? { wa2: -124, wa: 24, lean: .12, ax: u.ax - step * d } : { wa: -124, wa2: 24, lean: .18, ax: u.ax - step * d }, down * 1.5, ease.out); await S.wait(down * .7); const x = t.cx + 3 * d, y = t.my; sweep(S, u, x + 7 * d, y, 270, k ? { r, from: 118, to: 286, w: .5, ramp } : { r, from: -58, to: -236, w: .5, ramp }); sparks(S, x, y, d > 0 ? (k ? -140 : 150) : (k ? -40 : 30), { ramp, n: 7 }); }
+export async function side(S, u, t, k, { back = 50, down = 46, r = 28, step = 4, ramp = P } = {}) { const d = u.flip; both(u, k ? -40 : 68, k ? 68 : -40, 'ready'); S.to(u, { lean: k ? .02 : -.1, ax: u.ax + (back ? 3 * d : 0) }, back || 1); if (back) await S.wait(back); snd('swing', u, { rate: 1.25 + k * .15 }); u.pose = k ? 'slash2' : 'strike'; S.to(u, k ? { wa2: -124, wa: 24, lean: .12, ax: u.ax - step * d } : { wa: -124, wa2: 24, lean: .18, ax: u.ax - step * d }, down * 1.5, ease.out); await S.wait(down * .7); const x = t.cx + 3 * d, y = t.my; sweep(S, u, x + 7 * d, y, 270, k ? { r, from: 118, to: 286, w: .5, ramp } : { r, from: -58, to: -236, w: .5, ramp }); sparks(S, x, y, d > 0 ? (k ? -140 : 150) : (k ? -40 : 30), { ramp, n: 7 }); }
 const TWIN = {
   /** 右、左と続けて斬り、十字を刻む */
   async cross(S, u, t, hit, q, last, n, c) { await side(S, u, t, 0, { back: 56 * q, down: 40 }); if (c.count > 1) hit({}); await S.wait(16); await side(S, u, t, 1, { back: 0, down: 40 }); S.show(crossed, [t.cx, t.my], 260, { len: 58, w: 4, ramp: P }); hit({ heavy: .2 }); },
