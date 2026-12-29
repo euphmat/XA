@@ -2,6 +2,7 @@
 import { app, store } from './app.js';
 import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, toast, deny, notice, ask, fade } from './ui.js';
 import { se, orElse, lootSound } from './sound.js';
+import { bgm } from './music.js';
 import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, weaponIcon, ITEM_TINT } from './icons.js';
 import { npcFace, charFace, foeFace, questSlot } from './faces.js';
 import { portrait, LOOKS, loadBack } from './gfx.js';
@@ -24,7 +25,7 @@ const crown = (over, name, chips) => h('div', { class: 'crown' }, h('div', null,
 const purse = (box = h('div', { class: 'chips' })) => { box.replaceChildren(h('div', { text: `${app.g.day}日目` }), h('div', null, coins(app.g.gold)), menuBtn()); return box; };
 /** sel は、最初に選択する施設の id */
 export function town(sel = 'gate') {
-  const g = app.g; store();
+  const g = app.g; store(); bgm('town');
   app.draw = (x, t) => drawTown(x, t, cur.id, S.party(g));
   const all = FACILITIES, first = Math.max(0, all.findIndex((f) => f.id === sel)), text = (f) => f.desc || (g.depth > 1 ? `樹海の探索に出発します。地下${g.depth}階まで到達しています。` : '地下1階「翠の回廊」の探索に出発します。');
   const label = h('span'), pin = h('div', { class: 'pin' }, label), about = h('div', { class: 'about' });

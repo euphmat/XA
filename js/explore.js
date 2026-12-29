@@ -10,12 +10,13 @@ import { partyStrip, lootCard } from './panels.js';
 import { openMenu } from './menu.js';
 import { battle } from './fight.js';
 import { se, orElse, lootSound } from './sound.js';
+import { bgm, battleTrack, fieldMusic } from './music.js';
 
 let cam = null, busy = false, anim = null, ui = null, dirty = true, last = -1;
 const angle = (d) => d * Math.PI / 2;
 
 export function explore(first = false) {
-  const g = app.g, r = g.run, f = FLOORS[r.floor];
+  const g = app.g, r = g.run, f = FLOORS[r.floor]; fieldMusic(r.floor, first);
   D.reveal(g); store(); cam = { x: r.x, y: r.y, a: angle(r.dir) }; busy = false; anim = null; dirty = true;
   app.draw = (x, t) => {
     if (!g.run) return; // 帰還または全滅の直後。画面が切り替わるまで、直前の描画を保つ
@@ -119,9 +120,9 @@ async function meet(b) {
   const words = b.echo ? [`${FLOORS[g.run.floor].relic}に、力が残っています。もう一度、${foe.name}と戦いますか？`, '戦う'] : foe.lord ? [`この先に、${foe.name}がいます。戦闘からは逃走できません。挑みますか？`, '挑む'] : [`${foe.name}が行く手を阻んでいます。戦いますか？`, '戦う'];
   if (b.spot && !((se('stare'), await ask(...words, '引き返す', null)))) { busy = false; return; }
   let result = null, first = false;
-  se(foe.boss ? 'menace' : 'encounter'); await fade(() => {}, true); result = await battle(b.ids);
+  se(foe.boss ? 'menace' : 'encounter'); bgm(battleTrack(b.ids, g.run.floor), { fade: .25 }); await fade(() => {}, true); result = await battle(b.ids);
   if (result === 'win') { if (b.foe !== undefined) g.run.foes[b.foe].alive = false; if (b.spot) first = D.beat(g, b.spot); }
-  if (result === 'lose') { se('lose'); const l = S.loseRun(g); store(); await notice([h('p', { text: 'メンバーは全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town('inn')); return; }
+  if (result === 'lose') { se('lose'); bgm(null, { fade: 1 }); const l = S.loseRun(g); store(); await notice([h('p', { text: 'メンバーは全滅し、救助されて町へ戻りました。' }), h('p', { class: 'bad', text: `今回の獲得品（${l.gold}G、装備${l.gear}点、素材${l.mats}個）は、すべて失われました。` }), h('p', { class: 'sub', text: '経験値と地図の記録は、失われません。' })], { title: '全滅' }); fade(() => app.go.town('inn')); return; }
   if (result === 'flee' && b.foe !== undefined) D.retreat(g, b.foe);
   store(); fade(() => { explore(); if (first && foe.lord) setTimeout(() => { se('clear'); notice([h('p', { text: `${FLOORS[g.run.floor].title}の主、${foe.name}を討伐しました。奥の扉が開いています。` }), h('p', { class: 'sub', style: 'margin-top:10px', text: `次回以降の探索では、${FLOORS[g.run.floor].relic}に触れると、再び戦うことができます。` })], { title: `${foe.name}　討伐`, pic: foe.loot }); }, 500); });
 }
