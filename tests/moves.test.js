@@ -5,7 +5,7 @@ import { group, inkOf } from '../js/beats.js';
 import { makeBattle, startTurn, takeTurn } from '../js/battle.js';
 import { round } from './round.js';
 import * as State from '../js/state.js';
-import { SKILLS, ENEMIES, ENEMY_ACTS, JOBS } from '../js/data.js';
+import { SKILLS, ENEMIES, ENEMY_ACTS, ITEMS, JOBS } from '../js/data.js';
 import { derive } from '../js/chars.js';
 import { makeRng } from '../js/rng.js';
 import { listen } from '../js/sound.js';
@@ -120,3 +120,15 @@ test('蘇生と逃走も、最後まで再生できる', async () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) { const Q = team(), r = makeRng(seed), C = makeBattle(Q, ['beetle'], r), b = start(Q, C); await run(Q, C, round(C, () => ({ type: 'flee' }), r), b); }
 });
 
+
+test('戦闘で使用するすべてのアイテムを、最後まで再生できる', async () => {
+  for (const id in ITEMS) {
+    const it = ITEMS[id]; if (it.field) continue;
+    for (const foes of [['wolf', 'beetle', 'mask'], ['wolf']]) {
+      const P = team(), rng = makeRng(5), B = makeBattle(P, foes, rng), a = B.allies[0], bag = { [id]: 1 }; P[1].hp = it.revive ? 0 : 5; P[1].tp = 1; P[2].hp = 9; if (it.cure) P[1].ail = { poison: 3 };
+      if (foes.length > 1) B.foes[1].hp = 1; B.queue = [a]; const before = start(P, B), ev = startTurn(B, rng) || takeTurn(B, { type: 'item', id, target: it.target === 'foe' ? 0 : 1 }, rng, bag);
+      assert.equal(bag[id], 0, id); assert.equal(ev[0].item, id); try { if (it.escape) assert.equal(B.over, 'flee'); else await replay(P, B, ev, before); } catch (e) { e.message = `${id}：${e.message}`; throw e; }
+      if (it.revive) assert.ok(P[1].hp > 0); if (it.group === 'attack') assert.equal(new Set(dmg(ev).map((e) => e.i)).size, it.target === 'foes' ? foes.length : 1, id); if (it.mods) assert.ok(Object.keys(it.mods).every((k) => B.allies[1].buff[k]), id);
+    }
+  }
+});

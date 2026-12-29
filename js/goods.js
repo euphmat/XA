@@ -10,7 +10,6 @@ export const GOODS = { heal: '回復', attack: '攻撃', aid: '補助', field: '
 export const BAG_MAX = 20;
 const flask = (elem, name, price, unlock, tint, ail, text, find) => ({ group: 'attack', target: 'foe', name, price, unlock, tint, elem, dmg: [45, 5], ail, find, desc: `敵1体に${text}` });
 const jar = (elem, name, price, unlock, tint, ail, text, dmg, find) => ({ group: 'attack', target: 'foes', name, price, unlock, tint, elem, dmg, ail, find, desc: `敵全体に${text}` });
-const GROW = '与えます。ダメージは、使用者のレベルに応じて増加します。';
 
 export const ITEMS = {
   potion: { group: 'heal', name: '傷薬', price: 20, heal: 45, target: 'ally', tint: '#e06a5a', find: [1, 6, 5], desc: '味方1人のHPを45回復します。' },
@@ -28,14 +27,14 @@ export const ITEMS = {
   ashfeather: { group: 'heal', name: '霊鳥の羽根', price: 650, revive: 1, target: 'dead', tint: '#ff9a4c', unlock: { plume: 5 }, find: [12, 99, 2], desc: '戦闘不能の味方1人を、HPが全回復した状態で復帰させます。' },
   worlddew: { group: 'heal', name: '世界樹の雫', full: true, cure: true, target: 'ally', tint: '#a8f0b0', find: [1, 99, .5], desc: '味方1人のHPとTPを全回復し、状態異常をすべて治療します。店では購入できません。' },
 
-  fireflask: flask('fire', '火炎瓶', 70, { resin: 3 }, '#f4742c', { burn: .5 }, `炎属性のダメージと、50%の確率で火傷を${GROW}`, [1, 12, 2]),
-  iceflask: flask('ice', '氷結瓶', 70, { shard: 4 }, '#7cc4ec', { freeze: .25 }, `氷属性のダメージと、25%の確率で凍結を${GROW}`, [1, 12, 2]),
-  voltflask: flask('volt', '雷光の玉', 70, { dust: 5 }, '#c49aff', { stun: .2 }, `雷属性のダメージと、20%の確率で麻痺を${GROW}`, [1, 12, 2]),
-  firejar: jar('fire', '爆炎の壺', 340, { redclaw: 1 }, '#e84c28', { burn: .4 }, `炎属性のダメージと、40%の確率で火傷を${GROW}`, [50, 7], [9, 99, 2]),
-  icejar: jar('ice', '氷嵐の壺', 340, { mistscale: 1 }, '#4888c8', { freeze: .2 }, `氷属性のダメージと、20%の確率で凍結を${GROW}`, [50, 7], [9, 99, 2]),
-  voltjar: jar('volt', '雷雲の壺', 340, { wing: 6 }, '#8050d0', { stun: .15 }, `雷属性のダメージと、15%の確率で麻痺を${GROW}`, [50, 7], [9, 99, 2]),
-  lightjar: jar('light', '聖光の灯', 580, { whitebranch: 3 }, '#ffe08a', { blind: .3 }, `光属性のダメージと、30%の確率で暗闇を${GROW}`, [60, 9], [16, 99, 2]),
-  darkjar: jar('dark', '宵闇の壺', 580, { soulember: 5 }, '#6a4a98', { curse: .35 }, `闇属性のダメージと、35%の確率で呪いを${GROW}`, [60, 9], [16, 99, 2]),
+  fireflask: flask('fire', '火炎瓶', 70, { resin: 3 }, '#f4742c', { burn: .5 }, '炎属性のダメージを与え、50%の確率で火傷にします。', [1, 12, 2]),
+  iceflask: flask('ice', '氷結瓶', 70, { shard: 4 }, '#7cc4ec', { freeze: .25 }, '氷属性のダメージを与え、25%の確率で凍結にします。', [1, 12, 2]),
+  voltflask: flask('volt', '雷光の玉', 70, { dust: 5 }, '#c49aff', { stun: .2 }, '雷属性のダメージを与え、20%の確率で麻痺にします。', [1, 12, 2]),
+  firejar: jar('fire', '爆炎の壺', 340, { redclaw: 1 }, '#e84c28', { burn: .4 }, '炎属性のダメージを与え、40%の確率で火傷にします。', [50, 7], [9, 99, 2]),
+  icejar: jar('ice', '氷嵐の壺', 340, { mistscale: 1 }, '#4888c8', { freeze: .2 }, '氷属性のダメージを与え、20%の確率で凍結にします。', [50, 7], [9, 99, 2]),
+  voltjar: jar('volt', '雷雲の壺', 340, { wing: 6 }, '#8050d0', { stun: .15 }, '雷属性のダメージを与え、15%の確率で麻痺にします。', [50, 7], [9, 99, 2]),
+  lightjar: jar('light', '聖光の灯', 580, { whitebranch: 3 }, '#ffe08a', { blind: .3 }, '光属性のダメージを与え、30%の確率で暗闇にします。', [60, 9], [16, 99, 2]),
+  darkjar: jar('dark', '宵闇の壺', 580, { soulember: 5 }, '#6a4a98', { curse: .35 }, '闇属性のダメージを与え、35%の確率で呪いにします。', [60, 9], [16, 99, 2]),
 
   mightpill: { group: 'aid', name: '剛力の丸薬', price: 150, target: 'ally', tint: '#e0503c', mods: { might: 1.25 }, turns: 4, unlock: { fang: 8 }, find: [2, 99, 2], desc: '4ターンの間、味方1人の攻撃の威力を25%上昇させます。' },
   wardpill: { group: 'aid', name: '守護の丸薬', price: 150, target: 'ally', tint: '#4c78d0', mods: { aegis: .75 }, turns: 4, unlock: { shell: 8 }, find: [2, 99, 2], desc: '4ターンの間、味方1人が受けるダメージを25%減少させます。' },
