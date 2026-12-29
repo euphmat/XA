@@ -184,6 +184,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/combo-blade.js` | 剣士の、奥義を除くスキルの動き。動きは `combo-kit.js` の部品で組み立て、命中の回数に合わせてつなぎが変化します |
 | `js/combo-shield.js`、`arts-shield.js` | 盾兵の、奥義を除くスキルの動きと、岩の柱、城壁、光の盾、茨、金剛石、半球の結界の絵 |
 | `js/combo-cast.js`、`arts-cast.js` | 術師の、奥義を除くスキルの動きと、紋、竜、竜巻、氷の槍、雪の結晶、雷の球、磁石の柱の絵 |
+| `js/combo-herb.js`、`arts-herb.js` | 薬師の、奥義を除くスキルの動きと、薬瓶、蔓、つぼみ、翼、香炉、太鼓、毒蛇、霧、病魔の顔、蛾、呪符、呪いの目の絵 |
 | `js/score.js`、`fuse-kit.js`、`fuse-moves.js`、`fuse-hunt-moves.js`、`fuse-edge-moves.js` | 合体技の動き。`score.js` が、譜面の時刻に、数値、音、揺れ、敵の反応を同期させます |
 | `js/apex-moves.js` | 真価の動き。23の型に、技の属性の色と命中の刻みを組み合わせます |
 | `js/skills-rear.js`、`rear-acts.js`、`rear-moves.js` | 後衛スキルの定義、発動のきっかけと効果の処理、発動時の動き |
