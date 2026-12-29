@@ -30,7 +30,7 @@ const PEAK = {}; for (const g of Object.values(GEAR)) for (const k in BASE_LABEL
 
 /* ---- 等級と、一覧に添える内容 ---- */
 /** 等級。黄色い星の数で表す。short は、一覧に使用する短い表記 */
-export const stars = (it, short = false) => { const n = starOf(it); return h('span', { class: 'stars', role: 'img', 'aria-label': `等級${n}`, title: `等級${n}（最大${STAR_MAX}）` }, short ? `★${n}` : [h('i', { text: '★'.repeat(n) }), h('s', { text: '★'.repeat(STAR_MAX - n) })]); };
+export const stars = (it, short = false) => { const n = starOf(it); return h('span', { class: 'stars', role: 'img', 'aria-label': `ランク${n}`, title: `ランク${n}（最大${STAR_MAX}）` }, short ? `★${n}` : [h('i', { text: '★'.repeat(n) }), h('s', { text: '★'.repeat(STAR_MAX - n) })]); };
 /** 一覧に添える、等級、レア度、追加効果のアイコン。marks を false にすると、アイコンを省く */
 export const gearRank = (it, marks = true) => h('span', { class: 'gv-rank' }, stars(it, true), h('span', { class: 'rar', style: `--c:${RARITY[it.rarity].color}`, text: rarityName(it) }), marks && it.affixes.length > 0 && h('span', { class: 'gv-marks', 'aria-hidden': 'true' }, it.affixes.map((a) => mini(affixArt(a)))));
 /** 主なステータス。合計の大きいものを代表とする */

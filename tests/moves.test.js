@@ -26,7 +26,7 @@ test('スキルに hits を指定すると、段数分の命中になる', () =>
 
 test('弱点は赤、耐性は青、会心は黄で表示し、重なった場合も判別できる', () => {
   assert.equal(inkOf({ weak: true }).tone, 'weak'); assert.equal(inkOf({ resist: true }).tone, 'resist'); assert.equal(inkOf({ crit: true }).tone, 'crit'); assert.equal(inkOf({}).tone, 'normal');
-  const both = inkOf({ crit: true, weak: true }); assert.equal(both.tone, 'crit'); assert.equal(both.rim, 'weak'); assert.deepEqual(both.labels.map(([t]) => t), ['会心', '弱点']);
+  const both = inkOf({ crit: true, weak: true }); assert.equal(both.tone, 'crit'); assert.equal(both.rim, 'weak'); assert.deepEqual(both.labels.map(([t]) => t), ['クリティカル', '弱点']);
 });
 
 test('追加の属性ダメージにも、弱点と耐性の区別が付く', () => {

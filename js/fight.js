@@ -24,8 +24,8 @@ import { dropLoot } from './loot.js';
 
 /** 戦況の一覧に示す、敵1体の状態。HPとシールドは敵の足元に表示するため（foe-hud.js）、ここには、相性と、受けている効果を示す。表示中の値（f）を優先する */
 export function foeCard(u, f) {
-  return h('div', { class: `brief1 ${f.hp > 0 ? '' : 'dead'}` }, foeFace(u.id), h('div', { class: 'grow' }, h('div', { class: 'name' }, h('span', { text: u.name }), u.e.boss && h('small', { text: u.e.lord ? '領域の主' : '強敵' })), f.hp > 0 && h('div', { class: 'kins' }, u.shown !== false && affinity(u), ails(f), effects(u),
-    f.lore > 0 && h('span', { class: 'fx1 down', text: `解析${f.lore}　弱点のダメージ＋${Math.round(u.lore.n * u.lore.v * 100)}%` }), f.brand > 0 && h('span', { class: 'fx1 down', text: `刻印${f.brand}　3つで「死の刻限」が発動` }), f.broken > 0 && h('span', { class: 'fx1 crack', text: 'ブレイク' }))));
+  return h('div', { class: `brief1 ${f.hp > 0 ? '' : 'dead'}` }, foeFace(u.id), h('div', { class: 'grow' }, h('div', { class: 'name' }, h('span', { text: u.name }), u.e.boss && h('small', { text: u.e.lord ? 'エリアボス' : '強敵' })), f.hp > 0 && h('div', { class: 'kins' }, u.shown !== false && affinity(u), ails(f), effects(u),
+    f.lore > 0 && h('span', { class: 'fx1 down', text: `アナライズ${f.lore}　弱点のダメージ＋${Math.round(u.lore.n * u.lore.v * 100)}%` }), f.brand > 0 && h('span', { class: 'fx1 down', text: `マーク${f.brand}　3つで「デスマーク」が発動` }), f.broken > 0 && h('span', { class: 'fx1 crack', text: 'ブレイク' }))));
 }
 
 /** 敵の数ごとの、足元の中央の位置。足元の下側の表示（foe-hud.js）が互いに重ならないように、手前と奥の2列に並べる */
@@ -62,9 +62,9 @@ export async function battle(ids) {
     function brief() {
       const part = (title, ...kids) => { const l = kids.flat().filter(Boolean); return l.length > 0 && h('section', null, h('h3', { text: title }), l); }, back = () => close();
       const crew = B.allies.filter((a) => a.ref.hp > 0).map((a) => { const l = [...ails(a.ref), ...effects(a)]; return l.length > 0 && h('div', { class: 'brief1' }, charFace(a.ref, 2), h('div', { class: 'grow' }, h('div', { class: 'name' }, h('span', { text: a.name })), h('div', { class: 'kins' }, l))); });
-      const aid = [...S.Z.filter((z) => z && z.hp > 0).map((z) => h('p', { text: `召喚獣　${z.src.name}　あと${z.hp}ターン` })), ...S.traps.map((t) => h('p', { text: `罠　${SKILLS[t.id].name}` }))];
-      open(h('div', { class: 'war cw' }, h('div', { class: 'brief' }, h('div', { class: 'who' }, h('span', { class: 'nm', text: `第${B.turn}ターンの戦況` }), h('small', { text: `地下${floor}階　${FLOORS[floor].title}` }), btn([key('Esc', 'B'), '戻る'], () => { se('back'); back(); }, { class: 'leave', se: null })),
-        h('div', { class: 'scroll' }, part('敵', S.F.map((f, i) => foeCard(B.foes[i], f))), part('味方が受けている効果', crew.some(Boolean) && h('div', { class: 'pair' }, crew)), part('召喚獣と罠', aid), part('直前の経過', log.map((t) => h('p', { text: t }))), h('p', { class: 'tip', text: '敵の足元の盾の数字は、シールドの残りです。弱点を突くと1減少し、0になると「ブレイク」して行動できなくなり、受けるダメージが増加します。' })))), { back, keys: (e) => { if (!['KeyF', 'PadX'].includes(e.code)) return false; if (!e.repeat) { se('back'); back(); } return true; } });
+      const aid = [...S.Z.filter((z) => z && z.hp > 0).map((z) => h('p', { text: `召喚獣　${z.src.name}　あと${z.hp}ターン` })), ...S.traps.map((t) => h('p', { text: `ワナ　${SKILLS[t.id].name}` }))];
+      open(h('div', { class: 'war cw' }, h('div', { class: 'brief' }, h('div', { class: 'who' }, h('span', { class: 'nm', text: `第${B.turn}ターンの状況` }), h('small', { text: `地下${floor}階　${FLOORS[floor].title}` }), btn([key('Esc', 'B'), '戻る'], () => { se('back'); back(); }, { class: 'leave', se: null })),
+        h('div', { class: 'scroll' }, part('敵', S.F.map((f, i) => foeCard(B.foes[i], f))), part('味方が受けている効果', crew.some(Boolean) && h('div', { class: 'pair' }, crew)), part('召喚獣とワナ', aid), part('直前の記録', log.map((t) => h('p', { text: t }))), h('p', { class: 'tip', text: '敵の足元の盾の数字は、シールドの残りです。弱点を突くと1減り、0になると「ブレイク」して行動できなくなり、受けるダメージが増えます。' })))), { back, keys: (e) => { if (!['KeyF', 'PadX'].includes(e.code)) return false; if (!e.repeat) { se('back'); back(); } return true; } });
     }
 
     /* ---- 再生 ---- */
@@ -109,6 +109,6 @@ export async function battle(ids) {
       removeEventListener('stagechange', resize); finish(B.over);
     }
     scene(node, { back: () => false, keys: input.keys }); resize();
-    status(-1); say(ids.length > 1 && !B.foes[0].e.boss ? '魔物の群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); run();
+    status(-1); say(ids.length > 1 && !B.foes[0].e.boss ? 'モンスターの群れが現れました。' : `${B.foes[0].name}が現れました。`); line.show(); run();
   });
 }
