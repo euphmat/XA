@@ -1,6 +1,6 @@
 import { AILS } from './ails.js';
 
-// 戦闘の再生に使用する、画面に依存しない計算。出来事の列を行動と命中に分け、損害の数字の色を決める。
+// 戦闘の再生に使用する、画面に依存しない計算。出来事の列を行動と命中に分け、ダメージの数字の色を決める。
 
 /**
  * 出来事の列を、行動ごとにまとめる。beats は命中（または効果）の単位で、多段攻撃では段と対象ごとに分かれる。
@@ -21,8 +21,8 @@ export function group(ev) {
   return out;
 }
 
-/** 損害の表示。弱点は赤、耐性は青、会心は黄。会心と弱点（耐性）が重なった場合は、黄の数字に赤（青）の縁を付ける */
+/** ダメージの表示。弱点は赤、耐性は青、会心は黄。会心と弱点（耐性）が重なった場合は、黄の数字に赤（青）の縁を付ける */
 export function inkOf(e) {
-  const side = e.dot === 'burn' ? null : e.weak ? 'weak' : e.resist ? 'resist' : null, labels = []; if (e.crit) labels.push(['会心', 'crit']); if (side) labels.push([side === 'weak' ? '弱点' : '耐性', side]); if (e.endure) labels.push(['不屈', 'crit']);
+  const side = e.dot === 'burn' ? null : e.weak ? 'weak' : e.resist ? 'resist' : null, labels = []; if (e.crit) labels.push(['会心', 'crit']); if (side) labels.push([side === 'weak' ? '弱点' : '耐性', side]); if (e.endure) labels.push(['不屈', 'crit']); if (e.parry) labels.push(['受け流し', 'resist']);
   return { tone: e.dot ? AILS[e.dot].tone : e.crit ? 'crit' : side || 'normal', rim: e.crit ? side : null, labels, big: !!e.crit };
 }
