@@ -12,7 +12,7 @@ import { ARCHER, bowPlain } from './archer-moves.js';
 import { SUMMONER, SPIRIT_MOVES, tomePlain } from './spirit-moves.js';
 import { DUAL, twinPlain } from './dual-moves.js';
 import { REAPER, scythePlain } from './reaper-moves.js';
-import { REAR_MOVES } from './rear-moves.js';
+import { REAR_MOVES, KEEPS, VOWS, sacrifice } from './rear-moves.js';
 import { FOE_MOVES } from './foe-moves.js';
 import { KIT_MOVES, soundOf } from './foe-kit.js';
 import { GEAR_MOVES, flare, reborn } from './gear-moves.js';
@@ -83,6 +83,10 @@ function react(S, e, by, act, ui, o) {
 }
 /* ---- シールド、ブレイク、BP ---- */
 const GUARDS = {
+  /** 後衛スキルが蓄える値の増加（闘気、解析、刻印） */
+  store(S, u, e) { S.keep(420); S.num(u, `${SKILLS[e.id].keep[1]}${e.val}`, { tone: u.side === 'a' ? 'up' : 'down' }); KEEPS[e.id]?.(S, u, e); },
+  /** 身代わりになった召喚獣。とどまる期間が減少する */
+  wane(S, u, e) { u.hp = e.hp; S.keep(420); sacrifice(S, u); if (e.hp > 0) S.num(u, `残り${e.hp}`, { tone: 'down' }); },
   shield(S, u, e) { if (e.n < (u.seen ||= {}).shield) return; u.seen.shield = e.n; u.shield = e.val; u.guardMax = e.max; u.chipped = S.R; snd('clang', u, { rate: 1.6, v: .45, delay: .03 }); S.burst(u.cx - Math.min(u.w, 90) * .4, u.fy - 3, 6, { a: -110, fan: 120, v: [30, 90], gy: 160, size: [1.5, 2.5], ramp: RAMP.guard }); },
   /** 盾が砕け散り、体勢を崩す */
   break(S, u) {
@@ -95,14 +99,15 @@ const GUARDS = {
 /** 命中音。弱点、耐性、会心、防御の音を重ねる */
 function impact(S, u, e, by, act) {
   if (e.dot) return snd(AILS[e.dot].tick, u); if (e.extra || act?.move === 'halo' || act?.move === 'fling') return elemSound(e.elem || 'cut', u, { v: .8 }); if (act?.infuse) elemSound(act.infuse, u, { v: .7 });
-  const [name, rate = 1] = ((SKILLS[act?.skill]?.elems || (SKILLS[act?.skill]?.type === 'rear' && !HIT[act.skill])) && ELEMENT[e.elem] && [ELEMENT[e.elem].sound]) || HIT[act?.skill || act?.move] || soundOf(act?.move) || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
+  if (e.vow) snd('ward', u, { v: .8 }); const [name, rate = 1] = ((SKILLS[act?.skill]?.elems || (SKILLS[act?.skill]?.type === 'rear' && !HIT[act.skill])) && ELEMENT[e.elem] && [ELEMENT[e.elem].sound]) || HIT[act?.skill || act?.move] || soundOf(act?.move) || WEAPON[by?.src.job] || ['hurt'], shield = e.shield; snd(name, u, { rate, v: e.resist ? .5 : shield ? .7 : 1 });
   if (act?.skill === 'flame') snd('flare', u); if (act?.move === 'pebble') snd('hurt', u, { v: .6 }); if (e.resist) snd('dull', u); if (e.weak) snd('weak', u, { delay: .03 }); if (e.crit) snd('crit', u); if (shield) snd('block', u); if (e.endure) snd('ward', u, { delay: .12 });
 }
 function damage(S, u, e, by, act, o) {
   const heavy = o.heavy || 0, away = u.side === 'a' ? 1 : -1; gauge(u, e, 'hp'); S.num(u, e.val, inkOf(e));
   if (e.dot) { if (AILS[e.dot].fate) delete u.ail[e.dot]; tickFx(S, u, e.dot); u.flash = .8; S.to(u, { flash: 0 }, 260); wince(S, u, 2, away); return; }
+  if (e.borne) { S.show(star, [u.cx - 9, u.my], 240, { r: 11, ramp: RAMP.guard }); u.flash = .5; S.to(u, { flash: 0 }, 140); return; }
   if (e.extra) { elemHit(S, u, e.elem, .7); u.flash = .7; S.to(u, { flash: 0 }, 140); return; }
-  if (e.crit) { S.show(rays, u, 340, { r: 34 + heavy * 6 }); S.light('#fff3b0', .2, 150); } if (e.weak) S.burst(u.cx, u.my, 12, { v: [60, 150], ramp: RAMP.fire, kind: 'streak', len: 7 });
+  if (e.vow) VOWS[e.vow]?.(S, u, S.A[e.by], e); if (e.crit) { S.show(rays, u, 340, { r: 34 + heavy * 6 }); S.light('#fff3b0', .2, 150); } if (e.weak) S.burst(u.cx, u.my, 12, { v: [60, 150], ramp: RAMP.fire, kind: 'streak', len: 7 });
   if (e.broken) S.burst(u.cx, u.my, 8 + heavy * 6, { v: [80, 200], kind: 'streak', len: 9, ramp: RAMP.gold });
   if (act?.infuse) elemHit(S, u, act.infuse); const { shield } = e; if (shield) S.show(barrier, u, 300, { r: 15, ox: -7 });
   u.flashTone = '#ffffff'; u.flash = .9; S.to(u, { flash: 0 }, 110); S.shake((e.crit ? 2.6 : e.resist ? .5 : 1.3) + heavy * 1.6); S.stop((e.crit ? 95 : e.resist ? 25 : 48) + heavy * 24); wince(S, u, (e.resist || shield ? 3 : 6) + heavy * 4, away, o.toss);

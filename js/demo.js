@@ -4,7 +4,8 @@ import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, takeTurn, trade } from './battle.js';
 import { newChar, derive } from './chars.js';
-import { JOBS, SKILLS, PATHS } from './data.js';
+import { JOBS, SKILLS, ELEMENTS } from './data.js';
+import { keepOf } from './skills-rear.js';
 import { skillOf } from './powers.js';
 import { party } from './state.js';
 import { FRONT } from './rules.js';
@@ -19,8 +20,8 @@ export function troupe(c) {
   for (const job in JOBS) if (l.length < FRONT && !l.some((x) => x.job === job)) l.push(newChar(-1 - l.length, '仲間', job)); while (l.length < FRONT) l.push(newChar(-1 - l.length, '仲間', 'guard'));
   return l;
 }
-/** 実演の対象となるスキル。常時発動のスキルと、常に働く後衛スキルは、動きがないため対象外 */
-export const playable = (s) => s.type !== 'passive' && !['mate', 'aura', 'rest', 'spirit'].includes(s.rear);
+/** 実演の対象となるスキル。常時発動のスキルは、動きがないため対象外 */
+export const playable = (s) => s.type !== 'passive';
 /** 実演の準備。size は舞台の行数と下端（arena.js の makeArena を参照）。view は表示する canvas、frame(時刻) は毎回の描画、play() は1度の実演 */
 export function makeDemo(c, id, size) {
   if (SKILLS[id].type === 'rear') return rearDemo(c, id, size);
@@ -45,21 +46,32 @@ export function makeDemo(c, id, size) {
   } };
 }
 /**
- * 後衛スキルの実演。c を後衛に置き、真ん前の味方の行動、敵の攻撃、交代などの、発動の条件となる場面を1度だけ再現する。
- * 確率で発動するものは、実演では必ず発動させる
+ * 後衛スキルの実演の場面。きっかけとなる出来事を1度だけ再現する。k は { B, u（実演する者）, mate（同じ列の味方）, foe, atk（攻撃）, bite（敵の攻撃）, swap（交代） } など。
+ * hp: 前の味方のHPの割合、job: 前の味方の職業（きっかけに必要な場合のみ）、weak: 敵の弱点を突ける状態、lead: 実演する者が前衛から始める場合、spirit: 召喚獣をとどめておく場合、luck: これ以上の確率は必ず成功する
  */
+const hitOnce = (k) => k.atk(k.mate), bitten = (k) => k.bite(), SCENES = {
+  assist: { weak: true, prep: (k) => { k.foe.shield = 1; }, run: hitOnce }, iaido: { prep: (k) => { k.foe.e.acts = [['boar.paw', 1]]; }, run: bitten },
+  warcry: { prep: (k) => { k.mate.bp = 3; }, async run(k) { await k.go(k.mate, { type: 'attack', target: 0, boost: 3 }); await k.swap(); await k.atk(k.u); } }, avenge: { hp: 0, run: bitten },
+  shelter: { hp: .48, run: bitten }, spreadguard: { run: (k) => k.go(k.mate, { type: 'guard' }) }, backlash: { hp: 1, prep: (k) => { k.u.store.backlash = .8; }, async run(k) { await k.bite(); await k.swap(); await k.atk(k.u); } }, aegisvow: { hp: .1, run: bitten },
+  backcast: { job: 'mage', run: (k) => k.arte() }, circulate: { job: 'swordsman', prep: (k) => { k.u.store.circulate = keepOf(k.s, k.lv) - 1; }, run: (k) => k.arte() }, analyze: { weak: true, run: hitOnce }, trichain: { prep: (k) => { k.foe.met = { turn: k.B.turn, els: new Set(['cut', 'ice', 'volt']) }; }, run: hitOnce },
+  backheal: { hp: .52, run: bitten }, sharedose: { hp: .4, run: (k) => k.go(k.mate, { type: 'item', id: 'potion', target: k.mate.i }) }, purifier: { job: 'guard', prep: (k) => { k.foe.e.acts = [['venomfang', 1]]; }, run: bitten }, blessing: { hp: .98, run: (k) => k.go(k.mate, { type: 'item', id: 'potion', target: k.mate.i }) },
+  coverfire: { run: hitOnce }, intercept: { run: bitten }, deadeye: { luck: .15, run: (k) => k.go(k.mate, { type: 'item', id: 'iceflask', target: 0 }) }, sunder: { weak: true, prep: (k) => { k.foe.shield = 2; }, run: hitOnce },
+  farewell: { spirit: true, prep: (k) => { k.B.spirits[0].hp = 1; }, run: (k) => k.go(k.B.spirits[0], null, true) }, farpact: { spirit: true, weak: true, run: hitOnce }, standin: { spirit: true, hp: 1, force: .5, run: bitten }, possess: { spirit: true, lead: true, async run(k) { await k.swap(); await k.atk(k.mate); } },
+  shadowrun: { async run(k) { await k.atk(k.B.allies[1]); await k.atk(k.mate); } }, entryblade: { async run(k) { await k.swap(); await k.atk(k.u); } }, distance: { luck: 0, run: bitten }, tempo: { prep: (k) => { k.u.store.tempo = keepOf(k.s, k.lv) - 1; }, run: hitOnce },
+  deathgaze: { prep: (k) => { k.foe.hp = Math.floor(k.foe.max / 2) + 1; }, run: hitOnce }, reapgift: { hp: .4, prep: (k) => { k.foe.hp = 1; }, run: hitOnce }, bloodtithe: { job: 'swordsman', run: (k) => k.arte() }, deathmark: { weak: true, prep: (k) => { k.foe.shield = 1; k.foe.brand = 2; }, run: hitOnce },
+};
+/** 後衛スキルの実演。c と同じ列に味方を1人置き、きっかけとなる場面を再現する */
 function rearDemo(c, id, size) {
-  const s = skillOf(derive(c), id), kind = s.rear, fallen = kind === 'save' || kind === 'avenge', sure = { ...rng, chance: (p) => p > .3 || rng.chance(p) }, spell = PATHS[c.job][0].ids[0], cast = s.magicp ? spell : null;
-  const P = [...troupe(c).filter((x) => x !== c), newChar(-9, '仲間', 'guard')].slice(0, FRONT).concat(c).map((x, i) => { const t = structuredClone(x), d = derive(t); return { ...t, ail: s.act === 'cure' && !i ? { poison: 3 } : {}, tp: i === FRONT ? 999 : Math.floor(d.tp * .3), hp: fallen && !i ? 1 : Math.ceil(d.hp * (s.act === 'heal' || kind === 'swap' || kind === 'kill' ? .4 : .7)), skills: i === FRONT ? { ...Object.fromEntries(Object.entries(t.skills).filter(([k]) => SKILLS[k].type !== 'rear')), [id]: Math.max(1, t.skills[id] || 0), ...(cast ? { [cast]: Math.max(1, t.skills[cast] || 0) } : {}) } : {} }; });
-  const B = makeBattle(P, FOES, rng, {}), [mate] = B.allies, [foe] = B.foes; for (const f of B.foes) { f.hp = f.max = 99999; f.e = { ...f.e, mod: {} }; } if (kind === 'kill') foe.hp = 1; if (s.brokenp) foe.broken = 2; if (fallen) foe.e.acts = [['bite', 1]];
-  sure.weighted = (l) => (fallen && l.some(([x]) => x === mate) ? mate : rng.weighted(l)); B.from = mate; B.allies[FRONT].wait = s.stack || 0; const S = makeArena(P, B, SPOTS, undefined, size); for (const u of [...S.A, ...S.F]) u.ox = 0; S.modify();
-  const mute = { say() {}, status() {}, nameOf: () => '' }, go = (who, cmd) => { B.queue = [who, B.allies[1]]; return playTurn(S, takeTurn(B, cmd, sure, {}), mute); };
-  return { view: S.view, frame: S.frame, wait: S.wait, async play() {
-    if (c.job === 'summoner') await loadFoes(Object.keys(SPIRITS)); await S.wait(350);
-    if (kind === 'turn') { B.queue = [mate]; await playTurn(S, takeTurn(B, { type: 'guard' }, sure, {}), mute); } // 行動を終えると、次のターンが始まる
-    else if (fallen) await go(foe, null);
-    else if (kind === 'follow' || kind === 'kill') await go(mate, { type: 'attack', target: 0 });
-    else { B.queue = [mate, B.allies[1]]; const from = mate, to = trade(B); await Promise.all([from, to].map((u) => S.seat(S.A[u.i], u.slot))); await S.wait(160); await go(to, cast ? { type: 'skill', id: cast, target: 0 } : { type: 'attack', target: 0 }); }
-    await S.wait(450);
-  } };
+  const o = SCENES[id], s = SKILLS[id], lv = Math.max(1, c.skills[id] || 0), sure = { ...rng, chance: (p) => p > (o.luck ?? .3) || rng.chance(p) }, hold = [];
+  const front = [...troupe(c).filter((x) => x !== c), newChar(-9, '仲間', 'guard')].slice(0, FRONT); if (o.job && front[0].job !== o.job) front[0] = newChar(-10, '仲間', o.job); if (id === 'distance') front[0] = { ...front[0], equip: {} };
+  const own = o.spirit ? Object.keys(SKILLS).filter((k) => SKILLS[k].spirit && c.skills[k]).at(-1) || 'salamander' : null, arte = Object.keys(SKILLS).find((k) => SKILLS[k].job === front[0].job && ['phys', 'magic'].includes(SKILLS[k].type) && SKILLS[k].target === 'foe');
+  const calm = (x) => Object.fromEntries(Object.entries(x.skills).filter(([k]) => SKILLS[k].type !== 'rear')), P = [...front, c].map((x, i) => { const t = structuredClone(x), d = derive(t); return { ...t, ail: {}, tp: i === FRONT ? 999 : Math.floor(d.tp * .6), hp: Math.max(1, Math.ceil(d.hp * (i ? .7 : o.hp ?? .8))), skills: i === FRONT ? { ...calm(t), [id]: lv, ...(own ? { [own]: Math.max(1, t.skills[own] || 0) } : {}) } : i ? {} : { [arte]: 1 } }; });
+  if (o.lead) P.unshift(P.pop()), P.push(P.splice(1, 1)[0]);
+  const B = makeBattle(P, FOES, rng, {}), u = B.allies[o.lead ? 0 : FRONT], mate = B.allies[o.lead ? FRONT : 0], [foe] = B.foes, k = { B, u, mate, foe, s, lv }; sure.weighted = (l) => (l.some(([x]) => x === mate) ? mate : rng.weighted(l));
+  for (const f of B.foes) { f.hp = f.max = 99999; f.e = { ...f.e, mod: o.weak ? Object.fromEntries(Object.keys(ELEMENTS).map((el) => [el, 1.3])) : {} }; } foe.e.acts = [['bite', 1]]; foe.e.atk = mate.d.def * .57 + mate.d.hp * (o.force ?? .22); // 能力の差にかかわらず、場面が伝わる大きさのダメージにする
+  if (own) { B.queue = [u, B.allies[1]]; hold.push(...takeTurn(B, { type: 'skill', id: own, target: 0 }, rng, {}).filter((e) => e.t === 'join')); for (const f of B.foes) f.hp = f.max; } B.from = mate; o.prep?.(k);
+  const S = makeArena(P, B, SPOTS, undefined, size); for (const e of hold) S.enlist(e); for (const x of [...S.A, ...S.F, ...S.Z]) if (x) x.ox = 0; if (own) S.gather(); S.modify();
+  const seen = [], mute = { say() {}, status() {}, nameOf: () => '' }; k.go = (who, cmd, ends) => { B.queue = ends ? [who] : [who, B.allies[1]]; const ev = takeTurn(B, cmd, sure, { potion: 1, iceflask: 1 }); seen.push(...ev); return playTurn(S, ev, mute); }; k.atk = (who) => k.go(who, { type: 'attack', target: 0 }); k.bite = () => k.go(foe, null); k.arte = () => k.go(mate, { type: 'skill', id: arte, target: 0 });
+  k.swap = async () => { await S.wait(160); B.queue = [B.allies.find((x) => x.slot === 0), B.allies[1]]; [B.from] = B.queue; trade(B); await Promise.all([u, mate].map((x) => S.seat(S.A[x.i], x.slot))); await S.wait(120); };
+  return { view: S.view, frame: S.frame, wait: S.wait, seen, async play() { if (c.job === 'summoner') await loadFoes(Object.keys(SPIRITS)); await S.wait(350); await o.run(k); await S.wait(450); } };
 }

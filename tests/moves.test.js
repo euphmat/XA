@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { group, inkOf } from '../js/beats.js';
-import { makeBattle, opening, startTurn, takeTurn, trade, canTrade } from '../js/battle.js';
+import { makeBattle, startTurn, takeTurn, trade, canTrade } from '../js/battle.js';
 import { skillOf } from '../js/powers.js';
 import { round } from './round.js';
 import * as State from '../js/state.js';
@@ -17,15 +17,15 @@ const CALLS = { getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w *
 const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : CALLS[k] || (() => {})), set: (t, k, v) => { t[k] = v; return true; } });
 const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
 globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
-const { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
+const { app } = await import('../js/app.js'), { makeDemo } = await import('../js/demo.js'), { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
 const sheet = (w, h) => ({ width: w, height: h }); Object.assign(img, { weapons: sheet(192, 4096), back: { battle_1: sheet(640, 600) }, hero: Object.fromEntries(Object.keys(JOBS).map((k) => [k, sheet(2048, 192)])), foe: Object.fromEntries(Object.entries({ ...ENEMIES, ...SPIRITS }).map(([k, e]) => [k, sheet((e.size || 48) * 18, (e.size || 48) * 2)])) });
 
 const team = (lv = 8, first) => {
   const g = State.newGame(), jobs = ['swordsman', 'guard', 'mage', 'healer']; (first && !jobs.includes(first) ? [first, ...jobs.slice(0, 3)] : jobs).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g);
   for (const c of P) { c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = SKILLS[k].max; const d = derive(c); c.hp = d.hp; c.tp = d.tp; } return P;
 };
-/** 発動した際に、画面上の動きを伴うスキル。後衛スキルのうち、常に働く効果と、前に出た番の強化だけのものは、動きを伴わない */
-const moving = (id) => { const s = SKILLS[id]; return s.type === 'rear' ? ['turn', 'follow', 'swap', 'kill', 'avenge'].includes(s.rear) || !!s.power : s.type !== 'passive'; };
+/** 発動した際に、行動として再生するスキル。味方を守る後衛スキルと弱点解析は、行動ではなく、ダメージや敵の印として表示する */
+const QUIET = ['shelter', 'aegisvow', 'standin', 'analyze'], moving = (id) => SKILLS[id].type !== 'passive' && !QUIET.includes(id);
 const dmg = (ev) => ev.filter((e) => e.t === 'dmg');
 
 test('多段攻撃は、1段ごとに命中が分かれる', () => {
@@ -160,14 +160,22 @@ test('交代、ブースト、ブレイク、後衛スキルを含む戦闘を�
   const seen = new Set();
   for (let seed = 1; seed <= 16; seed++) {
     const P = crew(seed % 8), rng = makeRng(seed); if (seed % 2) P[1].ail = { poison: 3 };
-    const B = makeBattle(P, [['wolf', 'beetle', 'mask'], ['stag'], ['centipede', 'treant'], ['golem']][seed % 4], rng), bag = { potion: 9 }; B.foes.forEach((f) => { f.hp = f.max *= seed % 3 ? 3 : 1; }); if (seed % 5 === 0) for (const a of B.allies) if (a.slot < 4) a.ref.hp = 1 + seed; // 前衛が倒れ、後衛が前に出る場合も含める
-    const note = (ev) => { for (const e of ev) seen.add(e.t === 'act' && e.rear ? e.skill : e.t); };
-    const first = start(P, B), ev = opening(B, rng); note(ev); await replay(P, B, ev, first);
+    const B = makeBattle(P, [['wolf', 'beetle', 'mask'], ['stag'], ['centipede', 'treant'], ['golem']][seed % 4], rng), bag = { potion: 9 }; B.foes.forEach((f) => { f.hp = f.max *= seed % 3 ? 3 : 1 }); if (seed % 5 === 0) for (const a of B.allies) if (a.slot < 4) a.ref.hp = 1 + seed; // 前衛が倒れ、後衛が前に出る場合も含める
+    const note = (ev) => { for (const e of ev) { seen.add(e.t === 'act' && e.rear ? e.skill : e.t); if (e.vow || e.t === 'store') seen.add(e.vow || e.id); } };
     for (let n = 0; n < 14 && !B.over; n++) {
       const before = start(P, B); let go = startTurn(B, rng), u = B.queue[0];
       if (!go) { if (u.side === 'a' && canTrade(B, u) && (u.numb || rng.chance(.45))) { u = trade(B); before.a.forEach((x, i) => { x.slot = B.allies[i].slot; }); seen.add('swap'); } const l = u.side === 'a' && usableSkills(u.ref).filter((k) => SKILLS[k].target !== 'dead'); go = takeTurn(B, u.side !== 'a' ? null : rng.chance(.5) ? { type: 'skill', id: rng.pick(l), target: rng.int(0, 3), boost: rng.int(0, 3) } : { type: 'attack', target: rng.int(0, 2), boost: rng.int(0, 3) }, rng, bag); }
       note(go); const { A, F } = await replay(P, B, go, before); A.forEach((a, i) => { assert.equal(a.slot, B.allies[i].slot, `味方${i}の枠`); assert.equal(a.bp, B.allies[i].bp, `味方${i}のBP`); }); F.forEach((f, i) => { if (f.hp > 0) { assert.equal(f.shield, B.foes[i].shield, `敵${i}のシールド`); assert.equal(!!f.broken, !!B.foes[i].broken, `敵${i}のブレイク`); } });
     }
   }
-  for (const t of ['swap', 'step', 'rest', 'boost', 'shield', 'break', 'restore']) assert.ok(seen.has(t), `未確認の出来事: ${t}`); for (const id in SKILLS) if (SKILLS[id].type === 'rear' && moving(id)) assert.ok(seen.has(id), `未確認の後衛スキル: ${id}`);
+  for (const t of ['swap', 'step', 'rest', 'boost', 'shield', 'break', 'restore', 'store']) assert.ok(seen.has(t), `未確認の出来事: ${t}`); 
+});
+
+test('後衛スキルの実演は、全種類で、きっかけとなる場面から発動までを再生できる', async () => {
+  globalThis.Image = class { constructor() { Object.assign(this, sheet(18 * 56, 112)); } set src(v) { queueMicrotask(() => this.onload()); } }; const g = State.newGame(); app.g = g; for (const j in JOBS) State.addChar(g, j, j, 0);
+  for (const id in SKILLS) if (SKILLS[id].type === 'rear') for (const lv of [0, SKILLS[id].max]) for (const deep of [1, 40]) {
+    const c = State.party(g).find((x) => x.job === SKILLS[id].job); c.lv = deep; c.skills = lv ? { [id]: lv } : {}; const demo = makeDemo(c, id, { rows: 220, foot: 160 }); let end = false, fail = null, t = 1000; demo.play().then(() => { end = true; }, (e) => { fail = e; });
+    for (let n = 0; n < 4000 && !end && !fail; n++) { demo.frame(t += 1000 / 60); await null; await null; await null; await null; } if (fail) throw fail; assert.ok(end, `${id}の実演が終了しない`);
+    assert.ok(demo.seen.some((e) => (e.t === 'act' && e.rear && e.skill === id) || e.vow === id || (e.t === 'store' && e.id === id)), `${id}が発動しない（Lv${deep}）`);
+  }
 });

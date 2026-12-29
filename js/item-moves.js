@@ -8,7 +8,7 @@ import { elemHit } from './elem-fx.js';
 
 const N = 24;
 /** アイテムの絵を (x, y) を中心に描く。w は表示する大きさ（基準の画素）、turn は回転 */
-function stamp(g, id, x, y, w, turn = 0) {
+export function stamp(g, id, x, y, w, turn = 0) {
   const [ix, iy] = MAP[id] || MAP.potion; g.save(); g.translate(quarter(x), quarter(y)); if (turn) g.rotate(turn); g.drawImage(img.icons, ix * DOT, iy * DOT, N * DOT, N * DOT, -w / 2, -w / 2, w, w); g.restore();
 }
 /** 取り出して、頭上に掲げる */
