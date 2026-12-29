@@ -10,11 +10,12 @@ import { H, DECK, loadFoes, loadBack } from './gfx.js';
 import { ENEMIES, FLOORS, MODS, SKILLS, isGood } from './data.js';
 import { SPIRITS } from './spirits.js';
 import { party, battleRewards } from './state.js';
-import { partyStrip, ails } from './panels.js';
+import { partyStrip, ails, isFine } from './panels.js';
 import { commands, showResult, affinity } from './command.js';
 import { makeTimeline } from './timeline.js';
 import { se } from './sound.js';
 import { bgm } from './music.js';
+import { dropLoot } from './loot.js';
 
 /** 敵の数ごとの、足元の中央の位置 */
 const SPOT = { 1: [[100, 124]], 2: [[122, 112], [68, 136]], 3: [[132, 116], [84, 140], [46, 108]], 4: [[138, 108], [104, 139], [78, 104], [34, 131]], 5: [[146, 108], [114, 139], [92, 102], [58, 133], [28, 106]] };
@@ -74,8 +75,11 @@ export async function battle(ids) {
         const order = u.side === 'a' ? await input.ask(u) : null; tell(null); await play(takeTurn(B, order, app.rng, g.bag));
       }
       line.hide(); showActor(null);
-      if (B.over === 'win') { se('win'); bgm('win', { delay: 1.25, fade: .3 }); // 曲は、勝利の効果音に続けて始める
-        S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); const r = battleRewards(g, B, app.rng); store(); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await S.wait(380); await showResult(P, r); } else await S.wait(500);
+      if (B.over === 'win') { // 良い装備が落ちた場合は、その演出の後に、勝利の旋律を鳴らす
+        const r = battleRewards(g, B, app.rng), good = r.gear.some(isFine), shown = dropLoot(S, r); store(); if (good) await shown;
+        se('win'); bgm('win', { delay: 1.25, fade: .3 }); // 曲は、勝利の効果音に続けて始める
+        S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await (good ? S.wait(380) : shown); await showResult(P, r);
+      } else await S.wait(500);
       removeEventListener('stagechange', resize); finish(B.over);
     }
     scene(node, { back: () => false, keys: input.keys });

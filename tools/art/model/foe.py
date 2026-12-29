@@ -7,7 +7,7 @@ cel.L_ = cel.L_ * (-1, 1, 1) # 敵は右を向くため、画面の中央の上�
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
 FOES = {}
 def foe(size, **o):
-    """敵の登録。size は枠の一辺（基準画素）。関数は (舞台, 姿勢) を受け取り、+x を向いた体を組み立てる"""
+    """敵の登録。size は枠の一辺（基準画素）。fit=True の場合は、9枚の絵がちょうど収まる大きさへ、出力の際に枠を縮小する。関数は (舞台, 姿勢) を受け取り、+x を向いた体を組み立てる"""
     def f(fn): FOES[fn.__name__] = (fn, size, o); return fn
     return f
 class Pose:
@@ -16,9 +16,18 @@ class Pose:
     def wave(s, phase=0., n=1): return math.sin(2 * math.pi * (s.t * n + phase))
 FRAMES = [Pose(k / 6) for k in range(6)] + [Pose(wind=1), Pose(hit=1), Pose(hurt=1)]
 def draw(id, p, memo=None):
-    fn, size, o = FOES[id]; s = Stage(None, memo); s.turn = o.get('turn', -28); fn(s, p); r = s.shoot(size, foot=o.get('foot', 5), tilt=o.get('tilt', 11), cx=o.get('cx', 0)); return paint(r, **o.get('paint', {}))[:2], r['marks']
+    fn, size, o = FOES[id]; s = Stage(None, memo); s.turn = o.get('turn', -28); fn(s, p); z = o.get('zoom', 1); z != 1 and enlarge(s, z); r = s.shoot(size, foot=o.get('foot', 5), tilt=o.get('tilt', 11), cx=o.get('cx', 0)); return paint(r, **o.get('paint', {}))[:2], r['marks']
+def enlarge(s, z):
+    """組み立てた体を、足元の中央を基準に z 倍にする"""
+    import bpy; s.marks = {k: v * z for k, v in s.marks.items()}
+    for b in bpy.context.scene.objects: b.scale = (z, z, z)
+def fit(F):
+    """全ての枠の絵が収まる、最小の正方形へ切り出す。戻り値は (枠, 一辺の長さ)"""
+    m = np.any([f[0][1] for f in F], 0); y, x = np.nonzero(m); x0, x1, y0, y1 = x.min(), x.max() + 1, y.min(), y.max() + 1; n = int(math.ceil((max(x1 - x0, y1 - y0) + 2) / 4) * 4); ox, oy = (x0 + x1 - n) // 4 * 2, (y1 + 1 - n) // 2 * 2; q = 200; out = []
+    for (c, a), k in F: P = lambda v: np.pad(v, [(q, q), (q, q)] + [(0, 0)] * (v.ndim - 2))[oy + q:oy + q + n, ox + q:ox + q + n]; out.append(((P(c), P(a)), {i: (v[0] - ox / 2, v[1] - oy / 2) for i, v in k.items()}))
+    return out, n // 2
 def make(id):
-    t = time.time(); memo = {}; F = [draw(id, p, memo=memo if i < 6 else None) for i, p in enumerate(FRAMES)]; ims = palette([f[0] for f in F], FOES[id][2].get('colors', 48)); D = f"{ROOT}/assets/{FOES[id][2].get('dir', 'foes')}"; os.makedirs(D, exist_ok=True); save(strip(ims), f"{D}/{id.split('.')[-1]}.png"); cut = [i for i, m in enumerate(ims) if (lambda b: b[0] == 0 or b[1] == 0 or b[2] == m.width or b[3] == m.height)(m.getbbox())]; cut and print(f'  枠からはみ出ています: {cut}'); note(id, FOES[id][1], F[0][1]); print(f"{id}（{time.time() - t:.0f}秒）", flush=True)
+    t = time.time(); memo = {}; F = [draw(id, p, memo=memo if i < 6 else None) for i, p in enumerate(FRAMES)]; edge = [i for i, ((c, m), k) in enumerate(F) if m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any()]; F, size = fit(F) if FOES[id][2].get('fit') else (F, FOES[id][1]); ims = palette([f[0] for f in F], FOES[id][2].get('colors', 48)); D = f"{ROOT}/assets/{FOES[id][2].get('dir', 'foes')}"; os.makedirs(D, exist_ok=True); save(strip(ims), f"{D}/{id.split('.')[-1]}.png"); edge and print(f'  枠からはみ出ています: {edge}'); note(id, size, F[0][1]); print(f"{id} {size}（{time.time() - t:.0f}秒）", flush=True)
 def note(id, size, marks):
     """js/enemies.js に登録済みの敵であれば、size、head、mouth を書き換える。未登録の場合は値を表示する"""
     m = {k: [round(v) for v in marks[k]] for k in marks}; txt = f"size: {size}" + ''.join(f", {k}: {m[k]}" for k in ('head', 'mouth') if k in m); path = f'{ROOT}/js/enemies.js'

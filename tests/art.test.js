@@ -13,7 +13,7 @@ test('全職業に、全姿勢と外見の絵、手の位置がある', () => {
 });
 test('全ての敵に、枠の大きさと一致する絵と、頭の位置がある', () => {
   for (const [k, e] of Object.entries(ENEMIES)) {
-    const n = (e.size || 48) * 2, s = size(`foes/${e.art || k}`); assert.ok(s, `${k} の絵がない`); assert.equal(s[1], n, k); assert.ok([1, 6, 9].includes(s[0] / n), `${k} の枚数`);
+    const n = (e.size || 48) * 2, s = size(`foes/${k}`); assert.ok(s, `${k} の絵がない`); assert.equal(s[1], n, k); assert.ok([1, 6, 9].includes(s[0] / n), `${k} の枚数`);
     assert.ok(e.head?.every((v) => v > 0 && v < n / 2), `${k} の頭の位置`);
   }
 });
