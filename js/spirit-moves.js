@@ -7,7 +7,7 @@ import { geyser, bubble, slices, boulders, gleam, vortex, claws, elemHit } from 
 import { sigil, pages, gem, serpent, eclipse, spear, valkyrie, orbits } from './arts-hunt.js';
 import { hands, gate, wisp } from './arts-soul.js';
 import { beastOf, drawFoe, lowOf } from './gfx.js';
-import { snd, rnd, go, lift, toss, soothe } from './motion.js';
+import { snd, rnd, go, twirl, lift, toss, soothe } from './motion.js';
 import { PARTY, marks, center, each, allies, gather, aura } from './skill-moves.js';
 
 const right = (l) => [...l].sort((a, b) => b.cx - a.cx);
@@ -41,7 +41,7 @@ export const SUMMONER = {
   },
   /** 木の葉の渦がほどけ、風の乙女が舞い降りる */
   async sylph(c) {
-    const { S } = c, R = RAMP.wind, z = await call(c, R); if (!z) return; snd('gale', z, { rate: 1.3, v: .7 }); S.show(tornado, [z.cx, z.fy + 3], 760, { h: 74, r: 15, ramp: R }); S.during(620, () => { const a = S.R / 70, r = 24; S.grain({ kind: 'leaf', x: z.cx + Math.cos(a) * r, y: z.my + Math.sin(a) * 10 + rnd(-22, 22), vx: -Math.sin(a) * 90, vy: rnd(-20, 20), size: rnd(3, 5), end: 2, ms: 420, ramp: R }); }); await S.wait(430); z.alt = 40; appear(S, z, '#d8ffc8'); S.during(300, (k) => { z.flip = Math.cos(k * 12.6) > 0 ? -1 : 1; }); await S.to(z, { alt: 0 }, 380, ease.out); z.flip = -1; S.burst(z.cx, z.my, 18, { kind: 'leaf', v: [40, 130], drag: 2, size: [3, 5], end: 2, ms: [460, 900], ramp: R }); S.show(ring, [z.cx, z.fy], 420, { r: 40, flat: .34, under: true, ramp: R }); await S.wait(300); lift(S);
+    const { S } = c, R = RAMP.wind, z = await call(c, R); if (!z) return; snd('gale', z, { rate: 1.3, v: .7 }); S.show(tornado, [z.cx, z.fy + 3], 760, { h: 74, r: 15, ramp: R }); S.during(620, () => { const a = S.R / 70, r = 24; S.grain({ kind: 'leaf', x: z.cx + Math.cos(a) * r, y: z.my + Math.sin(a) * 10 + rnd(-22, 22), vx: -Math.sin(a) * 90, vy: rnd(-20, 20), size: rnd(3, 5), end: 2, ms: 420, ramp: R }); }); await S.wait(430); z.alt = 40; appear(S, z, '#d8ffc8'); const halt = twirl(S, z, 300, { rate: 24 }); await S.to(z, { alt: 0 }, 380, ease.out); halt(); S.burst(z.cx, z.my, 18, { kind: 'leaf', v: [40, 130], drag: 2, size: [3, 5], end: 2, ms: [460, 900], ramp: R }); S.show(ring, [z.cx, z.fy], 420, { r: 40, flat: .34, under: true, ramp: R }); await S.wait(300); lift(S);
   },
   /** 岩の塊が盛り上がって割れ、小さな大地の主が飛び出す */
   async gnome(c) {
@@ -177,7 +177,7 @@ export const SPIRIT_MOVES = {
   },
   /** 踊りながら風の輪を広げ、味方の背を押す */
   async 'spirit.sylph'(c) {
-    const { S, u } = c, [mx, my] = center(marks(c)), R = RAMP.wind; snd('gale', u, { rate: 1.5, v: .6 }); S.to(u, { alt: 16 }, 200); S.during(420, (k) => { u.flip = Math.cos(k * 18.9) > 0 ? -1 : 1; }); S.show(whirl, u, 420, { r: 21, ramp: R }); await S.wait(260); u.flip = -1; u.pose = 'hit'; for (let i = 0; i < 2; i++) S.show((g, x, y, k) => crescent(g, mix(u.cx - 10, mx - 90, k), mix(u.my, my - 8 + i * 16, k), .5, { r: 21, w: 8, ramp: R }), [0, 0], 380, { delay: i * 70 }); await S.wait(130); await each(c, 75, (t, i) => { S.show(slices, t, 360, { r: 18, n: 3 }); S.burst(t.cx, t.my, 8, { kind: 'leaf', v: [40, 120], drag: 2, size: [3, 5], end: 2, ms: [400, 700], ramp: R }); c.hit(i, { heavy: .2 }); }); u.flip = -1; for (const a of allies(S)) S.show(gust, a, 300, { ramp: R }); S.to(u, { alt: 0 }, 260); await S.wait(300);
+    const { S, u } = c, [mx, my] = center(marks(c)), R = RAMP.wind; snd('gale', u, { rate: 1.5, v: .6 }); S.to(u, { alt: 16 }, 200); const halt = twirl(S, u, 420); S.show(whirl, u, 420, { r: 21, ramp: R }); await S.wait(260); halt(); u.pose = 'hit'; for (let i = 0; i < 2; i++) S.show((g, x, y, k) => crescent(g, mix(u.cx - 10, mx - 90, k), mix(u.my, my - 8 + i * 16, k), .5, { r: 21, w: 8, ramp: R }), [0, 0], 380, { delay: i * 70 }); await S.wait(130); await each(c, 75, (t, i) => { S.show(slices, t, 360, { r: 18, n: 3 }); S.burst(t.cx, t.my, 8, { kind: 'leaf', v: [40, 120], drag: 2, size: [3, 5], end: 2, ms: [400, 700], ramp: R }); c.hit(i, { heavy: .2 }); }); u.flip = -1; for (const a of allies(S)) S.show(gust, a, 300, { ramp: R }); S.to(u, { alt: 0 }, 260); await S.wait(300);
   },
   /** 頭上に大岩を持ち上げ、放り投げる */
   async 'spirit.gnome'(c) {

@@ -31,6 +31,8 @@ export async function swing(S, u, { back = 80, down = 62, rise = false } = {}) {
   u.pose = 'ready'; u.wa = rise ? -150 : 55; S.to(u, { wa: rise ? -165 : 78, lean: -.1, sx: 1.04, sy: .95 }, back); await S.wait(back); snd('swing', u, { rate: { guard: .8, mage: 1.1 }[u.src.job] });
   S.to(u, { wa: rise ? 40 : -118, lean: .17, sx: 1, sy: 1 }, down * 1.7, ease.out); if (!rise) { u.pose = 'win'; await S.wait(down * .35); } u.pose = 'strike'; await S.wait(down * .65);
 }
+/** その場で体を回転させる。戻り値の関数で終了し、side の向きに戻す */
+export function twirl(S, u, ms, { side = u.side === 's' ? -1 : 1, rate = 22 } = {}) { const t0 = S.R; let on = true; const stop = () => { if (on) u.flip = side; on = false; }; S.during(ms, () => { if (on) u.flip = Math.cos((S.R - t0) / rate) > 0 ? side : -side; }); return stop; }
 export const aim = (u, t) => [t.cx + (u.side !== 'f' ? 5 : -5), t.my];
 
 /* ---- 術と投てき ---- */

@@ -6,7 +6,7 @@ import { vortex, claws, boulders, geyser } from './elem-fx.js';
 import { moonrise, sigil } from './arts-hunt.js';
 import { SOUL, scythe, deathgod, hands, tomb, river, ferry, gate, wisp, guillotine, heart } from './arts-soul.js';
 import { drawFoe } from './gfx.js';
-import { snd, rnd, go, rush, aim, lift, toss, soothe } from './motion.js';
+import { snd, rnd, go, rush, twirl, aim, lift, toss, soothe } from './motion.js';
 import { marks, center, each, allies, gather, aura } from './skill-moves.js';
 
 const DARK = RAMP.dark, NETHER = RAMP.nether, BLOOD = RAMP.blood, PALE = ['#ffffff', '#dfe8ff', '#90a8e0', '#30407c'], BONES = ['#fffbea', '#e4d8c0', '#a8947c', '#4a3a40'], GORE = ['#f0605c', '#c02838', '#8c1c30', '#4c0c20'];
@@ -130,7 +130,7 @@ export const REAPER = {
   },
   /** 血で編んだ巨大な鎌を二度翻し、すれ違いざまに断つ */
   async crimsonarc(c) {
-    const { S, u } = c, t = c.target(), p = { a: 60, k: 0 }; S.to(S, { dim: .62 }, 200); await offer(S, u, 260); u.trail = true; u.pose = 'reap'; await go(S, u, t.cx + t.w * .35 + 40, t.fy + 2, 190); u.trail = false; S.show((g, x, y, k, o, s) => scythe(g, u.cx - 3, u.my, .5, { len: 78 * p.k, a: -90 + p.a, ramp: BLOOD, hold: k < .92 && p.k > .1 }, s), [0, 0], 900); u.bare = true; await S.to(p, { k: 1 }, 180, ease.back); const t0 = S.R; snd('spin', u, { rate: .8 }); S.during(330, () => { u.flip = Math.cos((S.R - t0) / 40) > 0 ? 1 : -1; }); S.show(ring, u, 340, { r: 66, flat: .5, w: 5, ramp: BLOOD }); await S.to(p, { a: 60 - 330 }, 330, ease.in); u.flip = 1; u.pose = 'strike'; snd('reave', t, { rate: .75 }); u.trail = true; S.to(p, { a: -100 - 360 }, 130); await go(S, u, t.cx - t.w * .35 - 30, t.fy + 4, 130, ease.in); u.trail = false; S.stop(110); S.shake(5); for (let i = 0; i < 3; i++) S.show(crescent, [t.cx + 10 - i * 12, t.my - 4 + i * 4], 420, { r: 44 - i * 5, w: 18, ramp: BLOOD, delay: i * 30 }); S.show(cut, [t.cx, t.my], 460, { a: 168, len: 124, w: 8, ramp: BLOOD }); S.burst(t.cx, t.my, 26, { a: 180, fan: 130, v: [90, 260], gy: 260, size: [2, 4.5], ms: [420, 860], ramp: BLOOD }); c.hit(0, { heavy: 1.7 }); await S.wait(420); u.bare = false; lift(S);
+    const { S, u } = c, t = c.target(), p = { a: 60, k: 0 }; S.to(S, { dim: .62 }, 200); await offer(S, u, 260); u.trail = true; u.pose = 'reap'; await go(S, u, t.cx + t.w * .35 + 40, t.fy + 2, 190); u.trail = false; S.show((g, x, y, k, o, s) => scythe(g, u.cx - 3, u.my, .5, { len: 78 * p.k, a: -90 + p.a, ramp: BLOOD, hold: k < .92 && p.k > .1 }, s), [0, 0], 900); u.bare = true; await S.to(p, { k: 1 }, 180, ease.back); const halt = twirl(S, u, 330, { rate: 40 }); snd('spin', u, { rate: .8 }); S.show(ring, u, 340, { r: 66, flat: .5, w: 5, ramp: BLOOD }); await S.to(p, { a: 60 - 330 }, 330, ease.in); halt(); u.pose = 'strike'; snd('reave', t, { rate: .75 }); u.trail = true; S.to(p, { a: -100 - 360 }, 130); await go(S, u, t.cx - t.w * .35 - 30, t.fy + 4, 130, ease.in); u.trail = false; S.stop(110); S.shake(5); for (let i = 0; i < 3; i++) S.show(crescent, [t.cx + 10 - i * 12, t.my - 4 + i * 4], 420, { r: 44 - i * 5, w: 18, ramp: BLOOD, delay: i * 30 }); S.show(cut, [t.cx, t.my], 460, { a: 168, len: 124, w: 8, ramp: BLOOD }); S.burst(t.cx, t.my, 26, { a: 180, fan: 130, v: [90, 260], gy: 260, size: [2, 4.5], ms: [420, 860], ramp: BLOOD }); c.hit(0, { heavy: 1.7 }); await S.wait(420); u.bare = false; lift(S);
   },
   /** 命の糸を手繰り寄せ、鎌の一閃で断ち切る */
   async lifereaver(c) {

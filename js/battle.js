@@ -176,7 +176,7 @@ function perform(B, actor, cmd, rng, bag) {
     if (s.mods) for (const u of allies()) bless(u, s.mods, lv, s.span);
   };
   /** とどまっている間の、召喚獣の威力の倍率 */
-  const lingering = (sp) => (SKILLS[sp.skill].linger ?? .7) * (1 + passive(sp.owner, 'beastlore'));
+  const lingering = (sp) => (skillOf(sp.owner.d, sp.skill).linger ?? .7) * (1 + passive(sp.owner, 'beastlore'));
   /** 罠の作動。f は行動しようとした敵。行動を阻止した場合は true を返す */
   const spring = (f) => {
     const { a, id, lv } = B.traps.shift(), s = skillOf(a.d, id), all = s.target === 'foes', was = !!f.ail.stun; push('act', { ...at(a), kind: 'cast', move: `${id}_go`, name: `${s.name}が作動`, elem: s.elem, all, target: at(f), counter: true, sprung: id });
