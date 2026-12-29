@@ -43,9 +43,9 @@ export function tomb(g, x, y, t, { h = 46, w = 13, cross = false }) {
     g.fillStyle = a; g.fillRect(quarter(x - w + 2), quarter(y - H * .72), 1.25, quarter(H * .66)); g.fillStyle = d; for (const [q, l] of [[.74, .5], [.6, .8], [.5, .62], [.4, .72]]) g.fillRect(quarter(x - w * l), quarter(y - H * q), quarter(w * l * 2), 1.25); g.fillStyle = '#5c8c4c'; for (let i = 0; i < 6; i++) g.fillRect(quarter(x - w + i * w * .36), quarter(y - 1 - noise(i, 4) * 6), 2.5, quarter(1 + noise(i, 4) * 6)); });
 }
 /** 冥府の川。y は水面の中央、h は川幅。人魂が流れる */
-export function river(g, x, y, t, { h = 56, ramp = ['#c8f4ff', '#5c98c8', '#2c4488', '#141c44'] }, s) {
+export function river(g, x, y, t, { h = 56, ramp = ['#c8f4ff', '#5c98c8', '#2c4488', '#141c44'], lamp = ['#e8fdff', '#8cd8ff', '#70d8ff'] }, s) {
   const k = shown(t, 2.6, .86), H = h * k / 2; if (H < 1) return; faded(g, .93, () => { for (let j = -H; j < H; j++) { const p = j / H, q = Math.sin(j * .35 + s / 240) * 4; g.fillStyle = Math.abs(p) > .93 ? ramp[1] : ramp[3]; g.fillRect(-10, quarter(y + j), 340, 1); for (let i = 0; i < 8; i++) { const X = ((i * 47 + j * 13 + noise(i, Math.floor(j / 2)) * 60 - s * (.045 + (i % 3) * .015)) % 350 + 350) % 350 - 14; g.fillStyle = ramp[i % 3 === 0 ? 1 : 2]; g.fillRect(quarter(X + q), quarter(y + j), 8 + (i % 4) * 7, 1); } } });
-  for (let i = 0; i < 12; i++) { const X = ((noise(i, 1) * 340 - s * (.04 + noise(i, 2) * .04)) % 340 + 340) % 340 - 10, Y = y + (noise(i, 3) * 1.6 - .8) * H - 3 + Math.sin(s / 190 + i) * 2; glow(g, X, Y, 9, '#70d8ff', .8 * k); disc(g, X, Y, 1.75, '#e8fdff'); dot(g, X + 2.5, Y - 1, 1.5, '#8cd8ff'); }
+  for (let i = 0; i < 12; i++) { const X = ((noise(i, 1) * 340 - s * (.04 + noise(i, 2) * .04)) % 340 + 340) % 340 - 10, Y = y + (noise(i, 3) * 1.6 - .8) * H - 3 + Math.sin(s / 190 + i) * 2; glow(g, X, Y, 9, lamp[2], .8 * k); disc(g, X, Y, 1.75, lamp[0]); dot(g, X + 2.5, Y - 1, 1.5, lamp[1]); }
 }
 /** 渡し舟と、灯火を掲げた渡し守。左へ進む */
 export function ferry(g, x, y, t, { size = 1 }, s) {
