@@ -19,7 +19,7 @@ const TRAIL = { swordsman: '#7fe0c4', guard: '#8fb0f0', mage: '#c79bf0', healer:
 /** 召喚獣の足元の位置。前側から順に使用する。大型の召喚獣は、味方の後ろに立つ */
 const CAMP = [[190, 111], [212, 141], [184, 86], [196, 146]], REAR = [[262, 86], [206, 88]];
 /** 罠を置く位置。種類ごとに決まっている */
-const LAIR = { snare: [178, 122], venomtrap: [166, 100], blastrap: [172, 140] };
+export const LAIR = { snare: [178, 122], venomtrap: [166, 100], blastrap: [172, 140], arrowgarden: [192, 110] };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // 揺れと閃光を抑える設定
 const rnd = (a, b) => a + (b - a) * Math.random();
 const pick = (v) => (Array.isArray(v) ? rnd(v[0], v[1]) : v);
