@@ -53,7 +53,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
 
   const figure = (i, f, [x, y]) => { const size = f.e.size || 48, { w, h: tall } = foeBox[f.id] || { w: size * .8, h: size * .8 }; return new Unit('f', i, f, x - w / 2, y, w, f.max, size, tall); };
   const S = {
-    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows,
+    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows, quiet, // quiet は、揺れと閃光を抑える設定
     A: B.allies.map(({ slot, bp }, i) => Object.assign(new Unit('a', i, P[i], ...SEAT[slot], 16, derive(P[i]).hp), { slot, bp, hp: P[i].hp, tp: P[i].tp, ail: { ...P[i].ail } })),
     F: B.foes.map((f, i) => Object.assign(figure(i, f, spots[i]), { hp: f.hp, float: !!f.e.float, shield: f.shield, guardMax: f.guardMax, broken: f.broken > 0 })),
   };

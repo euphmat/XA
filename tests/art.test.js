@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { JOBS, ENEMIES, GEAR } from '../js/data.js';
 import { POSES, HANDS } from '../js/hero-map.js';
 import { WEAPON_ROW } from '../js/weapon-map.js';
+import * as REAPER from '../js/reaper-frames.js';
 
 globalThis.document = { createElement: () => ({ getContext: () => ({}) }) }; const { LOOKS } = await import('../js/gfx.js');
 const size = (path) => { const f = new URL(`../assets/${path}.png`, import.meta.url); if (!existsSync(f)) return null; const b = readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
@@ -19,4 +20,11 @@ test('全ての敵に、枠の大きさと一致する絵と、頭の位置が�
 });
 test('全ての武器に、手に持つ絵がある', () => {
   const rows = size('weapons')[1] / 64, all = [...Object.keys(GEAR).filter((k) => GEAR[k].slot === 'weapon')]; assert.ok(all.length > 80); assert.deepEqual(all.filter((k) => !(WEAPON_ROW[k] < rows)), []);
+});
+test('大鎌の技の連続した絵が、画像の範囲に収まり、互いに重ならない', () => {
+  for (const [k, set] of Object.entries(REAPER)) {
+    const s = size(`reaper/${k.toLowerCase()}`), all = Object.entries(set).flatMap(([n, f]) => (f.p || []).map(([x, y, w, h]) => ({ n, x, y, w, h }))); assert.ok(s, `${k} の絵がない`); assert.ok(all.length >= 12, k);
+    for (const a of all) assert.ok(a.x >= 0 && a.y >= 0 && a.w > 0 && a.h > 0 && a.x + a.w <= s[0] && a.y + a.h <= s[1], `${k} ${a.n}`);
+    all.forEach((a, i) => { for (const b of all.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${k} ${a.n} ${b.n}`); });
+  }
 });
