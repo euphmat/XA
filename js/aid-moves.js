@@ -1,19 +1,20 @@
 // 後衛スキルのうち、死神の眼差し、死の刻限、精霊の宿りなど13種の動き。別々の仲間の動きが重なるため、1秒以内に収め、技ごとに主役となる絵を1つに絞る。他の後衛スキルは rear-moves.js に置く
 import { SPIRITS } from './spirits.js';
 import { ITEMS } from './goods.js';
-import { RAMP, TAU, ease, clamp, mix, glow, disc, star, ring, orb } from './effects.js';
+import { RAMP, TAU, RAD, ease, clamp, mix, glow, disc, star, ring, orb, line as hair } from './effects.js';
+import { drawChar } from './gfx.js';
 import { blast, sunburst } from './arts.js';
 import { shards } from './arts-grand.js';
 import { sigil } from './arts-hunt.js';
 import { SOUL, wisp } from './arts-soul.js';
 import { shockwave } from './arts-epic.js';
 import { gaze } from './arts-reaper.js';
-import { rip, coil } from './arts-edge.js';
+import { fang, rip, coil } from './arts-edge.js';
 import { way } from './arts-cast.js';
 import { silk, bead, bud, wings, pond, taiko } from './arts-herb.js';
 import { gyre, reticle } from './arts-bow.js';
 import { phantom, crest } from './arts-spirit.js';
-import { GRUDGE, CRIMSON, SPECTER, grim, deathshead, dial, cowl, chalice } from './arts-grim.js';
+import { GRUDGE, CRIMSON, SPECTER, GLARE, grim, dial, chalice, glower, twinlight } from './arts-grim.js';
 import { elemHit } from './elem-fx.js';
 import { stamp } from './item-moves.js';
 import { converge } from './epic-kit.js';
@@ -89,13 +90,25 @@ export const AID = {
     if (t !== u) { streamer(S, [[u.cx, u.my], [mix(u.cx, t.cx, .35), u.my - 22], [mix(u.cx, t.cx, .7), t.my + 6], [t.cx, t.my - 4]], 130, { ramp: PINK, w: 5, hold: 160 }); await S.wait(130); } snd('rouse', t, { rate: 1.6, v: .6 }); S.show(star, [t.cx, t.top - 7], 340, { r: 15, points: 5, ramp: GOLD }); S.show(coil, [t.cx, t.fy], 380, { r: 14, h: 44, n: 1.6, w: 4, ramp: GOLD }); S.show(ring, t, 340, { r: 24, flat: .34, foot: true, under: true, ramp: GOLD }); all(c); S.to(D, { a: 0 }, 150); await S.wait(170); drop(S, 'drum'); u.pose = null;
   },
   /* ---- リーパー ---- */
-  /** 敵の背後に、頭巾の死神が音もなく立ち上がる。頭巾の奥に火がともり、敵が振り向く前に、大鎌が首筋を薙ぎ払う */
+  /** 姿を闇に溶かし、二筋の残光だけが敵の背後へ走る。闇に切れ長の目が開いて敵を射すくめ、大鎌の円弧とともに駆け抜ける。背を向けて目を閉じた瞬間に、斬撃が届く */
   async deathgaze(c) {
-    const { S, u } = c, t = c.target(), r = clamp(15 + t.tall * .16, 18, 28), X = Math.max(r * 1.3, t.cx - t.w * .16 - 4), Y = Math.max(S.top + r * 1.7, t.top + r * .1), D = { k: 0, y: 26, a: 1, eye: 0, jaw: 0, w: -118 }, up = (g, s, front) => { const y = Y + D.y + Math.sin(s / 190) * 1.2; cowl(g, X, y, D.k, { r, alpha: D.a, front }, s); if (!front) deathshead(g, X, y, D.k, { r: r * .82, jaw: D.jaw, ramp: GRUDGE, eye: '#ff5ad0', alpha: D.a, lit: .3 }); };
-    S.to(S, { dim: .6 }, 150); u.pose = 'cast'; snd('stare', u, { v: .8 }); snd('hush', t, { rate: 1.2 }); S.show((g, x, y, k) => gaze(g, [[u.cx - 5, u.my - 6], [u.cx - 1, u.my - 6]], .5 * Math.sin(Math.PI * k), '#ff5ad0'), u, 380); S.show((g, x, y, k, o, s) => { up(g, s, false); up(g, s, true); gaze(g, [[X - r * .3, Y + D.y - r * .02], [X + r * .3, Y + D.y - r * .02]], D.eye * D.a, '#ff5ad0'); }, [0, 0], 9000, { id: 'wraith', under: true });
-    S.during(260, () => S.grain({ kind: 'puff', x: X + rnd(-r, r), y: t.fy - rnd(0, 10), vy: rnd(-40, -12), size: rnd(3, 6), end: 1, ms: 420, ramp: DARK })); S.to(D, { k: 1, y: 0 }, 230, ease.out); await S.wait(170); snd('gleam', t, { rate: .7 }); S.to(D, { eye: 1, jaw: .7 }, 90, ease.back); t.shake = .8;
-    const L = clamp(38 + t.tall * .34, 44, 72), H = [t.cx + 3, t.my + 5]; S.show((g) => grim(g, H[0], H[1], D.w, { len: L, alpha: D.a }), [0, 0], 9000, { id: 'reap' }); S.to(D, { w: -146 }, 150, ease.out); await S.wait(170); u.pose = 'strike'; snd('reave', t, { rate: .95 }); S.to(D, { w: 48 }, 120, ease.in); await S.wait(75);
-    t.shake = 0; S.stop(80); S.shake(2.6); line(S, t.cx, t.my - 2, 172, 340, { len: 64 + t.w, w: 7, ramp: GRUDGE }); S.burst(t.cx, t.my, 12, { kind: 'puff', v: [24, 90], size: [2, 5], drag: 2, ramp: DARK }); sparks(S, t.cx, t.my, 10, { n: 10, ramp: RAMP.nether, v: [80, 210] }); for (let i = 0; i < Math.max(1, c.count); i++) c.hit(i, { heavy: i ? 0 : .9 }); S.to(D, { a: 0, y: -12 }, 230, ease.in); lift(S); await S.wait(190); drop(S, 'reap'); drop(S, 'wraith');
+    const { S, u } = c, t = c.target(), n = Math.max(1, c.count), id = `gaze${u.i}`, r = clamp(12 + t.w * .13, 18, 28), X = Math.max(r * 2.4, t.cx), Y = Math.max(S.top + r * 1.2, t.top - r * .34), [x, y] = [t.cx, t.my], A = [u.cx - 3, u.my - 6], R = 32 + t.w * .32, V = { open: 0, pin: 1 }, K = { a: 0, b: 0 }, G = { a: 196, len: 0, al: 1 };
+    /** 大鎌を握る位置。向きに合わせて左右を反転し、体に重ならないよう、柄の後ろ寄りを持つ */
+    const grip = () => { const [a, b] = S.hand(u); return [u.cx + (a - u.cx) * u.flip + Math.cos(G.a * RAD) * 9, b + Math.sin(G.a * RAD) * 9]; };
+    // 瞳に火がともり、体が闇に溶ける
+    S.to(S, { dim: .86 }, 120); snd('stare', u, { rate: 1.25, v: .8 }); u.pose = 'cast'; u.bare = true; u.flashTone = '#0c0412'; S.to(u, { flash: 1 }, 70); S.show((g, i, j, k) => gaze(g, [[A[0] - 2, A[1]], [A[0] + 2, A[1]]], .8 * Math.sin(Math.PI * Math.min(1, k * 1.2)), GLARE[2]), u, 120); await S.wait(90);
+    S.burst(u.cx, u.my, 12, { kind: 'puff', v: [14, 60], size: [2, 5], drag: 2, ramp: DARK }); u.hide = true; snd('dash', u, { rate: 1.5 });
+    // 残光が弧を描いて敵の背後へ回り、そのまま巨大な目となって開く
+    const W = way([A, [mix(A[0], x, .42), Math.max(S.top + 10, Math.min(A[1], y) - 30)], [x + t.w * .5 + 12, t.fy - 4], [x - t.w * .42, y + 2], [X, Y]]); S.show((g) => twinlight(g, (q) => W(q * 4), K.a, K.b, { w1: r * 1.3, w: 2.4 }), [0, 0], 270); S.to(K, { b: 1 }, 160, ease.both); S.wait(80).then(() => S.to(K, { a: 1 }, 170, ease.both)); await S.wait(145);
+    S.show((g, i, j, k, o, s) => glower(g, X, Y + Math.sin(s / 170), V.open, { r, pin: V.pin }, s), [0, 0], 9000, { id, under: true }); snd('gleam', t, { rate: .7 }); snd('hush', t, { rate: 1.3, v: .7 }); t.shake = .8; await S.to(V, { open: 1 }, 100, ease.back); S.to(V, { pin: .5 }, 120); await S.wait(70);
+    // 敵の背後から現れ、円弧を描いて正面へ駆け抜ける
+    Object.assign(u, { ax: Math.max(12, x - t.w * .3 - 14) - (u.x + u.dx + u.w / 2), ay: t.fy - 4 - u.y, alt: 7, hide: false, flash: 1, flip: 1, pose: 'reap', lean: -.1 }); S.show((g) => { if (G.len > 6) grim(g, ...grip(), G.a, { len: G.len, alpha: G.al, flip: -1 }); }, [0, 0], 9000, { id }); S.to(G, { len: 44, a: 214 }, 60, ease.out); S.show(fang, [x, y + 4], 400, { r: R, from: 330, to: 180, flat: .36, turn: -10, w: .5, ramp: GLARE, under: true }); await S.wait(56);
+    snd('reave', t, { rate: 1.1 }); u.pose = 'slash2'; u.trail = true; whirling(S, u, 90, { side: -1 }); S.to(G, { a: -32 }, 110, ease.out); S.show(fang, [x, y + 4], 440, { r: R + 4, from: 196, to: -24, flat: .36, turn: -10, w: .62, ramp: GLARE }); S.to(u, { flash: 0, alt: 0, lean: .16 }, 90); await go(S, u, x + t.w * .3 + 26, t.fy + 4, 90, ease.out); u.trail = false; u.flip = -1; u.pose = 'ready'; S.dust(u.cx, u.fy, 6);
+    // 残心。一拍置いて目が閉じ、傷が開く
+    S.to(u, { lean: 0, ax: u.ax + 5 }, 100, ease.out); S.show((g, i, j, k) => { const L = (50 + t.w * .5) * ease.out(clamp(k * 4)), a = 170 * RAD; hair(g, x - Math.cos(a) * L, y - Math.sin(a) * L, x + Math.cos(a) * L, y + Math.sin(a) * L, 1, GLARE[0]); }, [0, 0], 140); await S.wait(94); S.to(V, { open: 0 }, 44, ease.in); await S.wait(44);
+    t.shake = 0; const hero = (g) => { g.save(); g.translate(u.cx, u.fy); g.scale(-1, 1); drawChar(g, u.src, u.pose, 0, 0, { tone: GLARE[1], bare: true }); g.restore(); }; still(S, u, x, y, { tone: '#0a0208', color: '#56082f', hero: null, draw: (g) => { hero(g); grim(g, ...grip(), G.a, { len: G.len, flip: -1, ramp: Array(5).fill(GLARE[1]), lit: 0 }); rip(g, x, y, .3, { a: 170, len: 210 + t.w, w: 7, ramp: GLARE }); } });
+    S.stop(70); S.shake(2.8); snd('slash', t, { rate: 1.15, v: .8 }); line(S, x, y, 170, 340, { len: 110 + t.w, w: 7, ramp: GLARE, split: 4 }); S.show(shards, [x, y], 440, { r: R + 6, n: 12, ramp: GLARE }); S.burst(x, y, 12, { kind: 'puff', v: [24, 100], size: [2, 5], drag: 2, ramp: DARK }); sparks(S, x, y, 0, { n: 12, ramp: GLARE, v: [90, 240], fan: 60, len: 9 }); for (let i = 0; i < n; i++) c.hit(i, { heavy: i ? 0 : .9 });
+    lift(S); await S.wait(90); S.to(G, { al: 0 }, 110); S.burst(...grip(), 8, { kind: 'puff', v: [10, 44], size: [2, 4], drag: 2, ramp: DARK }); await S.wait(90); drop(S, id);
   },
   /** 大鎌を回して、倒れた敵の魂を刃に巻き取る。振り抜くと魂は二手に分かれ、仲間の胸で灯となる */
   async reapgift(c) {
