@@ -9,16 +9,16 @@ export const STAR_MAX = 10, STAR_CAP = 5;
  * mark は、武器に備わる特性（付加性能とは別に、必ず働く）。[付加性能の id, 値, 属性など]。main は atk（攻撃力）か mat（術攻撃力）が中心の武器
  */
 export const LOOKS = [
-  { id: 'iron', name: '鉄', at: 1 },
-  { id: 'fang', name: '狼牙', at: 3.5, mark: () => ['crit', 4] },
-  { id: 'jade', name: '翡翠', at: 6, mark: () => ['agi', 4] },
-  { id: 'mist', name: '霧鋼', at: 8.5, mark: (main) => (main === 'mat' ? ['elem', 10, 'water'] : ['flat', 14, 'water']) },
-  { id: 'amber', name: '琥珀', at: 11, mark: () => ['hpp', 8] },
-  { id: 'maple', name: '紅葉', at: 13.5, mark: (main) => (main === 'mat' ? ['elem', 14, 'fire'] : ['flat', 24, 'fire']) },
-  { id: 'moon', name: '月影', at: 16, mark: (main) => (main === 'mat' ? ['elem', 16, 'dark'] : ['flat', 32, 'dark']) },
-  { id: 'rune', name: '刻印', at: 18.5, mark: () => ['skillp', 10] },
-  { id: 'holy', name: '聖樹', at: 21, mark: (main) => (main === 'mat' ? ['elem', 20, 'light'] : ['flat', 44, 'light']) },
-  { id: 'prism', name: '晶竜', at: 23.5, mark: () => ['pall', 14] },
+  { id: 'iron', name: 'アイアン', at: 1 },
+  { id: 'fang', name: 'ウルフ', at: 3.5, mark: () => ['crit', 4] },
+  { id: 'jade', name: 'エメラルド', at: 6, mark: () => ['agi', 4] },
+  { id: 'mist', name: 'ミスリル', at: 8.5, mark: (main) => (main === 'mat' ? ['elem', 10, 'water'] : ['flat', 14, 'water']) },
+  { id: 'amber', name: 'アンバー', at: 11, mark: () => ['hpp', 8] },
+  { id: 'maple', name: 'クリムゾン', at: 13.5, mark: (main) => (main === 'mat' ? ['elem', 14, 'fire'] : ['flat', 24, 'fire']) },
+  { id: 'moon', name: 'ムーン', at: 16, mark: (main) => (main === 'mat' ? ['elem', 16, 'dark'] : ['flat', 32, 'dark']) },
+  { id: 'rune', name: 'ルーン', at: 18.5, mark: () => ['skillp', 10] },
+  { id: 'holy', name: 'ホーリー', at: 21, mark: (main) => (main === 'mat' ? ['elem', 20, 'light'] : ['flat', 44, 'light']) },
+  { id: 'prism', name: 'ドラゴン', at: 23.5, mark: () => ['pall', 14] },
 ];
 export const RANKS = LOOKS.length;
 /** 素材の順番（1〜）から、等級を求める */
@@ -40,22 +40,22 @@ const asMark = (m) => { if (!m) return {}; const [id, v, of] = m; return { mark:
 const W = (atk, mat) => ({ ...(atk ? { atk: ['atk', atk] } : {}), ...(mat ? { mat: ['atk', mat] } : {}) });
 const armor = (t, k, more) => ({ def: [t, k], mdf: [`${t}m`, k], ...more });
 export const KINDS = {
-  sword: { slot: 'weapon', name: '剣', main: 'atk', mix: W(1), cost: 1 },
-  mace: { slot: 'weapon', name: '鎚矛', main: 'atk', mix: W(.96), cost: 1, names: [, '牙付きの鎚矛'] },
-  staff: { slot: 'weapon', name: '杖', main: 'mat', mix: W(.4, .95), cost: 1, names: ['若枝の杖', '白骨の杖'] },
-  knife: { slot: 'weapon', name: '小刀', main: 'both', mix: W(.71, .6), cost: .95, names: ['採集の小刀', '牙の小刀'] },
-  bow: { slot: 'weapon', name: '弓', main: 'atk', mix: W(1), cost: 1, names: ['狩人の弓'] },
-  tome: { slot: 'weapon', name: '魔典', main: 'mat', mix: W(.34, .95), cost: 1, names: ['見習いの魔典', '獣皮の魔典'] },
-  twin: { slot: 'weapon', name: '双剣', main: 'atk', mix: { ...W(.92), agi: ['agi', .8] }, cost: 1 },
-  scythe: { slot: 'weapon', name: '大鎌', main: 'atk', mix: W(1.04, .4), cost: 1.05, names: ['草刈りの大鎌'] },
-  cloth: { slot: 'body', kind: 'light', mix: armor('light', 1), cost: .75, names: ['旅人の服', '苔織りの外套', '燐光の長衣', '水紋の長衣', '蜜染めの長衣', '紅葉織りの外套', '夜羽の外套', '幽灯の法衣', '風羽の聖衣', '晶糸の聖衣'] },
-  mail: { slot: 'body', kind: 'heavy', mix: armor('heavy', 1), cost: .85, names: ['革の胴当て', '甲殻の胴当て', '石面の胸甲', '霧鰐の胸甲', '朽木の胸甲', '紅爪の胸甲', '月影の甲冑', '石兵の甲冑', '白亜の甲冑', '晶鱗の聖鎧'] },
-  cap: { slot: 'head', kind: 'light', mix: armor('light', .58), cost: .5, names: ['旅人の帽子', '毛皮の帽子', '花編みの冠', '水蛙の頭巾', '薄翅の飾り帽', '紅葉の髪飾り', '夜梟の羽帽子', '幽灯の冠', '翼蛇の羽冠', '晶華の宝冠'] },
-  helm: { slot: 'head', kind: 'heavy', mix: armor('heavy', .58), cost: .55, names: ['革の兜', '石面の兜', '翡翠の兜', '霧鋼の兜', '朽木の兜', '紅爪の兜', '月影の兜', '石兵の兜', '守人の大兜', '晶竜の大兜'] },
-  glove: { slot: 'hand', kind: 'light', mix: armor('light', .36, W(.08, .1)), cost: .4, names: ['布の手袋', '苔毛の手袋', '燐光の手袋', '水紋の手袋', '蜜染めの手袋', '紅葉の手甲', '夜羽の手袋', '幽灯の手袋', '風羽の手袋', '晶糸の手袋'] },
-  gaunt: { slot: 'hand', kind: 'heavy', mix: armor('heavy', .36, W(.12)), cost: .45, names: ['革の籠手', '甲殻の籠手', '翡翠の籠手', '霧鋼の籠手', '朽木の籠手', '紅爪の籠手', '月影の籠手', '石兵の籠手', '白亜の籠手', '晶鱗の籠手'] },
-  shoes: { slot: 'foot', kind: 'light', mix: armor('light', .36, { agi: ['agi', 1] }), cost: .4, names: ['布の靴', '毛皮の靴', '燐光の靴', '水蛙の靴', '蜜染めの靴', '紅葉の靴', '夜羽の靴', '幽灯の靴', '風羽の靴', '晶糸の靴'] },
-  greave: { slot: 'foot', kind: 'heavy', mix: armor('heavy', .36, { agi: ['agi', .5] }), cost: .45, names: ['革の脚甲', '甲殻の脚甲', '翡翠の脚甲', '霧鋼の脚甲', '朽木の脚甲', '紅爪の脚甲', '月影の脚甲', '石兵の脚甲', '白亜の脚甲', '晶鱗の脚甲'] },
+  sword: { slot: 'weapon', name: 'ソード', main: 'atk', mix: W(1), cost: 1 },
+  mace: { slot: 'weapon', name: 'メイス', main: 'atk', mix: W(.96), cost: 1, names: [, 'ウルフメイス'] },
+  staff: { slot: 'weapon', name: 'スタッフ', main: 'mat', mix: W(.4, .95), cost: 1, names: ['ウッドスタッフ', 'ボーンスタッフ'] },
+  knife: { slot: 'weapon', name: 'ダガー', main: 'both', mix: W(.71, .6), cost: .95, names: ['アイアンダガー', 'ウルフダガー'] },
+  bow: { slot: 'weapon', name: 'ボウ', main: 'atk', mix: W(1), cost: 1, names: ['ハンターボウ'] },
+  tome: { slot: 'weapon', name: 'グリモア', main: 'mat', mix: W(.34, .95), cost: 1, names: ['ビギナーグリモア', 'レザーグリモア'] },
+  twin: { slot: 'weapon', name: 'ツインソード', main: 'atk', mix: { ...W(.92), agi: ['agi', .8] }, cost: 1 },
+  scythe: { slot: 'weapon', name: 'サイス', main: 'atk', mix: W(1.04, .4), cost: 1.05, names: ['アイアンサイス'] },
+  cloth: { slot: 'body', kind: 'light', mix: armor('light', 1), cost: .75, names: ['トラベラーウェア', 'フォレストコート', 'バタフライローブ', 'アクアローブ', 'ハニーローブ', 'クリムゾンコート', 'ナイトコート', 'ゴーストローブ', 'フェザーローブ', 'クリスタルローブ'] },
+  mail: { slot: 'body', kind: 'heavy', mix: armor('heavy', 1), cost: .85, names: ['レザーアーマー', 'ビートルアーマー', 'ストーンアーマー', 'クロコダイルアーマー', 'ウッドアーマー', 'レッドベアアーマー', 'ムーンアーマー', 'ソルジャーアーマー', 'ホワイトアーマー', 'ドラゴンアーマー'] },
+  cap: { slot: 'head', kind: 'light', mix: armor('light', .58), cost: .5, names: ['トラベラーハット', 'ファーハット', 'フラワークラウン', 'フロッグフード', 'ウィングハット', 'クリムゾンリボン', 'ナイトハット', 'ゴーストクラウン', 'フェザークラウン', 'クリスタルクラウン'] },
+  helm: { slot: 'head', kind: 'heavy', mix: armor('heavy', .58), cost: .55, names: ['レザーヘルム', 'ストーンヘルム', 'エメラルドヘルム', 'ミスリルヘルム', 'ウッドヘルム', 'レッドベアヘルム', 'ムーンヘルム', 'ソルジャーヘルム', 'ガーディアンヘルム', 'ドラゴンヘルム'] },
+  glove: { slot: 'hand', kind: 'light', mix: armor('light', .36, W(.08, .1)), cost: .4, names: ['クロスグローブ', 'フォレストグローブ', 'バタフライグローブ', 'アクアグローブ', 'ハニーグローブ', 'クリムゾングローブ', 'ナイトグローブ', 'ゴーストグローブ', 'フェザーグローブ', 'クリスタルグローブ'] },
+  gaunt: { slot: 'hand', kind: 'heavy', mix: armor('heavy', .36, W(.12)), cost: .45, names: ['レザーガントレット', 'ビートルガントレット', 'エメラルドガントレット', 'ミスリルガントレット', 'ウッドガントレット', 'レッドベアガントレット', 'ムーンガントレット', 'ソルジャーガントレット', 'ホワイトガントレット', 'ドラゴンガントレット'] },
+  shoes: { slot: 'foot', kind: 'light', mix: armor('light', .36, { agi: ['agi', 1] }), cost: .4, names: ['クロスブーツ', 'ファーブーツ', 'バタフライブーツ', 'フロッグブーツ', 'ハニーブーツ', 'クリムゾンブーツ', 'ナイトブーツ', 'ゴーストブーツ', 'フェザーブーツ', 'クリスタルブーツ'] },
+  greave: { slot: 'foot', kind: 'heavy', mix: armor('heavy', .36, { agi: ['agi', .5] }), cost: .45, names: ['レザーグリーブ', 'ビートルグリーブ', 'エメラルドグリーブ', 'ミスリルグリーブ', 'ウッドグリーブ', 'レッドベアグリーブ', 'ムーングリーブ', 'ソルジャーグリーブ', 'ホワイトグリーブ', 'ドラゴングリーブ'] },
 };
 /** 防具に備わる特性。胴と頭だけに付く。素材の順。[軽装, 重装] */
 const GUARD_MARK = [null, null, [['matp', 3], ['vit', 2]], [['res', 10, 'water'], ['res', 10, 'water']], [['tpf', 5], ['regen', 1]], [['res', 14, 'fire'], ['str', 5]], [['agi', 5], ['ward', 18]], [['matp', 6], ['thorn', 24]], [['res', 18, 'light'], ['res', 18, 'light']], [['costp', 5], ['dmgr', 3]]];
@@ -63,16 +63,16 @@ const GUARD_MARK = [null, null, [['matp', 3], ['vit', 2]], [['res', 10, 'water']
 /** 装飾品。素材の順に2種ずつ。mix の曲線は、武器と防具と共通 */
 const M = (k) => ['might', k], HP = (k) => ['hp', k], TP = (k) => ['tp', k];
 const CHARMS = [
-  [1, '木彫りの護符', { hp: HP(1) }], [1, '草編みの腕輪', { tp: TP(1) }],
-  [2, '牙の首飾り', { atk: M(1) }], [2, '燐光の指輪', { mat: M(1) }],
-  [3, '琥珀の腕輪', { hp: HP(.8), tp: TP(.8) }], [3, '薬瓶の指輪', { mat: M(.7), hp: HP(.6) }],
-  [4, '水蓮の耳飾り', { mat: M(.8), tp: TP(.7) }], [4, '羽根の足環', { agi: ['agi', 1.3], hp: HP(.5) }],
-  [5, '紅爪の首飾り', { atk: M(1.1) }], [5, '蜜壺の香袋', { hp: HP(.7), mat: M(.7) }],
-  [6, '大爪の飾り紐', { atk: M(.8), agi: ['agi', 1] }], [6, '金糸の組紐', { tp: TP(1.1), mat: M(.5) }],
-  [7, '月長石の指輪', { mat: M(1.1), tp: TP(.6) }], [7, '月核の腕輪', { hp: HP(.8), def: M(.5), mdf: M(.5) }],
-  [8, '血石の腕輪', { atk: M(.9), hp: HP(.5) }], [8, '星核の指輪', { mat: M(.8), mdf: M(.9) }],
-  [9, '金鬣の首飾り', { atk: M(1), hp: HP(.5) }], [9, '灯火の指輪', { mat: M(1), tp: TP(.6) }],
-  [10, '樹心の護符', { hp: HP(.7), atk: M(.6), mat: M(.6), tp: TP(.5) }], [10, '晶竜の指輪', { atk: M(.8), mat: M(.8), agi: ['agi', .8] }],
+  [1, 'ウッドアミュレット', { hp: HP(1) }], [1, 'リーフブレスレット', { tp: TP(1) }],
+  [2, 'ファングネックレス', { atk: M(1) }], [2, 'バタフライリング', { mat: M(1) }],
+  [3, 'アンバーブレスレット', { hp: HP(.8), tp: TP(.8) }], [3, 'ポーションリング', { mat: M(.7), hp: HP(.6) }],
+  [4, 'ロータスピアス', { mat: M(.8), tp: TP(.7) }], [4, 'フェザーアンクレット', { agi: ['agi', 1.3], hp: HP(.5) }],
+  [5, 'レッドクローネックレス', { atk: M(1.1) }], [5, 'ハニーポーチ', { hp: HP(.7), mat: M(.7) }],
+  [6, 'クローストラップ', { atk: M(.8), agi: ['agi', 1] }], [6, 'ゴールドリボン', { tp: TP(1.1), mat: M(.5) }],
+  [7, 'ムーンリング', { mat: M(1.1), tp: TP(.6) }], [7, 'ムーンブレスレット', { hp: HP(.8), def: M(.5), mdf: M(.5) }],
+  [8, 'ブラッドブレスレット', { atk: M(.9), hp: HP(.5) }], [8, 'スターリング', { mat: M(.8), mdf: M(.9) }],
+  [9, 'ライオンネックレス', { atk: M(1), hp: HP(.5) }], [9, 'ランプリング', { mat: M(1), tp: TP(.6) }],
+  [10, 'ハートアミュレット', { hp: HP(.7), atk: M(.6), mat: M(.6), tp: TP(.5) }], [10, 'ドラゴンリング', { atk: M(.8), mat: M(.8), agi: ['agi', .8] }],
 ];
 
 /**
@@ -107,7 +107,7 @@ const need = (s) => (s ? Object.fromEntries(s.split(' ').map((x) => x.split(':')
 export const GEAR = {};
 for (const [k, d] of Object.entries(KINDS)) LOOKS.forEach((look, i) => {
   const rank = i + 1, mark = d.slot === 'weapon' ? look.mark?.(d.main) : ['body', 'head'].includes(d.slot) ? GUARD_MARK[i]?.[d.kind === 'light' ? 0 : 1] : null;
-  GEAR[k + rank] = { name: d.names?.[i] || `${look.name}の${d.name}`, slot: d.slot, kind: d.kind || k, set: k, look: look.id, rank, star: starAt(rank), mix: d.mix, ...statsOf(d.mix, rank), price: Math.round(curve('price', rank) * d.cost / 10) * 10, unlock: need(UNLOCK[k][i - 1]), ...asMark(mark) };
+  GEAR[k + rank] = { name: d.names?.[i] || `${look.name}${d.name}`, slot: d.slot, kind: d.kind || k, set: k, look: look.id, rank, star: starAt(rank), mix: d.mix, ...statsOf(d.mix, rank), price: Math.round(curve('price', rank) * d.cost / 10) * 10, unlock: need(UNLOCK[k][i - 1]), ...asMark(mark) };
 });
 CHARMS.forEach(([rank, name, mix], i) => { GEAR[`charm${i + 1}`] = { name, slot: 'acc', kind: 'any', set: 'charm', look: LOOKS[rank - 1].id, rank, star: starAt(rank), mix, ...statsOf(mix, rank), price: Math.round(curve('price', rank) * .7 / 10) * 10, unlock: need(UNLOCK.charm[i]) }; });
 
@@ -117,25 +117,25 @@ CHARMS.forEach(([rank, name, mix], i) => { GEAR[`charm${i + 1}`] = { name, slot:
  */
 const G = (k) => ['agi', k];
 const ODD = [
-  ['warden', 'mace', 2, '古木の鎚矛', { ...W(.88), hp: HP(.8) }, ['regen', 1]],
-  ['viper', 'knife', 3, '蛇牙の小刀', W(.76, .54), ['onhit', 14, 'poison']],
-  ['thunderous', 'mace', 4, '雷鼓の鎚', W(.9), ['flat', 18, 'volt']],
-  ['wildfire', 'sword', 5, '焔紋の剣', W(.92, .3), ['flat', 22, 'fire']],
-  ['distant', 'staff', 5, '嵐雲の杖', W(.36, .94), ['elem', 14, 'volt']],
-  ['moonrise', 'sword', 7, '三日月の太刀', { ...W(.94), agi: G(.7) }, ['critd', 26]],
-  ['triad', 'staff', 8, '三宝珠の杖', { ...W(.34, .9), tp: TP(.5) }, ['pall', 10]],
-  ['jadehorn', 'sword', 9, '翠角の剣', { ...W(.95), hp: HP(.4) }, ['solo', 16]],
-  ['verdure', 'mail', 4, '苔の大鎧', { ...KINDS.mail.mix, hp: HP(.9) }, ['healr', 16]],
-  ['pure', 'cap', 3, '古の仮面', { ...KINDS.cap.mix, hp: HP(.5) }, ['ward', 24]],
-  ['riches', 'helm', 6, '黄金の兜', KINDS.helm.mix, ['goldp', 25]],
-  ['sage', 'cap', 7, '学者の片眼鏡', { ...KINDS.cap.mix, mat: M(.5) }, ['skillp', 8]],
-  ['hunter', 'charm', 3, '狩人の牙飾り', { atk: M(.9) }, ['killtp', 2]],
-  ['crown', 'charm', 4, '樹冠の角飾り', { atk: M(.5), mat: M(.5), hp: HP(.6) }, ['first', 10]],
-  ['unbowed', 'charm', 5, '古戦士の徽章', { hp: HP(.8), def: M(.8) }, ['low', 8]],
-  ['stormeye', 'charm', 7, '雷獣の瞳飾り', { mat: M(.9), agi: G(.6) }, ['crit', 5]],
-  ['twins', 'charm', 8, '双子の護符', { tp: TP(1), mat: M(.5), atk: M(.5) }, ['costp', 5]],
-  ['mane', 'charm', 9, '獅子の尾飾り', { atk: M(.9), agi: G(.9) }, ['rush', 20]],
-  ['rebirth', 'charm', 10, '琥珀の結晶飾り', { hp: HP(1.3), mdf: M(.5) }, ['regen', 2]],
+  ['warden', 'mace', 2, 'エルダーメイス', { ...W(.88), hp: HP(.8) }, ['regen', 1]],
+  ['viper', 'knife', 3, 'バイパーダガー', W(.76, .54), ['onhit', 14, 'poison']],
+  ['thunderous', 'mace', 4, 'サンダーハンマー', W(.9), ['flat', 18, 'volt']],
+  ['wildfire', 'sword', 5, 'フレイムブレード', W(.92, .3), ['flat', 22, 'fire']],
+  ['distant', 'staff', 5, 'ストームスタッフ', W(.36, .94), ['elem', 14, 'volt']],
+  ['moonrise', 'sword', 7, 'クレセントブレード', { ...W(.94), agi: G(.7) }, ['critd', 26]],
+  ['triad', 'staff', 8, 'トリニティスタッフ', { ...W(.34, .9), tp: TP(.5) }, ['pall', 10]],
+  ['jadehorn', 'sword', 9, 'ディアホーンソード', { ...W(.95), hp: HP(.4) }, ['solo', 16]],
+  ['verdure', 'mail', 4, 'フォレストアーマー', { ...KINDS.mail.mix, hp: HP(.9) }, ['healr', 16]],
+  ['pure', 'cap', 3, 'ピュアマスク', { ...KINDS.cap.mix, hp: HP(.5) }, ['ward', 24]],
+  ['riches', 'helm', 6, 'ゴールドヘルム', KINDS.helm.mix, ['goldp', 25]],
+  ['sage', 'cap', 7, 'セージモノクル', { ...KINDS.cap.mix, mat: M(.5) }, ['skillp', 8]],
+  ['hunter', 'charm', 3, 'ハンターファング', { atk: M(.9) }, ['killtp', 2]],
+  ['crown', 'charm', 4, 'フォレストクラウン', { atk: M(.5), mat: M(.5), hp: HP(.6) }, ['first', 10]],
+  ['unbowed', 'charm', 5, 'ウォリアーバッジ', { hp: HP(.8), def: M(.8) }, ['low', 8]],
+  ['stormeye', 'charm', 7, 'サンダーアイ', { mat: M(.9), agi: G(.6) }, ['crit', 5]],
+  ['twins', 'charm', 8, 'ツインアミュレット', { tp: TP(1), mat: M(.5), atk: M(.5) }, ['costp', 5]],
+  ['mane', 'charm', 9, 'ライオンテイル', { atk: M(.9), agi: G(.9) }, ['rush', 20]],
+  ['rebirth', 'charm', 10, 'フェニックスクリスタル', { hp: HP(1.3), mdf: M(.5) }, ['regen', 2]],
 ];
 for (const [id, set, rank, name, mix, mark] of ODD) {
   const d = KINDS[set] || { slot: 'acc', kind: 'any', cost: .7 };

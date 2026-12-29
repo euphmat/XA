@@ -7,17 +7,17 @@
  * 装備の付加性能は、p + id（ダメージの増加 %）と、e + id（通常攻撃への追加ダメージ。武器の属性を除く）を、自動で計算に反映する。
  */
 export const ELEMENT = {
-  cut: { name: '斬', kind: 'arms', tint: '#7fd8c4', ramp: ['#ffffff', '#d9fff0', '#7fe0c4', '#2f8f82'], prefix: '斬鉄の', sound: 'cut' },
-  stab: { name: '突', kind: 'arms', tint: '#a8b8dc', ramp: ['#ffffff', '#eef4ff', '#a9bfe8', '#5468a0'], prefix: '穿孔の', sound: 'pierce' },
-  bash: { name: '打', kind: 'arms', tint: '#e8b45c', ramp: ['#ffffff', '#fff6c8', '#ffb648', '#a8581f'], prefix: '破岩の', sound: 'bash' },
-  fire: { name: '炎', kind: 'nature', tint: '#f0703c', ramp: ['#fffbe0', '#ffe07a', '#ff9a3c', '#e2502c', '#7a2030'], prefix: '焔の', ail: ['burn', 'burn'], sound: 'flare', tone: .8 },
-  ice: { name: '氷', kind: 'nature', tint: '#6cc0ec', ramp: ['#ffffff', '#d4f4ff', '#7cc4e8', '#3f78c0'], prefix: '氷雪の', ail: ['freeze', 'freeze'], sound: 'freeze', tone: 1.26 },
-  volt: { name: '雷', kind: 'nature', tint: '#b88cf4', ramp: ['#ffffff', '#fff7a8', '#ffd84a', '#a884e8'], prefix: '雷光の', ail: ['stun', 'shock'], sound: 'spark', tone: 1.12 },
-  water: { name: '水', kind: 'nature', tint: '#4c94e8', ramp: ['#ffffff', '#c8f0ff', '#58b0f0', '#2458b0'], prefix: '流水の', ail: ['wet', 'soak'], sound: 'splash', tone: 1.05 },
-  wind: { name: '風', kind: 'nature', tint: '#8cdc74', ramp: ['#ffffff', '#e4ffd0', '#94e884', '#2f9468'], prefix: '旋風の', ail: ['bleed', 'gash'], sound: 'slice', tone: 1.2 },
+  cut: { name: '斬', kind: 'arms', tint: '#7fd8c4', ramp: ['#ffffff', '#d9fff0', '#7fe0c4', '#2f8f82'], prefix: '切り裂く', sound: 'cut' },
+  stab: { name: '突', kind: 'arms', tint: '#a8b8dc', ramp: ['#ffffff', '#eef4ff', '#a9bfe8', '#5468a0'], prefix: '突き刺す', sound: 'pierce' },
+  bash: { name: '打', kind: 'arms', tint: '#e8b45c', ramp: ['#ffffff', '#fff6c8', '#ffb648', '#a8581f'], prefix: '打ち砕く', sound: 'bash' },
+  fire: { name: '炎', kind: 'nature', tint: '#f0703c', ramp: ['#fffbe0', '#ffe07a', '#ff9a3c', '#e2502c', '#7a2030'], prefix: '炎の', ail: ['burn', 'burn'], sound: 'flare', tone: .8 },
+  ice: { name: '氷', kind: 'nature', tint: '#6cc0ec', ramp: ['#ffffff', '#d4f4ff', '#7cc4e8', '#3f78c0'], prefix: '氷の', ail: ['freeze', 'freeze'], sound: 'freeze', tone: 1.26 },
+  volt: { name: '雷', kind: 'nature', tint: '#b88cf4', ramp: ['#ffffff', '#fff7a8', '#ffd84a', '#a884e8'], prefix: '雷の', ail: ['stun', 'shock'], sound: 'spark', tone: 1.12 },
+  water: { name: '水', kind: 'nature', tint: '#4c94e8', ramp: ['#ffffff', '#c8f0ff', '#58b0f0', '#2458b0'], prefix: '水の', ail: ['wet', 'soak'], sound: 'splash', tone: 1.05 },
+  wind: { name: '風', kind: 'nature', tint: '#8cdc74', ramp: ['#ffffff', '#e4ffd0', '#94e884', '#2f9468'], prefix: '風の', ail: ['bleed', 'gash'], sound: 'slice', tone: 1.2 },
   earth: { name: '地', kind: 'nature', tint: '#c49058', ramp: ['#fff4d8', '#ecc88c', '#b8824c', '#6c4428', '#38241c'], prefix: '大地の', sound: 'rock', tone: .7 },
-  light: { name: '光', kind: 'aether', tint: '#f8e48c', ramp: ['#ffffff', '#fffbdc', '#ffe88c', '#e0a83c'], prefix: '聖光の', ail: ['blind', 'dazzle'], sound: 'gleam', tone: 1.34 },
-  dark: { name: '闇', kind: 'aether', tint: '#a05cc8', ramp: ['#f4d8ff', '#c870f0', '#7a34b8', '#381464', '#12061f'], prefix: '宵闇の', ail: ['curse', 'hex'], sound: 'gloom', tone: .6 },
+  light: { name: '光', kind: 'aether', tint: '#f8e48c', ramp: ['#ffffff', '#fffbdc', '#ffe88c', '#e0a83c'], prefix: '光の', ail: ['blind', 'dazzle'], sound: 'gleam', tone: 1.34 },
+  dark: { name: '闇', kind: 'aether', tint: '#a05cc8', ramp: ['#f4d8ff', '#c870f0', '#7a34b8', '#381464', '#12061f'], prefix: '闇の', ail: ['curse', 'hex'], sound: 'gloom', tone: .6 },
 };
 /** 属性の id と表示名 */
 export const ELEMENTS = Object.fromEntries(Object.entries(ELEMENT).map(([k, e]) => [k, e.name]));
