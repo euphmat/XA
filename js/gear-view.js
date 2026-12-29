@@ -108,12 +108,12 @@ const change = (it, c) => { const a = power(c), b = power(wearing(c, GEAR[it.bas
 export const changeList = (it, list) => list.length ? h('div', { class: 'swaps' }, sec('装備した場合の変化'), list.map((c) => { const l = change(it, c); return h('div', { class: 'swap' }, h('div', { class: 'who' }, charFace(c, 2), h('span', { text: c.name })), h('p', null, l.length ? l.map(([k, n, d, v]) => h('span', { style: `--c:${STAT[k][1]}` }, mini(STAT[k][0]), n, h('b', { text: v }), diff(d, k === 'crit' ? '%' : ''))) : h('span', { class: 'sub', text: c.equip[GEAR[it.base].slot]?.uid === it.uid ? '装備中' : '変化なし' }))); })) : h('p', { class: 'sub', style: 'margin-top:12px', text: '装備できるメンバーがいません。' });
 
 /* ---- 装備の詳細 ---- */
-/** 装備の詳細。c を渡すと、c が現在装備している品との差と、外れる効果を示す。key は装備する欄 */
-export function gearCard(it, c, key = GEAR[it.base].slot) {
+/** 装備の詳細。c を渡すと、c が現在装備している品との差と、外れる効果を示す。key は装備する欄。stack を true にすると、幅の狭い欄のために、名称を絵の上の行へ移す */
+export function gearCard(it, c, key = GEAR[it.base].slot, stack = false) {
   const g = GEAR[it.base], fx = effectOf(it), q = qualityOf(it), on = c && canEquip(c.job, it) ? c.equip[key] : undefined, was = on && on.uid !== it.uid ? on : null, versus = on === undefined || on?.uid === it.uid ? null : { stats: was?.stats || {} };
-  const keys = Object.keys(BASE_LABEL).filter((k) => it.stats[k] || versus?.stats[k]), top = PEAK[g.slot], rows = affixRows(it, true, was);
+  const keys = Object.keys(BASE_LABEL).filter((k) => it.stats[k] || versus?.stats[k]), top = PEAK[g.slot], rows = affixRows(it, true, was), name = h('div', { class: `gv-name ${Math.max(g.name.length, (fx?.name.length || 0) + 2) > 10 ? 'long' : ''}` }, gearTitle(it)); // 長い名称は、途中で折り返されないように小さくする
   return h('div', { class: 'gv', style: `--c:${gearColor(it)}` },
-    h('div', { class: 'gv-head' }, gearSlot(it, 3), h('div', { class: 'grow' }, h('div', { class: 'gv-name' }, gearTitle(it)), stars(it), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, h('span', { class: 'tag rar', style: `--c:${RARITY[it.rarity].color}`, text: rarityName(it) }), h('span', { class: 'tag', text: SLOTS[g.slot] }), h('span', { class: 'tag', text: wearers(g) })))),
+    stack && name, h('div', { class: 'gv-head' }, gearSlot(it, 3), h('div', { class: 'grow' }, !stack && name, stars(it), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, h('span', { class: 'tag rar', style: `--c:${RARITY[it.rarity].color}`, text: rarityName(it) }), h('span', { class: 'tag', text: SLOTS[g.slot] }), h('span', { class: 'tag', text: wearers(g) })))),
     q !== null && h('div', { class: `gv-qual ${q >= 80 ? 'fine' : ''}`, title: '追加効果とユニーク効果の値の、範囲の中での位置' }, h('span', { text: '品質' }), span(q, 100), h('b', { text: `${q}%` })),
     h('div', { class: 'gv-stats base' }, keys.map((k) => { const v = it.stats[k] || 0, w = versus ? versus.stats[k] || 0 : v; return h('div', { class: 'gv-stat', style: `--c:${STAT[k][1]}` }, mini(STAT[k][0]), h('span', { text: BASE_LABEL[k] }), span(v, Math.max(top[k] || 1, v, w), w), h('b', { text: v }), versus && h('span', { class: 'd' }, diff(v - w))); })),
     fx && effectBox(it, c), rows.length > 0 && h('div', { class: 'gv-affixes' }, rows), was && lost(it, was));
@@ -132,8 +132,8 @@ function gainers(it) {
   const key = GEAR[it.base].slot, [k, v] = chief(it) || [], l = k ? party(app.g).filter((c) => canEquip(c.job, it)).map((c) => [c, v - (c.equip[key]?.stats[k] || 0)]).filter(([, d]) => d > 0) : [];
   return l.length > 0 && h('div', { class: 'gv-up' }, mini(STAT[k][0]), l.map(([c, d]) => h('span', null, c.name, diff(d))));
 }
-/** 獲得した装備の詳細。レア度「稀」以上の品と、ユニーク効果の付いた品には、光の柱を添える。i は登場の順番 */
-export function lootCard(it, i = 0) {
+/** 獲得した装備の詳細。レア度「レア」以上の品と、ユニーク効果の付いた品には、光の柱を添える。i は登場の順番、stack は gearCard と同じ */
+export function lootCard(it, i = 0, stack = false) {
   const fresh = it.effect && app.g.arcana?.[it.effect.id] === it.uid;
-  return h('div', { class: `box loot ${it.effect || it.rarity >= 3 ? 'glow' : ''}`, style: `--c:${gearColor(it)};--d:${i * 160}ms` }, h('div', { class: 'beam', 'aria-hidden': 'true' }), fresh && h('p', { class: 'fresh' }, h('b', { text: '新発見' }), 'ユニーク効果を図鑑に登録しました。'), gearCard(it), gainers(it));
+  return h('div', { class: `box loot ${it.effect || it.rarity >= 3 ? 'glow' : ''}`, style: `--c:${gearColor(it)};--d:${i * 160}ms` }, h('div', { class: 'beam', 'aria-hidden': 'true' }), fresh && h('p', { class: 'fresh' }, h('b', { text: '新発見' }), 'ユニーク効果を図鑑に登録しました。'), gearCard(it, null, undefined, stack), gainers(it));
 }
