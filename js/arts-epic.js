@@ -35,8 +35,10 @@ export function rushlines(g, x, y, t, { a = 90, r = 120, n = 16, len = 60, color
 }
 /** 地面を広がる衝撃の壁。土煙の帯が、輪になって外へ走る */
 export function shockwave(g, x, y, t, { r = 120, h = 22, ramp = RAMP.dust, flat = .3, w = 8 } = {}) {
-  const k = ease.out(t), R = r * k, A = g.globalAlpha, H = h * Math.sin(Math.PI * Math.min(1, t * 1.15 + .1)); if (H <= 0) return; const n = Math.max(12, Math.round(R * .9));
-  for (let i = 0; i < n; i++) { const b = i / n * TAU, c = Math.cos(b), s = Math.sin(b), q = noise(i, 7), X = x + c * R, Y = y + s * R * flat, l = H * (.45 + .75 * q); g.globalAlpha = A * Math.min(1, (1 - t) * 2.2) * (.5 + .4 * q); g.fillStyle = ramp[q > .72 ? 0 : q > .4 ? 1 : 2]; for (let j = 0; j < 4; j++) { const z = (w * (1 - j * .2)) * (.6 + q * .5); g.fillRect(snap(X - z / 2 + c * j * 1.5), snap(Y - l * j / 3 - z * .4), snap(z), snap(z * .7)); } } g.globalAlpha = A;
+  const k = ease.out(t), R = r * k, A = g.globalAlpha, H = h * Math.sin(Math.PI * Math.min(1, t * 1.15 + .1)); if (H <= 0) return;
+  const n = Math.max(24, Math.round(R * 3.3)), wave = (b, f, o) => { const q = b / TAU * f, i = Math.floor(q), e = q - i, m = e * e * (3 - 2 * e); return mix(noise(i % f, o), noise((i + 1) % f, o), m); };
+  // 奥から手前へ、細い土煙の柱を隙間なく並べる。大きなうねりに細かな乱れを重ね、消え際は粒に散る
+  for (let i = 0; i < n; i++) { const b = (i / n + .5) % 1 * TAU, c = Math.cos(b), s = Math.sin(b), q = wave(b, 22, 7) * .7 + wave(b, 61, 3) * .5, thin = noise(i, 5); if (thin < (t - .3) * 1.25) continue; const X = snap(x + c * R), Y = snap(y + s * R * flat), l = H * (.12 + .95 * q * q + .5 * noise(i, 9) * q), z = 2.25, d = w * .5 * (.5 + q); g.globalAlpha = A * Math.min(1, (1 - t) * 2.4) * (s > 0 ? .92 : .6); g.fillStyle = ramp[2]; g.fillRect(X, snap(Y - l * .6), z, snap(l * .6 + d * .5 * noise(i, 4))); g.fillStyle = ramp[1]; g.fillRect(X, snap(Y - l * .85), z, snap(l * .42)); g.fillStyle = ramp[0]; g.fillRect(X, snap(Y - l), z, snap(Math.max(1, l * .18))); if (thin > .82) g.fillRect(snap(X + c * 5), snap(Y - l * 1.35), 1.5, 1.5); } g.globalAlpha = A;
 }
 /** 空に開く光の門。平たい輪が幾重にも回り、中央から光が降りる。open は開き具合 */
 export function gate(g, x, y, open, { r = 56, flat = .3, ramp = RAMP.gold, deep = '#fff6d0', fall = 90, turn = 0 } = {}) {
