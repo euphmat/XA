@@ -23,6 +23,8 @@ export const HIT = {
   'spirit.salamander': ['flare', 1.05], 'spirit.undine': ['splash', 1.2], 'spirit.sylph': ['slice', 1.25], 'spirit.gnome': ['quake', 1.2], 'spirit.fenrir': ['gash', 1.1], 'spirit.griffon': ['thunder', 1.15], 'spirit.behemoth': ['gore', .7], 'spirit.bahamut': ['blast', .6], 'spirit.angel': ['gleam', 1.05], 'spirit.imp': ['gloom', 1.35],
   /* ---- 双剣士 ---- */
   crossslash: ['cut', 1.1], bladedance: ['cut', 1.25], whirldance: ['cut', 1.18], hundred: ['cut', 1.35], thousand: ['cut', 1.32], infinity: ['cut', 1.4], gustslash: ['slice', 1.05], cyclone: ['slice', .95], skyfall: ['slash', 1.2], galeforce: ['slice', 1.2], tornado: ['slice', .8], zephyr: ['slice', 1.3], gashcut: ['gash', 1.1], bloodmist: ['gash', 1.25], leechblade: ['pierce', 1.3], nightfang: ['bite', 1.15], bloodrose: ['gash', .8], crimsonmoon: ['gash', 1.15], asura: ['gash', 1.05],
+  /* ---- 後衛スキル ---- */
+  assist: ['cut', 1.05], avenge: ['slash', .8], coverfire: ['pierce', 1.3], linkshot: ['pierce', 1.4], shadowrun: ['cut', 1.4], entryblade: ['cut', 1.15], deathgaze: ['gloom', 1.2],
   /* ---- リーパー ---- */
   reap: ['slash', 1.15], crescentcut: ['slash', 1.3], guillotine: ['slash', .85], gravedigger: ['quake', 1.1], soulsever: ['shatter', 1.2], execution: ['slash', .65], apocalypse: ['gloom', .6], hex: ['gloom', 1.3], soulrot: ['seep', 1.1], phantom: ['gloom', 1.15], requiem: ['shatter', .9], pandemonium: ['gash', .8], styx: ['splash', .6], bloodscythe: ['gash', .85], drainsoul: ['gloom', 1.1], bloodtide: ['splash', .85], bloodfeast: ['gash', .95], crimsonarc: ['gash', .75], lifereaver: ['slash', .6], hadeslord: ['blast', .58],
 };

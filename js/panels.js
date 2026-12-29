@@ -9,7 +9,8 @@ import { GROUPS } from './affixes.js';
 import { STAR_MAX } from './gear.js';
 import { derive, expToNext, MAX_LEVEL } from './chars.js';
 import { gearName, gearColor, rarityName, affixText, markText, effectRange, qualityOf, isTop, starOf, canEquip, BASE_LABEL } from './items.js';
-import { party } from './state.js';
+import { line } from './state.js';
+import { BP, FRONT, PARTY_MAX, isFront } from './rules.js';
 
 /** 状態異常の印。short は、幅が足りない場合に絵だけを表示する */
 export const ails = (c, short = false) => Object.keys(c.ail || {}).map((k) => h('span', { class: `tag ail mark ${short ? 'slim' : ''}`, title: `${AILS[k].name}：${AILS[k].text}` }, icon(`s_${k}`), short ? null : AILS[k].name));
@@ -36,20 +37,27 @@ function gauge(c, key, v, max, cls) {
   put(); if (!tr.done()) { if (!watch.length) requestAnimationFrame(animate); watch.push(() => { if (!num.isConnected) return false; put(); return !tr.done(); }); }
   return [h('div', { class: `q ${cls ? 't' : ''}` }, icon(cls ? 's_tp' : 's_hp'), h('em', { text: cls ? 'TP' : 'HP' }), num, h('small', { text: `/${max}` })), line];
 }
-/** メンバーの状態。over を渡すと、戦闘の再生中の値（hp、tp、ail）を優先する */
-export function partyStrip(list = party(app.g), on = -1, over = null) {
-  return h('div', { class: 'party' }, list.map((c, i) => {
-    const d = derive(c), hp = over ? over[i].hp : c.hp, tp = over ? over[i].tp : c.tp, low = hp > 0 && hp <= d.hp * .25, short = c.name.length > 4, sick = over?.[i].ail ? over[i] : c, state = ails(sick, short || many(sick));
-    return h('div', { class: `pc ${i === on ? 'on' : ''} ${hp <= 0 ? 'ko' : low ? 'low' : ''}` },
-      h('div', { class: 'face' }, slot(charFace(c, 4, hp <= 0 ? 'down' : 'idle'), { color: hp <= 0 ? '#5a6078' : low ? '#d8503c' : i === on ? '#f2c65c' : '#6f8a62' }), h('span', { class: 'lv', text: `Lv${c.lv}` }), h('span', { class: 'job', text: JOBS[c.job].name })),
-      h('div', null, h('div', { class: 'n' }, h('span', { text: c.name }), h('span', { class: 'row', style: 'gap:4px;flex:none' }, hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 && !over ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null)),
-        gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
-  }), Array.from({ length: Math.max(0, 4 - list.length) }, () => h('div', { class: 'pc', style: 'opacity:.45;grid-template-columns:1fr;justify-items:center' }, h('span', { class: 'sub', text: '空き' }))));
+/** BPの印。n は現在の値、use はこれから消費する分 */
+export const pips = (n, use = 0) => h('span', { class: 'bp', role: 'img', 'aria-label': `BP ${n}${use ? `（${use}を消費）` : ''}`, title: `BP ${n}（最大${BP.max}）` }, Array.from({ length: BP.max }, (_, i) => h('i', { class: i >= n ? '' : i >= n - use ? 'use' : 'on' })));
+/**
+ * メンバーの状態。上段が前衛、下段が後衛で、上下に並ぶ2人が交代の組になる。seats は8つの枠（空いている枠は null）。
+ * on は強調する仲間。view(仲間) を渡すと、戦闘の再生中の値（hp、tp、ail、bp、use）を優先する
+ */
+export function partyStrip(seats = line(app.g), { on = null, view = null } = {}) {
+  return h('div', { class: 'party' }, Array.from({ length: PARTY_MAX }, (_, i) => {
+    const c = seats[i], front = isFront(i); if (!c) return h('div', { class: `pc void ${front ? '' : 'rear'}` }, h('span', { class: 'sub', text: front ? '前衛　空き' : '後衛　空き' }));
+    const d = derive(c), v = view?.(c) || c, { hp, tp } = v, low = hp > 0 && hp <= d.hp * .25, short = !front || c.name.length > 4, state = ails(v, short || many(v)), color = hp <= 0 ? '#5a6078' : low ? '#d8503c' : c === on ? '#f2c65c' : front ? '#6f8a62' : '#4f7c8c';
+    const face = slot(charFace(c, front ? 3 : 2, hp <= 0 ? 'down' : 'idle'), { color, z: front ? 3 : 2 }), points = view && pips(v.bp, v.use), extra = hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : state.length ? state : c.sp > 0 && !view ? h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, icon('s_sp'), String(c.sp)) : null;
+    const name = h('span', { text: c.name }), state_ = h('span', { class: 'row', style: 'gap:3px;flex:none' }, extra), cls = `pc ${c === on ? 'on' : ''} ${hp <= 0 ? 'ko' : low ? 'low' : ''}`;
+    if (front) return h('div', { class: cls }, h('div', { class: 'face' }, face, h('span', { class: 'lv', text: `Lv${c.lv}` }), h('span', { class: 'job', text: JOBS[c.job].name })),
+      h('div', null, h('div', { class: 'n' }, name, state_), gauge(c, 'hp', hp, d.hp, ''), gauge(c, 'tp', tp, d.tp, 'tp'), points ? h('div', { class: 'pts' }, h('em', { text: 'BP' }), points) : bar(c.lv >= MAX_LEVEL ? 1 : c.exp, c.lv >= MAX_LEVEL ? 1 : expToNext(c.lv), 'exp')));
+    return h('div', { class: `${cls} rear` }, h('div', { class: 'face' }, face), h('div', null, h('div', { class: 'n' }, name, state_, points || h('span', { class: 'job', text: `${JOBS[c.job].name}　Lv${c.lv}` })), h('div', { class: 'two' }, h('div', null, gauge(c, 'hp', hp, d.hp, '')), h('div', null, gauge(c, 'tp', tp, d.tp, 'tp')))));
+  }));
 }
 /** 仲間を選ぶための札 */
 export function allyPlate(c, onpick, o = {}) {
-  const d = derive(c), row = (id, v, m, cls) => h('span', { class: 'row', style: 'gap:6px;font-size:19px;line-height:1.2' }, icon(id), h('span', { class: 'grow' }, bar(v, m, cls)), h('span', { style: 'width:86px;text-align:right', text: `${v}/${m}` }));
-  const short = c.name.length > 4;
+  const d = derive(c), row = (id, v, m, cls) => h('span', { class: 'gauge' }, icon(id), h('span', { class: 'grow' }, bar(v, m, cls)), h('b', { text: v }));
+  const short = true;
   return plate([h('span', { text: c.name }), c.hp <= 0 ? h('span', { class: 'tag mark', title: '戦闘不能' }, icon('s_ko'), short ? null : '戦闘不能') : ails(c, short || many(c))], onpick, { class: 'ally', icon: slot(charFace(c, 3, c.hp > 0 ? 'idle' : 'down')), c: '#4c78c0', sub: [row('s_hp', c.hp, d.hp, ''), row('s_tp', c.tp, d.tp, 'tp')], ...o });
 }
 
@@ -105,8 +113,10 @@ export function statTable(c) {
 }
 
 /* ---- 対象の選択 ---- */
+/** 仲間の札を、前衛と後衛の2段に並べる。card(仲間) は札を返す */
+export const seating = (seats, card) => h('div', { class: 'seating' }, ['前衛', '後衛'].flatMap((t, r) => [h('span', { class: 'rank', text: t }), ...Array.from({ length: FRONT }, (_, i) => { const c = seats[r * FRONT + i]; return c ? card(c) : h('span', { class: 'vacant', text: '空き' }); })]));
 export function pickAlly(title, ok, done, back) {
-  open(enter(h('div', { class: 'win list', style: 'left:380px;width:520px;top:50%;translate:0 -50%;gap:8px' }, h('h2', { text: title }), party(app.g).map((c, i) => allyPlate(c, () => { close(); done(i, c); }, { off: ok(c) ? false : '対象にできません。' })))), { back: () => { close(); back?.(); } });
+  open(enter(h('div', { class: 'win list', style: 'left:90px;width:1100px;top:50%;translate:0 -50%;gap:14px' }, h('h2', { text: title }), seating(line(app.g), (c) => allyPlate(c, () => { close(); done(c); }, { off: ok(c) ? false : '対象にできません。' })))), { back: () => { close(); back?.(); } });
 }
 /** アイテムを、戦闘以外で使用する。効果がない場合は、その理由を返す。l は対象の一覧 */
 export function useItem(id, l) {

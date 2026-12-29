@@ -139,6 +139,7 @@ export function scrollPanel(dy) {
   const l = [...(top()?.node.querySelectorAll('.scroll') || [])].filter((e) => e.scrollHeight > e.clientHeight + 1);
   (l.find((e) => !e.contains(document.activeElement)) || l[0])?.scrollBy(0, dy);
 }
+const TRIGGER = { PadZL: 'KeyQ', PadZR: 'KeyE' };
 /** 取消。back が false を返した場合は、戻る先がないものとして音を鳴らさない */
 const goBack = (t) => { if (t?.back) orElse('back', t.back); };
 /** キーボードとコントローラーに共通の操作。処理した場合は true を返す */
@@ -152,6 +153,7 @@ export function press(code, repeat = false, pad = false) {
   else if (code === 'Escape' || code === 'KeyX' || code === 'Backspace') { if (!repeat) goBack(t); }
   else if (enter) { if (repeat) return true; if (!t.node.contains(a)) focusFirst(t.node); else if (typing) kanaBoard(a); else a.click(); }
   else if (code === 'KeyQ' || code === 'KeyE') { if (!repeat) cycle(code === 'KeyQ' ? -1 : 1); }
+  else if (TRIGGER[code]) return press(TRIGGER[code], repeat, pad); // 戦闘中の交代など、専用の用途がない画面では、L と R と同じ操作になる
   else return false;
   return true;
 }
