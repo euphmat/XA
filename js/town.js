@@ -7,6 +7,7 @@ import { npcFace, charFace, foeFace, questSlot } from './faces.js';
 import { img, portrait, LOOKS } from './gfx.js';
 import { drawTown, drawRoom, spotOf } from './townscape.js';
 import { FACILITIES, AREAS, ENEMIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
+import { GOODS, BAG_MAX } from './goods.js';
 import * as S from './state.js';
 import { gearName, gearColor, gearPrice, sellPrice, plainGear } from './items.js';
 import { sheet, partyStrip, gearCard, gearRank, stars, statTable } from './panels.js';
@@ -166,7 +167,13 @@ function lockList(lock) {
   return h('ul', { style: 'margin-top:10px' }, lockHead(), seen.map(lockRow), rest > 0 && h('li', { class: 'lock sub', text: `${seen.length ? 'このほかに、' : ''}未発見の素材を必要とする品が${rest}点あります。` }));
 }
 function buyItems(done) {
-  sheet('アイテムの購入', (redraw) => { const g = app.g, lock = S.lockedGoods(g).filter((d) => ITEMS[d.id]); return [h('div', { class: 'cols', style: 'grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-column:1/-1' }, h('div', { class: 'list scroll' }, S.shopItems(g).map((id) => { const it = ITEMS[id]; return plate(it.name, () => { if (S.buyItem(g, id)) { se('coin'); store(); redraw(); } }, { icon: itemSlot(id), c: ITEM_TINT[id], sub: it.desc, k: id, right: h('span', { class: 'row', style: 'gap:18px' }, h('span', { class: 'sub', text: `所持 ${g.bag[id] || 0}` }), coins(it.price)), off: g.gold < it.price ? '所持金が不足しています。' : (g.bag[id] || 0) >= 20 ? 'これ以上は所持できません。' : false }); })), h('div', { class: 'box scroll' }, lockList(lock) || h('p', { class: 'sub', text: 'すべての品が並んでいます。' }))), h('div', { style: 'grid-column:1/-1' }, partyStrip())]; }, { back: done, pic: 'potion', rows: 'minmax(0,1fr) auto' });
+  let tab = 'heal';
+  sheet('アイテムの購入', (redraw) => {
+    const g = app.g, lock = S.lockedGoods(g).filter((d) => ITEMS[d.id] && ITEMS[d.id].group === tab), ids = S.shopItems(g).filter((k) => ITEMS[k].group === tab);
+    return [h('div', { class: 'cols', style: `grid-template-columns:minmax(0,1.6fr)${lock.length ? ' minmax(0,1fr)' : ''};grid-template-rows:auto minmax(0,1fr);grid-column:1/-1` }, h('div', { style: 'grid-column:1/-1' }, tabs(Object.entries(GOODS).map(([k, n]) => [k, n, { heal: 'potion', attack: 'fireflask', aid: 'mightpill', field: 'bell' }[k]]), tab, (k) => { tab = k; redraw(); })),
+      h('div', { class: 'list scroll' }, ids.map((id) => { const it = ITEMS[id], n = g.bag[id] || 0; return plate(it.name, () => { if (S.buyItem(g, id)) { se('coin'); store(); redraw(); } }, { icon: itemSlot(id), c: ITEM_TINT[id], sub: it.desc, k: id, right: h('span', { class: 'row', style: 'gap:18px' }, h('span', { class: 'sub', text: `所持 ${n}` }), coins(it.price)), off: g.gold < it.price ? '所持金が不足しています。' : n >= BAG_MAX ? 'これ以上は所持できません。' : false }); }), !ids.length && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'この分類の品は、まだ並んでいません。素材を納品すると、品揃えが増えます。' }), tab === 'attack' && ids.length > 0 && h('p', { class: 'sub', style: 'padding:10px 14px', text: 'ダメージは、使用者のレベルに応じて増加します。' })),
+      lock.length > 0 && h('div', { class: 'box scroll' }, lockList(lock))), h('div', { style: 'grid-column:1/-1' }, partyStrip())];
+  }, { back: done, pic: 'potion', rows: 'minmax(0,1fr) auto' });
 }
 function buyGear(done) {
   let tab = 'weapon';

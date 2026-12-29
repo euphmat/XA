@@ -205,18 +205,25 @@ function perform(B, actor, cmd, rng, bag) {
       if (s.target === 'dead' && (!need || alive(need)) || s.other && (!need || need === a || !alive(need)) || s.type === 'again' && need.sped) { push('act', { ...at(a), kind: 'fail', name: s.name }); push('msg', { text: '対象がいません。' }); return; }
       if (!(d.fx.freecast && rng.chance(d.fx.freecast / 100))) a.ref.tp -= cost; if (d.fx.blood) a.ref.hp = Math.max(1, a.ref.hp - Math.round(d.hp * d.fx.blood)); useSkill(a, c.id, c.target, { lv });
     } else if (c.type === 'item') {
-      const it = ITEMS[c.id], u = B.allies[c.target];
-      push('act', { ...at(a), kind: 'item', name: it.name });
+      const it = ITEMS[c.id], hostile = it.target === 'foe' || it.target === 'foes', u = B.allies[c.target] || a, one = it.target === 'ally' || it.target === 'dead', list = hostile ? (it.target === 'foes' ? foes() : [foeTarget(c.target)].filter(Boolean)) : [];
+      push('act', { ...at(a), kind: 'item', name: it.name, item: c.id, ...(it.escape ? { move: 'smoke' } : hostile ? { move: 'fling', elem: it.elem, all: it.target === 'foes', target: list[0] && at(list[0]) } : {}) }); const act = ev[ev.length - 1];
       if (!(bag[c.id] > 0)) { push('msg', { text: 'アイテムが残っていません。' }); return; }
-      if (it.revive ? alive(u) : !alive(u)) { push('msg', { text: '効果がありませんでした。' }); return; }
-      if (d.fx.thrifty && rng.chance(d.fx.thrifty / 100)) ev[ev.length - 1].gear = [gearOf(a, 'thrifty')]; else bag[c.id]--;
-      const more = 1 + passive(a, 'brewing') + (d.fx.itemp || 0) / 100, wide = d.fx.itemall && !it.revive; if (wide) (ev.find((e) => e.t === 'act').gear ||= []).push(gearOf(a, 'itemall'));
-      for (const x of wide ? [u, ...allies().filter((y) => y !== u)] : [u]) {
-        if (it.heal) heal(x, it.heal * more);
-        if (it.tp) { const v = Math.round(it.tp * more); x.ref.tp = Math.min(x.d.tp, x.ref.tp + v); push('tp', { ...at(x), val: v, tp: x.ref.tp }); }
-        if (it.cure) { x.ref.ail = {}; push('cure', at(x)); }
+      if (it.escape ? !B.canFlee : hostile ? !list.length : one && (it.revive ? alive(u) : !alive(u))) { push('msg', { text: '効果がありませんでした。' }); return; }
+      if (d.fx.thrifty && rng.chance(d.fx.thrifty / 100)) act.gear = [gearOf(a, 'thrifty')]; else bag[c.id]--;
+      if (it.escape) { push('flee', { ok: true }); B.over = 'flee'; return; }
+      const more = 1 + passive(a, 'brewing') + (d.fx.itemp || 0) / 100, wide = d.fx.itemall && one && !it.revive && allies().length > 1; if (wide) (act.gear ||= []).push(gearOf(a, 'itemall'));
+      for (const f of list) {
+        const m = f.e.mod[it.elem] ?? 1; hurt(f, (it.dmg[0] + it.dmg[1] * a.ref.lv) * more * m * (1 + (d.fx[`p${it.elem}`] || 0) / 100) * soaked(f.ail, it.elem) * modOf(f, 'aegis', 1) * rng.range(.93, 1.07), { elem: it.elem, weak: m > 1, resist: m < 1, magic: true });
+        for (const k in it.ail) inflict(f, k, it.ail[k], a);
       }
-      if (it.revive) { setHp(u, Math.max(1, Math.round(u.d.hp * it.revive))); push('revive', { ...at(u), hp: u.ref.hp }); }
+      if (hostile) return;
+      if (it.revive) { setHp(u, Math.max(1, Math.round(u.d.hp * it.revive))); push('revive', { ...at(u), hp: u.ref.hp }); return; }
+      for (const x of !one || wide ? [u, ...allies()].filter((y, n, l) => alive(y) && l.indexOf(y) === n) : [u]) {
+        if (it.heal || it.full) heal(x, it.full ? x.d.hp : it.heal * more);
+        if (it.tp || it.full) { const v = Math.max(0, Math.min(x.d.tp - x.ref.tp, it.full ? x.d.tp : Math.round(it.tp * more))); x.ref.tp += v; push('tp', { ...at(x), val: v, tp: x.ref.tp }); }
+        if (it.cure) { x.ref.ail = {}; push('cure', at(x)); }
+        if (it.mods) bless(x, Object.fromEntries(Object.entries(it.mods).map(([k, v]) => [k, () => v])), 1, it.turns + (d.fx.last || 0));
+      }
     } else if (c.type === 'guard') {
       const keys = ['bulwark', 'guardtp', 'guardhp'].map((k) => gearOf(a, k)).filter(Boolean), rest = passive(a, 'bastion'), hp = d.hp * ((d.fx.guardhp || 0) / 100 + rest), tp = (d.fx.guardtp || 0) + d.tp * rest; a.guard = 1; if (d.fx.bulwark) a.cover = Math.max(a.cover, d.fx.bulwark / 100);
       push('act', { ...at(a), kind: 'guard', name: '防御', ...(keys.length ? { gear: [...new Set(keys)] } : {}) }); if (hp && a.ref.hp < d.hp) heal(a, hp); if (tp) gainTp(a, tp);

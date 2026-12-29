@@ -1,7 +1,8 @@
 // 迷宮内の移動と出来事。画面には依存しない。
 import { FLOORS, ENEMIES, ITEMS, MATERIALS } from './data.js';
 import { rollGear } from './items.js';
-import { gainLoot, nextUid, party, jobsOf, floorState } from './state.js';
+import { findItem, scentOf } from './goods.js';
+import { gainLoot, luckOf, nextUid, party, jobsOf, floorState } from './state.js';
 import { derive } from './chars.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 北・東・南・西
@@ -169,16 +170,16 @@ export function step(g, side, rng) {
   }
   if (now === '!') { reveal(g); out.fall = here(g).falls[key(r.x, r.y)]; return out; }
   if (isPad(now)) { reveal(g); here(g).map.some((row, y) => [...row].some((v, x) => { if (v !== now || (x === r.x && y === r.y)) return false; r.x = x; r.y = y; out.warp = true; return true; })); }
-  if (now === '*') { out.thorn = 0; const soft = 1 - Math.min(90, luckOf(g, 'trapr')) / 100; for (const p of party(g)) if (p.hp > 1) { const v = Math.min(p.hp - 1, Math.max(1, Math.round(derive(p).hp * THORN * soft))); p.hp -= v; out.thorn += v; } }
+  if (now === '*') { out.thorn = 0; const soft = 1 - Math.min(90, fxOf(g, 'trapr')) / 100; for (const p of party(g)) if (p.hp > 1) { const v = Math.min(p.hp - 1, Math.max(1, Math.round(derive(p).hp * THORN * soft))); p.hp -= v; out.thorn += v; } }
 
   const hit = moveFoes(g, out.flow || out.warp ? { x: -1, y: -1 } : from); reveal(g);
   if (hit >= 0) return fight(hit, out);
-  r.danger += rng.range(4, 11) * (1 - Math.min(50, luckOf(g, 'stealth')) / 100);
+  r.danger += rng.range(4, 11) * (1 - Math.min(50, fxOf(g, 'stealth')) / 100) * (scentOf(r)?.rate ?? 1); if (r.scent && --r.scent.left <= 0) { out.faded = ITEMS[r.scent.id].name; delete r.scent; }
   if (r.danger >= 100 || (r.danger > 60 && rng.chance((r.danger - 60) / 260))) { r.danger = 0; out.battle = { ids: pickGroup(g, rng) }; }
   return out;
 }
 /** 編成中の仲間の、付加性能の合計 */
-const luckOf = (g, k) => party(g).reduce((s, c) => s + (derive(c).fx[k] || 0), 0);
+const fxOf = (g, k) => party(g).reduce((s, c) => s + (derive(c).fx[k] || 0), 0);
 /** 遭遇する敵の組み合わせ。入口付近と、隊のレベルが低い間は、少数の敵だけが現れる */
 export function pickGroup(g, rng) {
   const P = party(g), lv = P.reduce((s, c) => s + c.lv, 0) / P.length, f = here(g), calm = f.near ? g.run.y >= f.near && (g.run.here ?? g.run.steps) < 25 : (g.run.here || 0) < 12;
@@ -216,18 +217,18 @@ export const GATHER = {
 /** 正面のものを調べる。戻り値 {text, gear, battle, exit, up, down, first} */
 export function interact(g, rng) {
   const f = facing(g); if (!f) return null;
-  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = luckOf(g, 'mf'), n = r.floor, { level } = here(g), jobs = jobsOf(g); // level は、階ごとの到達レベルの目安
+  const r = g.run, st = floorState(g), at = key(f.x, f.y), luck = luckOf(g), n = r.floor, { level } = here(g), jobs = jobsOf(g); // level は、階ごとの到達レベルの目安
   const names = (l) => [...Object.entries(l.mats || {}).map(([k, n]) => `${MATERIALS[k].name}×${n}`), ...Object.entries(l.bag || {}).map(([k, n]) => `${ITEMS[k].name}×${n}`), ...(l.gold ? [`${l.gold}G`] : [])].join('、');
   if (f.kind === 'chest') {
     r.opened[f.k] = 1; const l = { gear: [], bag: {}, gold: 0 };
     if (rng.chance(.72)) l.gear.push(rollGear(rng, nextUid(g), { level: n, minRarity: rng.chance(.7) ? 1 : 0, luck, unique: .03, from: 'chest', jobs }));
-    else l.bag[rng.weighted([['potion', n > 2 ? 1 : 5], ['potion2', 2 + Math.min(6, n)], ['tonic', 1 + Math.min(8, n)], ['salts', 1 + n * .2]])] = rng.int(1, 2);
+    else { const k = findItem(rng, n); l.bag[k] = ITEMS[k].price > 200 || !ITEMS[k].price ? 1 : rng.int(1, 2); }
     l.gold = Math.round(rng.int(20, 60) * (.8 + level * .22 + level * level * .012)); gainLoot(g, l); return { text: `宝箱を開け、${names(l)}を獲得しました。`, gear: l.gear };
   }
   if (f.kind === 'special') { st.taken[at] = 1; const gold = Math.round((200 + level * 90 + level * level * 5) / 10) * 10, l = { gear: [rollGear(rng, nextUid(g), { level: n + 1, minRarity: 3, luck, unique: .4, from: 'chest', jobs })], gold }; gainLoot(g, l); return { text: `特別な宝箱を開け、${gold}Gと装備を獲得しました。`, gear: l.gear }; }
   if (f.kind === 'gather') {
     r.used[f.k] = 1; if (rng.chance(.12)) return { text: '採取の最中に、魔物が現れました。', battle: { ids: pickGroup(g, rng) } };
-    const l = { mats: {} }; for (const [m, a, b, p] of GATHER[cellAt(g, f.x, f.y)].list) if (rng.chance(p)) l.mats[m] = rng.int(a, b) + (rng.chance(Math.min(1, luckOf(g, 'gather') / 100)) ? 1 : 0); gainLoot(g, l); return { text: `${names(l)}を採取しました。` };
+    const l = { mats: {} }; for (const [m, a, b, p] of GATHER[cellAt(g, f.x, f.y)].list) if (rng.chance(p)) l.mats[m] = rng.int(a, b) + (rng.chance(Math.min(1, fxOf(g, 'gather') / 100)) ? 1 : 0); gainLoot(g, l); return { text: `${names(l)}を採取しました。` };
   }
   if (f.kind === 'spring') { r.used[f.k] = 1; for (const c of party(g)) if (c.hp > 0) { const d = derive(c); c.hp = Math.min(d.hp, c.hp + Math.round(d.hp * .6)); c.tp = Math.min(d.tp, c.tp + Math.round(d.tp * .5)); c.ail = {}; } return { text: '澄んだ泉の水を飲み、HPとTPが回復しました。' }; }
   if (f.kind === 'lever') { st.flip = st.flip ? 0 : 1; return { lever: true, text: `台座の光が、${st.flip ? '金' : '青'}色に変わりました。${st.flip ? '金の扉が開き、青の扉が閉じています。' : '青の扉が開き、金の扉が閉じています。'}` }; }

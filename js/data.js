@@ -80,14 +80,8 @@ export const MATERIALS = {
   hydrahorn: { name: '多頭竜の晶角', price: 8710 }, seraphwing: { name: '熾天の樹翼', price: 9220 }, amberheart: { name: '樹心の琥珀', price: 19360 },
 };
 
-export const ITEMS = {
-  potion: { name: '傷薬', price: 20, heal: 45, target: 'ally', desc: '味方1人のHPを45回復します。' },
-  potion2: { name: '良傷薬', price: 55, heal: 120, target: 'ally', unlock: { herb: 4 }, desc: '味方1人のHPを120回復します。' },
-  tonic: { name: '気力の雫', price: 90, tp: 20, target: 'ally', unlock: { resin: 2 }, desc: '味方1人のTPを20回復します。' },
-  antidote: { name: '解毒草', price: 15, cure: true, target: 'ally', desc: '味方1人の状態異常を、すべて治療します。' },
-  salts: { name: '気付け薬', price: 120, revive: .3, target: 'dead', desc: '戦闘不能の味方1人を復帰させます。' },
-  bell: { name: '帰路の鈴', price: 60, field: 'return', desc: '探索中に使用すると、獲得品を保持したまま町へ戻ります。' },
-};
+import { ITEMS } from './goods.js';
+export { ITEMS };
 
 // 装備の素体は gear.js、付加性能は affixes.js、固有効果は arcana.js（スキルの定義を参照するため、ここからは出力しない）
 import { GEAR } from './gear.js';
