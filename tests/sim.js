@@ -28,16 +28,17 @@ export function dress(g) {
 }
 
 /* ---- 戦闘の判断 ---- */
+const HEAL = ['potion4', 'potion3', 'potion2', 'potion'];
 export function choose(B, a, bag) {
   const foes = B.foes.filter(alive), boss = foes.some((f) => f.e.boss), d = a.d, tp = a.ref.tp, rich = boss || tp > d.tp * .45 || foes.length > 1;
   const can = (id) => a.ref.skills[id] && tp >= skillCost(SKILLS[id], a.ref.skills[id]), low = B.allies.filter(alive).sort((x, y) => x.ref.hp / x.d.hp - y.ref.hp / y.d.hp), hurt = low.filter((x) => x.ref.hp < x.d.hp * .6), dead = B.allies.find((x) => !alive(x)), sk = (id, target) => ({ type: 'skill', id, target }), item = (id, target) => ({ type: 'item', id, target });
   if (foes.some((f) => f.plan && ENEMY_ACTS[f.plan].target === 'all') && !(a.ref.job === 'guard' && can('cover')) && !(a.ref.job === 'healer' && hurt.length > 1)) return { type: 'guard' }; // 大技の予告を受けて、守りを固める
   if (a.ref.job === 'healer') {
     if (dead && can('revive')) return sk('revive', dead.i); if (dead && boss && bag.salts > 0) return item('salts', dead.i);
-    for (const id of ['miracle', 'rain', 'healall']) if (hurt.length > (id === 'miracle' ? 2 : 1) && can(id) && (id !== 'miracle' || low.filter((x) => x.ref.hp < x.d.hp * .4).length > 1)) return sk(id); if (hurt.length && can('heal')) return sk('heal', low[0].i); if (boss && bag.tonic > 0) { const dry = B.allies.filter(alive).filter((x) => x.ref.tp < x.d.tp * .15 && x.ref.job !== 'swordsman')[0]; if (dry) return item('tonic', dry.i); }
-    if (hurt.length) for (const id of ['potion2', 'potion']) if (bag[id] > 0) return item(id, low[0].i); if (boss && can('cheer') && !a.buff.might) return sk('cheer');
+    for (const id of ['miracle', 'rain', 'healall']) if (hurt.length > (id === 'miracle' ? 2 : 1) && can(id) && (id !== 'miracle' || low.filter((x) => x.ref.hp < x.d.hp * .4).length > 1)) return sk(id); if (hurt.length && can('heal')) return sk('heal', low[0].i); const tonic = ['tonic2', 'tonic'].find((k) => bag[k] > 0); if (boss && tonic) { const dry = B.allies.filter(alive).filter((x) => x.ref.tp < x.d.tp * .15 && x.ref.job !== 'swordsman')[0]; if (dry) return item(tonic, dry.i); }
+    if (hurt.length) for (const id of HEAL) if (bag[id] > 0) return item(id, low[0].i); if (boss && can('cheer') && !a.buff.might) return sk('cheer');
   }
-  if (a.ref.job !== 'healer' && boss && low[0].ref.hp < low[0].d.hp * .3 && bag.potion2 > 0 && a.ref.job === 'guard') return item('potion2', low[0].i);
+  if (a.ref.job !== 'healer' && boss && low[0].ref.hp < low[0].d.hp * .3 && HEAL.some((k) => bag[k] > 0) && a.ref.job === 'guard') return item(HEAL.find((k) => bag[k] > 0), low[0].i);
   if (a.ref.job === 'guard') { const big = foes.some((f) => f.plan); if (boss && (big || B.turn % 3 === 0) && can('cover')) return sk('cover'); if (boss && !a.taunt && !big && can('taunt')) return sk('taunt'); }
   let best = null, top = 0; const est = (f, p, elem, magic, crit = 0) => Math.max(3, (magic ? d.mat : d.atk) * .95 - (magic ? f.e.mdf : f.e.def) * .5) * p * (f.e.mod[elem] ?? 1) * (1 + (d.fx[`p${elem}`] || 0) / 100 + crit);
   for (const f of foes) { const v = Math.min(f.hp, est(f, 1, a.ref.job === 'guard' ? 'bash' : 'cut')); if (v > top) { top = v; best = { type: 'attack', target: f.i }; } }
@@ -55,7 +56,7 @@ function prepare(g, rng) {
   for (const c of S.party(g)) for (const slot of Object.keys(SLOTS)) { // 所持金の範囲で、店の品のうち評価の高いものを購入する
     const was = c.equip[slot], base = score(c); let best = null, top = base * 1.02; for (const id of S.shopGear(g)) { const e = GEAR[id]; if (e.slot !== slot || e.price > g.gold * .5 || !canEquip(c.job, { base: id })) continue; c.equip[slot] = plainGear(id, 0); const v = score(c); if (v > top) { top = v; best = id; } } c.equip[slot] = was; if (best && S.buyGear(g, best)) S.equip(g, c, slot, g.gear.at(-1).uid);
   }
-  dress(g); for (const [id, n] of [['potion', 4], ['bell', 1], ['potion2', 5], ['salts', 2], ['tonic', 3]]) if (S.unlocked(g, ITEMS[id])) while ((g.bag[id] || 0) < n && g.gold > ITEMS[id].price * 3) S.buyItem(g, id);
+  dress(g); for (const [id, n] of [['potion', 4], ['bell', 1], ['potion2', 5], ['potion3', 5], ['potion4', 5], ['salts', 2], ['tonic', 3], ['tonic2', 3]]) if (S.unlocked(g, ITEMS[id])) while ((g.bag[id] || 0) < n && g.gold > ITEMS[id].price * 3) S.buyItem(g, id);
   for (const c of S.party(g)) { spend(c); restore(c); }
 }
 const troopOf = (id) => [id, ...(ENEMIES[id].suite || [])];
