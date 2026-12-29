@@ -4,7 +4,7 @@ import { h, btn, plate, coins, bar, key, sec, enter, hover, scene, paint, tabs, 
 import { se, orElse } from './sound.js';
 import { icon, slot, gearSlot, emptySlot, itemSlot, skillSlot, weaponIcon, ITEM_TINT } from './icons.js';
 import { npcFace, charFace, foeFace, questSlot } from './faces.js';
-import { img, portrait, LOOKS } from './gfx.js';
+import { portrait, LOOKS, loadBack } from './gfx.js';
 import { drawTown, drawRoom, spotOf } from './townscape.js';
 import { FACILITIES, AREAS, ENEMIES, FLOORS, RARITY, JOBS, PATHS, SKILLS, ITEMS, GEAR, MATERIALS, QUESTS, SLOTS } from './data.js';
 import { GOODS, BAG_MAX } from './goods.js';
@@ -64,14 +64,14 @@ async function depart() {
   se('open'); floorSheet(go);
 }
 /** 領域ごとの基調色と、背景の絵 */
-const AREA_TINT = { 1: '#4a9048', 2: '#3a8aa0', 3: '#b8602c', 4: '#4a5ab0', 5: '#c8a040' }, areaPic = (a) => img[`bg_battle_${a}`] || img.bg_battle;
+const AREA_TINT = { 1: '#4a9048', 2: '#3a8aa0', 3: '#b8602c', 4: '#4a5ab0', 5: '#c8a040' };
 /** 出発する階を選択する。領域ごとに切り替え、右側に、選択中の階の情報を表示する */
 function floorSheet(go) {
   let area = FLOORS[app.g.depth].area;
   const { end } = sheet('出発する階の選択', (redraw) => {
     const g = app.g, P = S.party(g), lv = Math.round(P.reduce((s, c) => s + c.lv, 0) / P.length), { name, from, to } = AREAS[area], info = h('div', { class: 'box scroll', style: 'padding:0' }), open = Object.keys(AREAS).filter((k) => AREAS[k].from <= g.depth).map(Number), list = Array.from({ length: to - from + 1 }, (_, i) => from + i), last = Math.min(to, g.depth);
     const show = (n) => {
-      const f = FLOORS[n], c = h('canvas', { width: 640, height: 210, class: 'px', style: 'display:block;width:100%', 'aria-hidden': 'true' }), pic = areaPic(area), x = c.getContext('2d'), k = pic.width / 320; x.imageSmoothingEnabled = false; x.drawImage(pic, 0, 150 * k, 320 * k, 105 * k, 0, 0, 640, 210); const [low, high] = f.advice.split('〜').map(Number);
+      const f = FLOORS[n], c = h('canvas', { width: 640, height: 210, class: 'px', style: 'display:block;width:100%', 'aria-hidden': 'true' }), x = c.getContext('2d'); loadBack(area).then((pic) => x.drawImage(pic, 0, 210, 640, 210, 0, 0, 640, 210), () => {}); const [low, high] = f.advice.split('〜').map(Number);
       const foes = [...new Set([f.guard, ...f.foes.map((d) => d.enemy), f.boss].filter(Boolean))];
       paint(info, [c, h('div', { style: 'padding:14px 18px;display:grid;gap:10px' }, h('div', null, h('div', { class: 'sub', text: `地下${n}階　${name}` }), h('h2', { text: f.sub })), h('p', { text: f.desc }),
         h('div', { class: 'row sp' }, h('span', { text: `推奨レベル　${f.advice}` }), h('span', { class: lv < low ? 'bad' : lv > high ? 'sub' : 'good', text: `メンバーの平均 Lv${lv}` })), h('div', { class: 'row', style: 'gap:12px' }, h('span', { class: 'sub', text: '踏破率' }), h('div', { class: 'grow' }, bar(S.mapRate(g, n), 100, 'exp')), h('span', { class: 'gold', text: `${S.mapRate(g, n)}%` })),

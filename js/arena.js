@@ -35,7 +35,7 @@ const marks = (buff) => Object.fromEntries(Object.entries(buff).filter(([k]) => 
  * 戦闘の舞台を作成する。spots は、敵ごとの [足元の中央の x, y]。縦の座標は、地平線が約70、最も手前の足元が約135。
  * rows は表示する行数、foot は下端の座標（基準の画素数）。上端の座標は foot - rows になり、負の範囲には樹冠を描く
  */
-export function makeArena(P, B, spots, bg = img.bg_battle, { rows = 180, foot = 180 } = {}) {
+export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foot = 180 } = {}) {
   const view = h('canvas', { width: W * FINE, height: rows * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false }), quiet = calm();
   // 背景。画面の揺れに備えて、周囲を MARGIN だけ広げる
   const back = h('canvas', { width: W + MARGIN * 2, height: CROWN + 180 + MARGIN * 2 }), b = back.getContext('2d'); back.width *= DOT; back.height *= DOT; b.imageSmoothingEnabled = false; b.scale(DOT, DOT); { const n = CROWN + 180, M = MARGIN; const f = bg.width / W, w = W + M * 2, B_ = back; b.drawImage(bg, 0, 0, 1, bg.height, 0, M, M, n); b.drawImage(bg, bg.width - 1, 0, 1, bg.height, W + M, M, M, n); b.drawImage(bg, 0, 0, W * f, n * f, M, M, W, n); b.drawImage(B_, 0, M * DOT, w * DOT, 1, 0, 0, w, M); b.drawImage(B_, 0, (n + M) * DOT - 1, w * DOT, 1, 0, n + M, w, M); }
