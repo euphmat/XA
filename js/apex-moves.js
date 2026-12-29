@@ -159,7 +159,7 @@ const LOOKS = {
   /** 光の旗印を掲げ、仲間を鼓舞する */
   async banner({ S, u, k, R }) {
     u.pose = 'summon'; u.wa = 0; aura(S, u, 380, R(0), 10); snd('kindle', u, { rate: 1.2 }); S.show(emblem, [u.cx, u.fy - 46], 760, { r: 17, ramp: R(0) }); if (await k.at(0, 90)) S.to(u, { alt: 4 }, 80);
-    k.on(0, () => { S.to(u, { alt: 0 }, 90); snd('cheer', u, { rate: 1.1, v: .8 }); snd('raise', u, { rate: 1.2, v: .7 }); S.show(rays, u, 420, { r: 40, ramp: R(0) }); S.show(ring, u, 460, { r: 46, flat: .36, foot: true, under: true, w: 5, ramp: R(0) }); up(S, k, R(0)); });
+    k.on(0, () => { S.to(u, { alt: 0 }, 90); snd('rouse', u, { rate: 1.1, v: .8 }); snd('raise', u, { rate: 1.2, v: .7 }); S.show(rays, u, 420, { r: 40, ramp: R(0) }); S.show(ring, u, 460, { r: 46, flat: .36, foot: true, under: true, w: 5, ramp: R(0) }); up(S, k, R(0)); });
   },
 };
 const q3 = (i) => ['strike', 'slash2', 'rise'][i % 3];

@@ -8,7 +8,7 @@ import { JOBS, SKILLS, ELEMENTS } from './data.js';
 import { keepOf } from './skills-rear.js';
 import { skillOf } from './powers.js';
 import { party } from './state.js';
-import { FRONT } from './rules.js';
+import { FRONT, BP } from './rules.js';
 import { SPIRITS } from './spirits.js';
 import { loadFoes, loadReaper } from './gfx.js';
 import { makeRng } from './rng.js';
@@ -22,13 +22,13 @@ export function troupe(c) {
 }
 /** 実演の対象となるスキル。常時発動のスキルは、動きがないため対象外 */
 export const playable = (s) => s.type !== 'passive';
-/** 実演の準備。size は舞台の行数と下端（arena.js の makeArena を参照）。view は表示する canvas、frame(時刻) は毎回の描画、play() は1度の実演 */
-export function makeDemo(c, id, size) {
+/** 実演の準備。size は舞台の行数と下端（arena.js の makeArena を参照）。view は表示する canvas、frame(時刻) は毎回の描画、play() は1度の実演。peak を指定すると、最大まで習得し、3段階のブーストで使用した場合（真価）を表示する */
+export function makeDemo(c, id, size, peak = false) {
   if (SKILLS[id].type === 'rear') return rearDemo(c, id, size);
-  const s = skillOf(derive(c), id), cast = troupe(c), me = cast.indexOf(c), down = s.type === 'revive' || s.type === 'miracle';
-  const P = cast.map((x, i) => { const t = structuredClone(x), d = derive(t); return { ...t, ail: {}, tp: i === me ? 999 : Math.floor(d.tp * .3), hp: i === me ? Math.ceil(d.hp * .8) : down && i !== (me ? 0 : 1) ? 0 : Math.ceil(d.hp * (s.type === 'heal' ? .3 : .7)), skills: i === me ? { ...t.skills, [id]: Math.max(1, t.skills[id] || 0) } : t.skills }; });
+  const base = SKILLS[id], lv = peak ? base.max : Math.max(1, c.skills[id] || 0), known = base.fuse ? Object.fromEntries(base.fuse.map((k) => [k, SKILLS[k].max])) : { [id]: lv }, s = skillOf(derive(c), id, lv), cast = troupe(c), me = cast.indexOf(c), down = s.type === 'revive' || s.type === 'miracle';
+  const P = cast.map((x, i) => { const t = structuredClone(x), d = derive(t); return { ...t, ail: {}, tp: i === me ? 999 : Math.floor(d.tp * .3), hp: i === me ? Math.ceil(d.hp * .8) : down && i !== (me ? 0 : 1) ? 0 : Math.ceil(d.hp * (s.type === 'heal' ? .3 : .7)), skills: i === me ? { ...t.skills, ...known } : t.skills }; });
   const B = makeBattle(P, FOES, rng, {}); for (const f of B.foes) { f.hp = f.max = 99999; f.e = { ...f.e, mod: {} }; } // 弱点と耐性は、実演では明かさない
-  B.queue = [B.allies[me]]; const S = makeArena(P, B, SPOTS, undefined, size); for (const u of [...S.A, ...S.F]) u.ox = 0;
+  B.queue = [B.allies[me]]; if (peak) B.allies[me].bp = BP.max; const S = makeArena(P, B, SPOTS, undefined, size); for (const u of [...S.A, ...S.F]) u.ox = 0;
   const target = s.target === 'foe' ? 0 : s.target === 'dead' || s.other ? P.findIndex((x, i) => i !== me && (x.hp <= 0) === (s.target === 'dead')) : me;
   const mute = { say() {}, status() {}, nameOf: () => '' }, cut = (ev) => { const i = ev.findIndex((e, n) => n && e.t === 'act'); return i < 0 ? ev : ev.slice(0, i); };
   /** 召喚獣を利用する術では、習得済みの召喚獣（未習得の場合は火と水の精霊）を、あらかじめ2体とどめておく */
@@ -39,7 +39,7 @@ export function makeDemo(c, id, size) {
   }
   return { view: S.view, frame: S.frame, wait: S.wait, async play() {
     if (c.job === 'summoner') await loadFoes(Object.keys(SPIRITS)); if (c.job === 'reaper') await loadReaper(); if (s.release || s.perspirit || s.type === 'command') muster(); await S.wait(350);
-    await playTurn(S, takeTurn(B, { type: 'skill', id, target }, rng, {}), mute);
+    await playTurn(S, takeTurn(B, { type: 'skill', id, target, boost: peak ? BP.most : 0 }, rng, {}), mute);
     // 罠は敵の行動で作動し、召喚獣はとどまっている間に行動する。いずれも、その場面まで続けて表示する
     const next = s.type === 'trap' ? B.foes[0] : s.type === 'summon' ? B.spirits.at(-1) : null; if (next) { await S.wait(260); B.queue = [next]; await playTurn(S, cut(takeTurn(B, null, rng, {})), mute); }
     await S.wait(450);

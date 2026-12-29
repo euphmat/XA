@@ -152,7 +152,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/battle.js`、`beats.js`、`dungeon.js`、`items.js`、`chars.js`、`skill-text.js`、`state.js` | 画面に依存しない計算処理 |
 | `js/fight.js`、`explore.js`、`town.js`、`panels.js`、`main.js` | 画面。画面の寸法は `main.js` の `fit` で決定します |
 | `js/menu.js`、`css/menu.css` | ＋ボタンのメニュー |
-| `js/tree.js`、`tree-art.js`、`demo.js` | スキルツリーの画面、樹の描画とスキルの配置、技の実演 |
+| `js/tree.js`、`tree-map.js`、`demo.js` | スキルの画面、頁の構成と札の配置、技の実演 |
 | `js/command.js` | 戦闘の選択画面 |
 | `js/spoils.js` | 勝利後の画面（報酬、獲得品、メンバーの成長） |
 | `js/timeline.js` | 戦闘の行動順の表示 |
