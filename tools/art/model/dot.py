@@ -62,7 +62,8 @@ class Stage:
         n = len(P); R = s.R
         if not n: return
         N = unit(N); D = np.broadcast_to(np.asarray(flow, float), (n, 3)); D = unit(D - N * (D * N).sum(1, keepdims=True)) + N * lift + R.randn(n, 3) * jit; D = unit(D); S = unit(np.cross(D, N) + 1e-6); L = np.broadcast_to(L, n) * R.uniform(.7, 1.3, n); w = np.broadcast_to(w, n) * R.uniform(.8, 1.2, n); down = unit(np.broadcast_to(np.asarray(flow, float), (n, 3)) + 1e-6)
-        V, col = [], []; C = np.broadcast_to(np.array(rgb(C) if isinstance(C, str) else C, float), (n, 3)) * R.uniform(.88, 1.12, (n, 1))
+        V, col = [], []; C = np.broadcast_to(np.array(rgb(C) if isinstance(C, str) else C, float), (n, 3)) * _vary(R, n, .12); hard = _hard()
+        if hard: root = tip = 1
         for k, (t, q) in enumerate(((-.12, 1), (.45, .85), (1., 0))):
             c = P + D * (L * t)[:, None] + down * (L * bend * t * t)[:, None]
             if q: 
@@ -75,10 +76,10 @@ class Stage:
         n = len(P); R = s.R
         if not n: return
         U = unit(np.broadcast_to(np.asarray(U, float), (n, 3))); N = unit(N); S = unit(np.cross(U, N) + 1e-6); N = unit(np.cross(S, U)); L = np.broadcast_to(L, n); w = np.broadcast_to(w, n); K = dict(leaf=((0, .12), (.3, .9), (.65, .75), (1, .02)), scale=((0, .8), (.45, 1), (.8, .75), (1, .15)), feather=((0, .5), (.4, 1), (.82, .8), (1, .1)))[shape]
-        C = np.broadcast_to(np.array(rgb(C) if isinstance(C, str) else C, float), (n, 3)) * R.uniform(.86, 1.14, (n, 1)); V, col, nn = [], [], []
+        C = np.broadcast_to(np.array(rgb(C) if isinstance(C, str) else C, float), (n, 3)) * _vary(R, n, .14); V, col, nn = [], [], []; hard = _hard()
         for t, q in K:
             c = P + U * (L * t)[:, None] - np.array([0, 0, 1.]) * (L * droop * t * t)[:, None]
-            for a in (-1, 0, 1): V.append(c + S * (w * q * a)[:, None] + N * (w * q * (fold if a else 0))[:, None]); col.append(C * (.78 + (tip - .78) * t) * (.92 if a == 0 else 1)); nn.append(N + S * a * .35)
+            for a in (-1, 0, 1): V.append(c + S * (w * q * a)[:, None] + N * (w * q * (fold if a else 0))[:, None]); col.append(C if hard else C * (.78 + (tip - .78) * t) * (.92 if a == 0 else 1)); nn.append(N + S * a * .35)
         i = np.arange(n); F = np.concatenate([np.stack([i + (r * 3 + a) * n, i + (r * 3 + a + 1) * n, i + (r * 3 + a + 4) * n, i + (r * 3 + a + 3) * n], 1) for r in range(3) for a in (0, 1)]); s.add(np.concatenate(V), F, np.clip(np.concatenate(col), 0, 1), mat, N=np.concatenate(nn)).visible_shadow = shadow
     def clump(s, c, rad, n, size, cols, mat='leaf', shell=.5, droop=.3):
         """葉の茂み。cols は暗い色から明るい色の順"""
@@ -128,6 +129,13 @@ class Stage:
         pts = {}
         for k, p in s.marks.items(): u = T @ p; pts[k] = (round(float(w / 2 + (u - ctr) @ s.view[0]), 2), round(float(h / 2 - (u - ctr) @ s.view[1]), 2))
         return dict(c=c, z=z, marks=pts)
+
+def _hard():
+    import clay
+    return clay.HARD
+def _vary(R, n, v):
+    """1本ごとの明るさの違い。塗り分け（cel.py）の場合は3段階に限る"""
+    u = R.uniform(-1, 1, (n, 1)); return 1 + v * (np.round(u * 1.2) * .9 if _hard() else u)
 
 class quiet:
     """Blender の経過表示を抑える"""

@@ -100,11 +100,13 @@ export function statTable(c) {
 export function pickAlly(title, ok, done, back) {
   open(enter(h('div', { class: 'win list', style: 'left:380px;width:520px;top:50%;translate:0 -50%;gap:8px' }, h('h2', { text: title }), party(app.g).map((c, i) => allyPlate(c, () => { close(); done(i, c); }, { off: ok(c) ? false : '対象にできません。' })))), { back: () => { close(); back?.(); } });
 }
-export function useItem(id, c) {
-  const g = app.g, it = ITEMS[id], d = derive(c);
-  if (it.heal) { if (c.hp <= 0 || c.hp >= d.hp) return '効果がありません。'; c.hp = Math.min(d.hp, c.hp + it.heal); }
-  if (it.tp) { if (c.hp <= 0 || c.tp >= d.tp) return '効果がありません。'; c.tp = Math.min(d.tp, c.tp + it.tp); }
-  if (it.cure) { if (!Object.keys(c.ail).length) return '効果がありません。'; c.ail = {}; }
-  if (it.revive) { if (c.hp > 0) return '効果がありません。'; c.hp = Math.max(1, Math.round(d.hp * it.revive)); }
-  g.bag[id]--; return null;
+/** アイテムを、戦闘以外で使用する。効果がない場合は、その理由を返す。l は対象の一覧 */
+export function useItem(id, l) {
+  const g = app.g, it = ITEMS[id]; let done = false;
+  for (const c of l) {
+    const d = derive(c), was = JSON.stringify([c.hp, c.tp, c.ail]); if (it.revive ? c.hp > 0 : c.hp <= 0) continue;
+    if (it.heal || it.full) c.hp = it.full ? d.hp : Math.min(d.hp, c.hp + it.heal); if (it.tp || it.full) c.tp = it.full ? d.tp : Math.min(d.tp, c.tp + it.tp); if (it.cure) c.ail = {};
+    if (it.revive) c.hp = Math.max(1, Math.round(d.hp * it.revive)); done ||= was !== JSON.stringify([c.hp, c.tp, c.ail]);
+  }
+  if (!done) return '効果がありません。'; g.bag[id]--; return null;
 }
