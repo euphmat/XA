@@ -117,7 +117,7 @@ export function makeArena(P, B, spots, bg = img.bg_battle, { rows = 180, foot = 
     if (u.hp <= 0 || u.hide || u.gone) return; const wide = u.side === 'a' ? 7 : u.w * .34, low = u.fy - u.alt;
     for (const k in u.ail) { const [big, small, make] = AIL_GRAIN[k] || []; if (make) every(u, k, u.big ? big : small, () => S.grain(make(u, wide, low))); }
     if (u.mods.charge) every(u, 'charge', 80, () => S.grain({ x: u.cx + rnd(-9, 9), y: u.fy + rnd(-2, 3), vy: rnd(-60, -30), size: rnd(1, 2.5), ms: rnd(260, 480), ramp: RAMP.gold }));
-    if (u.mods.enchant) every(u, 'enchant', 90, () => { const [x, y] = S.hand(u, rnd(3, 14)); S.grain({ x, y, vy: rnd(-34, -14), size: rnd(1.5, 3), end: .5, ms: rnd(180, 340), ramp: RAMP.fire }); });
+    if (u.mods.enchant) every(u, 'enchant', 90, () => { const [x, y] = S.hand(u, rnd(3, 14)); S.grain({ x, y, vy: rnd(-34, -14), size: rnd(1.5, 3), end: .5, ms: rnd(180, 340), ramp: RAMP[u.infuse || 'fire'] }); });
     if (u.mods.haste || u.mods.evade) every(u, 'haste', 150, () => S.grain({ kind: 'streak', len: 6, x: u.cx + rnd(4, 11), y: low - rnd(2, 20), vx: rnd(30, 60), vy: rnd(-4, 4), size: .75, ms: rnd(160, 300), ramp: RAMP.jade }));
   }
   /** 強化と弱体の印。味方は頭の右側、敵は頭上の状態異常の上に並べる */

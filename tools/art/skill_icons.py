@@ -77,7 +77,7 @@ def manafont(s): s.b([(3,17),(21,17),(18.6,22.6),(5.4,22.6)],'stone',1.6);s.e(12
 @ic
 def embersoul(s): s.c((4,21.6),(10.6,14),1.5,1.7,'wood');s.b([(7,13),(12,18),(14.4,14.6),(10.6,10.6)],'gold',1);flameshape(s,14.6,14.6,6.4,14,'fire',2);s.l(arc(13.4,11,10.4,-60,70,14),.8,.8,'amber');[s.b(spark(x,y,r,.34),'amber',.7) for x,y,r in((21,19.6,3),(4,7,2.6),(5,13,1.7))]
 @ic
-def wildfire(s): book(s,'relic');[flameshape(s,x,18.4,w,h) for x,w,h in((8.6,2.6,7),(16.4,2.6,8.4),(12.4,3.8,12.6))];s.dot((8,6,'#ffbc48'),(17,6,'#fff08c'))
+def burnlore(s): book(s,'relic');[flameshape(s,x,18.4,w,h) for x,w,h in((8.6,2.6,7),(16.4,2.6,8.4),(12.4,3.8,12.6))];s.dot((8,6,'#ffbc48'),(17,6,'#fff08c'))
 @ic
 def supernova(s):
     s.p(spark(12,12,13.4,.36,8),'#4a2c90');s.p(spark(12,12,12.6,.3,8,-67),'#cc3828');s.l(arc(12,12,8.8,0,360,34),1.3,1.3,'fire');s.b(spark(12,12,11.8,.2),'amber',1);s.b(spark(12,12,8,.36,4,-45),'fire',1);s.e(12,12,4.8,4.8,'amber',depth=3.4);s.e(12,12,2.6,2.6,'cream');s.star(3,3,'#ffd8fc',1);s.star(21,21,'#ffd8fc',1);s.star(20,4,'#ffffff',0);s.star(4,20,'#ffffff',0)

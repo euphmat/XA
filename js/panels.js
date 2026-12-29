@@ -1,11 +1,14 @@
 // 町と探索中の両方で使用する部品（メンバーの状態、装備の詳細、能力値、作業画面の枠）
 import { app } from './app.js';
 import { h, btn, plate, coins, bar, tips, open, close, paint, enter } from './ui.js';
-import { icon, slot, gearSlot, skillSlot, gearTint } from './icons.js';
+import { icon, slot, gearSlot, skillSlot } from './icons.js';
 import { charFace } from './faces.js';
-import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, UNIQUES, AILS, touches } from './data.js';
+import { JOBS, SKILLS, SLOTS, GEAR, ITEMS, AFFIXES, AILS, RARITY } from './data.js';
+import { effectOf, touches } from './arcana.js';
+import { GROUPS } from './affixes.js';
+import { STAR_MAX } from './gear.js';
 import { derive, expToNext, MAX_LEVEL } from './chars.js';
-import { gearName, gearColor, rarityName, affixText, isTop, tierOf, canEquip, BASE_LABEL } from './items.js';
+import { gearName, gearColor, rarityName, affixText, markText, effectRange, qualityOf, isTop, starOf, canEquip, BASE_LABEL } from './items.js';
 import { party } from './state.js';
 
 /** 状態異常の印。short は、幅が足りない場合に絵だけを表示する */
@@ -51,21 +54,32 @@ export function allyPlate(c, onpick, o = {}) {
 }
 
 const diff = (a, b) => (a === b ? '' : h('span', { class: a > b ? 'good' : 'bad', text: `${a > b ? '▲' : '▼'}${Math.abs(a - b)}` }));
+/** 等級。黄色い星の数で表す。short は、一覧に使用する短い表記 */
+export const stars = (it, short = false) => { const n = starOf(it); return h('span', { class: 'stars', role: 'img', 'aria-label': `等級${n}`, title: `等級${n}（最大${STAR_MAX}）` }, short ? `★${n}` : [h('i', { text: '★'.repeat(n) }), h('s', { text: '★'.repeat(STAR_MAX - n) })]); };
+/** 一覧の右側に添える、等級とレア度 */
+export const gearRank = (it) => h('span', { class: 'row', style: 'gap:10px' }, stars(it, true), h('span', { class: 'sub', text: rarityName(it) }));
+/** 装備できる職業の表記 */
+const wearers = (g) => { const l = Object.keys(JOBS).filter((j) => (g.slot === 'weapon' ? JOBS[j].weapon === g.kind : g.kind === 'any' || JOBS[j].armor.includes(g.kind))); return l.length === Object.keys(JOBS).length ? '全職業' : `${l.map((j) => JOBS[j].name).join('・')}${g.slot === 'weapon' ? '専用' : '用'}`; };
+/** 値の範囲の表記が、途中で折り返されないようにする */
+const ranged = (s) => { const i = s.indexOf('['); return i < 0 ? [s] : [s.slice(0, i), h('span', { style: 'white-space:nowrap', text: s.slice(i) })]; };
+/** 付加性能の一覧。印の色は、性能の分類を表す */
+export const affixRows = (it, full = true) => it.affixes.map((a) => { const top = !a.up && isTop(it, a); return h(full ? 'li' : 'div', { class: `affix ${a.up ? 'up' : top ? 'top' : ''}` }, h('i', { class: 'gem', style: `--c:${GROUPS[AFFIXES[a.id].g].color}` }), h('span', null, ...ranged(affixText(a, full ? it : null))), a.up ? h('b', { class: 'max wake', text: '覚醒' }) : top && h('b', { class: 'max', text: '最高値' })); });
+
 /** 固有効果の説明。変化するスキルを並べ、c を渡すと、未習得のスキルを区別する */
 function effectBox(it, c) {
-  const u = UNIQUES[it.unique], ids = touches(it.unique), only = u.job && JOBS[u.job].name;
-  return h('div', { class: 'uniq-box', style: `--c:${u.tint}` }, h('div', { class: 'row sp' }, h('b', { text: '★ 固有効果' }), only && h('span', { class: `tag ${c && c.job !== u.job ? 'ail' : ''}`, text: `${only}向け` })), h('p', { text: u.text }),
-    ids.length > 0 && h('div', { class: 'touch' }, ids.map((k) => { const s = SKILLS[k], lost = c && s.job === c.job && !c.skills[k] && !u.grant?.[k]; return h('span', { class: lost ? 'lost' : '' }, skillSlot(k, s), h('span', null, s.name, lost && h('small', { text: '未習得' }))); })));
+  const u = effectOf(it), ids = touches(u), only = u.job && JOBS[u.job].name, range = effectRange(it), many = ids.length > 6;
+  return h('div', { class: 'uniq-box', style: `--c:${u.tint}` }, h('div', { class: 'row sp' }, h('b', null, h('i', { class: 'gem' }), `固有効果「${u.name}」`), only && h('span', { class: `tag ${c && c.job !== u.job ? 'ail' : ''}`, text: `${only}向け` })), h('p', null, u.text, range && h('small', { class: 'sub', text: `　${range}` })),
+    ids.length > 0 && h('div', { class: many ? 'touch many' : 'touch' }, ids.map((k) => { const s = SKILLS[k], lost = c && s.job === c.job && !c.skills[k] && !u.grant?.[k]; return h('span', { class: lost ? 'lost' : '', title: s.name }, skillSlot(k, s, many ? { z: 1 } : {}), !many && h('span', null, s.name, lost && h('small', { text: '未習得' }))); })));
 }
 /** 装備の詳細。c を渡すと、現在の装備との差を表示する */
 export function gearCard(it, c, slot) {
-  const g = GEAR[it.base], rows = [];
+  const g = GEAR[it.base], rows = [], fx = effectOf(it), q = qualityOf(it), mark = markText(it);
   if (c && canEquip(c.job, it)) {
-    const now = derive(c), then = derive({ ...c, equip: { ...c.equip, [slot || g.slot]: it } });
-    for (const [k, n] of [['atk', '攻撃力'], ['mat', '術攻撃力'], ['def', '防御力'], ['mdf', '術防御力'], ['hp', '最大HP'], ['tp', '最大TP'], ['agi', '速']]) if (now[k] !== then[k]) rows.push(h('tr', null, h('td', { text: n }), h('td', { text: `${now[k]} → ${then[k]}` }), h('td', null, diff(then[k], now[k]))));
+    const now = derive(c), then = derive({ ...c, equip: { ...c.equip, [slot || g.slot]: it } }); now.crit = Math.round(now.crit); then.crit = Math.round(then.crit);
+    for (const [k, n] of [['atk', '攻撃力'], ['mat', '術攻撃力'], ['def', '防御力'], ['mdf', '術防御力'], ['hp', '最大HP'], ['tp', '最大TP'], ['agi', '速'], ['crit', '会心率']]) if (now[k] !== then[k]) rows.push(h('tr', null, h('td', { text: n }), h('td', { text: `${now[k]} → ${then[k]}` }), h('td', null, diff(then[k], now[k]))));
   }
-  return [h('div', { class: 'row', style: 'gap:14px;margin-bottom:8px' }, gearSlot(it, 3), h('div', { class: 'grow' }, h('div', { style: `color:${gearColor(it)};font-size:26px;line-height:1.3`, text: gearName(it) }), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, h('span', { class: 'tag', style: `background:${gearTint(it)};color:#10201c`, text: rarityName(it) }), h('span', { class: 'tag', text: `段階${tierOf(it)}` }), h('span', { class: 'tag', text: SLOTS[g.slot] }), h('span', { class: 'tag', text: g.slot === 'weapon' ? `${Object.values(JOBS).find((j) => j.weapon === g.kind).name}専用` : g.kind === 'heavy' ? '剣士・盾兵用' : '全職業' })))),
-    h('ul', null, Object.entries(it.stats).map(([k, v]) => h('li', { text: `${BASE_LABEL[k]} ${v}` })), it.affixes.map((a) => h('li', { class: isTop(it, a) ? 'affix top' : 'affix' }, `◆ ${affixText(a, it)}`, isTop(it, a) && h('span', { class: 'max', text: '最高値' })))), it.unique && effectBox(it, c),
+  return [h('div', { class: 'row', style: 'gap:14px;margin-bottom:8px' }, gearSlot(it, 3), h('div', { class: 'grow' }, h('div', { style: `color:${gearColor(it)};font-size:26px;line-height:1.3`, text: gearName(it) }), stars(it), h('div', { class: 'row wrap', style: 'gap:4px 8px;margin-top:4px' }, h('span', { class: 'tag', style: `background:${RARITY[it.rarity].color};color:#10201c`, text: rarityName(it) }), h('span', { class: 'tag', text: SLOTS[g.slot] }), h('span', { class: 'tag', text: wearers(g) }), q !== null && h('span', { class: `tag ${q >= 80 ? 'fine' : ''}`, title: '付加性能と固有効果の値の、範囲の中での位置', text: `品質 ${q}%` })))),
+    h('ul', null, h('li', { class: 'basics' }, Object.entries(it.stats).map(([k, v]) => h('span', null, `${BASE_LABEL[k]} `, h('b', { text: v })))), mark && h('li', { class: 'affix trait' }, h('i', { class: 'gem' }), h('span', { text: mark }), h('small', { text: '特性' })), affixRows(it)), fx && effectBox(it, c),
     rows.length ? h('div', { class: 'box' }, h('table', null, rows)) : null];
 }
 

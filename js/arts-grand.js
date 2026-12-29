@@ -83,7 +83,7 @@ export function clock(g, x, y, t, { r = 30, spin = 0, ramp = RAMP.gold }, s) {
 const BODY = [[[-.24, .02], [.24, .02], [.3, .2], [.2, .36], [-.2, .36], [-.3, .2]], [[-.27, .3], [.27, .3], [.36, .52], [.28, .7], [-.28, .7], [-.36, .52]], ...[-1, 1].flatMap((d) => [[[d * .24, .72], [d * .46, .7], [d * .52, .54], [d * .38, .44], [d * .26, .52]], [[d * .36, .47], [d * .52, .5], [d * .56, .24], [d * .5, .1], [d * .36, .13], [d * .33, .3]], [[d * .32, .15], [d * .56, .15], [d * .57, .02], [d * .46, -.03], [d * .33, .01]]]), [[-.13, .66], [.13, .66], [.16, .8], [.1, .92], [-.08, .93], [-.16, .8]]];
 const inside = (l, x, y) => { let r = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const [a, b] = l[i], [c, d] = l[j]; if (b > y !== d > y && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; }, stones = {};
 function stoneArt(h) {
-  if (stones[h]) return stones[h]; const N = Math.round(h * 2), c = document.createElement('canvas'), g = c.getContext('2d'), R = [...RAMP.earth].map((v) => v), hex = (v) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)); c.width = Math.round(N * 1.2); c.height = N + 8; const im = g.createImageData(c.width, c.height), put = (X, Y, v) => { const k = (Y * c.width + X) * 4, q = hex(v); im.data[k] = q[0]; im.data[k + 1] = q[1]; im.data[k + 2] = q[2]; im.data[k + 3] = 255; };
+  if (stones[h]) return stones[h]; const N = Math.round(h * 2), c = document.createElement('canvas'), g = c.getContext('2d'), R = RAMP.earth, put = (X, Y, v) => { g.fillStyle = v; g.fillRect(X, Y, 1, 1); }; c.width = Math.round(N * 1.2); c.height = N + 8;
   BODY.forEach((l, n) => {
     const xs = l.map((v) => v[0]), ys = l.map((v) => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), seeds = Array.from({ length: 5 + Math.round((x1 - x0) * (y1 - y0) * 90) }, (_, i) => [x0 + (x1 - x0) * noise(i, n + 11), y0 + (y1 - y0) * noise(i, n + 31), noise(i, n + 51)]);
     for (let Y = 0; Y < c.height; Y++) for (let X = 0; X < c.width; X++) {
@@ -91,7 +91,7 @@ function stoneArt(h) {
       let a = 9, b = 9, k = 0; seeds.forEach(([u, v], i) => { const d = Math.hypot(u - x, (v - y) * 1.15); if (d < a) { b = a; a = d; k = i; } else if (d < b) b = d; }); if (b - a < .008) { put(X, Y, R[4]); continue; } const s = seeds[k], lit = .5 + (s[2] - .5) * .5 + (s[0] - x) * 5 + (y - s[1]) * 5 + (.5 - (x + .5)) * .35 + (y - .5) * .3 + ((X >> 1) + (Y >> 1)) % 2 * .06; put(X, Y, R[lit > .98 ? 0 : lit > .68 ? 1 : lit > .36 ? 2 : 3]);
       if (n !== 1 && y > y1 - .035 - .03 * noise(Math.floor(X / 5), n)) put(X, Y, ['#2f6a3c', '#58a850', '#98d468'][Math.floor(noise(X >> 1, Y >> 1) * 2.99)]);
     }
-  }); g.putImageData(im, 0, 0); return (stones[h] = c);
+  }); return (stones[h] = c);
 }
 /** 大地の巨人。(x, y) は足元の中央。地面からせり上がる */
 export function colossus(g, x, y, t, { h = 96, ramp = RAMP.earth }, s) {

@@ -33,7 +33,7 @@ test('専用の音が鳴った場合は、決定音を重ねない', () => {
 });
 
 test('装備の等級が高いほど、獲得時の音が大きい', () => {
-  const l = RARITY.map((_, rarity) => lootSound({ rarity })); assert.ok(l.every((k) => SOUNDS[k])); for (let i = 1; i < l.length; i++) assert.ok(SOUNDS[l[i]].db >= SOUNDS[l[i - 1]].db); assert.equal(lootSound({ rarity: 0, unique: 'x' }), 'loot3');
+  const l = RARITY.map((_, rarity) => lootSound({ rarity })); assert.ok(l.every((k) => SOUNDS[k])); for (let i = 1; i < l.length; i++) assert.ok(SOUNDS[l[i]].db >= SOUNDS[l[i - 1]].db); assert.equal(lootSound({ rarity: 0, effect: { id: 'gale' } }), 'loot3');
 });
 
 test('攻撃を伴う技には、専用の命中音がある', () => {

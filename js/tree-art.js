@@ -28,7 +28,7 @@ export function limbs(job) {
   });
   COMMON[job].forEach((id, i) => {
     const [x, y] = at[id], d = i % 2 ? 1 : -1, [from] = Object.keys(SKILLS[id].req || {});
-    if (from) { const [x0, y0] = at[from], dy = y - y0; o.push({ from, to: id, path: -1, w: [5, 5], c: [x0, y0, x0 + d * 9, y0 + dy * .35, x - d * 9, y0 + dy * .65, x, y] }); return; }
+    if (from) { const [x0, y0] = at[from], dy = y - y0; o.push({ from, to: id, path: -1, w: [5, 5], c: [x0, y0, x0 + d * 27, y0 + dy * .38, x - d * 27, y0 + dy * .62, x, y] }); return; }
     o.push({ from: null, to: id, path: -1, w: [9, 5], c: [AX + d * 12, 52, AX + d * 34, 50, x - d * 4, 58, x, y] });
   });
   return o;
