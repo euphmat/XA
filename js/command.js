@@ -156,7 +156,7 @@ export function commands({ B, box, place, note, onturn, onpoint, onkeen, onboost
     /* 補助の操作。番を消費しない交代、直前と同じ行動、逃走 */
     const more = [
       mate && opt('交代', swap, { class: 'aide', sub: key('C', 'ZR'), k: 'swap', se: null, off: stuck(a), onsee: see(free(`真後ろの${mate.name}と交代します。番は消費しません。`)) }),
-      again && opt('前回', () => set(again.cmd), { class: 'aide', sub: key('R', 'Y'), k: 'again', off: again.off, onsee: see(() => h('div', null, rich(`直前と同じ行動を取ります。${again.text}`))) }),
+      again && opt('前回', () => set(again.cmd), { class: 'aide', sub: key('R', 'Y'), k: 'again', off: again.off, onsee: see(() => `直前と同じ行動を取ります。${again.text}`) }),
       !a.numb && opt('逃げる', () => set({ type: 'flee' }), { class: 'aide', k: 'flee', off: B.canFlee ? false : 'この戦闘からは逃げられません。', onsee: see(free(`メンバー全員で逃げ出します。成功率は${rate}%です。`)) }),
     ].filter(Boolean);
     hot = { who: a, raise, swap, repeat: again ? () => (again.off ? deny(again.off) : orElse('ok', () => set(again.cmd))) : null };

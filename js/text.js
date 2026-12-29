@@ -21,7 +21,7 @@ const KIND = { 斬撃: 'cut', 斬: 'cut', 突き: 'stab', 突: 'stab', 打撃: '
 const any = (l) => `(?:${[...l].sort((a, b) => b.length - a.length).join('|')})`, EL = any(Object.keys(KIND)), SIZE = '(?:の?(?:特大の|大きな|追加|連続))*の?', N = '(?:\\d[\\d,]*(?:\\.\\d+)?)', BIG = '(?:特大の|大きな|強力な|強い)?', MUCH = `(?:(?:大きく|少し|中程度|さらに|完全に|すべて|全)?(?:${N}(?:%|倍)?)?)`;
 const AILMENT = Object.fromEntries(Object.entries(AIL).map(([k, n]) => [n, k])), FOE = new Set(Object.values(ENEMIES).map((e) => e.name)), ITEM = Object.fromEntries(Object.entries(ITEMS).map(([k, x]) => [x.name, k])), AREA = new Set(Object.values(AREAS).map((a) => a.name));
 /** 語の前後の文字による除外。kata は長いカタカナ語の一部、lone は熟語の一部を対象外とし、after は直前に置ける文字を限定する */
-const KATA = /[ァ-ヶー]/, HAN = /[一-龠々]/, GROW = /[をがもはくに度常%\d、。　]/;
+const KATA = /[ァ-ヶー]/, HAN = /[\u4e00-\u9fff々]/, GROW = /[をがもはくに度常%\d、。　]/;
 /** [正規表現, TERM の名前または関数, 除外の条件]。上にあるものを優先する */
 const RULES = [
   ['「[^」]*」', 'name'],

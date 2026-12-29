@@ -1,4 +1,5 @@
 // 戦闘画面。行動順に従って1人ずつ、行動の入力、計算、再生（moves.js）を繰り返す。
+import { rich } from './text.js';
 import { app, store } from './app.js';
 import { h, btn, key, open, close, scene } from './ui.js';
 import { se } from './sound.js';
@@ -56,7 +57,7 @@ export async function battle(ids) {
     const resize = () => { const { foot, rows } = stageFit(); S.fit(rows, foot); node.style.setProperty('--low', `${(H - rows) * 4}px`); node.parentNode?.parentNode.style.setProperty('--rest', `${(H - (56 - S.top)) * 4 + 26}px`); node.parentNode?.parentNode.style.setProperty('--low', `${(H - rows) * 4}px`); }; addEventListener('stagechange', resize);
     /** 味方の状態。戦闘中の隊列（交代の結果）に合わせて並べる */
     const status = (on) => { const seats = []; S.A.forEach((a, i) => { seats[a.slot] = P[i]; }); strip.replaceChildren(ranks(seats, { on: P[on], view: (c) => { const a = S.A[P.indexOf(c)]; return { hp: a.hp, tp: a.tp, ail: a.ail, bp: a.bp, use: a.dry ? 0 : a.boost, dry: a.dry, keep: a.keep }; } })); };
-    const tell = (t) => { note.replaceChildren(...[t].flat().filter(Boolean)); };
+    const tell = (t) => { note.replaceChildren(...[t].flat().filter(Boolean).map((x) => (typeof x === 'string' ? h('div', null, rich(x)) : x))); };
     const say = (t) => { banner.style.display = t ? '' : 'none'; banner.textContent = t || ''; if (t) { log.unshift(t); log.length = Math.min(log.length, 8); } };
     /** 戦況の一覧。常に表示する必要のない情報（相性、効果、召喚獣、罠、直前の経過）を、求められた時だけまとめて示す */
     function brief() {
