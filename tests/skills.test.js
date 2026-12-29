@@ -49,7 +49,7 @@ test('ツリーは上から下へ進み、スキル同士が重ならず、根�
     for (const a of ids) { const [x, y] = at[a], t = SKILLS[a].tier; assert.ok(x > 60 && x < TW - 60, a); if (SKILLS[a].type === 'rear') { assert.equal(y, at[REAR[job][0]][1], `${a}は横一列`); assert.ok(ids.every((b) => !(SKILLS[b].path >= 0) || at[b][1] > y), `${a}は系統のスキルより上`); } else assert.ok(y - 25 > range[t][0] && y + 45 < range[t][1] + 5, `${a}の段`); for (const b of ids) if (a < b) assert.ok(Math.abs(at[b][0] - x) >= 60 || Math.abs(at[b][1] - y) >= ([a, b].some((k) => SKILLS[k].type === 'rear') ? 75 : 95), `${a}と${b}の重なり`); }
     for (const l of all) if (l.from) assert.ok(at[l.to][1] >= at[l.from][1] + 95, `${l.to}は${l.from}より下`);
     for (const id of ids) { assert.deepEqual(all.filter((l) => l.to === id && l.from).map((l) => l.from).sort(), Object.keys(SKILLS[id].req || {}).sort()); const w = route(job, id); assert.equal(w[0].from, null); assert.equal(w.at(-1).to, id); w.slice(1).forEach((l, i) => assert.equal(l.from, w[i].to)); }
-    const c = hero(job); assert.ok(all.filter((l) => !l.from).every((l) => flowOf(c, l) === 1)); assert.ok(all.filter((l) => l.from).every((l) => flowOf(c, l) === 0));
+    const c = hero(job); assert.ok(all.filter((l) => !l.from).every((l) => flowOf(c, l) === (l.to === REAR[job][0] ? 2 : 1)), '最初の後衛スキルだけが習得済み'); assert.ok(all.filter((l) => l.from).every((l) => flowOf(c, l) === 0));
   }
 });
 
