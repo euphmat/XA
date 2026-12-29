@@ -13,7 +13,7 @@ function setup(ids, seed = 1, lv = 8) {
   for (const c of P) { c.lv = lv; for (const k in SKILLS) if (SKILLS[k].job === c.job) c.skills[k] = 1; const d = derive(c); c.hp = d.hp; c.tp = d.tp; }
   const B = makeBattle(P, ids, rng); return { P, B, rng, step: (cmd = HIT) => startTurn(B, rng) || takeTurn(B, cmd, rng, { potion: 9 }) };
 }
-/** 行動順を指定した戦闘を用意する。敵は、行動しても損害を与えない */
+/** 行動順を指定した戦闘を用意する。敵は、行動してもダメージを与えない */
 function fixed(order, next = order, ids = ['stag']) { const x = setup(ids), unit = (k) => (k[0] === 'a' ? x.B.allies : x.B.foes)[+k[1]]; x.B.foes.forEach((f) => { f.e = { ...f.e, acts: [['bloom', 1]] }; }); x.B.queue = order.map(unit); x.B.next = next.map(unit); return x; }
 const name = (u) => u.side + u.i;
 

@@ -22,7 +22,8 @@ export function makeTimeline(B) {
 
   /** 現在の行動順に合わせて表示を更新する。行動を終えた者は左へ去り、残りの者が順に詰める */
   function show() {
-    const list = [...B.queue.map((u, n) => [B.turn, u, n ? 'wait' : 'now']), ...B.next.filter(alive).map((u) => [B.turn + 1, u, 'next'])], old = new Map(items.map((x) => [x.key, x]));
+    const list = [...B.queue.map((u, n) => [B.queue.includes(u, n + 1) ? `${B.turn}+` : B.turn, u, n ? 'wait' : 'now']), // 追加の行動（＋）と、本来の行動を区別する
+      ...B.next.filter(alive).map((u) => [B.turn + 1, u, 'next'])], old = new Map(items.map((x) => [x.key, x]));
     items = list.map(([turn, u, zone]) => {
       const key = `${turn}${u.side}${u.i}`, x = old.get(key) || { key, u, el: h('canvas', { class: 'token new', role: 'listitem', 'aria-label': u.name }) }; old.delete(key);
       if (x.zone !== zone) { if (!x.zone || zone === 'now') drawToken(x.el, u, zone === 'now'); x.zone = zone; x.el.classList.toggle('on', zone === 'now'); } if (!x.el.isConnected) node.append(x.el); return x;

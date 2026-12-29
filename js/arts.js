@@ -149,11 +149,11 @@ function grow(seed) {
 export function worldtree(g, x, y, t, { h = 120, ramp = RAMP.heal, seed = 3 }, s) {
   const G = ease.out(clamp(t * 2.2)) * 6.4, { out, tips } = grow(seed), f = t > .8 ? (1 - t) / .2 : 1; glow(g, x, y - h * .62, h * .8, ramp[2], .38 * f);
   const at = ([a, b, c, d, w, n]) => { const k = clamp(G - n); return k && [x + a * h, y + b * h, x + mix(a, c, k) * h, y + mix(b, d, k) * h, Math.max(1, w * h)]; }, rise = clamp(G), H = -out[0][3] * h * rise, R = Math.max(2, out[0][4] * h * .62);
-  const trunk = (q, c) => { for (let j = 0; j < H; j++) { const p = j / H, w = R * q * (1 + 1.5 * (1 - p) ** 5 + .1 * Math.sin(j * .5)); g.fillStyle = ramp[c]; g.fillRect(quarter(x - w), quarter(y - j - 1), quarter(w * 2), 1); } for (const d of [-1, -.45, .5, 1]) line(g, x + d * R * .8, y - 2, x + d * R * 3.4 * rise, y + (Math.abs(d) < .6 ? 5 : 2), R * q * .9, ramp[c]); };
+  const trunk = (q, c) => { for (let j = 0; j < H; j++) { const p = j / H, w = R * q * (1 + 1.5 * (1 - p) ** 5 + .1 * Math.sin(j * .5)); g.fillStyle = ramp[c]; g.fillRect(quarter(x - w), quarter(y - j - 1), quarter(w * 2), 1); } for (const [d, l, z] of [[-1, 3.8, .16], [-.5, 2.2, .5], [.45, 2, .46], [1, 3.5, .2], [-.8, 3, .34], [.75, 2.9, .36]]) for (let i = 0; i <= 14; i++) { const p = i / 14, v = R * q * 1.05 * (1 - p) ** .8 + .6; dot(g, x + d * R * (.5 + l * p * rise), y - 3 - R * .5 * (1 - p) ** 2 + p * R * z * 3 + Math.sin(p * 7 + d * 4) * R * .16, v, ramp[c]); } }; // 先へ向かって細くなる根
   faded(g, f * .92, () => {
     trunk(1.2, 3); for (const l of out) { const q = l[5] && at(l); if (q) { line(g, ...q.slice(0, 4), q[4] + 1.25, ramp[3]); disc(g, q[2], q[3], q[4] / 2 + .5, ramp[3]); } }
     trunk(.84, 2); trunk(.42, 1); for (const l of out) { const q = l[5] && at(l); if (q) { line(g, ...q.slice(0, 4), Math.max(.75, q[4] * .7), ramp[2]); if (l[5] < 4) line(g, q[0] - q[4] * .16, q[1], q[2] - q[4] * .16, q[3], Math.max(.5, q[4] * .3), ramp[1]); } }
-    if (G > 5.4) tips.forEach(([a, b], i) => { const r = clamp(G - 5.4) * (2.6 + noise(i, 4) * 3), X = x + a * h, Y = y + b * h + Math.sin(s / 300 + i) * .7; disc(g, X, Y + .75, r + .75, ramp[3]); disc(g, X, Y, r, ramp[2]); disc(g, X - r * .25, Y - r * .3, r * .6, ramp[1]); if (i % 3 === 0) dot(g, X - r * .4, Y - r * .4, 1.25, ramp[0]); });
+    if (G > 5.4) tips.forEach(([a, b], i) => { const r = clamp(G - 5.4) * (2.6 + noise(i, 4) * 3) * Math.max(1, h / 85), X = x + a * h, Y = y + b * h + Math.sin(s / 300 + i) * .7; disc(g, X, Y + .75, r + .75, ramp[3]); disc(g, X, Y, r, ramp[2]); disc(g, X - r * .25, Y - r * .3, r * .6, ramp[1]); if (i % 3 === 0) dot(g, X - r * .4, Y - r * .4, 1.25, ramp[0]); });
   });
 }
 /** 光る雫。(x, y) は中央 */

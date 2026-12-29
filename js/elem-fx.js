@@ -1,4 +1,4 @@
-// 属性ごとの、命中時の効果。装備による追加損害、属性が変化した攻撃、武器に宿した属性の演出で共通に使用する。
+// 属性ごとの、命中時の効果。装備による追加ダメージ、属性が変化した攻撃、武器に宿した属性の演出で共通に使用する。
 // 属性を追加する場合は、ELEM_FX に同名の効果を加える。省略した場合は、elements.js の色を使用した汎用の効果になる。
 import { AILS } from './ails.js';
 import { ELEMENT } from './elements.js';
@@ -63,7 +63,7 @@ export function vortex(g, x, y, t, { r = 22, ramp = RAMP.dark }, s) {
 export function claws(g, x, y, t, { r = 30, n = 3, ramp = RAMP.dark, a = 118 }) { for (let i = 0; i < n; i++) cut(g, x + (i - (n - 1) / 2) * r * .3, y + (i % 2 ? -2 : 1), clamp(t * 1.25 - i * .08), { a: a + (i - 1) * 5, len: r * 1.35, w: 3.2, ramp: [ramp[0], ramp[1], ramp[2], ramp[3]] }); }
 
 /* ---- 属性ごとの命中 ---- */
-/** size は効果の大きさ。追加損害では .7、属性が変化した攻撃では 1 */
+/** size は効果の大きさ。追加ダメージでは .7、属性が変化した攻撃では 1 */
 export const ELEM_FX = {
   cut(S, u, k, [x, y]) { S.show(cut, [x, y], 220, { a: 118, len: 42 * k }); S.burst(x, y, 8 * k, { v: [50, 130], kind: 'streak', len: 6 }); },
   stab(S, u, k, [x, y]) { S.show(thrust, [x, y], 220, { len: 44 * k, ramp: RAMP.stab }); S.show(star, [x - 3, y], 200, { r: 9 * k, points: 4, ramp: RAMP.stab }); S.burst(x, y, 8 * k, { a: 180, fan: 50, v: [70, 170], kind: 'streak', len: 7, ramp: RAMP.stab }); },
@@ -101,7 +101,7 @@ const ONSET = {
 };
 export function onsetFx(S, u, kind) { const { tint, ramp } = AILS[kind]; if (ONSET[kind]) ONSET[kind](S, u); else { S.show(ring, u, 420, { r: 22, ramp: RAMP[ramp] }); S.burst(u.cx, u.my, 14, { ramp: RAMP[ramp] }); } u.flashTone = tint[0]; }
 
-/** 継続する損害（毒、火傷、裂傷、呪い）の効果 */
+/** 継続するダメージ（毒、火傷、裂傷、呪い）の効果 */
 const TICK = {
   poison(S, u) { S.show(cloud, u, 420, { r: 9, n: 5 }); S.burst(u.cx, u.my, 10, { kind: 'bubble', v: [14, 44], size: [1, 2.5], ramp: RAMP.poison, ms: [280, 520] }); },
   burn(S, u) { S.show(flame, u, 460, { h: u.tall * .6 + 6, w: 7, foot: true }); S.burst(u.cx, u.my, 9, { a: -90, fan: 120, v: [20, 60], ramp: RAMP.fire, ms: [240, 480] }); },
@@ -121,5 +121,5 @@ export const AIL_GRAIN = {
   blind: [120, 200, (u, wide, low) => ({ kind: 'puff', x: u.cx + rnd(-wide, wide) * .8, y: low - u.tall * rnd(.65, .95), vx: rnd(-10, 10), vy: rnd(-6, 2), size: rnd(1.5, 3.25), ms: rnd(420, 760), ramp: RAMP.dark })],
   curse: [110, 190, (u, wide, low) => ({ kind: 'puff', x: u.cx + rnd(-wide, wide), y: low - rnd(0, u.tall * .5), vx: rnd(-4, 4), vy: rnd(-26, -12), size: rnd(1, 2.5), ms: rnd(520, 900), ramp: RAMP.nether, wave: 9 })],
 };
-/** 命中音。追加損害と、属性が変化した攻撃で使用する */
+/** 命中音。追加ダメージと、属性が変化した攻撃で使用する */
 export const elemSound = (el, u, o) => snd(ELEMENT[el].sound, u, o);
