@@ -96,7 +96,7 @@ export function lockText(c, id) {
 /** 使用できるスキルの変化の説明。had は、操作の前の readyOf の結果。except は、説明から除くスキル。変化がない場合は空の文字列 */
 export function changeText(c, had, except) {
   const now = readyOf(c), names = (l) => `${l.slice(0, 3).map((k) => `「${SKILLS[k].name}」`).join('')}${l.length > 3 ? `ほか${l.length - 3}種` : ''}`, lost = had.filter((k) => !now.includes(k) && k !== except && (SKILLS[k].fuse || c.skills[k])), back = now.filter((k) => !had.includes(k) && k !== except);
-  return `${lost.length ? `${names(lost)}は、条件を満たさなくなったため、使用できません。` : ''}${back.length ? `${names(back)}を使用できます。` : ''}`;
+  return `${lost.length ? `${names(lost)}は、条件を満たさなくなったため、使えません。` : ''}${back.length ? `${names(back)}を使えます。` : ''}`;
 }
 
 /* ---- MAXボーナスの説明 ---- */

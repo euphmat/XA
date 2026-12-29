@@ -44,7 +44,7 @@ export const JOBS = {
   },
   archer: {
     name: 'アーチャー', row: 4, weapon: 'bow', elem: 'stab', armor: ['light'], grip: 'off',
-    desc: '弓で敵をうち抜きます。後衛にいる間も、前の味方に合わせて必ず援護射撃を行います。スナイプ、属性の矢、ワナから、伸ばしたい力を選べます。',
+    desc: '弓で敵をうち抜きます。後衛にいる間も、前の味方に合わせて必ず援護の矢を放ちます。スナイプ、属性の矢、ワナから、伸ばしたい力を選べます。',
     base: { hp: 54, tp: 25, str: 12, vit: 7, int: 7, agi: 12, luk: 12 },
     grow: { hp: 7.4, tp: 2.8, str: 1.65, vit: .85, int: .7, agi: 1.25, luk: 1.2 },
   },

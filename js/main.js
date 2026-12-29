@@ -41,7 +41,7 @@ function title() {
   const resume = () => { se('start'); app.g = S.load(); fade(() => { const done = app.g.run ? explore() : town(); news(); return done; }); };
   const fresh = async () => { if (old && !(await ask('保存済みの進行状況を消去し、最初から始めます。よろしいですか？', 'はい', 'いいえ', null))) return; se('open'); S.wipeSave(); app.g = S.newGame(); intro(); };
   scene(h('div', { class: 'title' }, h('h1', { text: '樹海遺跡 XA' }), h('div', { class: 'lead', text: '大樹の根に眠る、太古の迷宮へ' }),
-    enter(h('div', { class: 'list', style: 'position:absolute;left:400px;width:480px;top:62%;gap:10px' }, old && plate(old.run ? '探索を再開する' : '続きから始める', resume, { icon: 'm_load', c: '#d0963c', sub: `${old.day}日目　仲間${old.roster.length}人　${old.gold}G　${old.run ? FLOORS[old.run.floor].name : `到達 地下${old.depth}階`}` }), plate('最初から始める', fresh, { icon: 'm_new', c: '#4fa060' }))),
+    enter(h('div', { class: 'list', style: 'position:absolute;left:350px;width:580px;top:62%;gap:10px' }, old && plate(old.run ? '探索を再開する' : '続きから始める', resume, { icon: 'm_load', c: '#d0963c', sub: `${old.day}日目　仲間${old.roster.length}人　${old.gold}G　${old.run ? FLOORS[old.run.floor].name : `到達 地下${old.depth}階`}` }), plate('最初から始める', fresh, { icon: 'm_new', c: '#4fa060' }))),
     !S.canSave() && h('p', { class: 'win', style: 'left:200px;right:200px;bottom:30px;text-align:center', text: 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。' })));
 }
 /** 以前の版の進行状況を引き継いだ際の、一度だけ表示する案内 */
