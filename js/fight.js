@@ -6,7 +6,7 @@ import { charFace, foeFace } from './faces.js';
 import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, startTurn, takeTurn } from './battle.js';
-import { img, H, DECK, loadFoes } from './gfx.js';
+import { H, DECK, loadFoes, loadBack } from './gfx.js';
 import { ENEMIES, FLOORS, MODS, isGood } from './data.js';
 import { party, battleRewards } from './state.js';
 import { partyStrip, ails, isFine } from './panels.js';
@@ -29,9 +29,9 @@ const FOOT = 148, rows = () => H - DECK;
 
 /** 戦闘を行い、'win' / 'lose' / 'flee' を返す */
 export async function battle(ids) {
-  await loadFoes(ids); return new Promise((finish) => {
+  const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(ids)]); return new Promise((finish) => {
     const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = spotsFor(ids), { floor } = g.run;
-    const S = makeArena(P, B, spots, ENEMIES[ids[0]].lord ? img.bg_battle_boss : img[`bg_battle_${FLOORS[floor].area}`], { rows: rows(), foot: FOOT }), line = makeTimeline(B);
+    const S = makeArena(P, B, spots, back, { rows: rows(), foot: FOOT }), line = makeTimeline(B);
     const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), foes = h('div', { class: 'foes', style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
     const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, hint, log), acting, cmd);
     const resize = () => S.fit(rows()); addEventListener('stagechange', resize);

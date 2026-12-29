@@ -112,6 +112,7 @@ GitHub Pages では、公開元のブランチの直下（`/`）を指定する�
 | `js/pad.js` | コントローラーの入力。ブラウザーごとのボタン番号の差を吸収し、キーボードと同じ操作に変換します |
 | `tools/art/ornament.py`、`parchment.py` | 窓の枠（SVG）と、古地図の背景の生成元 |
 | `tools/art/model/` | 人物、敵、品物の絵の生成元（Python、Blender）。寸法、手順、部品の説明は [README](tools/art/model/README.md) にあります。`js/hero-map.js` は、人物の姿勢と手の位置の対応表です |
+| `tools/art/field/` | 戦闘の背景の生成元（Python、Blender）。領域ごとに通常用と主用の2枚。手順は [README](tools/art/field/README.md) にあります |
 | `tools/art/` | アイコンなどの生成元（Python、NumPy、Pillow）。このフォルダーで各スクリプトを実行すると、`assets/` に出力します。品物や技を追加した場合は、`icons.py`（装備は `gear_icons.py`、`gear_more.py`）に同じ名前の関数を追加し、`icons.py` を実行します。武器を追加した場合は、戦闘中に手に持つ絵を `held.py` に追加し、`weapons.py` を実行します |
 
 ## 素材
