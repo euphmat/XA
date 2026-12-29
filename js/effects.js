@@ -208,9 +208,9 @@ const K = '#17121f', PICS = {
   doom: [['.kkkkkkk.', '.kwwwwwk.', '..kyyyk..', '...kyk...', '...kyk...', '..kwywk..', '.kwyyywk.', '.kwwwwwk.', '.kkkkkkk.'], { k: K, w: '#d8ccf0', y: '#c04ce8' }],
   stun: [['...kkkkk.', '..kwaak..', '..kwak...', '.kwaakkk.', '.kaaaaak.', '..kkwak..', '...kwk...', '..kak....', '..kk.....'], { k: K, w: '#ffffff', a: '#ffd84a' }],
 };
-// 強化と弱体の印（7×7）。上向きと下向きの矢印は、色だけを変える
-const UP = ['...k...', '..kwk..', '.kwaak.', 'kwaaaak', 'kkkakkk', '..kak..', '..kkk..'], TINTS = { might: '#ff6a5c', aegis: '#6aa8ff', haste: '#7fe06a', crit: '#ffe04a', evade: '#6fe0c0' };
-for (const k in TINTS) { PICS[`up_${k}`] = [UP, { k: K, w: '#ffffff', a: TINTS[k] }]; PICS[`down_${k}`] = [[...UP].reverse(), { k: K, w: '#c0b8d8', a: TINTS[k] }]; }
+// 強化と弱体の印（7×7）。能力ごとに色を変える。下向きの矢印は、先端まで同じ色で塗り、回復の十字と区別する
+const UP = ['...k...', '..kwk..', '.kwaak.', 'kwaaaak', 'kkkakkk', '..kak..', '..kkk..']; export const TINTS = { might: '#ff6a5c', aegis: '#6aa8ff', haste: '#7fe06a', crit: '#ffe04a', evade: '#6fe0c0' };
+for (const k in TINTS) { PICS[`up_${k}`] = [UP, { k: K, w: '#ffffff', a: TINTS[k] }]; PICS[`down_${k}`] = [[...UP].reverse(), { k: K, w: TINTS[k], a: TINTS[k] }]; }
 Object.assign(PICS, {
   up_regen: [['..kkk..', '..kak..', 'kkkakkk', 'kawwaak', 'kkkakkk', '..kak..', '..kkk..'], { k: K, w: '#ffffff', a: '#8fe06a' }], up_charge: [['...k...', '..kak..', 'kkkakkk', 'kaawaak', '.kaaak.', 'kaakaak', 'kkk.kkk'], { k: K, w: '#ffffff', a: '#ffc850' }],
   up_enchant: [['...k...', '..kak..', '.kaak.k', 'kawaakk', 'kawwaak', '.kwwak.', '..kkk..'], { k: K, w: '#fff0a0', a: '#ff7a3c' }], up_counter: [['..kkk..', '.kaaakk', 'kakkkak', 'kak.kkk', 'kakkk..', '.kaaak.', '..kkk..'], { k: K, a: '#ffb648' }],

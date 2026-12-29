@@ -1,6 +1,6 @@
 // 戦闘中に表示する数字と短い文字。字形、色、種類ごとの動き、重ならない配置を、このファイルで決める。
 // 数字は、塗りの色と左のアイコンで属性を、縁の色、大きさ、動きで種類（弱点、会心、耐性、受けたダメージ、回復など）を表す。
-import { clamp, mix, quarter, ease, glow, picture, drawPic } from './effects.js';
+import { clamp, mix, quarter, ease, glow, picture, drawPic, TINTS } from './effects.js';
 import { MAP } from './icon-map.js';
 
 /**
@@ -52,6 +52,9 @@ function figure(n, size, kind, elem, rim, got) {
 }
 /** 盾の残りなど、画面に固定して表示する数字1文字。1点は0.5画素 */
 export const digit = (n, tone) => (made[`d${n}${tone}`] ||= (() => { const { back, face, m } = figure(n, 'M', tone, null, null, false)[0]; return sheet(back.width, back.height, (x) => { x.drawImage(back, 0, 0); x.drawImage(face, m, m); }); })());
+
+/** 能力の上昇と低下の矢印（13×13）。上昇は能力ごとの色、低下は紫とする。1点は0.5画素 */
+const arrow = (name) => (made[`a${name}`] ||= (() => { const [way, key] = name.split('_'), N = 13, tint = TINTS[key], on = (i, j) => { const q = way === 'up' ? j : N - 1 - j, d = Math.abs(i - 6); return q < 7 ? d <= q : d <= 2; }, tone = way === 'up' ? [blend(tint, '#ffffff', .75), tint, blend(tint, DARK, .25)] : INK.down, { back, face, m } = ink(N, N, on, tone, [[1, blend(tone[2], DARK, .6)], [1, DARK]]); return sheet(back.width, back.height, (x) => { x.drawImage(back, 0, 0); x.drawImage(face, m, m); }); })());
 
 let cells = {}; const ready = () => document.fonts.check(`${FACE.cell}px ${FACE.family}`), keep = (key, make) => made[key] || (ready() ? (made[key] = make()) : make()); // 書体の読み込みが終わるまでは、作成した絵を残さない
 /** 文字を点の配置に変換する。8倍の大きさで描き、点の中心が最もよく揃う位置で読み取る */
@@ -132,7 +135,7 @@ export function makeNumbers(S, wide) {
   }
   const put = (g, c, x, y, z) => g.drawImage(c, quarter(x - c.width * z / 2), quarter(y - c.height * z / 2), c.width * z, c.height * z);
   /** 左に置くアイコン */
-  function badge(g, n, x, y, k) { if (/^(up|down)_/.test(n.lead)) { drawPic(g, n.lead, x, y, 0, k * 1.25); return; } if (n.lead === 'none') { const c = tag('無', 'normal'), z = n.box / 12 * .5 * k; put(g, c, x, y, z); return; } const c = picture(MAP[`s_${n.lead}`] ? `s_${n.lead}` : n.lead, n.box / 6); put(g, c, x, y, .25 * k); }
+  function badge(g, n, x, y, k) { const [way, key] = n.lead.split('_'); if (/^(up|down)$/.test(way)) { if (TINTS[key]) put(g, arrow(n.lead), x, y, n.box / 12 * DOT * k); else drawPic(g, n.lead, x, y, 0, k * 1.25); return; } if (n.lead === 'none') { const c = tag('無', 'normal'), z = n.box / 12 * .5 * k; put(g, c, x, y, z); return; } const c = picture(MAP[`s_${n.lead}`] ? `s_${n.lead}` : n.lead, n.box / 6); put(g, c, x, y, .25 * k); }
   /** 十字に光る粒 */
   function gleam(g, x, y, r, color) { if (r < .3) return; g.fillStyle = color; g.fillRect(quarter(x - r), quarter(y - .25), quarter(r * 2), .5); g.fillRect(quarter(x - .25), quarter(y - r), .5, quarter(r * 2)); if (r > 1.5) { g.fillStyle = '#ffffff'; g.fillRect(quarter(x - .5), quarter(y - .5), 1, 1); } }
   function one(g, n) {
