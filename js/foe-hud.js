@@ -15,7 +15,7 @@ const WIDE = [30, 50, 68];
 export const weaksOf = (e) => Object.entries(e.mod || {}).filter(([, v]) => v > 1).map(([k]) => k);
 /**
  * 表示の状態。weak は弱点の属性、known は判明した属性、found と struck は、判明した時刻と、最後に突いた時刻。
- * 実演などで相性を渡さない場合（weak が null）は、シールドだけを表示する。
+ * 実演などで相性を渡さない場合（weak が null）は、シールドが減少した敵のシールドだけを表示する。
  */
 export const newHud = (weak = null, known = []) => ({ weak, known: new Set(known), found: {}, struck: {}, veil: 0, shown: null });
 
@@ -49,7 +49,7 @@ export function drawHud(g, S, u, foot, now, dt) {
   if (o.shown === null) o.shown = o.trail = o.hp = u.hp; if (u.hp !== o.hp) { if (u.hp < o.hp) o.hurt = S.R; o.hp = u.hp; }
   const near = !S.aimed || S.aimed === u, lit = S.aimed === u, { x, y, w } = hudBox(u, foot), left = x + SHIELD + 1, long = w - SHIELD - 1, jolt = S.quiet ? 0 : Math.sin(now / 14) * since(o.hurt, 160) * 1.2;
   g.save(); g.translate(quarter(jolt), 0); g.globalAlpha = o.veil * (near ? 1 : .6) * (1 - clamp((S.dim - .5) * 3) * .7);
-  if (o.weak) { gauge(); o.weak.forEach(chip); } if (u.guardMax) guard(); g.restore();
+  if (o.weak) { gauge(); o.weak.forEach(chip); } if (u.guardMax && (o.weak || u.broken || u.shield < u.guardMax)) guard(); g.restore();
   if (u.broken && live) { const r = Math.min(20, 6 + u.w * .12); for (let i = 0; i < 4; i++) { const a = now / 260 + i * Math.PI / 2; drawPic(g, 'dizzy', u.cx + Math.cos(a) * r, Math.max(S.top + 5, u.top - 4) + Math.sin(a) * r * .3); } }
 
   /** HPバー。減少した分は明るい帯で残し、少し遅れて縮める */
