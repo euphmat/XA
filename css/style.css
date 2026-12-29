@@ -172,9 +172,9 @@ button.plate.tile { flex-direction: column; justify-content: center; align-items
 @keyframes lootin { from { opacity: 0; transform: translateY(16px) scale(.97); } } @keyframes beam { 0% { opacity: 0; transform: scaleX(.1); } 30% { opacity: .95; transform: scaleX(1.25); } 100% { opacity: .16; transform: scaleX(1); } }
 button.tab.sort { display: flex; gap: 10px; align-items: center; font-size: 17px; min-height: 36px; padding: 2px 14px; } .tab.sort b { font-weight: 400; } .slot.unknown::after { content: "？"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; color: #d8b8ff; text-shadow: 0 0 8px #8a4fd0, 0 2px 3px #000; }
 .orders:has(> :nth-child(6)) { gap: 3px; } .orders:has(> :nth-child(6)) .plate { min-height: 0; padding-top: 0; padding-bottom: 0; } .orders:has(> :nth-child(6)) .t .sub { display: none; }
-.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.grid2 { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .plate.sel .n > span[style*=color] { text-shadow: 0 0 2px #1a0e04, 0 1px 3px #1a0e04, 0 0 6px rgba(26, 14, 4, .8); }
-.codex-tabs .row { flex-wrap: wrap; gap: 6px; } .codex-tabs button.tab { padding: 4px 14px; font-size: 18px; }
+.codex-tabs .row { flex-wrap: wrap; gap: 6px; } .codex-tabs button.tab { padding: 4px 8px; font-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .uniq-box, .loot, .loot.glow > .beam { animation: none; } }
 .mark { display: inline-flex; gap: 4px; align-items: center; } .tag.mark { padding: 0 7px 0 3px; }
 /* 音量 */

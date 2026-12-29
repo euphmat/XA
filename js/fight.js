@@ -33,7 +33,7 @@ const FOOT = 148, rows = () => H - DECK;
 export async function battle(ids) {
   const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(party(app.g).some((c) => c.job === 'summoner') ? [...ids, ...Object.keys(SPIRITS)] : ids)]); return new Promise((finish) => {
     const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = spotsFor(ids), { floor } = g.run;
-    const S = makeArena(P, B, spots, back, { rows: rows(), foot: FOOT }), line = makeTimeline(B);
+    const S = makeArena(P, B, spots, back, { rows: rows(), foot: FOOT, area }), line = makeTimeline(B);
     const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), pets = h('div', { class: 'row wrap', style: 'gap:4px 6px' }), foes = h('div', { class: 'foes', style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
     const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, pets, hint, log), acting, cmd);
     const resize = () => S.fit(rows()); addEventListener('stagechange', resize);

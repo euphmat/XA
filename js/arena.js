@@ -6,6 +6,7 @@ import { RAMP, ease, quarter, crackle, grain, drawPic, digit, word } from './eff
 import { derive } from './chars.js';
 import { MODS, AILS, isGood } from './data.js';
 import { AIL_GRAIN } from './elem-fx.js';
+import { makeGlare, drift } from './glare.js';
 import { SPIRITS } from './spirits.js';
 import { drawTrap } from './trap-art.js';
 
@@ -41,14 +42,14 @@ const marks = (buff) => Object.fromEntries(Object.entries(buff).filter(([k]) => 
  * 戦闘の舞台を作成する。spots は、敵ごとの [足元の中央の x, y]。縦の座標は、地平線が約70、最も手前の足元が約135。
  * rows は表示する行数、foot は下端の座標（基準の画素数）。上端の座標は foot - rows になり、負の範囲には樹冠を描く
  */
-export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foot = 180 } = {}) {
-  const view = h('canvas', { width: W * FINE, height: rows * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false }), quiet = calm();
+export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foot = 180, area = 0 } = {}) {
+  const view = h('canvas', { width: W * FINE, height: rows * FINE, class: 'arena', 'aria-hidden': 'true' }), g = view.getContext('2d', { alpha: false }), quiet = calm(), glare = makeGlare(view);
   // 背景。画面の揺れに備えて、周囲を MARGIN だけ広げる
   const back = h('canvas', { width: W + MARGIN * 2, height: CROWN + 180 + MARGIN * 2 }), b = back.getContext('2d'); back.width *= DOT; back.height *= DOT; b.imageSmoothingEnabled = false; b.scale(DOT, DOT); { const n = CROWN + 180, M = MARGIN; const f = bg.width / W, w = W + M * 2, B_ = back; b.drawImage(bg, 0, 0, 1, bg.height, 0, M, M, n); b.drawImage(bg, bg.width - 1, 0, 1, bg.height, W + M, M, M, n); b.drawImage(bg, 0, 0, W * f, n * f, M, M, W, n); b.drawImage(B_, 0, M * DOT, w * DOT, 1, 0, 0, w, M); b.drawImage(B_, 0, (n + M) * DOT - 1, w * DOT, 1, 0, n + M, w, M); }
 
   const figure = (i, f, [x, y]) => { const size = f.e.size || 48, { w, h: tall } = foeBox[f.id] || { w: size * .8, h: size * .8 }; return new Unit('f', i, f, x - w / 2, y, w, f.max, size, tall); };
   const S = {
-    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows,
+    B, view, T: 0, R: 0, last: 0, hold: 0, busy: 0, dim: 0, shakes: 0, punch: 0, Z: [], traps: [], flashes: [], waits: [], tweens: [], fx: [], grains: [], nums: [], ticks: [], top: foot - rows,
     A: P.map((c, i) => Object.assign(new Unit('a', i, c, HX[i], HY[i], 16, derive(c).hp), { hp: c.hp, tp: c.tp, ail: { ...c.ail } })),
     F: B.foes.map((f, i) => Object.assign(figure(i, f, spots[i]), { hp: f.hp, float: !!f.e.float })),
   };
@@ -86,7 +87,7 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
   /** 粒を放射状に散らす。a は中心の角度、fan は広がり（度） */
   S.burst = (x, y, n, { a = 0, fan = 360, v = [30, 90], ms = [220, 460], size = [1, 2.5], r = 0, ...o } = {}) => { for (let i = 0; i < n; i++) { const q = (a + rnd(-fan / 2, fan / 2)) * Math.PI / 180, s = pick(v), d = pick(r); S.grain({ x: x + Math.cos(q) * d, y: y + Math.sin(q) * d, vx: Math.cos(q) * s, vy: Math.sin(q) * s, ms: pick(ms), size: pick(size), ...o }); } };
   S.dust = (x, y, n = 8, o) => S.burst(x, y, n, { a: -90, fan: 170, v: [8, 38], ms: [260, 520], size: [1.5, 3.5], ramp: RAMP.dust, kind: 'puff', drag: 3, under: true, ...o });
-  S.shake = (n) => { if (!quiet) S.shakes = Math.max(S.shakes, n); };
+  S.shake = (n) => { if (quiet) return; S.shakes = Math.max(S.shakes, n); if (n > 2.5) S.punch = Math.max(S.punch, Math.min(.045, n * .007)); }; // 強い衝撃では、画面をわずかに拡大する
   /** 命中の瞬間に、動きを一瞬止める */
   S.stop = (ms) => { S.hold = Math.max(S.hold, ms); };
   S.light = (color, a, ms) => { S.flashes.push({ color, a: quiet ? a * .3 : a, ms, t: S.R }); };
@@ -159,16 +160,16 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
       if (u.trail && S.T - (u.mark || 0) > 26) { u.mark = S.T; u.ghosts.push({ x: u.cx, y: u.fy - u.alt, pose: u.side === 'a' ? poseOf(u) : u.pose, wa: u.wa, at: now + u.i * 410, t: S.T }); } u.ghosts = u.ghosts.filter((t) => S.T - t.t < 190);
     }
     for (const p of S.grains) { const s = step / 1000; p.vy += p.gy * s; const d = Math.exp(-p.drag * s); p.vx *= d; p.vy *= d; p.x += p.vx * s + (p.wave ? Math.sin((S.T - p.t) / 130 + p.ms) * p.wave * s : 0); p.y += p.vy * s; }
-    S.grains = S.grains.filter((p) => S.T - p.t < p.ms); S.fx = S.fx.filter((e) => S.T - e.t < e.ms); S.nums = S.nums.filter((n) => S.R - n.t < n.ms); S.flashes = S.flashes.filter((f) => S.R - f.t < f.ms); S.shakes *= Math.exp(-dt / 75);
+    S.grains = S.grains.filter((p) => S.T - p.t < p.ms); S.fx = S.fx.filter((e) => S.T - e.t < e.ms); S.nums = S.nums.filter((n) => S.R - n.t < n.ms); S.flashes = S.flashes.filter((f) => S.R - f.t < f.ms); S.shakes *= Math.exp(-dt / 75); S.punch *= Math.exp(-dt / 110);
 
     const a = S.shakes > .2 ? S.shakes : 0, sx = quarter(Math.sin(now / 13) * a), sy = quarter(Math.cos(now / 17) * a * .8);
-    g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.translate(sx, sy - S.top); g.drawImage(back, -MARGIN, -CROWN - MARGIN, W + MARGIN * 2, CROWN + 180 + MARGIN * 2);
+    g.setTransform(FINE, 0, 0, FINE, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; if (S.punch > .002) { const z = 1 + S.punch, X = W * .42, Y = rows * .62; g.translate(X, Y); g.scale(z, z); g.translate(-X, -Y); } g.translate(sx, sy - S.top); g.drawImage(back, -MARGIN, -CROWN - MARGIN, W + MARGIN * 2, CROWN + 180 + MARGIN * 2);
     if (S.dim > .01) { g.globalAlpha = S.dim; g.fillStyle = '#040a12'; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); g.globalAlpha = 1; }
     const effect = (e) => { const s = S.T - e.t; if (s < 0) return; const [x, y] = e.at instanceof Unit ? [e.at.cx + (e.o.ox || 0), (e.o.foot ? e.at.fy : e.at.my) + (e.o.oy || 0)] : e.at; e.draw(g, x, y, s / e.ms, e.o, s); };
-    for (const t of S.traps) drawTrap(g, t, now, S.T - t.t); for (const u of units) shadow(u);
-    for (const e of S.fx) if (e.o.under) effect(e); for (const p of S.grains) if (p.under) grain(g, p, (S.T - p.t) / p.ms);
-    units.sort((p, q) => (p.front ? 1 : 0) - (q.front ? 1 : 0) || p.fy - q.fy); for (const u of units) drawUnit(u, now);
-    for (const p of S.grains) if (!p.under) grain(g, p, (S.T - p.t) / p.ms); for (const e of S.fx) if (!e.o.under) effect(e);
+    if (area && !quiet) drift(g, area, now, S.top, foot, false); for (const t of S.traps) drawTrap(g, t, now, S.T - t.t); for (const u of units) shadow(u); const on = S.fx.length || S.grains.length;
+    if (on) glare.mark(); for (const e of S.fx) if (e.o.under) effect(e); for (const p of S.grains) if (p.under) grain(g, p, (S.T - p.t) / p.ms); if (on) glare.take();
+    units.sort((p, q) => (p.front ? 1 : 0) - (q.front ? 1 : 0) || p.fy - q.fy); for (const u of units) drawUnit(u, now); if (area && !quiet) drift(g, area, now, S.top, foot, true);
+    if (on) glare.mark(); for (const p of S.grains) if (!p.under) grain(g, p, (S.T - p.t) / p.ms); for (const e of S.fx) if (!e.o.under) effect(e); if (on) { glare.take(); g.save(); g.setTransform(FINE, 0, 0, FINE, 0, 0); glare.cast(g, 0, rows, quiet ? .5 : 1); g.restore(); }
     for (const u of units) if (u.side === 's') drawTerm(u, now); else { drawAil(u, now); drawMods(u, now); }
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
