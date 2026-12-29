@@ -5,7 +5,7 @@ import { se, orElse } from './sound.js';
 import { icon, slot, elem, itemSlot, skillSlot, skillTint, weaponIcon, ITEM_TINT } from './icons.js';
 import { charFace, foeFace } from './faces.js';
 import { alive, fleeRate, trade, mateOf } from './battle.js';
-import { ITEMS } from './data.js';
+import { ITEMS, SKILLS } from './data.js';
 import { BP, PARTY_MAX, isFront } from './rules.js';
 import { usableSkills, costOf } from './chars.js';
 import { skillOf } from './powers.js';
@@ -75,6 +75,8 @@ export function commands({ B, box, place, onturn, onpoint, onboost, ontrade, tel
     if (x.type === 'item') { const it = ITEMS[x.id]; return !(g.bag[x.id] > 0) ? 'アイテムが残っていません。' : it.escape && !B.canFlee ? 'この戦闘からは逃走できません。' : ['ally', 'dead'].includes(it.target) && (!t || alive(t) === !!it.revive) ? '対象にできません。' : false; }
     return false;
   }
+  /** 行動 x を、「前回」として選び直せるか。逃走と、現在の版に存在しないスキルやアイテムは対象外とする */
+  const repeatable = (x) => !!x && (['attack', 'guard'].includes(x.type) || (x.type === 'skill' && !!SKILLS[x.id]) || (x.type === 'item' && !!ITEMS[x.id]));
   /** 直前の行動の説明。対象の敵が倒れている場合は、別の敵へ向ける */
   function recall(a, x) {
     const s = skill(a, x), one = x.type === 'attack' || (s || ITEMS[x.id])?.target === 'foe', foe = one && (B.foes[x.target] && alive(B.foes[x.target]) ? B.foes[x.target] : foes()[0]), u = foe || (x.target !== undefined && B.allies[x.target]);
@@ -90,7 +92,7 @@ export function commands({ B, box, place, onturn, onpoint, onboost, ontrade, tel
     const c = a.ref, finish = (x) => { hot = null; point(null); box.replaceChildren(); onturn(-1); done(x); };
     /** 行動を決定する。ブーストは、攻撃とスキルだけに適用する */
     const set = (x, layers = 0) => {
-      if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || (skill(a, x) || ITEMS[x.id])?.target === 'foe')) g.last.aim = x.target; (g.last.cmds ||= {})[c.id] = x;
+      if (layers) close(layers); if (x.target !== undefined && (x.type === 'attack' || (skill(a, x) || ITEMS[x.id])?.target === 'foe')) g.last.aim = x.target; if (repeatable(x)) (g.last.cmds ||= {})[c.id] = x;
       const use = ['attack', 'skill'].includes(x.type) ? boost : 0; if (!use && boost) onboost(a.i, 0); finish(use ? { ...x, boost: use } : x);
     };
     const stock = Object.keys(ITEMS).filter((id) => !ITEMS[id].field && g.bag[id] > 0), able = usableSkills(c, a.d);
@@ -122,7 +124,7 @@ export function commands({ B, box, place, onturn, onpoint, onboost, ontrade, tel
       boost = n; se('tab', { rate: .9 + n * .16 }); onboost(a.i, n); paint(); seen?.();
     };
 
-    const last = !a.numb && g.last.cmds?.[c.id], again = last && { ...recall(a, last), off: blocked(a, last) }, rate = Math.round(fleeRate(B) * 100), mate = mateOf(B, a), half = 'half';
+    const last = g.last.cmds?.[c.id], again = !a.numb && repeatable(last) && { ...recall(a, last), off: blocked(a, last) }, rate = Math.round(fleeRate(B) * 100), mate = mateOf(B, a), half = 'half';
     const list = [
       ...(a.numb ? [plate('様子を見る', () => finish({ type: 'guard' }), { icon: 'm_guard', c: TINT.guard, k: 'guard', onsee: see(() => '麻痺で動けないため、この番の行動を見送ります。') })] : [
         plate(['攻撃', times], () => target((t) => set({ type: 'attack', target: t })), { icon: weaponIcon(c), c: TINT.attack, k: 'attack', onsee: see(() => h('div', null, '武器で敵1体を攻撃します。', effect(skillOf(a.d, 'attack')) || h('div', { class: 'sub row', style: 'gap:6px' }, key('E', 'R'), 'でBPを消費し、行動を強化できます。'))) }),
