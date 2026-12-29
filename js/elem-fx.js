@@ -4,27 +4,24 @@ import { AILS } from './ails.js';
 import { ELEMENT } from './elements.js';
 import { RAMP, RAD, TAU, ease, clamp, mix, quarter, dot, disc, glow, line, arc, cut, thrust, star, ring, flame, spikes, bolt, cloud, pillar, crackle } from './effects.js';
 import { noise } from './gfx.js';
+import { paint, fbm, tones } from './paint.js';
 import { snd, rnd } from './motion.js';
 
 /* ---- 水、風、地、光、闇の絵。引数の規則は effects.js と同じ ---- */
 /** 噴き上がる水。(x, y) は水面の中央 */
 export function geyser(g, x, y, t, { h = 34, w = 8, ramp = RAMP.water }, s) {
-  const k = ease.out3(clamp(t * 3.4)) * (1 - ease.in(clamp(t * 2 - 1))), H = h * k; if (H < 1) return;
-  glow(g, x, y - H * .5, h * .8, ramp[2], .4 * k);
-  for (const [q, c] of [[1, 3], [.76, 2], [.42, 1], [.18, 0]]) {
-    g.fillStyle = ramp[c];
-    for (let j = 0; j < H; j++) { const p = j / H, W = w * q * (.6 + .4 * Math.abs(1 - p * 1.7)) * (1 + .16 * Math.sin(j * .7 - s / 26)); g.fillRect(quarter(x - W + Math.sin(j * .3 - s / 50)), quarter(y - j), quarter(W * 2) || .25, 1); }
-  }
-  for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2.4, d = w * 2.2 * ease.out(clamp(t * 2.2 - .2)); if (t > .1 && t < .85) dot(g, x + Math.sin(a) * d, y - H + Math.abs(a) * d * .8 * t * 2 - 2, 2.5 * (1 - t), ramp[i % 3 ? 1 : 0]); }
-  for (const r of [1, .6]) for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, R = w * 2.6 * r * ease.out(clamp(t * 2)); dot(g, x + Math.cos(a) * R, y + Math.sin(a) * R * .3, 1.25 * (1 - t), ramp[1]); }
+  const k = ease.out3(clamp(t * 3.4)) * (1 - ease.in(clamp(t * 2 - 1))), H = h * k * 1.1, B = w * 2.1; if (H < 1) return; glow(g, x, y - H * .5, h, ramp[2], .45 * k);
+  paint(g, x - B, y - H, B * 2, H + 2, tones(ramp, { steps: 9, fade: .4, top: .95 }), (u, v) => { const p = (H - v) / H, up = clamp(p), n = fbm(u * .22, up * H * .045 + s / 150), m = fbm(u * .55 + 5, up * H * .09 + s / 90), W = w * (.62 + up ** 2 * 1.15 + (n - .5) * .5 * up), q = (u - B) / W, e = 1 - Math.abs(q); if (e <= 0) return 0; return clamp(e * 3) * (.30 + n * .55 + (m - .5) * .8 + .18 * (1 - Math.abs(q))) - up ** 3 * (1.15 - m) * .9; });
+  for (let i = 0; i < 16; i++) { const a = (noise(i, 1) - .5) * 2.8, u = (t * 1.6 + noise(i, 2) * .5) % 1, d = w * 3 * u; if (t > .06 && t < .88) dot(g, x + Math.sin(a) * d, y - H * (.75 + .5 * noise(i, 3)) * (1 - (u * 1.5 - .35) ** 2) - 1, 2 * (1 - u) + .25, ramp[i % 3 ? 1 : 0]); }
+  for (const [q, d] of [[1, 0], [.6, .15]]) ring(g, x, y, clamp(t * 1.2 - d), { r: w * 2.8 * q, w: 1.5, flat: .3, ramp });
 }
 /** 球になって渦巻く水 */
 export function bubble(g, x, y, t, { r = 14, ramp = RAMP.water }, s) {
-  const k = ease.back(clamp(t * 4)) * (t > .85 ? (1 - t) / .15 : 1), R = r * k; if (R < 1) return; glow(g, x, y, R * 2, ramp[2], .5);
-  const a = g.globalAlpha; g.globalAlpha = a * .5; disc(g, x, y, R, ramp[2]); g.globalAlpha = a;
-  for (let i = 0; i < 60; i++) { const q = i / 60 * TAU, e = R + Math.sin(q * 5 + s / 70) * .8; dot(g, x + Math.cos(q) * e, y + Math.sin(q) * e, 1.5, ramp[Math.sin(q + 2.4) > .3 ? 0 : 1]); }
-  for (let n = 0; n < 3; n++) for (let i = 0; i < 16; i++) { const p = i / 16, q = -s / 130 - p * 2.6 + n * 2.1, e = R * (.72 - n * .16); dot(g, x + Math.cos(q) * e, y + Math.sin(q) * e * .8, 1.75 * (1 - p), ramp[1]); }
-  dot(g, x - R * .4, y - R * .45, R * .22 + .5, ramp[0]);
+  const k = ease.back(clamp(t * 4)) * (t > .85 ? (1 - t) / .15 : 1), R = r * k, B = R * 1.12 + 1.5; if (R < 1) return; glow(g, x, y, R * 2, ramp[2], .45);
+  paint(g, x - B, y - B, B * 2, B * 2, tones(ramp, { steps: 7, fade: .55, top: .92 }), (u, v) => { // 縁ほど明るく、内側に水の揺らぎが透けて見える球
+    const a = u - B, b = v - B, e = 1 + (fbm(a * .05 + s / 500, b * .05 + 3) - .5) * .16, d = Math.sqrt(a * a + b * b) / R / e; if (d > 1) return 0; const X = a / R, Y = b / R, z = Math.sqrt(1 - d * d), w = Math.abs(fbm(X * 1.6 * (1.4 - z * .5) + s / 900, Y * 1.6 * (1.4 - z * .5) - s / 1300) - .5);
+    const hi = 1 - Math.hypot(X + .42, Y + .46) / .24, lo = 1 - Math.abs(d - .84) / .09; return .20 + d ** 5 * .5 + (w < .045 ? .26 : 0) + (hi > 0 ? .3 + hi : 0) + (lo > 0 && X + Y > .55 ? lo * .42 : 0) - (Y > 0 ? 0 : .05);
+  });
 }
 /** 交差して走る、風の刃 */
 export function slices(g, x, y, t, { r = 15, n = 3, ramp = RAMP.wind }) {

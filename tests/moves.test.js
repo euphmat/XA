@@ -11,7 +11,8 @@ import { makeRng } from '../js/rng.js';
 import { listen } from '../js/sound.js';
 
 /* ---- 画面の代用品。描画の命令は受け流す ---- */
-const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+const CALLS = { getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) };
+const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : CALLS[k] || (() => {})), set: (t, k, v) => { t[k] = v; return true; } });
 const element = () => { const g = context(); return { width: 0, height: 0, dataset: {}, style: {}, setAttribute(k, v) { this[k] = v; }, addEventListener() {}, append() {}, getContext: () => g }; };
 globalThis.document = { createElement: element, getElementById: element, fonts: { check: () => true } }; globalThis.matchMedia = () => ({ matches: false });
 const { img } = await import('../js/gfx.js'), { makeArena } = await import('../js/arena.js'), { playTurn, MOVES } = await import('../js/moves.js');
