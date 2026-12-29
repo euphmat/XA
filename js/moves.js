@@ -9,6 +9,7 @@ import { RAMP, ease, dot, glow, arc, cut, thrust, star, ring, rays, fangs, circl
 import { isFront } from './rules.js';
 import { ARTS, PARTY } from './skill-moves.js';
 import { GRAND } from './grand-moves.js';
+import { EPIC_MOVES } from './epic-moves.js';
 import { ARCHER, bowPlain } from './archer-moves.js';
 import { SUMMONER, SPIRIT_MOVES, tomePlain } from './spirit-moves.js';
 import { DUAL, twinPlain } from './dual-moves.js';
@@ -292,7 +293,7 @@ export const MOVES = {
   async buff(c) { snd('ward', c.u, { v: .8 }); c.S.show(ring, c.u, 420, { ramp: RAMP.guard }); await c.S.wait(180); c.hit(0); await c.S.wait(240); },
 };
 MOVES.cast = MOVES.fire;
-Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, ARCHER, SUMMONER, SPIRIT_MOVES, DUAL, REAPER, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
+Object.assign(MOVES, KIT_MOVES, FOE_MOVES, ARTS, GRAND, ARCHER, SUMMONER, SPIRIT_MOVES, DUAL, REAPER, EPIC_MOVES, GEAR_MOVES, ITEM_MOVES, REAR_MOVES, FUSE_MOVES, FUSE_HUNT, FUSE_EDGE, APEX_MOVES);
 
 /** 逃走。右を向いて走り去る。失敗した場合は、途中で転び、元の位置へ戻る */
 async function flee(S, e, ui) {

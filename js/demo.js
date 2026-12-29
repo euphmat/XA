@@ -11,6 +11,7 @@ import { party } from './state.js';
 import { FRONT, BP } from './rules.js';
 import { SPIRITS } from './spirits.js';
 import { loadFoes, loadReaper } from './gfx.js';
+import { loadEpic } from './epic.js';
 import { makeRng } from './rng.js';
 
 const FOES = ['wolf', 'beetle', 'mask'], SPOTS = [[122, 112], [62, 130], [70, 94]], rng = makeRng();
@@ -38,7 +39,7 @@ export function makeDemo(c, id, size, peak = false) {
     ref.skills = { ...lvs, twinpact: 1 }; S.gather(); B.queue = [B.allies[me]];
   }
   return { view: S.view, frame: S.frame, wait: S.wait, async play() {
-    if (c.job === 'summoner') await loadFoes(Object.keys(SPIRITS)); if (c.job === 'reaper') await loadReaper(); if (s.release || s.perspirit || s.type === 'command') muster(); await S.wait(350);
+    if (c.job === 'summoner') await loadFoes(Object.keys(SPIRITS)); if (c.job === 'reaper') await loadReaper(); await loadEpic([id]); if (s.release || s.perspirit || s.type === 'command') muster(); await S.wait(350);
     await playTurn(S, takeTurn(B, { type: 'skill', id, target, boost: peak ? BP.most : 0 }, rng, {}), mute);
     // 罠は敵の行動で作動し、召喚獣はとどまっている間に行動する。いずれも、その場面まで続けて表示する
     const next = s.type === 'trap' ? B.foes[0] : s.type === 'summon' ? B.spirits.at(-1) : null; if (next) { await S.wait(260); B.queue = [next]; await playTurn(S, cut(takeTurn(B, null, rng, {})), mute); }
