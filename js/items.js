@@ -65,7 +65,7 @@ function rollOf(rng, of, g, star, jobs) {
     case 'own': return { el: rng.pick(elemsOf(job())) };
     case 'magic': return { el: rng.pick(INFUSE) };
     case 'el': return { el: rng.pick(HARM()) };
-    case 'ail': return { ail: rng.weighted(Object.keys(AILS).map((k) => [k, ['freeze', 'stun'].includes(k) ? .5 : 1])) };
+    case 'ail': return { ail: rng.weighted(Object.keys(AILS).filter((k) => !AILS[k].fate).map((k) => [k, ['freeze', 'stun'].includes(k) ? .5 : 1])) };
     case 'race': return { race: rng.pick(Object.keys(RACES)) };
     case 'path': { const j = job(); return { job: j, path: rng.int(0, PATHS[j].length - 1) }; }
     default: return null;

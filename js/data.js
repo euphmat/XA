@@ -16,6 +16,7 @@ export { ELEMENT, ELEMENTS, INFUSE } from './elements.js';
 export { AILS, AIL } from './ails.js';
 
 // base=レベル1の値、grow=1レベルごとの上昇、weapon=装備できる武器の種類、elem=通常攻撃の属性
+// ranged=後列でも威力が低下しない、plain=通常攻撃の内容（hits=段数、power=1段の威力、magic=術として扱う）、grip=武器の持ち方（gfx.js）
 export const JOBS = {
   swordsman: {
     name: '剣士', row: 0, weapon: 'sword', elem: 'cut', armor: ['light', 'heavy'],
@@ -40,6 +41,30 @@ export const JOBS = {
     desc: '味方の傷と状態異常を治療します。毒薬や、味方を強化する霊薬の道にも進めます。',
     base: { hp: 54, tp: 34, str: 8, vit: 8, int: 11, agi: 9, luk: 10 },
     grow: { hp: 7, tp: 4, str: 1.1, vit: 1, int: 1.5, agi: 1, luk: 1 },
+  },
+  archer: {
+    name: 'アーチャー', row: 4, weapon: 'bow', elem: 'stab', armor: ['light'], ranged: true, grip: 'off',
+    desc: '弓で敵を射抜きます。後列からでも威力が低下しません。狙撃、属性の矢、罠のいずれかを極められます。',
+    base: { hp: 54, tp: 25, str: 12, vit: 7, int: 7, agi: 12, luk: 12 },
+    grow: { hp: 7.4, tp: 2.8, str: 1.65, vit: .85, int: .7, agi: 1.25, luk: 1.2 },
+  },
+  summoner: {
+    name: 'サモナー', row: 5, weapon: 'tome', elem: 'light', armor: ['light'], plain: { magic: true, power: .75 },
+    desc: '精霊や幻獣を召喚します。召喚獣は数ターンの間とどまり、自動で行動します。打たれ弱いため、後列に適しています。',
+    base: { hp: 45, tp: 40, str: 5, vit: 6, int: 13, agi: 8, luk: 9 },
+    grow: { hp: 5.9, tp: 4.9, str: .5, vit: .7, int: 1.9, agi: .95, luk: .9 },
+  },
+  dual: {
+    name: '双剣士', row: 6, weapon: 'twin', elem: 'cut', armor: ['light'], plain: { hits: 2, power: .58 }, grip: 'both',
+    desc: '両手の剣で、続けざまに斬ります。通常攻撃は2回命中します。手数、回避、裂傷のいずれかを極められます。',
+    base: { hp: 57, tp: 23, str: 12, vit: 7, int: 5, agi: 14, luk: 9 },
+    grow: { hp: 7.9, tp: 2.5, str: 1.65, vit: .9, int: .4, agi: 1.45, luk: .95 },
+  },
+  reaper: {
+    name: 'リーパー', row: 7, weapon: 'scythe', elem: 'cut', armor: ['light', 'heavy'],
+    desc: '大鎌で弱った敵にとどめを刺します。呪いで敵を蝕む道や、自分のHPを力に変える道にも進めます。',
+    base: { hp: 68, tp: 22, str: 14, vit: 8, int: 8, agi: 8, luk: 7 },
+    grow: { hp: 9.6, tp: 2.4, str: 1.9, vit: 1, int: .8, agi: .9, luk: .75 },
   },
 };
 
