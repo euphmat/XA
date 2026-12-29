@@ -13,6 +13,7 @@ import { effectOf, sourcesOf } from './arcana.js';
 import * as S from './state.js';
 import { gearCard, gearRank, affixRows, statTable, pickAlly, useItem, ails } from './panels.js';
 import { skillSheet } from './tree.js';
+import { codexSheet, codexCount } from './codex.js';
 import { volumeRow } from './volume.js';
 import { swapped, toggleSwap } from './pad.js';
 
@@ -23,6 +24,11 @@ const ITEMS_OF = [
   ['status', 'ステータス', 'm_reg', '#b0604c', '能力値、装備の効果、習得済みのスキルを確認します。'],
   ['record', '記録・設定', 'm_record', '#5c7a86', '冒険の記録の確認と、音量や操作の設定を行います。'],
 ];
+/** 装備の一覧の並び順。[名称, 比較の基準となる値（大きい順）] */
+const basic = (it) => { const s = it.stats; return (s.atk || 0) + (s.mat || 0) + (s.def || 0) + (s.mdf || 0) + (s.agi || 0) + (s.hp || 0) * .3 + (s.tp || 0) * .5; };
+const ORDER = [['等級', (it) => rankOf(it) * 100 + (it.effect ? 50 : 0) + it.rarity], ['レア度', (it) => (it.effect ? 1e4 : 0) + it.rarity * 100 + rankOf(it)], ['基本性能', basic], ['新着', (it) => it.uid]];
+/** 並び順と絞り込みの設定。画面を閉じても、次に開くまで維持する */
+const view = { order: 0, rare: false };
 const none = (text) => h('p', { class: 'sub', style: 'padding:8px 12px', text });
 
 /**
@@ -91,8 +97,8 @@ export function openMenu({ list, field = false, home, onclose }) {
     const show = (it) => paint(detail, it ? gearCard(it, c, part) : none(`${SLOTS[part]}を装備していません。`));
     const put = (uid) => { se(uid ? 'equip' : 'strip'); S.equip(g, c, part, uid); stage = null; save(); body.querySelector(`[data-k="s${part}"]`)?.focus({ preventScroll: true }); };
     const goods = () => {
-      const l = g.gear.filter((x) => GEAR[x.base].slot === part && canEquip(c.job, x)).sort((a, b) => rankOf(b) - rankOf(a) || !!b.effect - !!a.effect || b.rarity - a.rarity);
-      paint(stock, [sec(`装備できる${SLOTS[part]}`, `${l.length}点`), h('div', { class: 'list scroll stock' }, l.map((it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, onsee: () => { stage = 'stock'; show(it); }, right: gearRank(it) })), c.equip[part] && plate('装備を外す', () => put(null), { icon: 'm_close', c: '#8a5a5a', kind: 'slim', k: 'off', onsee: () => { stage = 'stock'; } }), !l.length && none('付け替えられる品を所持していません。'))]);
+      const [name, by] = ORDER[view.order], l = g.gear.filter((x) => GEAR[x.base].slot === part && canEquip(c.job, x) && (!view.rare || x.effect)).sort((a, b) => by(b) - by(a) || rankOf(b) - rankOf(a));
+      paint(stock, [sec(`装備できる${SLOTS[part]}`, `${l.length}点`), h('div', { class: 'row', style: 'gap:8px;padding:0 2px' }, btn(['並び順', h('b', { class: 'gold', text: name })], () => { view.order = (view.order + 1) % ORDER.length; goods(); }, { class: 'tab sort', k: 'order', se: 'tab', onsee: () => { stage = 'stock'; } }), btn(['固有効果のみ', h('b', { class: 'gold', text: view.rare ? 'オン' : 'オフ' })], () => { view.rare = !view.rare; goods(); }, { class: 'tab sort', k: 'rare', se: 'tab', onsee: () => { stage = 'stock'; } })), h('div', { class: 'list scroll stock' }, l.map((it) => plate(h('span', { style: `color:${gearColor(it)}`, text: gearName(it) }), () => put(it.uid), { icon: gearSlot(it), kind: 'slim', k: `g${it.uid}`, onsee: () => { stage = 'stock'; show(it); }, right: gearRank(it) })), c.equip[part] && plate('装備を外す', () => put(null), { icon: 'm_close', c: '#8a5a5a', kind: 'slim', k: 'off', onsee: () => { stage = 'stock'; } }), !l.length && none(view.rare ? '固有効果の付いた品を所持していません。' : '付け替えられる品を所持していません。'))]);
     };
     const slots = Object.entries(SLOTS).map(([k, n]) => { const it = c.equip[k]; return plate(h('span', { style: it ? `color:${gearColor(it)}` : 'color:var(--sub)', text: it ? gearName(it) : 'なし' }), () => { part = k; goods(); const f = stock.querySelector('.stock button'); if (f) f.focus({ preventScroll: true }); else deny('付け替えられる品を所持していません。'); }, { icon: it ? gearSlot(it) : emptySlot(k), c: '#5f9a4c', sub: n, k: `s${k}`, first: k === part, burst: false, onsee: () => { stage = null; if (part !== k) { part = k; goods(); } show(c.equip[k]); } }); });
     goods(); show(c.equip[part]);
@@ -138,6 +144,7 @@ export function openMenu({ list, field = false, home, onclose }) {
     const swap = btn([h('span', { class: 'grow', text: 'コントローラーのAとBの入れ替え' }), h('b', { class: 'gold', text: swapped() ? 'あり' : 'なし' })], () => { toggleSwap(); draw(); }, { class: 'gauge', k: 'swap', se: 'tab', onsee: tell('AとBの働きが逆になる場合に、切り替えてください。') });
     return [
       sec('冒険の記録'), h('div', { class: 'facts' }, cell('m_title', '経過日数', `${g.day}日目`), cell('m_gold', '所持金', `${g.gold}G`), cell('m_stairs', '到達した階', `地下${g.depth}階`), cell('m_reg', '登録した冒険者', `${g.roster.length}/${S.ROSTER_MAX}人`), cell('m_quest', '達成した依頼', `${done}/${all}件`), cell('m_equip', '所持している装備', `${g.gear.length}/${S.STASH_MAX}点`), cell('s_cut', '倒した魔物', `${kills}体`), cell('s_ko', '討伐した強敵', `${big.filter((k) => g.kills[k]).length}/${big.length}種`)),
+      plate('固有効果の図鑑', () => codexSheet(), { icon: 'm_record', c: '#a8503c', kind: 'slim', k: 'codex', se: 'open', sub: '発見した効果の内容と、未発見の効果の手がかりを確認します。', right: h('span', { class: 'gold', text: `${codexCount(g).join('/')}種` }), onsee: tell('装備に付く固有効果のうち、これまでに発見したものを一覧で表示します。') }),
       sec('地図の踏破率'), h('div', { class: 'list', style: 'gap:12px;padding:4px 10px' }, Object.values(AREAS).filter((a) => a.from <= g.depth).map((a) => h('div', { class: 'row', style: 'font-size:18px;gap:14px' }, h('span', { style: 'width:150px', text: a.name }), h('div', { class: 'grow', style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:12px' }, Array.from({ length: 5 }, (_, i) => a.from + i).map((n) => { const v = n <= g.depth ? S.mapRate(g, n) : 0; return h('div', { style: n <= g.depth ? '' : 'opacity:.4' }, h('div', { class: 'row sp', style: 'font-size:15px;line-height:1.4' }, `地下${n}階`, h('span', { class: 'gold', text: n <= g.depth ? `${v}%` : '－' })), bar(v, 100, 'exp')); }))))),
       sec('設定'), h('div', { class: 'list vol', style: 'gap:10px;justify-content:start' }, ...vols.map((v) => v.node), swap),
       h('p', { class: 'sub', style: 'padding:0 10px' }, S.canSave() ? '進行状況は、行動のたびに自動で保存されます。ブラウザーを閉じても、続きから再開できます。' : 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。'),

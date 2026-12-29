@@ -11,7 +11,7 @@ export const PARTY_MAX = 4, ROSTER_MAX = 30, STASH_MAX = 200;
 
 export function newGame() {
   return {
-    v: 1, gearV: 2, mapV: 2, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, seenShop: {},
+    v: 1, gearV: 2, mapV: 2, gold: 300, day: 1, uid: 1, roster: [], party: [], bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, arcana: {}, seenShop: {},
     quests: {}, kills: {}, flags: {}, floors: {}, depth: 1, run: null, last: {},
   };
 }
@@ -26,7 +26,9 @@ export function migrate(g) {
   g.depth ||= g.flags.stairs ? 2 : 1; // 発見済みの階段の先から出発できる
   if (g.run) { g.run.past ||= {}; g.run.here ??= g.run.steps; }
   if ((g.mapV || 1) < 2) deepen(g);
-  return migrateGear(g);
+  migrateGear(g);
+  if (!g.arcana) { g.arcana = {}; for (const it of [...g.gear, ...g.roster.flatMap((c) => Object.values(c.equip))]) if (it) discover(g, it); }
+  return g;
 }
 /** 5階までの版で保存した進行状況を、25階の版に移す。以前の2〜5階の地図は、各領域に移設した階の記録として引き継ぐ。到達した階の番号は変わらない */
 const MOVED = { 2: 6, 3: 11, 4: 16, 5: 25 };
@@ -132,7 +134,7 @@ export function reportQuest(g, id, rng) {
   s.state = 'done'; g.gold += q.gold;
   for (const k in q.items || {}) g.bag[k] = (g.bag[k] || 0) + q.items[k];
   let gear = null;
-  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: (q.floor || 1) + 1, minRarity: q.gear, jobs: jobsOf(g) }); g.gear.push(gear); }
+  if (q.gear) { gear = rollGear(rng, nextUid(g), { level: (q.floor || 1) + 1, minRarity: q.gear, jobs: jobsOf(g) }); g.gear.push(gear); discover(g, gear); }
   return { gold: q.gold, items: q.items || {}, gear };
 }
 
@@ -159,7 +161,18 @@ export function gainLoot(g, l) {
   if (l.gold) { g.gold += l.gold; r.gold += l.gold; }
   for (const k in l.mats || {}) { g.mats[k] = (g.mats[k] || 0) + l.mats[k]; r.mats[k] = (r.mats[k] || 0) + l.mats[k]; }
   for (const k in l.bag || {}) { const n = Math.max(0, Math.min(l.bag[k], BAG_MAX - (g.bag[k] || 0))); g.bag[k] = (g.bag[k] || 0) + n; r.bag[k] = (r.bag[k] || 0) + n; }
-  for (const it of l.gear || []) if (g.gear.length < STASH_MAX) { g.gear.push(it); r.gear.push(it.uid); } else { const p = sellPrice(it); g.gold += p; r.gold += p; }
+  l.sold = 0; for (const it of l.gear || []) { discover(g, it); stow(g, r, it, l); }
+}
+/** 固有効果の図鑑に登録する。最初に獲得した装備の uid を記録し、獲得時の「新発見」の表示に使用する */
+export function discover(g, it) { if (it.effect) (g.arcana ||= {})[it.effect.id] ??= it.uid; }
+/** 装備を所持品に加える。上限に達している場合は、価値の低い方を自動で売却する。保護中の品と、固有効果の付いた品は、売却の対象としない */
+function stow(g, r, it, l) {
+  const worth = (x) => (x.effect ? 1e9 : 0) + sellPrice(x);
+  if (g.gear.length >= STASH_MAX) {
+    const low = g.gear.filter((x) => !x.lock && !x.effect).sort((a, b) => worth(a) - worth(b))[0], out = low && worth(low) < worth(it) ? low : it, p = sellPrice(out); g.gold += p; l.sold++; if (out === it || r.gear.includes(out.uid)) r.gold += p; if (out === it) return;
+    g.gear.splice(g.gear.indexOf(out), 1);
+  }
+  g.gear.push(it); r.gear.push(it.uid);
 }
 /** 町へ帰還する。獲得品は保持する */
 export function endRun(g) { g.run = null; }
@@ -181,13 +194,14 @@ export const luckOf = (g) => total(party(g).map((c) => derive(c)), 'mf') + (scen
 /** 勝利時の報酬 */
 export function battleRewards(g, B, rng) {
   const P = party(g), live = P.filter((c) => c.hp > 0), all = P.map((c) => derive(c)), sum = (k) => total(all, k), jobs = jobsOf(g);
-  const { floor } = g.run, parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, bag: {}, gear: [], ups: [] }, luck = luckOf(g);
-  for (const f of B.foes) {
+  const { floor } = g.run, parts = 1 + sum('drop') / 100, out = { exp: 0, gold: 0, mats: {}, bag: {}, gear: [], at: [], ups: [] }, luck = luckOf(g);
+  for (const [i, f] of B.foes.entries()) { // at は、装備を落とした敵の番号
     const e = f.e; out.exp += e.exp; out.gold += Math.round(e.gold * rng.range(.8, 1.2)); g.kills[f.id] = (g.kills[f.id] || 0) + 1;
     for (const [m, p] of e.mats) if (rng.chance(p * parts)) out.mats[m] = (out.mats[m] || 0) + 1;
     if (rng.chance(e.boss ? .6 : .05)) { const k = findItem(rng, floor); out.bag[k] = (out.bag[k] || 0) + 1; }
     if (e.drop) out.gear.push(rollGear(rng, nextUid(g), { level: floor + (e.lord ? 2 : 1), minRarity: e.drop.rarity, luck, unique: e.drop.unique, from: f.id, jobs }));
     else if (rng.chance(.17)) out.gear.push(rollGear(rng, nextUid(g), { level: floor, luck, unique: .015, from: f.id, jobs }));
+    while (out.at.length < out.gear.length) out.at.push(i);
   }
   out.gold = Math.round(out.gold * (1 + sum('goldp') / 100)); gainLoot(g, out);
   for (const c of live) {
