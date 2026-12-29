@@ -1,5 +1,5 @@
 // 画像の読み込みと、人物・敵の描画
-import { JOBS, ENEMIES } from './data.js';
+import { JOBS, ENEMIES, AREAS } from './data.js';
 import { WEAPON_ROW } from './weapon-map.js';
 import { POSES, HANDS } from './hero-map.js';
 
@@ -12,15 +12,18 @@ export const DECK = 140, DECK_TOWN = 85;
 export const CROWN = 120;
 /** 絵の細かさ。基準の画素1つにつき、2ドット */
 export const DOT = 2;
-const FILES = ['weapons', 'objects', 'dungeon', 'bg_battle', 'bg_battle_2', 'bg_battle_3', 'bg_battle_4', 'bg_battle_5', 'bg_battle_boss', 'bg_town', 'bg_town_mask', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
+const FILES = ['weapons', 'objects', 'dungeon', 'bg_town', 'bg_town_mask', 'bg_guild', 'bg_shop', 'bg_inn', 'bg_tavern', 'icons'];
 const NPCS = 5;
-/** 読み込んだ画像。人物は img.hero[職業]、敵は img.foe[id]、町の人は img.npc[番号] */
-export const img = { hero: {}, foe: {}, npc: [] };
+/** 読み込んだ画像。人物は img.hero[職業]、敵は img.foe[id]、町の人は img.npc[番号]、戦闘の背景は img.back['battle_1'] など */
+export const img = { hero: {}, foe: {}, npc: [], back: {} };
 const load = (path) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error(`画像を読み込めませんでした: ${path}`)); i.src = `assets/${path}.png`; });
 export function loadImages(onProgress) {
   const jobs = [...FILES.map((f) => [f, (i) => { img[f] = i; }]), ...Object.keys(JOBS).map((k) => [`heroes/${JOBS[k].art || k}`, (i) => { img.hero[k] = i; }]), ...Array.from({ length: NPCS }, (_, n) => [`heroes/npc${n}`, (i) => { img.npc[n] = i; }])]; let done = 0;
-  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes(Object.keys(ENEMIES)).catch(() => {}); });
+  return Promise.all(jobs.map(([f, set]) => load(f).then((i) => { set(i); onProgress?.(++done / jobs.length); }))).then(() => { loadFoes(Object.keys(ENEMIES)).then(() => Promise.all(Object.keys(AREAS).flatMap((a) => [loadBack(a), loadBack(a, true)]))).catch(() => {}); });
 }
+/** 領域（1〜5）の戦闘の背景を読み込む。boss は、領域の主との戦闘で使用する背景 */
+const backs = {};
+export const loadBack = (area, boss = false) => { const k = `${boss ? 'boss' : 'battle'}_${area}`; return backs[k] ||= load(`bg_${k}`).then((i) => (img.back[k] = i)).catch((e) => { delete backs[k]; throw e; }); };
 /** 敵の体の大きさ（基準の画素）。待機の1枚目の、透明ではない範囲から求める。w は幅、h は高さ、low は足元の下の余白 */
 export const foeBox = {};
 function bounds(i) {
