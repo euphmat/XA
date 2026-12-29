@@ -52,14 +52,14 @@ export function openMenu({ list, field = false, home, onclose }) {
   /** 冒険者が1人も登録されていないため、内容を表示できない項目か */
   const blank = (k) => !list.length && ['equip', 'skill', 'status'].includes(k);
   function draw() {
-    paint(body, blank(cur) ? [sec(ITEMS_OF.find(([k]) => k === cur)[1]), none('ギルドで冒険者を登録すると、ここに表示されます。')] : PANE[cur]()); body.querySelector('.crewbar [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    paint(body, blank(cur) ? [sec(ITEMS_OF.find(([k]) => k === cur)[1]), none('ギルドで冒険者を登録すると、ここに表示されます。')] : PANE[cur]()); body.querySelector('.crewtabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     purse.replaceChildren(h('span', { class: 'sub', text: field ? `地下${g.run.floor}階　${FLOORS[g.run.floor].title}` : '根方の町' }), h('span', { class: 'sub', text: `${g.day}日目` }), coins(g.gold, 'big'));
     crew.replaceChildren(...S.line(g).map((c, i) => { if (!c) return null; const d = derive(c), line = (n, v, m, cls) => h('div', { class: 'gauge' }, h('em', { text: n }), h('span', { class: 'grow' }, bar(v, m, cls)), h('b', { text: v })); return h('div', { class: `mate ${c.hp > 0 ? '' : 'ko'} ${isFront(i) ? '' : 'rear'}` }, slot(charFace(c, 2, c.hp > 0 ? 'idle' : 'down'), { color: c.hp <= 0 ? '#5a6078' : isFront(i) ? '#6f8a62' : '#4f7c8c' }), h('div', { class: 'grow' }, h('div', { class: 'row sp nm' }, h('span', { text: c.name }), c.hp <= 0 ? h('span', { class: 'tag mark' }, icon('s_ko')) : Object.keys(c.ail || {}).length ? h('span', { class: 'row', style: 'gap:2px' }, ails(c, true)) : h('small', { text: `Lv${c.lv}` })), line('HP', c.hp, d.hp, ''), line('TP', c.tp, d.tp, 'tp'))); }).filter(Boolean));
   }
   const see = (k) => { if (cur === k && body.childNodes.length) return; cur = k; stage = null; draw(); tell(ITEMS_OF.find(([x]) => x === k)[4])(); guide(); };
   const save = () => { store(); draw(); };
   /** 仲間の切り替え */
-  const people = () => h('div', { class: 'crewbar', role: 'tablist' }, list.map((c) => btn([slot(charFace(c, 2), { color: c === who ? '#f2c65c' : '#6f8a62' }), h('span', { class: 'grow', text: c.name }), h('span', { style: 'font-size:15px', text: `Lv${c.lv}` })], () => { who = c; stage = null; draw(); }, { class: 'tab', k: `c${c.id}`, selected: c === who })));
+  const people = () => h('div', { class: 'crewtabs', role: 'tablist' }, list.map((c) => btn([slot(charFace(c, 2), { color: c === who ? '#f2c65c' : '#6f8a62' }), h('span', { class: 'grow', text: c.name }), h('span', { style: 'font-size:15px', text: `Lv${c.lv}` })], () => { who = c; stage = null; draw(); }, { class: 'tab', k: `c${c.id}`, selected: c === who })));
 
   /* ---- アイテム ---- */
   function use(id) {
