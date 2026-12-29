@@ -3,12 +3,8 @@ import { MAP } from './icon-map.js';
 import { RARITY, JOBS, ELEMENT, ELEMENTS, ITEMS } from './data.js';
 import { effectOf } from './arcana.js';
 
-/** 専用の絵が完成するまで、似た品の絵で代用する素材 */
-export const STAND_IN = Object.fromEntries(Object.entries({
-  frogskin: 'snakeskin emberskin nightfur', fang: 'scythe twinfang jadefang stinger sandjaw crescentfang', antler: 'tusk whitehorn hydrahorn', resin: 'spiritnut toadoil', dust: 'queensting', mossfur: 'mossback nightmane', heartwood: 'kingbark', lotus: 'reed songpetal',
-  shell: 'crabshell lotusshell towershell legplate amberplate', plume: 'heronquill sunfeather flameplume seraphwing', wing: 'voltfin cloudfin copperwing crimsonwing', jelly: 'mistdrop queenveil', redclaw: 'digclaw reapersickle', moonheart: 'mirrorhoof rootcore whitecore eclipsecrown',
-  prism: 'moonglass ambercrystal ore', rune: 'gargstone riddlestone oldplate', silk: 'goldsilk shadowcloth', nectar: 'goldfruit', goldmane: 'goldhalo',
-}).flatMap(([k, l]) => l.split(' ').map((id) => [id, k])));
+/** 専用の絵が完成するまで、似た品の絵で代用する品。{ id: 代わりの絵の id }。現在は、すべての品に専用の絵がある */
+export const STAND_IN = {};
 const el = (cls, css) => { const e = document.createElement('span'); e.className = cls; e.style.cssText = css; e.setAttribute('aria-hidden', 'true'); return e; };
 /** z は拡大の段階（1〜4、または切り捨ての '2s'）。1単位（2ドット）の実寸は、画面の倍率に応じて --p1〜--p4 に設定される */
 export function icon(id, z = 2, cls = '') {

@@ -6,7 +6,7 @@ import { charFace, foeFace } from './faces.js';
 import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
 import { makeBattle, startTurn, takeTurn } from './battle.js';
-import { img, H, DECK, loadFoes } from './gfx.js';
+import { H, DECK, loadFoes, loadBack } from './gfx.js';
 import { ENEMIES, FLOORS, MODS, SKILLS, isGood } from './data.js';
 import { SPIRITS } from './spirits.js';
 import { party, battleRewards } from './state.js';
@@ -14,6 +14,7 @@ import { partyStrip, ails } from './panels.js';
 import { commands, showResult, affinity } from './command.js';
 import { makeTimeline } from './timeline.js';
 import { se } from './sound.js';
+import { bgm } from './music.js';
 
 /** 敵の数ごとの、足元の中央の位置 */
 const SPOT = { 1: [[100, 124]], 2: [[122, 112], [68, 136]], 3: [[132, 116], [84, 140], [46, 108]], 4: [[138, 108], [104, 139], [78, 104], [34, 131]], 5: [[146, 108], [114, 139], [92, 102], [58, 133], [28, 106]] };
@@ -29,9 +30,9 @@ const FOOT = 148, rows = () => H - DECK;
 
 /** 戦闘を行い、'win' / 'lose' / 'flee' を返す */
 export async function battle(ids) {
-  await loadFoes(ids); if (party(app.g).some((c) => c.job === 'summoner')) await loadFoes(Object.keys(SPIRITS)); return new Promise((finish) => {
+  const { area } = FLOORS[app.g.run.floor], [back] = await Promise.all([loadBack(area, !!ENEMIES[ids[0]].lord), loadFoes(party(app.g).some((c) => c.job === 'summoner') ? [...ids, ...Object.keys(SPIRITS)] : ids)]); return new Promise((finish) => {
     const g = app.g, P = party(g), B = makeBattle(P, ids, app.rng, { canFlee: !ENEMIES[ids[0]].hold }), spots = spotsFor(ids), { floor } = g.run;
-    const S = makeArena(P, B, spots, ENEMIES[ids[0]].lord ? img.bg_battle_boss : img[`bg_battle_${FLOORS[floor].area}`], { rows: rows(), foot: FOOT }), line = makeTimeline(B);
+    const S = makeArena(P, B, spots, back, { rows: rows(), foot: FOOT }), line = makeTimeline(B);
     const banner = h('div', { class: 'banner', style: 'display:none' }), strip = h('div', { style: 'margin-top:auto' }), cmd = h('div'), pets = h('div', { class: 'row wrap', style: 'gap:4px 6px' }), foes = h('div', { class: 'foes', style: `--cols:${Math.max(2, ids.length)}` }), hint = h('div', { class: 'note' }), log = h('ul', { class: 'journal' }), acting = h('div', { class: 'acting' });
     const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, pets, hint, log), acting, cmd);
     const resize = () => S.fit(rows()); addEventListener('stagechange', resize);
@@ -73,7 +74,8 @@ export async function battle(ids) {
         const order = u.side === 'a' ? await input.ask(u) : null; tell(null); await play(takeTurn(B, order, app.rng, g.bag));
       }
       line.hide(); showActor(null);
-      if (B.over === 'win') { se('win'); S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); const r = battleRewards(g, B, app.rng); store(); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await S.wait(380); await showResult(P, r); } else await S.wait(500);
+      if (B.over === 'win') { se('win'); bgm('win', { delay: 1.25, fade: .3 }); // 曲は、勝利の効果音に続けて始める
+        S.A.forEach((s, i) => { if (P[i].hp > 0) { s.pose = 'win'; s.cheer = true; } }); const r = battleRewards(g, B, app.rng); store(); S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = {}; }); status(-1); await S.wait(380); await showResult(P, r); } else await S.wait(500);
       removeEventListener('stagechange', resize); finish(B.over);
     }
     scene(node, { back: () => false, keys: input.keys });
