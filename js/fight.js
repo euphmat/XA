@@ -5,7 +5,8 @@ import { icon, slot } from './icons.js';
 import { charFace, foeFace } from './faces.js';
 import { makeArena } from './arena.js';
 import { playTurn } from './moves.js';
-import { makeBattle, opening, startTurn, takeTurn } from './battle.js';
+import { makeBattle, startTurn, takeTurn } from './battle.js';
+import { stored } from './rear-acts.js';
 import { stageOf } from './buffs.js';
 import { H, DECK_WAR, loadFoes, loadBack, loadReaper } from './gfx.js';
 import { ENEMIES, FLOORS, MODS, SKILLS, isGood } from './data.js';
@@ -40,14 +41,14 @@ export async function battle(ids) {
     const node = h('div', null, h('div', { class: 'field' }, S.view), line.node, banner, h('div', { class: 'deck war' }, strip), h('div', { class: 'sidebox' }, h('div', { class: 'sec' }, '敵の状況', h('span', { class: 'r', text: `地下${floor}階　${FLOORS[floor].title}` })), foes, pets, hint, log), acting, cmd);
     const resize = () => S.fit(rows()); addEventListener('stagechange', resize);
     /** 味方の状態。戦闘中の隊列（交代の結果）に合わせて並べる */
-    const lineup = (on) => { const seats = []; S.A.forEach((a, i) => { seats[a.slot] = P[i]; }); return partyStrip(seats, { on: P[on], view: (c) => { const a = S.A[P.indexOf(c)]; return { hp: a.hp, tp: a.tp, ail: a.ail, bp: a.bp, use: a.boost }; } }); };
+    const lineup = (on) => { const seats = []; S.A.forEach((a, i) => { seats[a.slot] = P[i]; }); return partyStrip(seats, { on: P[on], view: (c) => { const a = S.A[P.indexOf(c)]; return { hp: a.hp, tp: a.tp, ail: a.ail, bp: a.bp, use: a.boost, keep: a.keep }; } }); };
     const status = (on) => { strip.replaceChildren(lineup(on)); foes.replaceChildren(...S.F.map((f, i) => foeCard(B.foes[i], f))); pets.replaceChildren(...S.Z.filter((z) => z && z.hp > 0).map((z) => h('span', { class: 'chip res', text: `${z.src.name}　残り${z.hp}ターン` })), ...S.traps.map((t) => h('span', { class: 'chip', text: `罠　${SKILLS[t.id].name}` }))); };
     /** 敵1体の状況。表示中の値（f）を優先する */
     function foeCard(u, f) {
       const mods = Object.entries(u.buff).filter(([k]) => MODS[k]);
       const guard = f.broken ? h('span', { class: 'shield crack', title: 'ブレイク中：行動できず、受けるダメージが増加します' }, icon('s_crack'), 'ブレイク') : h('span', { class: 'shield', title: `シールド ${f.shield}/${f.guardMax}：弱点を突くと減少します` }, icon('s_shield'), h('b', { text: f.hp > 0 ? f.shield : 0 }));
       return h('div', { class: f.hp > 0 ? '' : 'dead' }, h('div', { class: 'row' }, slot(foeFace(u.id), { color: '#c8503c' }), h('div', { class: 'grow' }, h('div', { class: 'n', text: u.name }), h('div', { class: 'row kind' }, guard, u.e.boss && !f.broken && h('span', { class: 'sub', text: u.e.lord ? '領域の主' : '強敵' })))), bar(f.hp, f.max, 'foe'),
-        h('div', { class: 'row wrap', style: 'gap:4px 6px' }, affinity(u), ails(f, true), mods.map(([k, b]) => { const good = isGood(k, b.v); return h('span', { class: `chip ${good ? 'res' : ''}`, text: `${good ? MODS[k].up : MODS[k].down || MODS[k].up}${stageOf(b) > 1 ? '×2' : ''}` }); })));
+        h('div', { class: 'row wrap', style: 'gap:4px 6px' }, affinity(u), ails(f, true), f.lore ? h('span', { class: 'chip lore', title: `弱点から受けるダメージ＋${Math.round(u.lore.n * u.lore.v * 100)}%`, text: `解析${f.lore}` }) : null, f.brand ? h('span', { class: 'chip brand', title: '3つ揃うと、リーパーの「死の刻限」が発動します', text: `刻印${f.brand}` }) : null, mods.map(([k, b]) => { const good = isGood(k, b.v); return h('span', { class: `chip ${good ? 'res' : ''}`, text: `${good ? MODS[k].up : MODS[k].down || MODS[k].up}${stageOf(b) > 1 ? '×2' : ''}` }); })));
     }
     const tell = (t) => { hint.replaceChildren(...[t].flat().filter(Boolean)); };
     /** 行動中の者。再生中、選択肢の代わりに左側へ表示する */
@@ -63,8 +64,8 @@ export async function battle(ids) {
     async function play(ev) {
       for (const e of ev) if (e.t === 'dmg' && e.side === 'f' && e.elem) learn(B.foes[e.i].id, e.elem); // 命中させた属性は、相性が判明する
       await playTurn(S, ev, { say, status: later, fall: line.fall, nameOf: (u) => (u.side === 's' ? S.unit(u).src : (u.side === 'a' ? P : B.foes)[u.i]).name });
-      S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = { ...P[i].ail }; a.bp = B.allies[i].bp; a.boost = 0; if (a.slot !== B.allies[i].slot) S.seat(a, B.allies[i].slot, 0); });
-      S.F.forEach((f, i) => { const u = B.foes[i]; f.hp = u.hp; f.ail = { ...u.ail }; f.shield = u.shield; f.guardMax = u.guardMax; f.broken = u.broken; }); S.gather(); S.modify(); cancelAnimationFrame(due); due = 0; status(-1); await S.wait(120);
+      S.A.forEach((a, i) => { a.hp = P[i].hp; a.tp = P[i].tp; a.ail = { ...P[i].ail }; a.bp = B.allies[i].bp; a.boost = 0; a.keep = stored(B.allies[i]); if (a.slot !== B.allies[i].slot) S.seat(a, B.allies[i].slot, 0); });
+      S.F.forEach((f, i) => { const u = B.foes[i]; f.hp = u.hp; f.ail = { ...u.ail }; f.shield = u.shield; f.guardMax = u.guardMax; f.broken = u.broken; f.lore = u.lore?.n || 0; f.brand = u.brand || 0; }); S.gather(); S.modify(); cancelAnimationFrame(due); due = 0; status(-1); await S.wait(120);
     }
 
     /* ---- 入力 ---- */
@@ -80,7 +81,7 @@ export async function battle(ids) {
 
     /* ---- 進行 ---- */
     async function run() {
-      await S.wait(650); say(''); const first = opening(B, app.rng); if (first.length) await play(first);
+      await S.wait(650); say('');
       while (!B.over) {
         const u = B.queue[0]; line.show(); showActor(u); const lost = startTurn(B, app.rng);
         if (lost) { await play(lost); continue; }

@@ -1,5 +1,5 @@
 // 冒険者の能力計算と成長
-import { JOBS, SKILLS, STATS, SLOTS, GEAR, TIERS, PATHS, REAR, skillsOf } from './data.js';
+import { JOBS, SKILLS, STATS, SLOTS, GEAR, TIERS, PATHS, skillsOf } from './data.js';
 import { sourcesOf } from './arcana.js';
 import { convert, fxKey } from './gear-fx.js';
 import { skillOf } from './powers.js';
@@ -10,12 +10,10 @@ export const expToNext = (lv) => Math.round(34 * lv ** 1.55);
 
 export function newChar(id, name, job, look = 0) {
   const c = { id, name, job, look, lv: 1, exp: 0, sp: 3, skills: {}, equip: Object.fromEntries(Object.keys(SLOTS).map((k) => [k, null])), hp: 1, tp: 1, ail: {} };
-  firstRear(c); const d = derive(c);
+  const d = derive(c);
   c.hp = d.hp; c.tp = d.tp;
   return c;
 }
-/** 各職業の最初の後衛スキルは、すべての冒険者が初めから習得している。SPは消費しない */
-export function firstRear(c) { const id = REAR[c.job]?.[0]; if (id) c.skills[id] ||= 1; }
 
 /** 系統のスキル Lv+（path）が対象とするスキル */
 const pathIds = (a) => PATHS[a.job][a.path].ids;
@@ -87,8 +85,8 @@ export function learn(c, id) {
   c.skills[id] = (c.skills[id] || 0) + 1; c.sp--;
   return true;
 }
-/** 習得をやり直す。習得したスキルをすべてSPに戻す。最初の後衛スキルのLv 1は、最初から習得しているため、戻さずに残す */
-export function forget(c) { c.sp += Object.values(c.skills).reduce((a, b) => a + b, 0) - (c.skills[REAR[c.job]?.[0]] ? 1 : 0); c.skills = {}; firstRear(c); clampVitals(c); }
+/** 習得をやり直す。習得したスキルをすべてSPに戻す */
+export function forget(c) { c.sp += Object.values(c.skills).reduce((a, b) => a + b, 0); c.skills = {}; clampVitals(c); }
 
 export function gainExp(c, amount) {
   if (c.lv >= MAX_LEVEL) return 0;

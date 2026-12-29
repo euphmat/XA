@@ -1,6 +1,7 @@
 // 進行状況と、その操作。画面には依存しない。
 import { ENEMIES, FLOORS, GEAR, ITEMS, JOBS, MATERIALS, QUESTS, SKILLS } from './data.js';
-import { derive, firstRear, gainExp, newChar, restore, skillLevel, clampVitals } from './chars.js';
+import { REAR_SKILLS, REAR_RENAMED } from './skills-rear.js';
+import { derive, gainExp, newChar, restore, skillLevel, clampVitals } from './chars.js';
 import { canEquip, inUse, plainGear, rollGear, sellPrice } from './items.js';
 import { BAG_MAX, findItem, scentOf } from './goods.js';
 import { migrateGear } from './gear-migrate.js';
@@ -14,7 +15,7 @@ export const ROSTER_MAX = 30, STASH_MAX = 200;
 
 export function newGame() {
   return {
-    v: 1, gearV: 2, mapV: 2, lineV: 2, gold: 300, day: 1, uid: 1, roster: [], party: Array(PARTY_MAX).fill(null), bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, arcana: {}, seenShop: {},
+    v: 1, gearV: 2, mapV: 2, lineV: 3, gold: 300, day: 1, uid: 1, roster: [], party: Array(PARTY_MAX).fill(null), bag: { potion: 4, antidote: 1, bell: 1 }, gear: [], mats: {}, given: {}, arcana: {}, seenShop: {},
     quests: {}, kills: {}, flags: {}, floors: {}, depth: 1, run: null, last: {},
   };
 }
@@ -30,6 +31,7 @@ export function migrate(g) {
   if (g.run) { g.run.past ||= {}; g.run.here ??= g.run.steps; }
   if ((g.mapV || 1) < 2) deepen(g);
   if ((g.lineV || 1) < 2) widen(g);
+  if (g.lineV < 3) relearn(g);
   migrateGear(g);
   if (!g.arcana) { g.arcana = {}; for (const it of [...g.gear, ...g.roster.flatMap((c) => Object.values(c.equip))]) if (it) discover(g, it); }
   return g;
@@ -47,8 +49,15 @@ function deepen(g) {
 }
 /** 4人編成の版で保存した進行状況を、前衛4人と後衛4人の版に移す。編成中の仲間は、全員が前衛となる */
 function widen(g) {
-  g.lineV = 2; const was = (g.party || []).filter(Boolean); g.party = Array.from({ length: PARTY_MAX }, (_, i) => was[i] ?? null); g.roster.forEach(firstRear);
+  g.lineV = 2; const was = (g.party || []).filter(Boolean); g.party = Array.from({ length: PARTY_MAX }, (_, i) => was[i] ?? null);
   if (g.roster.length) g.flags.news8 = 1; // 初回の再開時に表示する案内
+}
+/** 後衛スキルの作り直しに伴い、習得済みの後衛スキルを外し、習得レベルと同じ数のSPを返還する。初めから習得していた分も含むため、SPが減ることはない。装備の付加性能は、同じ位置の新しいスキルに変換する */
+function relearn(g) {
+  g.lineV = 3; let back = 0; const ids = [...Object.keys(REAR_SKILLS), ...Object.keys(REAR_RENAMED)];
+  for (const c of g.roster) for (const id of ids) if (c.skills[id]) { c.sp += c.skills[id]; back += c.skills[id]; delete c.skills[id]; }
+  for (const it of [...g.gear, ...g.roster.flatMap((c) => Object.values(c.equip))]) for (const a of it?.affixes || []) if (a.id === 'skill' && REAR_RENAMED[a.skill]) a.skill = REAR_RENAMED[a.skill];
+  if (back) g.flags.newsrear = 1; // 初回の再開時に表示する案内
 }
 const blank = () => ({ seen: {}, walked: {}, open: {}, lit: {}, beaten: {}, taken: {} });
 /** 階ごとの記録。seen=地図、walked=歩いた場所、open=開いた扉と抜け道、lit=灯籠、beaten=倒した番人と主、taken=特別な宝箱 */

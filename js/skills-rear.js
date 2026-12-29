@@ -1,68 +1,69 @@
-// 後衛スキル。後衛にいる間、または後衛から前に出た際に、自動で効果を発揮する。項目の意味は skills.js の冒頭も参照
+// 後衛スキル。後衛にいる間、きっかけとなる出来事が起きると自動で発動する。処理は rear-acts.js、演出は rear-moves.js が担当する。項目の意味は skills.js の冒頭も参照
 import { lv } from './skill-kit.js';
 
 /**
- * rear: 効果の種類
- *   follow = 前の味方の攻撃に続く追撃（rate の確率）, turn = ターンの開始時の行動, enter = 前に出た番の強化, swap = 交代して前に出た味方への効果,
- *   mate   = 前の味方が常に受ける効果, aura = 前衛の全員が受ける効果（同じ効果は、最も大きい値だけを適用する）, rest = 後衛での回復の強化,
- *   save   = 前の味方の戦闘不能の防止, avenge = 前の味方が戦闘不能になった際の反撃, kill = 前衛が敵を倒した際の効果, spirit = 自分の召喚獣の強化
- * act: turn の行動（shot=射撃, cast=術, heal=回復, cure=治療, tp=TPの回復, spirit=精霊の術, gaze=最もHPの少ない敵への術）
- * 数値の項目は、すべて習得レベルに応じた関数。physp、magicp などの割合は、0.1 が10%を表す
+ * when: 発動のきっかけ（画面に表示する短い文）。きっかけは、スキルごとに異なる
+ * once: 1ターンに1度だけ発動する。keep: 戦闘中に蓄える値の上限と名称 [上限, 名称]。上限は、習得レベルに応じた関数でもよい
+ * 数値の項目は、すべて習得レベルに応じた関数。割合は、0.1 が10%を表す
  */
-const rear = (job, name, kind, max, o, desc) => ({ job, name, type: 'rear', rear: kind, max, ...o, desc });
+const rear = (job, name, when, max, o, desc) => ({ job, name, type: 'rear', when, max, ...o, desc });
 
 export const REAR_SKILLS = {
   /* ==== 剣士 ==== */
-  assist: rear('swordsman', '助太刀', 'follow', 5, { elem: 'cut', rate: lv(.4, .1), power: lv(.7, .1) }, '前の味方が攻撃した際に、一定の確率で駆けつけ、同じ敵に斬撃の追撃を加えます。'),
-  iaido: rear('swordsman', '居合の備え', 'enter', 5, { physp: lv(.16, .06), critp: lv(5, 3), tier: 1 }, '後衛から前に出た番に行う物理攻撃の威力と会心率が上昇します。'),
-  warcry: rear('swordsman', '闘気の鼓舞', 'aura', 5, { physp: lv(.04, .02), tier: 2 }, '前衛の全員が、物理攻撃で与えるダメージが増加します。'),
-  avenge: rear('swordsman', '仇討ち', 'avenge', 3, { elem: 'cut', power: lv(1.5, .5), bpup: lv(1, 1), tier: 3 }, '前の味方が戦闘不能になると、ただちに前へ出て、倒した敵に斬撃の反撃を加えます。同時に、BPを得ます。'),
+  assist: rear('swordsman', '助太刀', '敵のブレイク', 5, { elem: 'cut', power: lv(2.4, .4), tier: 1 }, '敵がブレイクすると、すかさず駆けつけ、渾身の一太刀を浴びせます。'),
+  iaido: rear('swordsman', '居合の構え', '敵の攻撃以外の行動', 5, { elem: 'cut', power: lv(1.5, .25), pry: (n) => (n >= 4 ? 2 : 1), tier: 1 }, '敵が力を溜める、守りを固める、回復するなど、攻撃以外の行動を取ると、その隙に踏み込んで斬ります。弱点でなくても、シールドを減らします。'),
+  warcry: rear('swordsman', '闘気の継承', '前の味方のブースト', 5, { fervor: lv(.12, .04), keep: [3, '闘気'], tier: 2 }, '前の味方が消費したBPを、闘気として蓄えます。前に出て最初に行う攻撃で全て解き放ち、蓄えた数に応じて威力を高めます。'),
+  avenge: rear('swordsman', '仇討ち', '前の味方の戦闘不能', 3, { elem: 'cut', power: lv(2.4, .8), bpup: lv(1, 1), tier: 3 }, '前の味方が戦闘不能になると、ただちに前へ出て、倒した敵に斬撃の反撃を加えます。同時に、BPを得ます。'),
 
   /* ==== 盾兵 ==== */
-  rearward: rear('guard', '後詰めの盾', 'mate', 5, { cutp: lv(.06, .03), tier: 1 }, '前の味方が受けるダメージが減少します。'),
-  handover: rear('guard', '引き継ぐ守り', 'swap', 5, { aegisp: lv(.1, .04), turns: 2, tier: 1 }, '自分と交代して前に出た味方が受けるダメージを、一定の期間、減少させます。'),
-  rearguard: rear('guard', '殿の備え', 'enter', 5, { cutp: lv(.12, .05), lure: true, tier: 2 }, '後衛から前に出たターンは、敵の注意を引きつけます。さらに、受けるダメージが減少します。'),
-  aegisvow: rear('guard', '庇護の誓い', 'save', 3, { times: lv(1, 1), tier: 3 }, '前の味方が戦闘不能になる攻撃を受けた際に、代わりに受け止め、HPを1残します。使用回数は、戦闘ごとに回復します。'),
+  shelter: rear('guard', '身代わりの盾', '前の味方のHPが半分以下', 5, { share: lv(.3, .07), tier: 1 }, '前の味方のHPが半分以下の間、敵の攻撃に割って入り、ダメージの一部を引き受けます。盾で受けるため、自分が受けるのは引き受けた量の半分です。この効果で戦闘不能になることはありません。'),
+  spreadguard: rear('guard', '守りの連携', '前の味方の防御', 5, { cutp: lv(.12, .04), turns: 2, tier: 1 }, '前の味方が「防御」すると、盾を連ね、前衛の全員が受けるダメージを減少させます。'),
+  backlash: rear('guard', '盾の反攻', '前に出た瞬間', 5, { elem: 'bash', power: lv(4.5, .75), pry: () => 1, keep: [100, '反攻'], tier: 2 }, '後衛にいる間、前の味方が受けた衝撃を盾に蓄えます。前に出た瞬間に、蓄えた全ての衝撃を敵へ打ち返します。威力は、蓄えた量に比例します。'),
+  aegisvow: rear('guard', '庇護の誓い', '前の味方への致命傷', 3, { times: lv(1, 1), tier: 3 }, '前の味方が戦闘不能になる攻撃を受けた際に、代わりに受け止め、HPを1残します。使用回数は、戦闘ごとに回復します。'),
 
   /* ==== 術師 ==== */
-  backcast: rear('mage', '後方詠唱', 'turn', 5, { act: 'cast', power: lv(.6, .12), tier: 1 }, 'ターンの開始時に、敵1体の弱点に合わせた術（炎、氷、雷）を放ちます。'),
-  circulate: rear('mage', '魔力循環', 'turn', 5, { act: 'tp', tpp: lv(.02, .008), tier: 1 }, 'ターンの開始時に、前衛の全員のTPを回復します。'),
-  spellaid: rear('mage', '術式支援', 'aura', 5, { magicp: lv(.04, .02), tier: 2 }, '前衛の全員が、術で与えるダメージが増加します。'),
-  accumulate: rear('mage', '魔力蓄積', 'enter', 5, { magicp: lv(.1, .04), stack: 3, tier: 3 }, '後衛にいる間、魔力を蓄えます。後衛から前に出た番に行う術の威力が、蓄えたターン数（最大3）に応じて上昇します。'),
+  backcast: rear('mage', '残響詠唱', '前の味方の魔法属性の攻撃', 5, { power: lv(.9, .15), tier: 1 }, '前の味方が魔法属性で攻撃すると、響きを拾い、同じ属性の術を重ねます。武器に付与した属性にも反応します。'),
+  circulate: rear('mage', '魔力炉', '前衛のスキル使用', 5, { power: lv(1.8, .3), keep: [(n) => (n >= 4 ? 5 : 6), '魔力'], tier: 1 }, '前衛の味方がスキルを使うたびに、散った魔力を炉に集めます。炉が満ちると、敵全体の弱点に合わせた大魔法を放ちます。'),
+  analyze: rear('mage', '弱点解析', '前衛の弱点攻撃', 5, { expose: lv(.04, .015), keep: [3, '解析'], tier: 2 }, '前衛の味方が弱点を突くたびに、その敵の解析が1段階進みます。解析した敵は、戦闘が終わるまで、弱点から受けるダメージが段階に応じて増加します。'),
+  trichain: rear('mage', '元素連鎖', '1体に3種の属性が命中', 5, { power: lv(1.8, .3), once: true, tier: 3 }, '同じターンに、1体の敵へ異なる3種の属性（武器の属性を含む）が命中すると、力が共鳴して爆発し、敵全体を巻き込みます。爆発の属性は、最後に命中した属性です。'),
 
   /* ==== 薬師 ==== */
-  backheal: rear('healer', '後方治療', 'turn', 5, { act: 'heal', power: lv(.5, .14), tier: 1 }, 'ターンの開始時に、最も傷ついた前衛の味方1人のHPを回復します。'),
-  lifehand: rear('healer', '命の引き継ぎ', 'swap', 5, { hpp: lv(.08, .03), both: true, tier: 1 }, '交代した際に、前に出た味方と、後衛に下がった味方のHPを回復します。'),
-  purifier: rear('healer', '浄化の祈り', 'turn', 5, { act: 'cure', rate: lv(.35, .13), tier: 2 }, 'ターンの開始時に、一定の確率で、前衛の味方1人の状態異常を治療します。'),
-  blessing: rear('healer', '祈りの加護', 'rest', 5, { hpp: lv(.02, .01), tpp: lv(.01, .005), tier: 3 }, '後衛の全員が、ターンごとに回復するHPとTPの量が増加します。'),
+  backheal: rear('healer', '応急手当', '前の味方のHPが半分を割る', 5, { power: lv(1.2, .25), once: true, tier: 1 }, '前の味方のHPが半分を下回ると、ただちに駆け寄り、HPを回復します。'),
+  sharedose: rear('healer', '調合の分配', '前衛のアイテム使用', 5, { share: lv(.4, .15), tier: 1 }, '前衛の味方がアイテムを味方に使うと、同じ薬をもう1つ調合し、最も必要とする別の味方にも効果を与えます。戦闘不能から復帰させるアイテムには、反応しません。'),
+  purifier: rear('healer', '毒返し', '前衛が受けた状態異常', 5, { rate: lv(.5, .125), giveback: lv(.6, .1), once: true, tier: 2 }, '前衛の味方が敵から状態異常を受けると、一定の確率で取り除き、薬瓶に詰めてその敵へ投げ返します。死の宣告は、呪いに変えて返します。'),
+  blessing: rear('healer', '恵みの余滴', '回復の超過', 5, { share: lv(.3, .1), tier: 3 }, '最大HPを超えて無駄になる回復を受け止め、その一部を、最も傷ついた味方1人に分け与えます。後衛の味方も対象です。'),
 
   /* ==== アーチャー ==== */
-  coverfire: rear('archer', '援護射撃', 'turn', 5, { act: 'shot', elem: 'stab', power: lv(.5, .04), shots: (n) => (n >= 5 ? 3 : n >= 3 ? 2 : 1), tier: 1 }, 'ターンの開始時に、必ず援護の矢を放ちます。前の味方が直前に攻撃した敵を、優先して狙います。'),
-  linkshot: rear('archer', '連携の矢', 'follow', 5, { elem: 'stab', rate: lv(.4, .1), power: lv(.55, .09), tier: 1 }, '前の味方が攻撃した際に、一定の確率で、同じ敵に矢の追撃を加えます。'),
-  deadeye: rear('archer', '狙撃の構え', 'enter', 5, { physp: lv(.1, .05), critp: lv(14, 6), tier: 2 }, '後衛から前に出た番に行う物理攻撃の威力と会心率が上昇します。会心率が大きく上昇します。'),
-  sunder: rear('archer', '崩しの号令', 'aura', 5, { pryp: lv(.06, .035), tier: 3 }, '前衛の攻撃が弱点を突いた際に、一定の確率で、敵のシールドをさらに1減らします。'),
+  coverfire: rear('archer', '援護射撃', '前の味方の番', 5, { elem: 'stab', power: lv(.5, .04), shots: (n) => (n >= 5 ? 3 : n >= 3 ? 2 : 1), tier: 1 }, '前の味方が行動すると、必ず援護の矢を放ちます。味方が攻撃した敵を優先して狙います。味方が攻撃しなかった場合や、麻痺で動けない場合にも発動します。'),
+  intercept: rear('archer', '迎撃の矢', '前の味方を狙う攻撃', 5, { elem: 'stab', rate: lv(.35, .1), power: lv(.7, .1), dampen: lv(.2, .05), tier: 1 }, '敵が前の味方1人を狙って攻撃する直前に、一定の確率で射抜き、その攻撃の威力を下げます。迎撃で敵を倒すか、ブレイクさせると、攻撃そのものを阻止します。'),
+  deadeye: rear('archer', '足止めの狙撃', '罠の作動、敵の麻痺と凍結', 5, { elem: 'stab', power: lv(1.7, .3), tier: 2 }, '罠にかかった敵と、麻痺または凍結した敵を逃さず狙撃します。この矢は、必ず会心となります。'),
+  sunder: rear('archer', '崩しの一矢', '敵のシールドが残り1', 5, { elem: 'stab', rate: lv(.4, .15), power: () => .6, pry: () => 1, once: true, tier: 3 }, '敵のシールドが残り1になると、一定の確率で最後の1枚を射抜き、ブレイクさせます。'),
 
   /* ==== サモナー ==== */
-  sprite: rear('summoner', '精霊の遣い', 'turn', 5, { act: 'spirit', power: lv(.6, .12), tier: 1 }, 'ターンの開始時に、小さな精霊を遣わし、敵1体に魔法のダメージを与えます。属性は、精霊によって異なります。'),
-  farpact: rear('summoner', '遠隔の契約', 'spirit', 5, { spiritp: lv(.1, .05), tier: 1 }, '後衛にいる間、自分が呼び出した召喚獣の与えるダメージと回復量が増加します。'),
-  omen: rear('summoner', '召喚の前触れ', 'enter', 5, { magicp: lv(.12, .05), backtp: lv(.2, .08), tier: 2 }, '後衛から前に出た番に使用する術と召喚の威力が上昇します。さらに、消費したTPの一部が戻ります。'),
-  longpact: rear('summoner', '延命の契約', 'spirit', 5, { stay: lv(.2, .1), tier: 3 }, '後衛にいる間、自分が呼び出した召喚獣がとどまる期間が、一定の確率で減少しません。'),
+  farewell: rear('summoner', '置き土産', '召喚獣が去る時', 5, { power: lv(1.6, .3), tier: 1 }, '自分の召喚獣が去る際に、最後の力を解き放ちます。攻撃する召喚獣は、敵全体にその属性のダメージを与えます。癒す召喚獣は、前衛の全員のHPを回復します。'),
+  farpact: rear('summoner', '共鳴の号令', '前の味方の弱点攻撃', 5, { k: lv(.4, .1), once: true, tier: 1 }, '前の味方が弱点を突くと、好機と見て召喚獣に号令をかけ、追加で行動させます。'),
+  standin: rear('summoner', '身代わりの契約', '前の味方への大きな一撃', 5, { cutp: lv(.4, .1), once: true, tier: 2 }, '前の味方が、最大HPの4分の1以上のダメージを受ける際に、召喚獣が身を挺して守り、ダメージを減少させます。召喚獣がとどまる期間は、1ターン減少します。'),
+  possess: rear('summoner', '精霊の宿り', '自分が後衛に下がる時', 5, { imbue: lv(.2, .06), turns: 3, tier: 3 }, '後衛に下がる際に、入れ替わって前に出た味方の武器に召喚獣を宿らせ、その属性を付与します。属性を持たない召喚獣の場合は、光となります。'),
 
   /* ==== 双剣士 ==== */
-  shadowrun: rear('dual', '影走りの追撃', 'follow', 5, { elem: 'cut', rate: lv(.4, .1), power: lv(.34, .055), shots: () => 2, tier: 1 }, '前の味方が攻撃した際に、一定の確率で影から駆け抜け、同じ敵に2連の斬撃を加えます。'),
-  entryblade: rear('dual', '入れ替わりの刃', 'enter', 5, { elem: 'cut', power: lv(.55, .1), shots: () => 2, tier: 1 }, '交代して前に出た瞬間に、敵1体に2連の斬撃を与えます。1回の番に1度だけ発動します。'),
-  distance: rear('dual', '間合いの見極め', 'mate', 5, { evadep: lv(.04, .02), tier: 2 }, '前の味方の回避率が上昇します。'),
-  tempo: rear('dual', '手数の蓄え', 'rest', 5, { bpp: lv(.15, .08), own: true, tier: 3 }, '後衛にいる間、ターンの開始時に、一定の確率でBPをさらに1得ます。'),
+  shadowrun: rear('dual', '挟撃', '味方が続けて同じ敵を攻撃', 5, { elem: 'cut', power: lv(.5, .08), shots: () => 2, tier: 1 }, '前の味方が、直前に別の味方が攻撃した敵を続けて攻撃すると、背後に回り込み、2連の斬撃で挟み撃ちにします。'),
+  entryblade: rear('dual', '入れ替わりの刃', '交代', 5, { elem: 'cut', power: lv(.55, .1), shots: () => 2, tier: 1 }, '交代する際に、すれ違いざまの2連の斬撃を敵1体に与えます。前に出る時にも、後衛に下がる時にも発動します。'),
+  distance: rear('dual', '残像の誘い', '前の味方の回避', 5, { evadep: lv(.04, .02), elem: 'cut', power: lv(1.4, .25), tier: 2 }, '前の味方に残像を重ね、物理攻撃を回避する確率を高めます。前の味方が攻撃を回避すると、空振りした敵を背後から斬ります。'),
+  tempo: rear('dual', '連撃の拍子', '前衛の合計命中数', 5, { keep: [(n) => 15 - n, '拍子'], bpup: () => 1, tier: 3 }, '前衛の味方の攻撃が命中するたびに拍子を数えます。一定の数に達すると、前の味方がBPを得ます。前の味方のBPが上限の場合は、自分が得ます。'),
 
   /* ==== リーパー ==== */
-  deathgaze: rear('reaper', '死神の眼差し', 'turn', 5, { act: 'gaze', elem: 'dark', power: lv(.55, .1), ail: { curse: lv(.1, .05) }, tier: 1 }, 'ターンの開始時に、残りのHPの割合が最も低い敵1体に、闇のダメージを与えます。一定の確率で、呪いも与えます。'),
-  reapgift: rear('reaper', '魂の分け前', 'kill', 5, { hpp: lv(.06, .03), bpup: () => 1, tier: 1 }, '前衛が敵を倒すと、自分と前の味方のHPを回復します。さらに、自分のBPを1得ます。'),
-  duskstep: rear('reaper', '宵闇の忍び', 'enter', 5, { critp: lv(8, 4), brokenp: lv(.15, .07), tier: 2 }, '後衛から前に出た番に行う攻撃の会心率が上昇します。ブレイク中の敵に対しては、威力も上昇します。'),
-  deathmark: rear('reaper', '弱者の刻印', 'aura', 5, { ailp: lv(.05, .03), tier: 3 }, '前衛の全員が、状態異常またはブレイク中の敵に与えるダメージが増加します。'),
+  deathgaze: rear('reaper', '死神の眼差し', '敵のHPが1/2、1/4を割る', 5, { elem: 'dark', power: lv(1.5, .3), ail: { curse: lv(.2, .1) }, tier: 1 }, '敵のHPが半分を下回った瞬間と、4分の1を下回った瞬間に、虚空から大鎌を振るいます。一定の確率で、呪いも与えます。敵1体につき、それぞれ1度だけ発動します。'),
+  reapgift: rear('reaper', '魂の分け前', '敵の撃破', 5, { hpp: lv(.08, .03), tpp: lv(.04, .015), bpup: () => 1, tier: 1 }, '敵が倒れるたびに魂を刈り取り、自分と前の味方のHPとTPを回復します。さらに、自分がBPを得ます。'),
+  bloodtithe: rear('reaper', '血の代償', '前の味方のTP消費', 5, { backtp: lv(.3, .1), toll: () => .08, tier: 2 }, '前の味方がスキルで消費したTPの一部を、自分の血で肩代わりし、返還します。自分のHPが30%以下の場合は、発動しません。'),
+  deathmark: rear('reaper', '死の刻限', '敵の状態異常とブレイク', 5, { elem: 'dark', power: lv(3.6, .6), keep: [3, '刻印'], tier: 3 }, '敵が新たな状態異常を受けるか、ブレイクするたびに、死の刻印を1つ刻みます。刻印が3つ揃うと、時が満ち、絶大な闇のダメージを与えます。刻印は消え、再び刻めるようになります。'),
 };
 export const REAR = Object.fromEntries(['swordsman', 'guard', 'mage', 'healer', 'archer', 'summoner', 'dual', 'reaper'].map((job) => [job, Object.keys(REAR_SKILLS).filter((id) => REAR_SKILLS[id].job === job)]));
-/** 数値の項目の表示名。[表示名, 書式]。書式は p=割合、x=威力、n=数、c=会心率 */
+/** 数値の項目の表示名。[表示名, 書式]。書式は p=割合、x=威力、n=数、-p=減少、+p=増加 */
 export const REAR_TEXT = {
-  rate: ['発動率', 'p'], power: ['威力', 'x'], shots: ['攻撃回数', 'n'], physp: ['物理の威力', '+p'], magicp: ['術の威力', '+p'], critp: ['会心率', '+n%'], brokenp: ['ブレイク中の敵への威力', '+p'], ailp: ['弱った敵への威力', '+p'],
-  cutp: ['受けるダメージ', '-p'], aegisp: ['受けるダメージ', '-p'], evadep: ['回避率', '+p'], hpp: ['HPの回復', 'p'], tpp: ['TPの回復', 'p'], bpp: ['BPの追加', 'p'], bpup: ['BPの獲得', 'n'], pryp: ['シールドの追加減少', 'p'], times: ['使用回数', 'n'], spiritp: ['召喚獣の威力', '+p'], stay: ['期間を維持する確率', 'p'], backtp: ['TPの返還', 'p'],
+  rate: ['発動率', 'p'], power: ['威力', 'x'], shots: ['攻撃回数', 'n'], pry: ['シールドの減少', 'n'], fervor: ['闘気1つごとの威力', '+p'], share: ['割合', 'p'], cutp: ['受けるダメージ', '-p'], times: ['使用回数', 'n'], expose: ['1段階ごとの弱点ダメージ', '+p'],
+  giveback: ['投げ返す確率', 'p'], dampen: ['敵の攻撃の威力', '-p'], k: ['召喚獣の威力', 'p'], imbue: ['属性の追加ダメージ', '+p'], evadep: ['回避率', '+p'], hpp: ['HPの回復', 'p'], tpp: ['TPの回復', 'p'], bpup: ['BPの獲得', 'n'], backtp: ['TPの返還', 'p'], toll: ['自分のHPの消費', 'p'],
 };
+/** 蓄える値の上限。lv は習得レベル */
+export const keepOf = (s, lv) => (typeof s.keep[0] === 'function' ? s.keep[0](lv) : s.keep[0]);
+/** 作り直しに伴う、id の変更。以前の id から、同じ位置のスキルの id へ */
+export const REAR_RENAMED = { rearward: 'shelter', handover: 'spreadguard', rearguard: 'backlash', spellaid: 'analyze', accumulate: 'trichain', lifehand: 'sharedose', linkshot: 'intercept', sprite: 'farewell', omen: 'standin', longpact: 'possess', duskstep: 'bloodtithe' };

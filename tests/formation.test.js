@@ -1,33 +1,21 @@
-// 隊列、BP、ブースト、シールド、ブレイク、後衛スキルの検査
+// 隊列、BP、ブースト、シールド、ブレイクの検査。後衛スキルは rear.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, opening, startTurn, takeTurn, trade, canTrade, mateOf, frontOf, rearOf, modOf, alive } from '../js/battle.js';
+import { makeBattle, startTurn, takeTurn, trade, canTrade, mateOf, frontOf, rearOf, modOf, alive } from '../js/battle.js';
 import * as S from '../js/state.js';
-import { SKILLS, REAR, JOBS, ENEMIES, ELEMENT } from '../js/data.js';
+import { SKILLS, JOBS, ENEMIES, ELEMENT } from '../js/data.js';
 import { skillOf } from '../js/powers.js';
 import { GROWTH } from '../js/growth.js';
 import { figures, growthText, boostText } from '../js/skill-text.js';
 import { FRONT, PARTY_MAX, BP, BREAK, REST, WEAK, isFront, across, matchup } from '../js/rules.js';
-import { derive, learn, restore } from '../js/chars.js';
+import { derive, restore } from '../js/chars.js';
 import { makeRng } from '../js/rng.js';
-
-const of = (ev, t) => ev.filter((e) => e.t === t), sum = (ev) => of(ev, 'dmg').reduce((n, e) => n + e.val, 0);
-/** 乱数の幅と、会心や回避などの偶然をなくす */
-const steady = (o = {}) => ({ ...makeRng(1), range: () => 1, chance: (p) => p >= 1, next: () => .5, ...o });
-/** jobs は枠の順（null は空き枠）。skills は、職業ごとの習得レベル */
-function setup(jobs, skills = {}, ids = ['stag'], rng = steady(), { hp = 1e6 } = {}) {
-  const line = jobs.map((job, i) => { if (!job) return null; const g = S.newGame(), c = S.addChar(g, `${job}${i}`, job, 0); c.lv = 30; c.skills = { ...skills[job] }; for (const k in c.equip) c.equip[k] = null; restore(c); c.tp = 999; return c; });
-  const B = makeBattle(line, ids, rng); if (hp) B.foes.forEach((f) => { f.hp = f.max = hp; });
-  return { B, rng, line, act: (a, cmd) => { B.queue = [a, ...B.foes.filter(alive)]; return startTurn(B, rng) || takeTurn(B, cmd, rng, { potion: 9 }); }, foe: (id) => { const f = B.foes[0]; f.e = { ...f.e, acts: [[id, 1]] }; B.queue = [f, ...frontOf(B)]; return startTurn(B, rng) || takeTurn(B, null, rng, {}); },
-    /** 全員が防御し、次のターンへ進む */
-    pass: () => { const ev = [], t = B.turn; B.queue = [B.queue[0]?.side === 'a' ? B.queue[0] : frontOf(B)[0]]; while (B.turn === t && !B.over) ev.push(...(startTurn(B, rng) || takeTurn(B, { type: 'guard' }, rng, {}))); return ev; } };
-}
-const EIGHT = ['swordsman', 'guard', 'dual', 'reaper', 'archer', 'healer', 'mage', 'summoner'], HIT = { type: 'attack', target: 0 };
+import { of, sum, steady, setup, EIGHT, HIT } from './battle-kit.js';
 
 /* ---- 編成 ---- */
 test('初めから開始すると、8つの職業が1人ずつ、前衛4人と後衛4人に並ぶ', () => {
   const g = S.newGame(); S.enroll(g); assert.equal(g.roster.length, 8); assert.equal(S.party(g).length, PARTY_MAX); assert.deepEqual(new Set(g.roster.map((c) => c.job)), new Set(Object.keys(JOBS))); assert.equal(new Set(g.roster.map((c) => c.name)).size, 8);
-  for (const c of g.roster) { const [first] = REAR[c.job]; assert.equal(c.skills[first], 1, `${c.job}は、最初の後衛スキルを習得している`); assert.equal(c.hp, derive(c).hp); }
+  for (const c of g.roster) { assert.deepEqual(c.skills, {}, `${c.name}は、スキルを習得していない`); assert.ok(c.sp > 0); assert.equal(c.hp, derive(c).hp); }
 });
 test('編成は枠を指定して入れ替えられ、空いている枠を含めて保存される', () => {
   const g = S.newGame(); S.enroll(g); const [a, b] = [g.roster[0], g.roster[4]]; assert.equal(S.slotOf(g, a), 0); assert.equal(S.slotOf(g, b), 4); S.assign(g, 0, b); assert.equal(S.slotOf(g, b), 0); assert.equal(S.slotOf(g, a), 4, '相手と入れ替わる');
@@ -35,7 +23,7 @@ test('編成は枠を指定して入れ替えられ、空いている枠を含�
 });
 test('4人までの編成で保存したデータは、4人が前衛に入り、後衛は空いた状態で再開できる', () => {
   const g = S.newGame(); ['swordsman', 'guard', 'mage', 'healer', 'archer'].forEach((j, i) => S.addChar(g, `隊員${i}`, j, 0)); const old = JSON.parse(JSON.stringify(g)); old.party = old.party.slice(0, 4); for (const c of old.roster) { c.skills = {}; c.sp = 3; } delete old.lineV; delete old.tried; delete old.flags.news8;
-  const h = S.migrate(old); assert.deepEqual(S.line(h).map((c) => c?.name ?? null), ['隊員0', '隊員1', '隊員2', '隊員3', null, null, null, null]); for (const c of h.roster) { assert.equal(c.skills[REAR[c.job][0]], 1); assert.equal(c.sp, 3); } assert.ok(h.flags.news8); assert.deepEqual(S.migrate(JSON.parse(JSON.stringify(h))), h, '2度目の変換では変化しない');
+  const h = S.migrate(old); assert.deepEqual(S.line(h).map((c) => c?.name ?? null), ['隊員0', '隊員1', '隊員2', '隊員3', null, null, null, null]); for (const c of h.roster) { assert.deepEqual(c.skills, {}); assert.equal(c.sp, 3); } assert.ok(h.flags.news8); assert.deepEqual(S.migrate(JSON.parse(JSON.stringify(h))), h, '2度目の変換では変化しない');
 });
 
 /* ---- 前衛と後衛、交代 ---- */
@@ -97,33 +85,6 @@ test('ブーストすると、強化の期間が延び、最大では2段階分�
 });
 test('発動しなかった場合と、防御や道具では、BPを消費しない', () => {
   const s = setup(EIGHT, { swordsman: { power: 1 } }), a = s.B.allies[0]; a.bp = 4; a.ref.tp = 0; s.act(a, { type: 'skill', id: 'power', target: 0, boost: 2 }); assert.equal(a.bp, 4); for (const cmd of [{ type: 'guard', boost: 3 }, { type: 'item', id: 'potion', target: 0, boost: 3 }]) { s.act(a, cmd); assert.equal(a.bp, 4, cmd.type); }
-});
-
-/* ---- 後衛スキル ---- */
-test('各職業に後衛スキルが4つずつあり、説明と数値がそろい、後衛にいる間だけ働く', () => {
-  const kinds = ['turn', 'follow', 'enter', 'swap', 'mate', 'aura', 'rest', 'spirit', 'kill', 'avenge', 'save']; for (const job in JOBS) for (const id of REAR[job]) { const s = SKILLS[id]; assert.equal(s.job, job); assert.ok(kinds.includes(s.rear), id); assert.ok(s.desc.endsWith('。'), id); for (const n of [1, s.max]) { const l = figures(id, n); assert.ok(l.length, id); assert.ok(l.every(([k, v]) => k && v && !/undefined|NaN/.test(k + v)), id); } }
-  const s = setup(['archer', 'guard', null, null, null, null, null, null], { archer: { coverfire: 5 } }); assert.equal(of(opening(s.B, s.rng), 'act').length, 0, '前衛にいるアーチャーは、援護射撃を行わない');
-});
-test('援護射撃は、アーチャーが後衛にいれば、毎ターン必ず発動する', () => {
-  for (let seed = 1; seed < 12; seed++) for (const [n, shots] of [[1, 1], [3, 2], [5, 3]]) { const s = setup(EIGHT, { archer: { coverfire: n } }, ['stag'], makeRng(seed)); for (const ev of [opening(s.B, s.rng), s.pass(), s.pass()]) { const a = of(ev, 'act').filter((e) => e.skill === 'coverfire'); assert.equal(a.length, 1); assert.ok(a[0].rear); assert.equal(ev.filter((e) => (e.t === 'dmg' || e.t === 'miss') && e.side === 'f' && !e.dot).length, shots); } }
-});
-test('追撃は、前の味方が攻撃した敵を狙い、シールドは1度だけ減らす', () => {
-  const s = setup(EIGHT, { archer: { linkshot: 5 } }, ['wolf', 'wolf'], steady({ chance: (p) => p >= .75 })); s.B.foes.forEach((f) => { f.e = { ...f.e, mod: { stab: 1.3 } }; f.shield = 9; }); const ev = s.act(s.B.allies[0], { type: 'attack', target: 1 }), l = of(ev, 'act').filter((e) => e.skill === 'linkshot'); assert.equal(l.length, 1); assert.equal(l[0].target.i, 1); assert.deepEqual(s.B.foes.map((f) => f.shield), [9, 8]);
-  const none = s.act(s.B.allies[1], { type: 'attack', target: 1 }); assert.ok(!none.some((e) => e.skill === 'linkshot'), 'ほかの列の攻撃には続かない');
-});
-test('交代に伴う後衛スキルは、交代して行動を決定した場合だけに、1度働く', () => {
-  const s = setup(['healer', 'guard', null, null, 'dual', null, null, null], { healer: { lifehand: 3 }, dual: { entryblade: 3 } }), [h, , d] = s.B.allies; h.ref.hp = d.ref.hp = 20; s.B.queue = [h, s.B.foes[0]]; startTurn(s.B, s.rng); trade(s.B); trade(s.B); let ev = takeTurn(s.B, { type: 'guard' }, s.rng, {}); assert.equal(ev.filter((e) => e.rear).length, 0, '元に戻した場合は、発動しない');
-  s.B.queue = [h, s.B.foes[0]]; startTurn(s.B, s.rng); trade(s.B); ev = takeTurn(s.B, { type: 'guard' }, s.rng, {}); assert.deepEqual(ev.filter((e) => e.rear).map((e) => e.skill), ['lifehand', 'entryblade']); assert.ok(h.ref.hp > 20 && d.ref.hp > 20);
-  const x = (id, job, magic) => { const hit = (swap) => { const t = setup([swap ? 'guard' : job, null, null, null, swap ? job : null, null, null, null], { [job]: { [id]: 5, ...(magic ? { fire: 1 } : {}) } }); for (const a of t.B.allies) a.wait = 3; t.B.queue = [t.B.allies[0], t.B.foes[0]]; startTurn(t.B, t.rng); if (swap) trade(t.B); return of(takeTurn(t.B, magic ? { type: 'skill', id: 'fire', target: 0 } : HIT, t.rng, {}), 'dmg')[0].val; }; return hit(true) / hit(false); }; assert.ok(x('iaido', 'swordsman') > 1.3); assert.ok(x('accumulate', 'mage', true) > 1.6);
-});
-test('庇護の誓いは、前の味方の戦闘不能を、決められた回数だけ防ぐ', () => {
-  const s = setup(['mage', null, null, null, 'guard', null, null, null], { guard: { aegisvow: 1 } }), a = s.B.allies[0]; a.ref.hp = 1; let ev = s.foe('stomp'); assert.equal(a.ref.hp, 1); assert.ok(of(ev, 'dmg')[0].endure); ev = s.foe('stomp'); assert.equal(a.ref.hp, 0); assert.equal(s.B.allies[1].slot, 0);
-});
-test('仇討ちは、前の味方が倒れた際に、前へ出て反撃し、BPを得る', () => {
-  const s = setup(['mage', null, null, null, 'swordsman', null, null, null], { swordsman: { avenge: 1 } }); s.B.allies[0].ref.hp = 1; const ev = s.foe('stomp'); assert.ok(ev.findIndex((e) => e.t === 'step') < ev.findIndex((e) => e.skill === 'avenge')); assert.ok(sum(ev.filter((e) => e.side === 'f')) > 0); assert.ok(of(ev, 'bp').some((e) => e.i === 1));
-});
-test('前衛の全員に働く後衛スキルは、同じ効果が重複しない', () => {
-  const hit = (n) => { const s = setup(['reaper', 'guard', null, null, ...Array.from({ length: 4 }, (_, i) => (i < n ? 'swordsman' : null))], { swordsman: { warcry: 5 } }); return of(s.act(s.B.allies[0], HIT), 'dmg')[0].val; }; assert.ok(hit(1) > hit(0) * 1.08); assert.equal(hit(2), hit(1));
 });
 
 /* ---- 習得レベルの節目 ---- */

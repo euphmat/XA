@@ -7,6 +7,7 @@ import { BOOST, BP } from './rules.js';
 import { LINGER } from './spirits.js';
 import { skillCost } from './battle.js';
 import { needs } from './chars.js';
+import { keepOf } from './skills-rear.js';
 
 const pc = (v) => `${Math.round(v * 100)}%`, up = (v) => `＋${pc(v)}`, off = (v) => `−${pc(v)}`, sign = (v) => (v < 0 ? off(-v) : up(v));
 /** value を持つスキルの、値の意味と書式 */
@@ -36,7 +37,7 @@ const modLine = (l, who, turns, n) => Object.entries(l).map(([k, f]) => { const 
 /** 習得レベル n での性能。[[項目, 値], ...]。s に skillOf の結果を渡すと、装備の効果を反映する */
 export function figures(id, n, s = SKILLS[id]) {
   const o = [], put = (k, v) => o.push([k, v]), val = (f) => (typeof f === 'function' ? f(n) : f);
-  if (s.type === 'rear') { for (const k in REAR_TEXT) if (s[k] !== undefined && val(s[k])) put(REAR_TEXT[k][0], REAR_FORM[REAR_TEXT[k][1]](val(s[k]))); for (const k in s.ail) put(`${AIL[k]}の発生率`, pc(s.ail[k](n))); if (s.turns) put('期間', `${val(s.turns)}ターン`); return o; }
+  if (s.type === 'rear') { if (s.keep) put(`${s.keep[1]}の上限`, `${keepOf(s, n)}${id === 'backlash' ? '%' : ''}`); for (const k in REAR_TEXT) if (s[k] !== undefined && val(s[k])) put(REAR_TEXT[k][0], REAR_FORM[REAR_TEXT[k][1]](val(s[k]))); for (const k in s.ail) put(`${AIL[k]}の発生率`, pc(s.ail[k](n))); if (s.turns) put('期間', `${val(s.turns)}ターン`); return o; }
   if (s.power) { const p = s.power(n); if (s.type === 'tp') put('TP回復', `${Math.round(p)}`); else put(['phys', 'magic', 'trap'].includes(s.type) || (s.type === 'summon' && s.target !== 'allies') ? '威力' : '回復の威力', pc(p) + (s.hits ? `×${s.hits}回` : s.chain ? `×最大${s.chain}回` : '') + (s.repeat ? `×${s.repeat}` : '')); }
   if (s.smite) put('攻撃の威力', pc(s.smite(n))); if (s.tend) put('回復の威力', pc(s.tend(n))); if (s.boost) put('召喚獣の威力', pc(s.boost(n))); if (s.type === 'summon') put('とどまる間の効果', pc(s.linger ?? LINGER));
   if (s.execute) put(`HP${s.execute.at * 10}割以下の威力`, `${s.execute.mul}倍`); if (s.perspirit) put('召喚獣1体ごと', up(s.perspirit)); if (s.hpcost) put('消費HP', pc(s.hpcost(n)));

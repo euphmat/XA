@@ -102,9 +102,10 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
 
   /* ---- 数字と文字 ---- */
   /** 対象の頭上に、数字または文字を跳ね上げる。短い間隔で続く場合は、重ならない位置へずらす */
-  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false } = {}) => {
+  S.num = (u, val, { tone = 'normal', rim = null, labels = [], big = false, dx = 0, below = false } = {}) => {
+    if (below) { u.under = S.T - (u.lastUnder ?? -9e3) < 620 ? u.under + 1 : 0; u.lastUnder = S.T; S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx)), y: Math.min(u.fy + 2, u.my + 15) + u.under % 3 * 10, digits: null, text: word(val, tone), fine: .5, labels: [], k: 1, ms: 880 }); return; } // ダメージの数字と重ならないように、下側に表示する
     u.count = S.T - u.last < 620 ? u.count + 1 : 0; u.last = S.T; const n = u.count;
-    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
+    S.nums.push({ t: S.R, x: Math.max(18, Math.min(W - 18, u.cx + dx + [0, 13, -13, 8, -8][n % 5])), y: Math.max(S.top + (S.top ? 40 : 26), u.my - 2 - Math.min(4, n) * 7), digits: typeof val === 'number' ? [...String(val)].map((d) => digit(+d, tone, rim)) : null, text: typeof val === 'string' ? word(val, tone) : null, fine: val.length > 2 ? .5 : .75, labels: labels.map(([t, k]) => word(t, k)), k: big ? 1.5 : 1, ms: 880 });
     S.keep(340);
   };
   function drawNum(n) {
@@ -198,6 +199,6 @@ export function makeArena(P, B, spots, bg = img.back.battle_1, { rows = 180, foo
     for (const f of S.flashes) { g.globalAlpha = f.a * (1 - (S.R - f.t) / f.ms); g.fillStyle = f.color; g.fillRect(-MARGIN, S.top - MARGIN, W + 16, rows + 16); } g.globalAlpha = 1;
     for (const n of S.nums) drawNum(n);
   };
-  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['ブースト3', 'up'], ['BP増加', 'crit'], ['庇護', 'crit'], ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
+  for (const [t, k] of [['弱点', 'weak'], ['耐性', 'resist'], ['会心', 'crit'], ['不屈', 'crit'], ['TP', 'heal'], ['治療', 'heal'], ['復帰', 'heal'], ['外れ', 'blind'], ...Object.values(AILS).flatMap((a) => [[a.name, a.tone], [`${a.name}解除`, 'heal']]), ['回避', 'up'], ['再行動', 'up'], ['無効', 'up'], ['全能力上昇', 'up'], ['ブレイク', 'crit'], ['ブースト1', 'up'], ['ブースト2', 'up'], ['ブースト3', 'up'], ['BP増加', 'crit'], ['庇護', 'crit'], ['身代わり', 'crit'], ...['闘気', '解析', '刻印'].flatMap((k) => [1, 2, 3].map((n) => [`${k}${n}`, k === '闘気' ? 'up' : 'down'])), ['最大', 'up'], ['最大', 'down'], ...Object.values(MODS).flatMap((m) => [[m.up, 'up'], ...(m.down ? [[m.down, 'down']] : [])])]) word(t, k); // 戦闘中の遅れを防ぐため、使用する文字を先に作成する
   S.modify(); return S;
 }

@@ -105,7 +105,7 @@ export function skillSheet(list, field = false, who) {
     side.classList.toggle('tight', notes.length > 0); // 固有効果の説明を表示する分、実演の表示を低くする
     paint(side, [
       h('div', { class: 'row', style: 'gap:14px' }, skillSlot(id, s), h('div', { class: 'grow' }, h('h2', { text: s.name }), h('div', { class: 'row wrap', style: 'gap:4px 6px;margin-top:5px' }, h('span', { class: `tag tier t${s.tier}`, text: TIERS[s.tier].name }), h('span', { class: 'tag', text: rear ? '後衛で発動' : s.type === 'passive' ? '常時発動' : '使用' }), s.elem && s.type !== 'passive' && h('span', { class: 'chip', style: 'color:#e8f6ee' }, elem(s.elem), `${ELEMENTS[s.elem]}属性`)))),
-      stageBox, h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })),
+      stageBox, rear && h('p', { class: 'when' }, h('b', { text: 'きっかけ' }), h('span', { class: 'grow', text: s.when }), s.once && h('small', { text: '1ターンに1度' })), h('p', { class: 'desc', text: s.desc }), notes.map((x) => h('p', { class: 'uniq-note', text: `固有効果「${x.name}」：${x.text}` })),
       h('table', { class: 'fig' }, h('tr', { class: 'sub' }, h('td', { text: '性能' }), h('td', { text: n ? `現在 Lv${n}` : '' }), h('td', null, next ? h('span', { class: 'good', text: n ? `次 Lv${n + 1}` : 'Lv1' }) : h('span', { class: 'gold', text: '最大' }))), rows(now, next).map(([k, a, b]) => h('tr', null, h('td', { text: k }), h('td', { text: a }), h('td', { class: now && next && a !== b ? 'good' : '', text: b })))),
       steps(id, n),
       !n && wait.length ? h('div', { class: 'cond' }, h('span', { class: 'sub', text: '条件' }), h('div', null, wait.map((x) => h('div', { class: x.ok ? 'good' : 'bad', text: `${x.ok ? '✓' : '×'} ${needText(x)}（現在 ${x.now}）` })))) : null,
@@ -126,7 +126,7 @@ export function skillSheet(list, field = false, who) {
   }
   /** 画面全体での実演 */
   function play() {
-    const id = cur, s = SKILLS[id]; if (!playable(s)) { deny(s.type === 'rear' ? '後衛にいる間、常に働くスキルのため、実演はありません。' : '常時発動のスキルのため、実演はありません。'); return; }
+    const id = cur, s = SKILLS[id]; if (!playable(s)) { deny('常時発動のスキルのため、実演はありません。'); return; }
     // 下端の説明欄を除いた範囲を、舞台とする。背景は最大 300 行のため、余りは説明欄に充てる
     const all = Math.round(stage.clientHeight / 4), rows = Math.min(300, all - 34), deck = all - rows;
     turn++; demo = null; voice.on = true; let busy = false; const field = h('div', { class: 'field', style: `bottom:${deck * 4}px` }), box = h('div', { class: 'demo' }, field), leave = () => { big = null; voice.on = true; close(); preview(); };
@@ -140,7 +140,7 @@ export function skillSheet(list, field = false, who) {
   function redraw(later = false) {
     const at = places(c.job), B4 = bands(), sign = signs(), rank = titleOf(c), wide = list.length > 5, d = derive(c);
     paint(head, [h('div', { class: 'row', style: 'gap:6px;flex:0 1 auto' }, list.length > 1 && key('Q', 'L'), h('div', { class: 'row crew', data: { cycle: 1 } }, list.map((x) => btn([slot(charFace(x, 2), { color: x === c ? '#f2c65c' : undefined }), (!wide || x === c) && h('span', { text: x.name }), x.sp > 0 && h('span', { class: 'chip', style: 'color:#ffe08a', title: '残りSP' }, !wide && icon('s_sp'), String(x.sp))], () => { c = x; leaves = []; fx = []; cur = PATHS[c.job][0].ids[0]; follow = true; side.replaceChildren(); redraw(); }, { class: 'tab', k: `c${x.id}`, pressed: x === c, aria: `${x.name} ${JOBS[x.job].name} Lv${x.lv}` }))), list.length > 1 && key('E', 'R')),
-      h('div', { class: 'row', style: 'gap:8px;flex:none' }, !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。職業ごとの最初の後衛スキルは、Lv1のまま残ります。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, n) => t + n, 0) > 1 ? false : 'SPを使用して習得したスキルはありません。' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' }))]);
+      h('div', { class: 'row', style: 'gap:8px;flex:none' }, !field && btn('習得をやり直す', async () => { if (await ask(`${c.name}のスキルをすべて忘れ、SPに戻します。よろしいですか？`, 'はい', 'いいえ', 'forget')) { forget(c); store(); side.replaceChildren(); redraw(); } }, { class: 'tab', k: 'reset', off: Object.values(c.skills).reduce((t, n) => t + n, 0) > 0 ? false : 'SPを使用して習得したスキルはありません。' }), btn('戻る', end, { class: 'tab', k: 'back', se: 'back' }))]);
     paint(nodes, [
       h('div', { class: 'self' }, h('div', { text: `${JOBS[c.job].name}　Lv${c.lv}` }), h('div', { class: 'title-of', style: rank ? `color:${rank.path.color}` : 'color:var(--sub)', text: rank ? rank.text : '駆け出し' }), h('div', { class: 'pts' }, icon('s_sp', 2), h('b', { text: c.sp }), h('span', { class: 'sub', text: '残りSP' }))),
       [2, 3, 4, 5].map((t) => h('div', { class: `band t${t} ${c.lv >= TIERS[t].lv ? 'open' : ''}`, style: `top:${B4[t][0] * 2}px` }, h('span', null, TIERS[t].name, h('small', { text: `Lv${TIERS[t].lv}` })))),

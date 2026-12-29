@@ -7,7 +7,7 @@ import { rollGear, sellPrice } from '../js/items.js';
 import { makeBattle } from '../js/battle.js';
 import { round } from './round.js';
 import { derive, gainExp, learn, forget } from '../js/chars.js';
-import { skillsOf, QUESTS, GEAR, REAR } from '../js/data.js';
+import { skillsOf, QUESTS, GEAR } from '../js/data.js';
 
 const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const start = () => { const g = S.newGame(); ['swordsman', 'guard', 'mage', 'healer'].forEach((j, i) => S.addChar(g, `隊員${i}`, j, 0)); return g; };
@@ -40,7 +40,7 @@ test('依頼は、受注、達成、報告の順に進み、二重に報告で�
   const g = start(); const id = Object.keys(QUESTS).find((k) => QUESTS[k].kind === 'mat'), q = QUESTS[id]; S.acceptQuest(g, id); assert.ok(!S.reportQuest(g, id, rng)); g.mats[q.mat] = q.need; const gold = g.gold; assert.ok(S.reportQuest(g, id, rng)); assert.equal(g.gold, gold + q.gold); assert.ok(!S.reportQuest(g, id, rng)); assert.equal(g.mats[q.mat] || 0, 0);
 });
 
-test('スキルの習得とやり直しで、SPの総量は変わらず、最初の後衛スキルは残る', () => { const g = start(), c = g.roster[0]; gainExp(c, 2000); const { sp } = c, own = { ...c.skills }; assert.deepEqual(own, { [REAR[c.job][0]]: 1 }); for (let i = 0; i < 20; i++) for (const id of skillsOf(c.job)) learn(c, id); assert.equal(c.sp, 0); forget(c); assert.equal(c.sp, sp); assert.deepEqual(c.skills, own); });
+test('スキルの習得とやり直しで、SPの総量は変わらず、習得したスキルは全て外れる', () => { const g = start(), c = g.roster[0]; gainExp(c, 2000); const { sp } = c; assert.deepEqual(c.skills, {}); for (let i = 0; i < 20; i++) for (const id of skillsOf(c.job)) learn(c, id); assert.equal(c.sp, 0); forget(c); assert.equal(c.sp, sp); assert.deepEqual(c.skills, {}); });
 
 test('戦闘は必ず終了し、体力は範囲内に収まる', () => {
   for (let n = 0; n < 60; n++) {
