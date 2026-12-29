@@ -32,8 +32,10 @@ function bounds(i) {
 export const beastOf = (id) => ENEMIES[id] || SPIRITS[id];
 export const lowOf = (id) => foeBox[id]?.low || 0;
 const waits = {};
+/** 色相を変えた複製。専用の絵が完成するまで、既存の絵を代用する敵に使用する */
+const dyed = (i, hue) => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.filter = `hue-rotate(${hue}deg)`; x.drawImage(i, 0, 0); return c; };
 /** 敵の絵を読み込む。起動後に順次読み込み、戦闘の開始時に、使用する敵の分が揃うのを待つ */
-export const loadFoes = (ids) => Promise.all(ids.map((id) => (waits[id] ||= load(`foes/${id}`).then((i) => { img.foe[id] = i; foeBox[id] = bounds(i); }).catch((e) => { delete waits[id]; throw e; }))));
+export const loadFoes = (ids) => Promise.all(ids.map((id) => (waits[id] ||= load(`foes/${ENEMIES[id].art || id}`).then((i) => { img.foe[id] = ENEMIES[id].hue ? dyed(i, ENEMIES[id].hue) : i; foeBox[id] = bounds(i); }).catch((e) => { delete waits[id]; throw e; }))));
 
 /** 外見の数。色と髪型は、assets/heroes の各画像に、縦に並べて収録している */
 export const LOOKS = 3;

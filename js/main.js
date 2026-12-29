@@ -33,11 +33,16 @@ function fit() {
 function title() {
   const old = S.load();
   app.draw = (x, t) => { drawTown(x, t); const v = x.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(8,14,10,.5)'); v.addColorStop(.45, 'rgba(8,14,10,.12)'); v.addColorStop(1, 'rgba(6,9,7,.72)'); x.fillStyle = v; x.fillRect(0, 0, W, H); };
-  const resume = () => { se('start'); app.g = S.load(); fade(() => (app.g.run ? explore() : town())); };
+  const resume = () => { se('start'); app.g = S.load(); fade(() => { if (app.g.run) explore(); else town(); news(); }); };
   const fresh = async () => { if (old && !(await ask('保存済みの進行状況を消去し、最初から始めます。よろしいですか？', 'はい', 'いいえ', null))) return; se('open'); S.wipeSave(); app.g = S.newGame(); intro(); };
   scene(h('div', { class: 'title' }, h('h1', { text: '樹海遺跡 XA' }), h('div', { class: 'lead', text: '大樹の根に眠る、太古の迷宮へ' }),
     enter(h('div', { class: 'list', style: 'position:absolute;left:400px;width:480px;top:62%;gap:12px' }, old && plate(old.run ? '探索を再開する' : '続きから始める', resume, { icon: 'm_load', c: '#d0963c', sub: `${old.day}日目　仲間${old.roster.length}人　${old.gold}G　${old.run ? FLOORS[old.run.floor].name : `到達 地下${old.depth}階`}` }), plate('最初から始める', fresh, { icon: 'm_new', c: '#4fa060' }))),
     !S.canSave() && h('p', { class: 'win', style: 'left:200px;right:200px;bottom:30px;text-align:center', text: 'この環境では、進行状況を保存できません。画面を閉じると、内容は失われます。' })));
+}
+/** 以前の版の進行状況を引き継いだ際の、一度だけ表示する案内 */
+function news() {
+  const kind = app.g.flags.news25; if (!kind) return; delete app.g.flags.news25; store();
+  setTimeout(() => notice([h('p', { text: '樹海の階層が、5階から25階に増えました。領域は5階ごとに変わり、各領域の最も深い階に、領域の主がいます。' }), h('p', { text: '以前の地下2階から地下5階までの地図は、地下6階、11階、16階、25階の記録として引き継いでいます。到達した階の番号、装備、素材、依頼の記録は変わりません。' }), kind === 2 && h('p', { class: 'gold', text: '階層の変更に伴い、探索の途中だったメンバーは町へ戻りました。獲得品は、すべて保持しています。' })], { title: '樹海の拡張', pic: 'm_stairs' }), 500);
 }
 function intro() {
   const auto = () => { se('start'); for (const [n, j] of [['アオイ', 'swordsman'], ['レン', 'guard'], ['ナギ', 'mage'], ['ソラ', 'healer']]) S.addChar(app.g, n, j, 0); store(); close(); fade(() => { town('guild'); notice([h('p', { text: '剣士、盾兵、術師、薬師の4人を登録しました。' }), h('p', { text: '出発の前に、メニューの「スキル」で、1人につき3つのスキルを習得できます。' })], { title: 'メンバーの編成' }); }); };

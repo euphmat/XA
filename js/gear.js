@@ -50,7 +50,7 @@ export const KINDS = {
   scythe: { slot: 'weapon', name: '大鎌', main: 'atk', mix: W(1.04, .4), cost: 1.05, names: ['草刈りの大鎌'] },
   cloth: { slot: 'body', kind: 'light', mix: armor('light', 1), cost: .75, names: ['旅人の服', '苔織りの外套', '燐光の長衣', '水紋の長衣', '蜜染めの長衣', '紅葉織りの外套', '夜羽の外套', '幽灯の法衣', '風羽の聖衣', '晶糸の聖衣'] },
   mail: { slot: 'body', kind: 'heavy', mix: armor('heavy', 1), cost: .85, names: ['革の胴当て', '甲殻の胴当て', '石面の胸甲', '霧鰐の胸甲', '朽木の胸甲', '紅爪の胸甲', '月影の甲冑', '石兵の甲冑', '白亜の甲冑', '晶鱗の聖鎧'] },
-  cap: { slot: 'head', kind: 'light', mix: armor('light', .58), cost: .5, names: ['布の頭巾', '毛皮の帽子', '花編みの冠', '水蛙の頭巾', '薄翅の飾り帽', '紅葉の髪飾り', '夜梟の羽帽子', '幽灯の冠', '翼蛇の羽冠', '晶華の宝冠'] },
+  cap: { slot: 'head', kind: 'light', mix: armor('light', .58), cost: .5, names: ['旅人の帽子', '毛皮の帽子', '花編みの冠', '水蛙の頭巾', '薄翅の飾り帽', '紅葉の髪飾り', '夜梟の羽帽子', '幽灯の冠', '翼蛇の羽冠', '晶華の宝冠'] },
   helm: { slot: 'head', kind: 'heavy', mix: armor('heavy', .58), cost: .55, names: ['革の兜', '石面の兜', '翡翠の兜', '霧鋼の兜', '朽木の兜', '紅爪の兜', '月影の兜', '石兵の兜', '守人の大兜', '晶竜の大兜'] },
   glove: { slot: 'hand', kind: 'light', mix: armor('light', .36, W(.08, .1)), cost: .4, names: ['布の手袋', '苔毛の手袋', '燐光の手袋', '水紋の手袋', '蜜染めの手袋', '紅葉の手甲', '夜羽の手袋', '幽灯の手袋', '風羽の手袋', '晶糸の手袋'] },
   gaunt: { slot: 'hand', kind: 'heavy', mix: armor('heavy', .36, W(.12)), cost: .45, names: ['革の籠手', '甲殻の籠手', '翡翠の籠手', '霧鋼の籠手', '朽木の籠手', '紅爪の籠手', '月影の籠手', '石兵の籠手', '白亜の籠手', '晶鱗の籠手'] },

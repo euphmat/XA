@@ -97,7 +97,7 @@ function perform(B, actor, cmd, rng, bag) {
       if (lv && rng.chance(SKILLS.endure.value(lv))) { hp = Math.max(1, Math.round(u.d.hp * (u.d.fx.rise || 0))); u.endured = true; o.endure = true; }
     }
     setHp(u, hp); push('dmg', { ...at(u), val, hp, ...o });
-    if (!hp && u.side === 'a' && u.d.fx.rebirth && !u.reborn) { u.reborn = true; u.ref.ail = {}; setHp(u, Math.max(1, Math.round(u.d.hp * u.d.fx.rebirth))); push('revive', { ...at(u), hp: u.ref.hp, gear: gearOf(u, 'rebirth') }); } else if (!hp) kill(u);
+    if (!hp && u.side === 'a' && u.d.fx.rebirth && !u.reborn) { u.reborn = true; u.ref.ail = {}; setHp(u, Math.max(1, Math.round(u.d.hp * u.d.fx.rebirth))); push('revive', { ...at(u), hp: u.ref.hp, gear: gearOf(u, 'rebirth') }); } else if (!hp && u.side === 'f' && u.e.rise && !u.risen) { u.risen = true; u.ail = {}; u.hp = Math.round(u.max * u.e.rise.hp); push('revive', { ...at(u), hp: u.hp }); push('buff', { ...at(u), text: u.e.rise.say }); } else if (!hp) kill(u);
     if (hp && u.side === 'a' && u.d.fx.lifeline && !u.saved && hp <= u.d.hp * .3) { u.saved = true; heal(u, u.d.hp * u.d.fx.lifeline / 100, { gear: gearOf(u, 'lifeline') }); }
     return val;
   };
@@ -274,7 +274,7 @@ function perform(B, actor, cmd, rng, bag) {
   /** HPの減少に応じて、敵の行動と能力を変化させる。変化した場合は、その番を終える */
   const shift = (f) => {
     const { phases = [] } = f.e, was = f.stage || 0; let n = was; while (phases[n] && f.hp <= f.max * phases[n].at) n++; if (n === was) return false;
-    const p = phases[n - 1]; if (f.plan) relax(f); f.stage = n; f.acts = p.acts; push('act', { ...at(f), kind: 'buff', name: f.e.lord ? '変容' : '激昂', move: 'awaken' }); push('buff', { ...at(f), text: p.say });
+    const p = phases[n - 1]; if (f.plan) relax(f); f.stage = n; f.acts = p.acts; if (p.mod) f.e = { ...f.e, mod: p.mod }; push('act', { ...at(f), kind: 'buff', name: f.e.lord ? '変容' : '激昂', move: 'awaken' }); push('buff', { ...at(f), text: p.say });
     bless(f, Object.fromEntries(Object.entries(p.mods).map(([k, v]) => [k, () => v])), 1); return true;
   };
   const foeAct = (f) => {
@@ -284,11 +284,11 @@ function perform(B, actor, cmd, rng, bag) {
     if (['buff', 'selfheal', 'rally', 'mend', 'charge'].includes(s.type)) { // 攻撃を伴わない行動
       push('act', { ...at(f), kind: 'buff', name: s.name, move: id });
       if (s.stat) f.buff[s.stat] = { v: s.value, turns: s.turns }; if (s.type === 'buff' || s.type === 'charge') push('buff', { ...at(f), text: s.text || '防御力を上昇させました。' });
-      if (s.type === 'selfheal') heal(f, f.max * s.value); if (s.type === 'mend') for (const u of foes()) if (u.hp < u.max) heal(u, u.max * s.value);
+      if (s.type === 'selfheal') heal(f, f.max * s.value); if (s.type === 'mend') for (const u of foes()) if (u.hp < u.max) heal(u, u.max * s.value * (u.e.boss ? .1 : 1));
       if (s.type === 'charge') { f.plan = s.next; f.brace = Object.keys(s.mods || {}); bless(f, { charge: () => 1, ...mods(s.mods || {}) }, 1); } else if (s.mods) for (const u of s.type === 'rally' ? foes() : [f]) bless(u, mods(s.mods), 1, s.turns);
       return;
     }
-    const pickOne = () => rng.weighted(allies().map((a) => [a, (a.row ? 1 : 1.9) * (a.taunt ? 7 : 1) * lure(a)]));
+    let sum = 0; const pickOne = () => rng.weighted(allies().map((a) => [a, (!a.row === !s.back ? 1.9 : 1) * (a.taunt ? 7 : 1) * lure(a)]));
     const one = s.target === 'one' ? pickOne() : null, magic = s.type === 'magic', cover = Math.max(...B.allies.map((a) => a.cover)), spell = magic ? best('spellward') : 0, oath = best('oath');
     push('act', { ...at(f), kind: magic ? 'magic' : 'attack', name: s.name, move: id, all: !one, target: one ? at(one) : null, elem: s.elem });
     const back = [], swift = new Set(), soul = Math.max(0, ...B.spirits.map((sp) => passive(sp.owner, 'soulguard'))); // back は茨や術の反射で、攻撃した敵に返すダメージ。swift は攻撃を回避した者
@@ -304,10 +304,11 @@ function perform(B, actor, cmd, rng, bag) {
       if (cover) val *= 1 - Math.min(.7, cover);
       val *= modOf(f, 'might', 1) * modOf(a, 'aegis', 1) * (f.ail.freeze ? .75 : 1) * (1 - spell) * (1 - soul) * (a.ref.hp <= a.d.hp * .5 ? 1 - oath : 1) * (a.taunt ? 1 - passive(a, 'resolve') : 1);
       const o = { elem: s.elem, magic }, parry = !magic && rng.chance(passive(a, 'parry')); val *= taken(a, o, rng) * (parry ? .5 : 1); const echo = ((magic ? a.d.fx.mirror : a.d.fx.thorn) || 0) / 100 + (magic ? 0 : modOf(a, 'thorn', 0)); if (echo) back.push([a, val * echo]);
-      hurt(a, val, { elem: s.elem, magic, hit: n, shield: !!(a.guard || cover || o.block), ...(parry ? { parry } : {}) });
+      sum += hurt(a, val, { elem: s.elem, magic, hit: n, shield: !!(a.guard || cover || o.block), ...(parry ? { parry } : {}) });
       if (s.ail) inflict(a, s.ail[0], s.ail[1]);
       if (s.mods && !n && alive(a) && !B.allies.some((x) => x.safe) && !rng.chance(Math.min(90, a.d.fx.immune ? 90 : a.d.fx.ward || 0) / 100)) bless(a, mods(s.mods), 1, s.turns);
     }
+    if (s.drain && sum && f.hp < f.max) heal(f, sum * s.drain);
     const p = one && !magic && alive(one) && !one.ref.ail.stun ? (one.buff.counter ? 1 : passive(one, 'counter') + capped(one.d.fx, 'riposte') / 100) : 0;
     for (const a of new Set(back.map(([x]) => x))) if (alive(a) && alive(f)) { push('act', { ...at(a), kind: 'cast', move: 'thorns', name: magic ? '術の反射' : a.buff.thorn ? '返し棘' : '茨の反射', target: at(f), counter: true, gear: [gearOf(a, magic ? 'mirror' : 'thorn')].filter(Boolean) }); hurt(f, back.reduce((sum, [x, v]) => (x === a ? sum + v : sum), 0)); }
     if (p && alive(f) && rng.chance(p)) { const as = skillOf(one.d, 'counter').as; if (as) useSkill(one, as, f.i, { free: true, name: '反撃', gear: skillOf(one.d, 'counter').by.as, counter: true }); else { push('act', { ...at(one), kind: 'attack', name: '反撃', target: at(f), counter: true }); strike(one, f, { power: .9, elem: JOBS[one.d.job].elem }); } }
