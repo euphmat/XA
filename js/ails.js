@@ -2,7 +2,7 @@
 
 /**
  * name: 表示名、text: 効果の説明、turns: 継続するターン数、boss: 強敵とボスに対する発生率の倍率（stun は、敵ごとの値を使用する）
- * fate: 効果が終わる際に命を奪う（装備の付加性能には使用しない）、sound: 発生時の音、tone: 数字と文字の色（effects.js の INK）、ramp: 粒の色（effects.js の RAMP）
+ * fate: 効果が終わる際に命を奪う（装備の付加性能には使用しない）、sound: 発生時の音、tone: 数字と文字の色（numbers.js の INK）、ramp: 粒の色（effects.js の RAMP）
  * tick: 継続するダメージの音、takes: 受けるダメージの倍率（属性ごと）、aids: ほかの状態異常の発生率の倍率（0 は発生しない）、clears: 発生時に消える状態異常
  * tint: 体の色付け [色, 基準の濃さ, 揺らぎの幅, 揺らぎの速さ]
  */

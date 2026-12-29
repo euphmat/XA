@@ -1,6 +1,7 @@
 // 戦闘の効果の絵。座標は画面基準（320×180）。描画先は4倍の細かさを持つため、1/4 画素の単位で滑らかに動く。
 // t は効果の進み（0〜1）、s は経過時間（ミリ秒）
-import { noise } from './gfx.js';
+import { noise, img } from './gfx.js';
+import { MAP } from './icon-map.js';
 import { ELEMENT } from './elements.js';
 import { paint, fbm, tones, lit, aimed } from './paint.js';
 
@@ -221,41 +222,16 @@ const pics = {};
 export function drawPic(g, name, x, y, turn = 0, scale = 1) {
   const c = pics[name] ||= pic(...PICS[name]); g.save(); g.translate(quarter(x), quarter(y)); if (turn) g.rotate(turn); if (scale !== 1) g.scale(scale, scale); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore();
 }
+const icons = {};
+/** 小さなアイコン（icon-map.js の名称）を、1点を k 画素に拡大した絵。整数倍でない場合は、大きく描いてから滑らかに縮める。小さい絵（s_ で始まる名称）は24点、ほかは48点で、同じ大きさに揃える */
+export function picture(id, k) {
+  return (icons[`${id}|${k}`] ||= (() => { const n = id.startsWith('s_') ? 24 : 48, z = k * 24 / n, up = z % 1 ? Math.ceil(z) * 2 : z, make = (w, draw) => { const c = document.createElement('canvas'); c.width = c.height = w; draw(c.getContext('2d')); return c; }, [x, y] = MAP[id] || MAP.s_unknown, big = make(n * up, (q) => { q.imageSmoothingEnabled = false; q.drawImage(img.icons, x * 2, y * 2, n, n, 0, 0, n * up, n * up); });
+    return up === z ? big : make(24 * k, (q) => { q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(big, 0, 0, 24 * k, 24 * k); }); })());
+}
 /** 粒。種類ごとの形で描く */
 export function grain(g, p, u) {
   const c = p.ramp[Math.min(p.ramp.length - 1, Math.floor(u * p.ramp.length))], s = mix(p.size, p.end ?? p.size * .4, u);
   if (p.kind === 'plus') { const w = Math.max(.75, s / 3); g.fillStyle = c; g.fillRect(quarter(p.x - s / 2), quarter(p.y - w / 2), s, w); g.fillRect(quarter(p.x - w / 2), quarter(p.y - s / 2), w, s); } else if (p.kind === 'leaf') { const a = Math.sin(p.x * .4 + p.y * .23), w = Math.abs(a) * s + .75; g.fillStyle = c; g.fillRect(quarter(p.x - w / 2), quarter(p.y), w, 1); g.fillRect(quarter(p.x - w / 4), quarter(p.y - 1), w / 2, 3); } else if (p.kind === 'bubble') {
     const r = p.size * (u < .15 ? u / .15 : 1); if (u > .86) { for (let i = 0; i < 5; i++) dot(g, p.x + Math.cos(i * 1.26) * (r + 1.5), p.y + Math.sin(i * 1.26) * (r + 1.5), .75, p.ramp[1]); return; } disc(g, p.x, p.y, r + .75, p.ramp[3]); disc(g, p.x, p.y, r, p.ramp[2]); dot(g, p.x - r * .35, p.y - r * .4, Math.max(.75, r * .55), p.ramp[0]);
   } else if (p.kind === 'puff') { const r = p.size * Math.sin(Math.PI * Math.min(1, u * .85 + .15)), a = g.globalAlpha; g.globalAlpha = a * .38 * (1 - u * .5); disc(g, p.x, p.y, r, p.ramp[2]); g.globalAlpha = a * .6 * (1 - u * .6); disc(g, p.x - r * .16, p.y - r * .2, r * .68, p.ramp[1]); disc(g, p.x - r * .3, p.y - r * .36, r * .3, p.ramp[0]); g.globalAlpha = a; } else if (p.kind === 'streak') { const l = p.len * (1 - u), v = Math.hypot(p.vx, p.vy) || 1; line(g, p.x, p.y, p.x - p.vx / v * l, p.y - p.vy / v * l, s, c); } else dot(g, p.x, p.y, Math.max(.5, s), c);
-}
-
-/* ---- 数字と短い文字 ---- */
-const DIGITS = [
-  '.####.|##..##|##..##|##..##|##..##|##..##|##..##|##..##|.####.', '..##..|.###..|####..|..##..|..##..|..##..|..##..|..##..|######', '.####.|##..##|....##|....##|...##.|..##..|.##...|##....|######', '.####.|##..##|....##|....##|..###.|....##|....##|##..##|.####.', '...##.|..###.|.####.|##.##.|##.##.|######|...##.|...##.|...##.',
-  '######|##....|##....|#####.|....##|....##|....##|##..##|.####.', '.####.|##..##|##....|#####.|##..##|##..##|##..##|##..##|.####.', '######|##..##|....##|...##.|...##.|..##..|..##..|..##..|..##..', '.####.|##..##|##..##|##..##|.####.|##..##|##..##|##..##|.####.', '.####.|##..##|##..##|##..##|.#####|....##|....##|##..##|.####.',
-].map((s) => s.split('|'));
-/** 数字と文字の色。[明, 主, 暗]。弱点=赤、耐性=青、会心=黄 */
-export const INK = { normal: ['#ffffff', '#f4f8f2', '#c3d2d0'], weak: ['#ffb09a', '#ff4a38', '#d81e24'], resist: ['#bfe6ff', '#4fa0ff', '#2a68e0'], crit: ['#fffde0', '#ffee4a', '#ffd21e'], heal: ['#eaffd8', '#a4f58c', '#4fc464'], poison: ['#f6dcff', '#cf80f4', '#9440cc'], volt: ['#fffbd0', '#ffe04a', '#e09a20'], burn: ['#ffe8b0', '#ff9a3c', '#e2502c'], freeze: ['#ffffff', '#9ce0ff', '#4c98e0'], bleed: ['#ffd0c8', '#ff5a5a', '#c01830'], wet: ['#e8f8ff', '#6cb8ff', '#2c6cd8'], blind: ['#e0d0f8', '#9880c8', '#58448c'], curse: ['#ffd8ff', '#e060e0', '#9020a0'], up: ['#ffffff', '#ffe08a', '#f0a83c'], down: ['#e8d8ff', '#a890e8', '#6c50b8'] };
-/** 1画素ずつの配置（on）に、縁取りと濃淡を付けた画像を作成する。rim を渡すと、暗い縁の内側に色の縁を加える */
-function ink(w, h, on, tone, rim, dark = 1) {
-  const m = (rim ? 1 : 0) + dark, c = document.createElement('canvas'); c.width = w + m * 2; c.height = h + m * 2; const x = c.getContext('2d');
-  const grow = (n, k) => { x.fillStyle = k; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (on(i, j)) for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.abs(a) + Math.abs(b) < n * 2 || n === 1) x.fillRect(i + m + a, j + m + b, 1, 1); };
-  grow(m, '#17121f'); if (rim) grow(1, rim);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (on(i, j)) { x.fillStyle = tone[j < h * .3 ? 0 : j < h * .7 ? 1 : 2]; x.fillRect(i + m, j + m, 1, 1); }
-  return c;
-}
-const glyphs = {};
-export function digit(n, tone, rim) { return (glyphs[`${n}${tone}${rim}`] ||= ink(6, 9, (i, j) => DIGITS[n][j][i] === '#', INK[tone], rim && INK[rim][2])); }
-/** 文字を 16×18 の点の配置に変換する。8倍の大きさで描き、点の中心が最もよく揃う位置で読み取る */
-function dots(ch) {
-  const N = 8, c = document.createElement('canvas'); c.width = 16 * N + N; c.height = 18 * N + N; const x = c.getContext('2d', { willReadFrequently: true }); x.font = `${16 * N}px DotGothic16, sans-serif`; x.fillText(ch, N / 2, 15 * N);
-  const d = x.getImageData(0, 0, c.width, c.height).data, at = (i, j) => d[(j * c.width + i) * 4 + 3] / 255; let best = null;
-  for (let oy = 0; oy < N; oy++) for (let ox = 0; ox < N; ox++) { let clear = 0; const m = []; for (let j = 0; j < 18; j++) for (let i = 0; i < 16; i++) { const X = ox + i * N, Y = oy + j * N, v = (at(X + 2, Y + 2) + at(X + 5, Y + 2) + at(X + 2, Y + 5) + at(X + 5, Y + 5)) / 4; clear += Math.abs(v - .5); m.push(v > .5); } if (!best || clear > best.clear) best = { clear, m }; }
-  return best.m;
-}
-/** 画面と同じ書体の短い文字。暗い縁を付ける */
-export function word(text, tone) {
-  const key = `w${text}${tone}`; if (glyphs[key]) return glyphs[key];
-  const cols = [...text].flatMap((ch) => { const m = ch === ' ' ? null : dots(ch), n = /[!-~]/.test(ch) ? 8 : 16; return Array.from({ length: n + 1 }, (_, i) => (m && i < n ? [m, i] : null)); }), r = ink(cols.length - 1, 18, (i, j) => cols[i]?.[0][j * 16 + cols[i][1]], INK[tone], null, 2); // 半角の文字は、幅を半分にして詰める
-  if (document.fonts.check('16px DotGothic16')) glyphs[key] = r; return r;
 }
