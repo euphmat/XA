@@ -1,14 +1,14 @@
 // 合体技の動き（ソードマン、ガード、メイジ、ヒーラー）。命中の時刻は skills-fuse.js の譜面が決め、ここでは、その時刻に向けて体と光を動かす。
 // 書き方の規則: open(c) で譜面を開始し、k.at(段, 前) で「段の何ミリ秒前か」まで待ち、k.on(段, 処理) で命中の瞬間の光を定める。
-import { RAMP, TAU, ease, clamp, mix, arc, cut, star, ring, rays, circle, orb, flame, spikes, bolt, crackle, cloud, pillar, barrier, beam, glow, dot, disc, drawPic } from './effects.js';
-import { crescent, crack, sunburst, rift, blast, sun, lance, iceblock, link, storm, emblem, ribbon, worldtree, drop, lotus, flake } from './arts.js';
-import { shards, drum, wreath } from './arts-grand.js';
-import { geyser, gleam, vortex, boulders, bubble } from './elem-fx.js';
+import { RAMP, TAU, ease, clamp, mix, arc, cut, star, ring, rays, circle, orb, flame, spikes, bolt, crackle, cloud, pillar, barrier, beam, glow, disc, drawPic } from './effects.js';
+import { crack, sunburst, rift, blast, sun, iceblock, link, storm, emblem, ribbon, worldtree, drop, lotus } from './arts.js';
+import { shards } from './arts-grand.js';
+import { geyser, gleam, boulders } from './elem-fx.js';
 import { orbits, swamp } from './arts-hunt.js';
-import { snd, rnd, aim, go, chant, release, toss, soothe, twirl, reach } from './motion.js';
+import { snd, rnd, aim, go, chant, toss, soothe, twirl, reach } from './motion.js';
 import { PARTY, center, gather, aura, petals } from './skill-moves.js';
 import { thud } from './score.js';
-import { open, hoist, slash, coil, dash, impact, gash, runner, streaks, blade } from './fuse-kit.js';
+import { open, hoist, slash, dash, impact, gash, runner, streaks, blade } from './fuse-kit.js';
 
 const FIRE = RAMP.fire, HOLY = RAMP.holy, GOLD = RAMP.gold, WHITE = ['#ffffff', '#f4fbff', '#cfe4f4', '#7c9cc4'];
 const ground = (l) => [l.reduce((n, t) => n + t.cx, 0) / l.length, l.reduce((n, t) => n + t.fy, 0) / l.length];

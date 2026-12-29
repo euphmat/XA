@@ -1,17 +1,17 @@
 // 合体技の動き（アーチャー、サモナー）。書き方の規則は fuse-moves.js と同じ
 import { SKILLS } from './data.js';
-import { RAMP, TAU, RAD, ease, clamp, mix, dot, disc, glow, line, cut, star, ring, rays, fangs, orb, flame, spikes, bolt, cloud, pillar, beam, whirl } from './effects.js';
-import { crack, crescent, sunburst, rift, comet, blast, tornado, link, lance, flake, ribbon } from './arts.js';
+import { RAMP, TAU, RAD, ease, clamp, mix, dot, disc, glow, cut, star, ring, fangs, orb, flame, spikes, bolt, pillar, beam, whirl } from './effects.js';
+import { sunburst, rift, comet, blast, tornado, link } from './arts.js';
 import { shards, plume } from './arts-grand.js';
-import { geyser, slices, boulders, claws, vortex } from './elem-fx.js';
+import { geyser, slices, boulders, claws } from './elem-fx.js';
 import { arrow, sight, sigil, pages, spear, valkyrie } from './arts-hunt.js';
 import { beastOf, drawFoe } from './gfx.js';
 import { LAIR } from './arena.js';
 import { STAKES } from './trap-art.js';
 import { perform, thud } from './score.js';
-import { open, light, hoist, impact } from './fuse-kit.js';
+import { open, light, impact } from './fuse-kit.js';
 import { snd, rnd, toss } from './motion.js';
-import { PARTY, center, gather, aura } from './skill-moves.js';
+import { center, gather, aura } from './skill-moves.js';
 import { draw, loose, fly, stick, thunk } from './archer-moves.js';
 
 const { fire: FIRE, ice: ICE, volt: VOLT, wind: WIND, water: WATER, earth: EARTH, light: LIGHT, dark: DARK } = RAMP, WHITE = ['#ffffff', '#fffdf0', '#fff0b8', '#e8b850'];

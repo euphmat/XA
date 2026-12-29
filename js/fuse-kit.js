@@ -1,7 +1,8 @@
 // 合体技の動きに共通の部品。元の2つの技の特徴を1つの流れにまとめるため、体の運び、剣の光、敵の吹き飛びなどを、短い関数にまとめる
 import { SKILLS } from './data.js';
-import { RAMP, TAU, ease, cut, arc, star, ring, line, dot, glow } from './effects.js';
+import { RAMP, TAU, ease, cut, arc, star, ring, line, dot, disc, glow } from './effects.js';
 import { crack, crescent } from './arts.js';
+import { drawChar } from './gfx.js';
 import { perform } from './score.js';
 import { snd, rnd, go, reach } from './motion.js';
 
@@ -32,3 +33,14 @@ export const streaks = (S, u, ms, ramp, n = 1) => S.during(ms, () => { for (let 
 export function blade(S, u, p, ms, ramp, w = 5) { S.show((g, x0, y0, q, o, s) => { const len = p.v; if (len < 2) return; const [x, y] = S.hand(u, 5), [X, Y] = S.hand(u, 5 + len), f = 1 + Math.sin(s / 28) * .14; glow(g, (x + X) / 2, (y + Y) / 2, len * .6 + 6, ramp[2], .45); for (const [m, c] of [[1.15, 2], [.68, 1], [.3, 0]]) for (let i = 0; i < 12; i++) { const a = i / 12, b = (i + 1.3) / 12, T = Math.min(1, (1 - a) * 2.6) ** .7; line(g, x + (X - x) * a, y + (Y - y) * a, x + (X - x) * Math.min(1, b), y + (Y - y) * Math.min(1, b), Math.max(.6, w * f * m * T), ramp[c]); } dot(g, X, Y, w * .22, ramp[0]); }, u, ms); }
 /** 弧の太刀筋。手元からの大振りに使用する */
 export const sweepArc = (S, u, t, { from = -95, to = -260, r = 34, w = 14, ramp = RAMP.cut, ms = 300, delay = -90, dx = 8, dy = -2 } = {}) => S.show(arc, [t.cx + dx + 5, t.my + dy], ms, { r, from, to, w, ramp, delay });
+/** 分身。at(進み, 経過) が足元の位置を返す */
+export const clone = (S, u, at, ms, { pose = 'strike', a = -96, b = -84, tone, alpha = .8, flip = 1 } = {}) => S.show((g, x, y, k, o, s) => { const [X, Y] = at(k, s), q = Math.min(1, k * 6, (1 - k) * 5); if (q <= 0) return; g.save(); g.globalAlpha *= alpha * q; g.translate(X, Y); g.scale(flip, 1); drawChar(g, u.src, pose, 0, 0, { t: s, angle: a, angle2: b, tone }); g.restore(); }, [0, 0], ms);
+/** 画面に残っている敵 */
+export const visible = (S) => S.F.filter((f) => f.hp > 0 && !f.hide);
+/** 弔いの鐘。swing は傾き（ラジアン） */
+export function bell(g, x, y, t, { r = 17, swing = 0, a = 1 }) {
+  if (a < .02) return; g.save(); g.globalAlpha *= a; glow(g, x, y + r * .6, r * 2.6, '#8040c0', .6); g.translate(x, y); g.rotate(swing); const INK = '#0e0818', C = ['#e8d8a8', '#a888c0', '#5c4080', '#2c1c48'], h = r * 1.7, W = (p) => r * (.3 + .36 * Math.sin(Math.min(1, p * 2.6) * Math.PI / 2) + .42 * p ** 5);
+  g.fillStyle = INK; g.fillRect(-r * .16, -r * .36, r * .32, r * .4); for (let j = 0; j <= h; j += .5) { const w = W(j / h) + 1; g.fillStyle = INK; g.fillRect(-w, j, w * 2, .75); }
+  for (let j = .75; j <= h - .75; j += .5) { const p = j / h, w = W(p); for (const [b, e, i] of [[-1, 1, 2], [-.82, .5, 1], [-.7, -.36, 0], [.62, 1, 3]]) { g.fillStyle = C[p > .8 && p < .86 ? 3 : p > .16 && p < .2 ? 3 : i]; g.fillRect(b * w, j, (e - b) * w, .75); } }
+  disc(g, -Math.sin(swing) * r * .5, h + r * .12, r * .2, INK); disc(g, -Math.sin(swing) * r * .5, h + r * .1, r * .13, C[0]); g.restore();
+}

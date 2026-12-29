@@ -1,28 +1,25 @@
 // 合体技の動き（双剣士、リーパー）。書き方の規則は fuse-moves.js と同じ
-import { RAMP, TAU, RAD, ease, clamp, mix, disc, glow, arc, cut, star, ring, whirl, gust, bolt } from './effects.js';
-import { crescent, sunburst, rift, ribbon, blast } from './arts.js';
+import { RAMP, TAU, ease, clamp, mix, disc, arc, cut, star, ring, whirl, gust } from './effects.js';
+import { crescent, sunburst, rift, ribbon } from './arts.js';
 import { shards, clock } from './arts-grand.js';
-import { vortex, slices } from './elem-fx.js';
+import { vortex } from './elem-fx.js';
 import { rose, moonrise, crossed } from './arts-hunt.js';
 import { SOUL, scythe, hands, wisp, guillotine } from './arts-soul.js';
 import { sever, stark } from './arts-reaper.js';
 import { drawChar, drawFoe, beastOf } from './gfx.js';
 import { thud } from './score.js';
-import { open, light, hoist, slash, coil, dash, impact, gash, streaks } from './fuse-kit.js';
+import { open, hoist, slash, dash, impact, gash, streaks, bell, clone, visible } from './fuse-kit.js';
 import { snd, rnd, go, jump, twirl } from './motion.js';
 import { center, gather, aura } from './skill-moves.js';
 import { DARK, BLOOD, PALE, offer, reapSoul } from './scythe-moves.js';
 
 const { cut: CUT, wind: WIND, pink: PINK } = RAMP, ANGLES = [128, 50, 168, 22, 98, 146, 74, 8];
-/** 分身。at(進み, 経過) が足元の位置を返す */
-const clone = (S, u, at, ms, { pose = 'strike', a = -96, b = -84, tone, alpha = .8, flip = 1 } = {}) => S.show((g, x, y, k, o, s) => { const [X, Y] = at(k, s), q = Math.min(1, k * 6, (1 - k) * 5); if (q <= 0) return; g.save(); g.globalAlpha *= alpha * q; g.translate(X, Y); g.scale(flip, 1); drawChar(g, u.src, pose, 0, 0, { t: s, angle: a, angle2: b, tone }); g.restore(); }, [0, 0], ms);
 /** 1本の鋭い太刀筋と、その方向へ飛ぶ火花 */
 const slit = (S, x, y, a, { len = 78, w = 4, ramp = CUT, n = 7, ms = 250 } = {}) => { S.show(cut, [x, y], ms, { a, len, w, ramp, delay: -30 }); S.burst(x, y, n, { a: a > 90 ? a : a + 180, fan: 46, v: [80, 220], kind: 'streak', len: 8, ms: [140, 280], ramp }); };
 /** 双剣の構えを、左右入れ替えて振る */
 const twin = (S, u, n, ms = 60) => { const f = n % 2; u.pose = f ? 'slash2' : 'strike'; u.wa = f ? -120 : 70; u.wa2 = f ? 70 : -120; snd('swing', u, { rate: 1.25 + (n % 4) * .08, v: .7 }); S.to(u, { wa: f ? 70 : -120, wa2: f ? -120 : 70 }, ms, ease.out); };
 /** 命中の瞬間だけ、すべてを影絵にする */
 const still = (S, l, ms = 26) => { if (!S.quiet) S.show(stark, [0, 0], ms, { draw: (g) => { for (const v of l) { if (v.side === 'f') { const id = v.src.id, z = beastOf(id).size; drawFoe(g, id, v.cx - z / 2, v.fy - v.alt, { tone: '#ffffff', t: 0 }); } else drawChar(g, v.src, 'harvest', v.cx, v.fy - v.alt, { t: 0, angle: v.wa, angle2: v.wa2, tone: '#ff5068' }); } } }); };
-const visible = (S) => S.F.filter((f) => f.hp > 0 && !f.hide);
 
 const DUAL = {
   /** 天翔十字: 斬り上げと同時に宙へ舞い、風をまとって4回転。頂点で一瞬静止し、着地と同時に大きな十字を刻む */
@@ -78,13 +75,6 @@ const DUAL = {
 };
 
 /* ==== リーパー ==== */
-/** 弔いの鐘。swing は傾き（ラジアン） */
-function bell(g, x, y, t, { r = 17, swing = 0, a = 1 }) {
-  if (a < .02) return; g.save(); g.globalAlpha *= a; glow(g, x, y + r * .6, r * 2.6, '#8040c0', .6); g.translate(x, y); g.rotate(swing); const INK = '#0e0818', C = ['#e8d8a8', '#a888c0', '#5c4080', '#2c1c48'], h = r * 1.7, W = (p) => r * (.3 + .36 * Math.sin(Math.min(1, p * 2.6) * Math.PI / 2) + .42 * p ** 5);
-  g.fillStyle = INK; g.fillRect(-r * .16, -r * .36, r * .32, r * .4); for (let j = 0; j <= h; j += .5) { const w = W(j / h) + 1; g.fillStyle = INK; g.fillRect(-w, j, w * 2, .75); }
-  for (let j = .75; j <= h - .75; j += .5) { const p = j / h, w = W(p); for (const [b, e, i] of [[-1, 1, 2], [-.82, .5, 1], [-.7, -.36, 0], [.62, 1, 3]]) { g.fillStyle = C[p > .8 && p < .86 ? 3 : p > .16 && p < .2 ? 3 : i]; g.fillRect(b * w, j, (e - b) * w, .75); } }
-  disc(g, -Math.sin(swing) * r * .5, h + r * .12, r * .2, INK); disc(g, -Math.sin(swing) * r * .5, h + r * .1, r * .13, C[0]); g.restore();
-}
 /** 大鎌を引いて構える、振り抜く */
 const wind = (S, u, ms, { wa = 92, lean = -.16, sy = .92 } = {}) => { u.pose = 'reap'; u.wa = 40; return S.to(u, { wa, lean, sy }, ms, ease.both); };
 const mow = (S, u, ms = 80, { to = -128, rate = 1 } = {}) => { snd('reave', u, { rate }); u.pose = 'strike'; S.wait(ms * .55).then(() => { u.pose = 'harvest'; }); return S.to(u, { wa: to, lean: .22, sy: 1 }, ms, ease.in); };
