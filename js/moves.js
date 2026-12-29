@@ -84,7 +84,7 @@ function react(S, e, by, act, ui, o) {
 /* ---- シールド、ブレイク、BP ---- */
 const GUARDS = {
   /** 後衛スキルが蓄える値の増加（闘気、解析、刻印） */
-  store(S, u, e) { S.keep(420); S.num(u, `${SKILLS[e.id].keep[1]}${e.val}`, { tone: u.side === 'a' ? 'up' : 'down' }); KEEPS[e.id]?.(S, u, e); },
+  store(S, u, e) { S.keep(420); S.num(u, `${SKILLS[e.id].keep[1]}${e.val}`, { tone: u.side === 'a' ? 'up' : 'down', below: u.side !== 'a' }); KEEPS[e.id]?.(S, u, e); },
   /** 身代わりになった召喚獣。とどまる期間が減少する */
   wane(S, u, e) { u.hp = e.hp; S.keep(420); sacrifice(S, u); if (e.hp > 0) S.num(u, `残り${e.hp}`, { tone: 'down' }); },
   shield(S, u, e) { if (e.n < (u.seen ||= {}).shield) return; u.seen.shield = e.n; u.shield = e.val; u.guardMax = e.max; u.chipped = S.R; snd('clang', u, { rate: 1.6, v: .45, delay: .03 }); S.burst(u.cx - Math.min(u.w, 90) * .4, u.fy - 3, 6, { a: -110, fan: 120, v: [30, 90], gy: 160, size: [1.5, 2.5], ramp: RAMP.guard }); },
