@@ -9,7 +9,7 @@ import { figures, lockText } from '../js/skill-text.js';
 import { makeRng } from '../js/rng.js';
 
 globalThis.document ||= { createElement: () => ({ getContext: () => ({}), style: {} }) };
-const { places, limbs, route, flowOf, bands, view, TW } = await import('../js/tree-art.js');
+const { places, limbs, route, flowOf, bands, WH, TW } = await import('../js/tree-art.js');
 
 const hero = (job, lv = 1) => { const g = State.newGame(); State.addChar(g, '隊員', job, 0); const c = g.roster[0]; c.lv = lv; c.sp = 2 + lv; return c; };
 function setup(ids = ['stag'], seed = 1) {
@@ -23,8 +23,8 @@ function setup(ids = ['stag'], seed = 1) {
 }
 const of = (ev, t) => ev.filter((e) => e.t === t), sum = (ev) => of(ev, 'dmg').reduce((n, e) => n + e.val, 0);
 
-test('各職業に、3つの系統と共通のスキルを合わせて23種がある', () => {
-  for (const job in JOBS) { assert.equal(skillsOf(job).length, 23); assert.deepEqual([...PATHS[job].flatMap((p) => p.ids), ...COMMON[job]].sort(), skillsOf(job).sort()); assert.ok(PATHS[job].every((p) => p.ids.length === 7)); }
+test('各職業に、3つの系統と共通のスキルを合わせて34種がある', () => {
+  for (const job in JOBS) { assert.equal(skillsOf(job).length, 34); assert.deepEqual([...PATHS[job].flatMap((p) => p.ids), ...COMMON[job]].sort(), skillsOf(job).sort()); assert.ok(PATHS[job].every((p) => p.ids.length === 10)); assert.equal(COMMON[job].length, 4); }
 });
 test('前提スキルは同じ系統の下位にあり、必要なレベルは上限の範囲内にある', () => {
   for (const id in SKILLS) for (const [k, n] of Object.entries(SKILLS[id].req || {})) { assert.equal(SKILLS[k].path, SKILLS[id].path, id); assert.ok(SKILLS[k].tier <= SKILLS[id].tier && n <= SKILLS[k].max, id); }
@@ -42,11 +42,10 @@ test('以前の版で習得したスキルとSPは、そのまま引き継がれ
 });
 test('性能の説明に、不明な値がない', () => { for (const id in SKILLS) for (const n of [1, SKILLS[id].max]) for (const [k, v] of figures(id, n)) assert.ok(k && v && !/undefined|NaN|Infinity/.test(k + v), id); });
 
-test('ツリーは上から下へ進み、どの画面の高さでも収まり、根は前提スキルと一致する', () => {
-  for (const h of [640, 650, 720, 800]) for (const job in JOBS) {
-    view.h = h; const range = bands();
+test('ツリーは上から下へ進み、スキル同士が重ならず、根は前提スキルと一致する', () => {
+  const range = bands(); assert.equal(range[5][1], WH); for (const job in JOBS) {
     const at = places(job), all = limbs(job), ids = Object.keys(at); assert.deepEqual(ids.sort(), skillsOf(job).sort());
-    for (const a of ids) { const [x, y] = at[a], t = SKILLS[a].tier; assert.ok(x > 80 && x < 415 && y > 80 && y < h - 80 && x < TW, a); assert.ok(y - 25 > range[t][0] && y + 45 < range[t][1] + 5, `${a}の段`); for (const b of ids) if (a < b) assert.ok(Math.abs(at[b][0] - x) >= 60 || Math.abs(at[b][1] - y) >= 95, `${a}と${b}の重なり`); }
+    for (const a of ids) { const [x, y] = at[a], t = SKILLS[a].tier; assert.ok(x > 60 && x < TW - 60, a); assert.ok(y - 25 > range[t][0] && y + 45 < range[t][1] + 5, `${a}の段`); for (const b of ids) if (a < b) assert.ok(Math.abs(at[b][0] - x) >= 60 || Math.abs(at[b][1] - y) >= 95, `${a}と${b}の重なり`); }
     for (const l of all) if (l.from) assert.ok(at[l.to][1] >= at[l.from][1] + 95, `${l.to}は${l.from}より下`);
     for (const id of ids) { assert.deepEqual(all.filter((l) => l.to === id && l.from).map((l) => l.from).sort(), Object.keys(SKILLS[id].req || {}).sort()); const w = route(job, id); assert.equal(w[0].from, null); assert.equal(w.at(-1).to, id); w.slice(1).forEach((l, i) => assert.equal(l.from, w[i].to)); }
     const c = hero(job); assert.ok(all.filter((l) => !l.from).every((l) => flowOf(c, l) === 1)); assert.ok(all.filter((l) => l.from).every((l) => flowOf(c, l) === 0));
@@ -60,10 +59,28 @@ test('強化は、対象と期間のとおりに働き、終了すると元に�
 test('気合溜めは、次の物理攻撃の1度だけに働く', () => { const { B, use } = setup(); let plain = 0, strong = 0; for (let n = 0; n < 30; n++) plain += sum(use(0, 'power')); for (let n = 0; n < 30; n++) { use(0, 'charge'); assert.ok(B.allies[0].buff.charge); strong += sum(use(0, 'power')); assert.ok(!B.allies[0].buff.charge); } assert.ok(strong / plain > 1.7 && strong / plain < 2.5, `${strong / plain}`); });
 test('段数、連鎖、無作為の攻撃は、定義した回数だけ命中する', () => { const { use } = setup(['wolf', 'wolf', 'wolf']); assert.equal(of(use(0, 'swallow'), 'dmg').length, 3); assert.equal(of(use(0, 'blossom'), 'dmg').length, 6); assert.equal(of(use(0, 'shadowless'), 'dmg').length, 9); assert.equal(of(use(2, 'barrage'), 'dmg').length, 7); const l = of(use(2, 'chain'), 'dmg'); assert.equal(l.length, 3); assert.ok(l[0].i !== l[1].i && l[1].i !== l[2].i, '同じ敵へは続けて連鎖しない'); });
 test('聖樹の大盾は、1人につき1度だけ攻撃を防ぐ', () => { const { B, use, foe } = setup(); use(1, 'sanctuary'); assert.ok(B.allies.every((a) => a.buff.veil)); const one = foe('stomp'); assert.equal(of(one, 'miss').filter((e) => e.veil).length, 4); assert.equal(of(one, 'dmg').length, 0); assert.ok(B.allies.every((a) => !a.buff.veil)); assert.equal(of(foe('stomp'), 'dmg').length, 4); });
-test('火傷と凍結は、ターンの経過で終わり、火傷は損害を与える', () => {
+test('火傷と凍結は、ターンの経過で終わり、火傷はダメージを与える', () => {
   const { B, use, rng } = setup(['wolf']); for (let n = 0; n < 30 && !B.foes[0].ail.burn; n++) use(0, 'inferno'); assert.ok(B.foes[0].ail.burn); let burnt = 0; for (let n = 0; n < 4; n++) { B.foes[0].e = { ...B.foes[0].e, acts: [['bite', 1]] }; B.allies.forEach((a) => { a.ref.hp = a.d.hp; }); B.queue = [B.foes[0]]; burnt += of(startTurn(B, rng) || takeTurn(B, null, rng, {}), 'dmg').filter((e) => e.dot === 'burn').length; } assert.equal(burnt, 3); assert.ok(!B.foes[0].ail.burn);
 });
 test('世界樹の雫は、戦闘不能の者も復帰させる。活力の薬は、自分には使用できない', () => {
   const { B, use } = setup(); B.allies[0].ref.hp = 0; B.allies[2].ref.hp = 5; B.allies[2].ref.ail = { poison: 3 }; use(3, 'miracle'); assert.ok(B.allies.every(alive)); assert.deepEqual(B.allies[2].ref.ail, {}); assert.ok(B.allies[2].ref.hp > 5);
   const tp = B.allies[3].ref.tp; assert.equal(of(use(3, 'vigor', 3), 'msg').length, 1); assert.equal(B.allies[3].ref.tp, tp); B.allies[2].ref.tp = 0; use(3, 'vigor', 2); assert.equal(B.allies[2].ref.tp, SKILLS.vigor.power(1));
+});
+
+/* ---- 階層の拡大に合わせて追加したスキル ---- */
+test('巨大な敵への威力の上昇と、状態異常の種類に応じた威力の上昇が働く', () => {
+  const avg = (id, i, prep) => { const { B, use } = setup(['wolf'], 5); let n = 0; for (let k = 0; k < 40; k++) { prep?.(B); n += sum(use(i, id)); } return n / 40; };
+  const big = (B) => { B.foes[0].e = { ...B.foes[0].e, boss: true }; }; assert.ok(Math.abs(avg('bossbane', 0, big) / avg('bossbane', 0) - 1.5) < .2);
+  const sick = (B) => { B.foes[0].ail = { poison: 9, burn: 9, blind: 9 }; }; assert.ok(avg('outbreak', 3, sick) > avg('outbreak', 3) * 1.4);
+});
+test('魔力充填は次の術の1回だけに働き、属性の付与は物理攻撃に追加ダメージを与える', () => {
+  const { B, use } = setup(['wolf']); let plain = 0, strong = 0; for (let n = 0; n < 30; n++) plain += sum(use(2, 'fire')); for (let n = 0; n < 30; n++) { use(2, 'overload'); assert.ok(B.allies[2].buff.surge); strong += sum(use(2, 'fire')); assert.ok(!B.allies[2].buff.surge); } assert.ok(strong / plain > 1.5);
+  use(2, 'embersoul'); const hits = of(use(0, 'power'), 'dmg'); assert.equal(hits.length, 2); assert.equal(hits[1].elem, 'fire');
+});
+test('返し棘は物理攻撃のダメージを反射し、朝露の備えは戦闘の開始時に働く', () => {
+  const { B, use, foe } = setup(['wolf']); use(1, 'spikes'); B.allies.forEach((a, i) => { if (i !== 1) a.ref.hp = 0; }); const ev = foe('bite'); assert.ok(ev.some((e) => e.t === 'act' && e.name === '返し棘') && ev.some((e) => e.t === 'dmg' && e.side === 'f'));
+  const g = State.newGame(); Object.keys(JOBS).slice(0, 4).forEach((j, i) => State.addChar(g, `隊員${i}`, j, 0)); const P = State.party(g); P[3].skills.prelude = 1; const N = makeBattle(P, ['wolf'], makeRng(1)); assert.ok(N.allies.every((a) => a.buff.regen?.turns === 3));
+});
+test('時の砂時計は、仲間を直ちに行動させ、1ターンに1回だけ使用できる', () => {
+  const { B, use } = setup(['wolf']); const ev = use(3, 'hourglass', 0); assert.equal(of(ev, 'again').length, 1); assert.equal(B.queue[0], B.allies[0]); assert.equal(of(use(3, 'hourglass', 0), 'msg').length, 1);
 });

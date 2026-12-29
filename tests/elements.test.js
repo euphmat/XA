@@ -41,11 +41,11 @@ test('すべての状態異常に、説明、アイコン、色、音、頭上�
   }
 });
 
-test('通常攻撃に、すべての属性の追加損害を加えられる', () => {
+test('通常攻撃に、すべての属性の追加ダメージを加えられる', () => {
   for (const el of INFUSE) { const { B, act } = setup(), a = B.allies[0]; a.d.fx[`e${el}`] = 20; B.foes[0].e = { ...B.foes[0].e, mod: { [el]: 1.5 } }; const [, more] = of(act(a, { type: 'attack', target: 0 }, steady()), 'dmg'); assert.equal(more.elem, el); assert.equal(more.val, 30); assert.ok(more.extra && more.weak); }
 });
 
-test('濡れている間は、雷と氷の損害が増え、火傷を負わない', () => {
+test('濡れている間は、雷と氷のダメージが増え、火傷を負わない', () => {
   const hit = (wet, id) => { const { B, act } = setup(); B.allies[2].d.mat = 300; if (wet) B.foes[0].ail.wet = 3; return of(act(B.allies[2], { type: 'skill', id, target: 0 }, steady()), 'dmg')[0].val; };
   for (const id of ['volt', 'ice']) assert.ok(Math.abs(hit(true, id) / hit(false, id) - 1.3) < .03, id); assert.equal(hit(true, 'fire'), hit(false, 'fire'));
   const { B, act } = setup(['wolf']), sure = steady({ chance: (p) => p > 0 }), f = B.foes[0]; f.hp = f.max = 9999; B.allies[2].d.fx.burn = 100; f.ail.wet = 3; act(B.allies[2], { type: 'skill', id: 'fire', target: 0 }, sure); assert.ok(!f.ail.burn);
@@ -59,8 +59,8 @@ test('暗闇では物理攻撃だけが外れる', () => {
   const f = B.foes[0]; f.ail.blind = 3; f.acts = [['gore', 1]]; assert.ok(of(act(f, null, blur), 'miss').every((e) => e.blind));
 });
 
-test('裂傷は行動のたびに、呪いは損害を与えた際に、本人が損害を受ける', () => {
+test('裂傷は行動のたびに、呪いはダメージを与えた際に、本人がダメージを受ける', () => {
   const { B, act } = setup(['stag']), f = B.foes[0], a = B.allies[0]; f.acts = [['gore', 1]]; f.ail.bleed = 3; f.dot = { bleed: 25 }; let own = of(act(f, null, steady()), 'dmg').filter((e) => e.side === 'f'); assert.deepEqual(own.map((e) => [e.dot, e.val]), [['bleed', 25]]);
   delete f.ail.bleed; f.ail.curse = 3; f.dot = { curse: 5 }; for (const x of B.allies) x.ref.hp = x.d.hp = 500; const ev = act(f, null, steady()), given = of(ev, 'dmg').filter((e) => e.side === 'a').reduce((n, e) => n + e.val, 0); own = of(ev, 'dmg').filter((e) => e.side === 'f'); assert.equal(own[0].dot, 'curse'); assert.equal(own[0].val, Math.round(given * .5));
-  a.ref.ail.curse = 3; const back = of(act(a, { type: 'attack', target: 0 }, steady()), 'dmg').filter((e) => e.side === 'a'); assert.equal(back[0].dot, 'curse'); assert.ok(back[0].val <= 60); assert.ok(!of(act(a, { type: 'guard' }, steady()), 'dmg').length, '損害を与えない行動では、呪いは働かない');
+  a.ref.ail.curse = 3; const back = of(act(a, { type: 'attack', target: 0 }, steady()), 'dmg').filter((e) => e.side === 'a'); assert.equal(back[0].dot, 'curse'); assert.ok(back[0].val <= 60); assert.ok(!of(act(a, { type: 'guard' }, steady()), 'dmg').length, 'ダメージを与えない行動では、呪いは働かない');
 });
